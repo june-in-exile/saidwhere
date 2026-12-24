@@ -5,7 +5,7 @@ A checked page is made from two files:
 - the **transcript**, which the page turns into numbered sentences (`segments.json`, and `numbered.txt` for reading)
 - **`claims.json`**, the summary, where each point names the sentences it came from. It is what the page asks the AI for. A file like this can also be added as the summary, beside its transcript
 
-The page looks for every excerpt in the sentence it names, character by character. If it isn't there, the point is marked. Finding it only shows that the words are in the transcript; whether they support the point is for a person to judge.
+The page looks for every excerpt in the sentence it names, character by character. Only line breaks and repeated spaces make no difference. If it isn't there, the point is marked. Finding it only shows that the words are in the transcript; whether they support the point is for a person to judge.
 
 Schemas: [`claims.schema.json`](claims.schema.json), [`segments.schema.json`](segments.schema.json). They cover the shape only. The rules that need the transcript are listed under [What is marked](#what-is-marked).
 
@@ -88,7 +88,7 @@ JSON, in one of two shapes. It may stand in a code block with text around it: th
 
 Other keys in a topic or a point are ignored, except `b` in a topic, which the page uses itself.
 
-**Excerpt.** It has to be part of that one sentence's text, exactly: same characters, script, case, punctuation and spaces. The speaker's name and the time are not part of the text. Compare with `segments.json` when in doubt: `numbered.txt` shows each run of spaces and line breaks inside a sentence as one space.
+**Excerpt.** It has to be part of that one sentence's text, exactly: same characters, script, case and punctuation. A run of spaces and line breaks counts as one space, on both sides. The speaker's name and the time are not part of the text.
 
 **When a source may be missing.** A point needs at least one source, with two exceptions:
 

@@ -1,0 +1,8 @@
+{
+ "transcript": "## Plan\n\n**Ann** (00:01)\n\nApricots arrive\non Monday morning.\n\n**Bob** (00:09)\n\nWe need  forty crates.\n",
+ "storage": {
+  "trace-04181b4a549a:doc:224.1914981825": "{\"top\":[{\"topic\":\"Plan\",\"claims\":[{\"id\":\"19f49c6d\",\"x\":\"Fruit comes\",\"c\":[],\"f\":\"The AI quoted “arrive on Monday” at 0:01, but nobody says exactly this in the transcript.\",\"ti\":0},{\"id\":\"8f11bdf9\",\"x\":\"Crates\",\"c\":[[2,\"forty crates\"]],\"ti\":0},{\"id\":\"umy1aul770\",\"x\":\"Crates\",\"c\":[[2,\"forty crates\"]],\"ti\":0,\"me\":1}],\"id\":\"t0\"}],\"v\":3}",
+  "saidwhere:file:a006390d9c271a64fb4b6736d49279384c484ad7": "{\"title\":\"\",\"when\":\"\",\"people\":\"\",\"key\":\"trace-04181b4a549a\",\"answer\":\"[{\\\"topic\\\":\\\"Plan\\\",\\\"claims\\\":[{\\\"text\\\":\\\"Fruit comes\\\",\\\"cites\\\":[[1,\\\"arrive on Monday\\\"]]},{\\\"text\\\":\\\"Crates\\\",\\\"cites\\\":[[2,\\\"forty crates\\\"]]}]}]\",\"asked\":\"da39a3ee5e6b4b0d3255bfef95601890afd80709\"}",
+  "trace-04181b4a549a": "{\"8f11bdf9\":\"ok\",\"umy1aul770\":\"ok\"}"
+ }
+}

@@ -25,7 +25,7 @@ button:disabled{opacity:.45;cursor:default}
 #bar p{flex:1;font-size:14px;line-height:18px;max-height:36px;overflow:hidden;color:var(--mut)}#bar p.bad{color:var(--err)}
 #bar button{flex:none}
 #by{flex:none;display:flex;align-items:center;gap:8px;color:var(--ink);text-decoration:none}#by svg{box-sizing:border-box;width:38px;height:36px;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink)}#by:hover svg{border-color:var(--g)}#by span{display:flex;flex-direction:column;line-height:1.15}#by small{font-size:11px;color:var(--mut)}#by b{font-size:13px;font-weight:650}#by:hover b{color:var(--g)}#bar [aria-expanded=true]{border-color:var(--g)}
-#out{position:relative}#out.said::after{content:attr(data-tip);position:absolute;top:calc(100% + 6px);right:0;background:var(--ink);color:var(--bg);border-radius:6px;padding:4px 9px;font-size:13px}.short{display:none}body:not(.opened) .res{display:none}body:not(.opened) #look{margin-left:auto}
+#out{position:relative}#out.said::after{content:attr(data-tip);position:absolute;top:calc(100% + 6px);right:0;background:var(--ink);color:var(--bg);border-radius:6px;padding:4px 9px;font-size:13px}.short{display:none}body:not(.opened) .res{display:none}body:not(.opened) #old{margin-left:auto}#old{gap:7px}.opened #old{width:38px;padding:0}.opened #old span{display:none}#old.full{color:var(--err);border-color:var(--err)}
 .opened{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
 
 #input{max-width:1240px;margin:0 auto;padding:0 34px 28px}
@@ -105,15 +105,21 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
 #models{position:fixed;z-index:3;overflow-y:auto;padding:5px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px #0005;font-size:14px}
 #models>*{padding:7px 10px;border-radius:6px;line-height:20px;overflow-wrap:anywhere}#models p{color:var(--mut)}#models p.bad{color:var(--err)}#models [role=option]{cursor:pointer}#models small{display:block;font-size:12px;line-height:16px;font-weight:400;color:var(--mut)}#models .at{background:var(--soft)}#models [aria-selected=true]{color:var(--g);font-weight:650}
 
+/* The meetings kept in this browser */
+#kept{list-style:none;margin:0;padding:0;display:grid;gap:8px}#kept li{display:flex;align-items:center;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:4px}#kept li.at{border-color:var(--gfill)}
+#kept .to{flex:1;display:block;text-align:left;border-color:transparent;background:none;padding:6px 10px}#kept .to:hover:enabled{background:var(--soft)}#kept .to:disabled{opacity:1}#kept .to>*{display:block;overflow:hidden;text-overflow:ellipsis}#kept .to b{font-size:15px;line-height:21px;font-weight:650}#kept .to small{font-size:13px;line-height:18px;color:var(--mut)}
+#stay:not([hidden]){display:flex;gap:10px;align-items:flex-start;padding:2px 10px;cursor:pointer}#stay input{flex:none;width:18px;height:18px;margin:1px 0 0;accent-color:var(--gfill)}#stay b{display:block;font-size:15px;line-height:20px;font-weight:600}#stay small{display:block;font-size:14px;line-height:19px;color:var(--mut)}
+#meets>.info{flex:none;margin:0 16px 14px}#kept .rid{flex:none;border-color:transparent;background:none;color:var(--mut)}#kept .rid:hover{background:var(--soft);color:var(--ink)}#kept .sure,#wipe.sure{color:var(--err);border-color:var(--err)}#kept .none{border:0;background:none;padding:10px;color:var(--mut)}
+
 #result{flex:1;min-height:0;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);background:var(--bg)}
 #view{grid-area:1/1}#view iframe{display:block;width:100%;height:100%;border:0}
 
 @media(max-width:1000px){#bar{padding-right:14px}}
-@media(max-width:900px){.long{display:none}.short{display:inline}.opened #by span{display:none}#bar p{font-size:13px;line-height:17px}}
+@media(max-width:900px){#old{width:38px;padding:0}#old span{display:none}.long{display:none}.short{display:inline}.opened #by span{display:none}#bar p{font-size:13px;line-height:17px}}
 @media(max-width:640px){
   #bar{flex-wrap:wrap;height:auto;padding:0 14px;gap:0 8px}#bar>*{margin-block:5px}#bar h1{flex:1 0 auto;margin-right:0}
-  /* Second row in the viewer: what was found, export */
-  #look,#gear,#by{order:1}#by span{display:none}.opened #sum{order:2;flex:1 0 calc(100% - 162px);width:0;font-size:13px;line-height:17px;height:36px;max-height:none;display:flex;align-items:center;margin-top:0}#out{order:3;margin-top:0!important}
+  /* Second row in the viewer: what was found, the meetings, export */
+  #look,#gear,#by{order:1}#by span{display:none}.opened #sum{order:2;flex:1 0 calc(100% - 162px);width:0;font-size:13px;line-height:17px;height:36px;max-height:none;display:flex;align-items:center;margin-top:0}#out,.opened #old{order:3;margin-top:0!important}
   #input{padding:0 16px 28px}#claim{padding:24px 0 8px}#wave{height:60px}
   .note{height:60px;-webkit-line-clamp:3}#input .go{flex-wrap:wrap;gap:12px 10px}#anote{order:-1;flex:1 0 100%}
   #input :is(.file,button){min-height:44px}#stext,#ttext{height:132px}#mnote{height:40px;-webkit-line-clamp:2}.two{grid-template-columns:minmax(0,1fr)}
@@ -125,3 +131,5 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
   /* Room for Try Again on the narrowest phones */
   dialog .go button{padding-inline:10px}dialog .go .main{flex:1 0 84px}#toset{flex:none}#stop,#unset{width:auto;flex:0 1 104px}
 }
+/* The smallest phones have no room for the badge as well */
+@media(max-width:350px){#by{display:none}}
