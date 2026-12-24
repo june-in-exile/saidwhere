@@ -22,6 +22,8 @@ The last meeting, with its transcript and summary, comes back when you open the 
 
 A browser gives a page only so much room, about 5 million characters. An hour's meeting can take 80,000, most of it the transcript. When it is full, the page says that changes are no longer kept, until you delete a meeting.
 
+When you opened the page from disk, other HTML files you open from your computer could read the meetings kept in this browser. Turn off **Keep Meetings After This Tab Is Closed** in the list to have them only in this tab. They survive a reload, and are gone once you close the tab. Turning it on again before that keeps them.
+
 ## Listening
 
 Click a sentence, or its time, to play the recording from there. If none is loaded, the page asks for it. Once you have closed that window, clicking the text doesn't ask again until you reopen the page, but clicking a time still does. **Read Aloud**, beside **Load Recording** at the bottom right, starts at the top of what is in view, whenever you like. In the window you can also choose **Read Aloud Instead**: a voice on your device then reads the transcript from that sentence on, and clicking another one goes on from there without asking. It is a voice reading the text, not the recording, so it can't tell you whether the transcript is right. A note points to the button that loads the recording later. Once it is loaded, it plays instead.
@@ -36,7 +38,7 @@ A point is flagged when one of its quotes isn't in the transcript, or when the A
 
 Exports don't carry the flags. To export only what you have checked, choose **Checked Only** in Settings.
 
-**HTML Page**, in the export menu, saves a single file that works on its own. It has the summary as you see it, with your edits and ticks. The whole transcript is in it, so think before you share it. The other meetings kept in this browser are not. So is the recording, every track of it, when one is playing: the menu then says **With Recording**, the file is about a third larger than the recording, and whoever opens it can listen without loading anything.
+**HTML Page**, in the export menu, saves a single file that works on its own. It has the summary as you see it, with your edits and ticks. The whole transcript is in it, so think before you share it. So is the recording, every track of it, when one is playing: the menu then says **With Recording**, the file is about a third larger than the recording, and whoever opens it can listen without loading anything. The other meetings kept in this browser are never in it.
 
 ## Starting from a recording
 

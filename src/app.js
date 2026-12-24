@@ -3,7 +3,10 @@ import { AnswerError, TO_ANSWER, TO_MODELS, TraceError, apart, asSubtitles, askA
 const $ = id => document.getElementById(id), slot = k => document.querySelector(`[data-slot=${k}]`);
 /* File contents only ever go through textContent and value, never through innerHTML */
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e };
-const store = { get(k) { try { return localStorage.getItem(k) } catch (e) { return null } }, set(k, v) { try { localStorage.setItem(k, v); return true } catch (e) { return false } }, drop(k) { try { localStorage.removeItem(k) } catch (e) { } }, keys() { try { return Object.keys(localStorage) } catch (e) { return [] } } };
+/* A page opened from disk shares localStorage with every other HTML file opened from this computer, so any of them could read what is kept there. sessionStorage belongs to one tab: it survives a reload and goes when the tab is closed. There such a page keeps the API keys, and the meetings as well when the reader wants that (LONE) */
+const DISK = location.protocol === 'file:', LONE = 'saidwhere:tab', lone = () => { try { return DISK && localStorage.getItem(LONE) === '1' } catch (e) { return false } };
+const bin = () => lone() ? sessionStorage : localStorage, spot = k => /^(saidwhere:(file:|last$|heard$)|trace-)/.test(k) ? bin() : localStorage;
+const store = { get(k) { try { return spot(k).getItem(k) } catch (e) { return null } }, set(k, v) { try { spot(k).setItem(k, v); return true } catch (e) { return false } }, drop(k) { try { spot(k).removeItem(k) } catch (e) { } }, keys() { try { return Object.keys(bin()) } catch (e) { return [] } } };
 const some = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
 tips(document);
@@ -233,13 +236,19 @@ addEventListener('drop', async e => {
 /* ---------- Services: a recording becomes the transcript, and the prompt is answered ---------- */
 /* Any service that takes the usual requests: POST …/audio/transcriptions with file, model and response_format=verbose_json, and POST …/chat/completions with model and messages */
 const EAR = ['url', 'key', 'model'], MIND = ['aiurl', 'aikey', 'aimodel'], SERVICES = { 'saidwhere:service': EAR, 'saidwhere:ai': MIND };
-const service = k => { const v = kept(k), s = x => typeof v?.[x] === 'string' ? v[x] : ''; return { url: s('url'), key: s('key'), model: s('model') } }, ear = () => service('saidwhere:service'), mind = () => service('saidwhere:ai');
+/* From disk, the key is only in this tab (see DISK). What stays says that there was one (keyed), so that a new tab asks for it (gone) instead of sending a request without it */
+const inTab = k => { try { return json(sessionStorage.getItem(k)) } catch (e) { return undefined } };
+const service = k => { const v = DISK && inTab(k) || kept(k), s = x => typeof v?.[x] === 'string' ? v[x] : ''; return { url: s('url'), key: s('key'), model: s('model'), gone: !!v?.keyed && !s('key') } };
+function keepService(k, v) { if (!DISK) { keep(k, v); return } try { sessionStorage.setItem(k, JSON.stringify(v)) } catch (e) { } keep(k, { url: v.url, model: v.model, keyed: !!v.key }) }
+/* Keys from before this was so */
+if (DISK) for (const k in SERVICES) { const v = kept(k); if (v?.key) keepService(k, inTab(k) || v) }
+const GONE = 'Fill in the API key again. A page opened from disk keeps it only until its tab is closed.', ear = () => service('saidwhere:service'), mind = () => service('saidwhere:ai');
 const host = v => { try { return new URL(endpoint(v)).host } catch (e) { return '' } };
 /* The settings. then: what the reader was about to do when something was still missing here */
 let then = null;
 function settings(why = '', id = 'h4', next = null) {
   then = next && { go: next, why, id }; for (const [k, ids] of Object.entries(SERVICES)) { const v = service(k); ids.forEach((id, i) => { $(id).value = [v.url, v.key, v.model][i] }) }
-  tell('snote', why || 'Kept in this browser, unencrypted. Your services have to allow requests from web pages.');
+  tell('snote', why || (DISK ? 'This page was opened from disk, so the API keys are kept only until this tab is closed.' : 'Kept in this browser, unencrypted.') + ' Your services have to allow requests from web pages.');
   for (const b of $('set').querySelectorAll('.eye')) reveal(b, false);
   $('set').showModal(); $(id).focus();
 }
@@ -248,7 +257,7 @@ $('saveset').onclick = () => {
   for (const [id, path] of [['url'], ['aiurl', TO_ANSWER]]) if (val(id)) try { endpoint(val(id), path) } catch (e) { no(e.message, id); return }
   if (then && !val(then.id)) { no(then.why, then.id); return }
   if (val('aiurl') && !val('aimodel')) { no('Write the name of the AI model.', 'aimodel'); return }
-  for (const [k, [url, key, model]] of Object.entries(SERVICES)) keep(k, { url: val(url), key: val(key), model: val(model) });
+  for (const [k, [url, key, model]] of Object.entries(SERVICES)) keepService(k, { url: val(url), key: val(key), model: val(model) });
   const next = then; $('set').close(); if ($('ask').open) hint(); next?.go();
 };
 /* The gear opens the menu of the screen it is on */
@@ -334,6 +343,7 @@ function hear(go = false) {
   const f = have.recording, old = !anew.has(mark(f)) && past().find(([k]) => k === mark(f));
   if (old) try { take(f, old[1]); $('ask').close(); if (go && !given) askAI(); else $(given && have.claims ? 'go' : 'mind').focus(); return } catch (e) { heard = null }
   if (!ear().url) { settings('Speech to Text makes the transcript. The AI then writes the summary.', 'url', () => hear(go)); return }
+  const no = ear().gone ? 'key' : mind().gone && !(given && have.claims) ? 'aikey' : ''; if (no) { settings(GONE, no, () => hear(go)); return }
   show('hear'); $('which').textContent = $('which').title = f.name; $('start').focus();
 }
 const WHY = { 401: 'The service did not accept the API key.', 403: 'The service did not accept the API key.', 413: 'This is too large for the service.', 429: 'The service is busy or its limit is used up. Try again later.' };
@@ -418,7 +428,7 @@ async function start() {
   const no = m => tell('hnote', m, true), f = have.recording, listen = hears(), a = ear(), b = mind(), own = mine(), asks = !!b.url && !own;
   if (job) return;
   /* The service was taken out of the settings meanwhile */
-  if (listen ? !a.url : !b.url) { $('ask').close(); if (listen) hear(onward); else askAI(); return }
+  if (listen ? !a.url || a.gone : !b.url || b.gone) { $('ask').close(); if (listen) hear(onward); else askAI(); return }
   let toEar, toMind; try { if (listen) toEar = endpoint(a.url); if (asks) toMind = endpoint(b.url, TO_ANSWER) } catch (e) { no(e.message); return }
   const me = job = new AbortController(); let doing, from, part = 0; const at = { stage: '' }, tick = () => { const time = clock(Math.floor((Date.now() - from) / 1000)); tell('hnote', ...at.stage ? progress(at, time) : [`${doing}… ${time}`]); fill(at.stage ? at.stage === 'writing' && at.summary.trim() && covered(at.text, at.summary) : part) }, now = s => { doing = s; part = 0; from = Date.now(); tick() };
   $('ask').classList.add('busy'); now(listen ? 'Transcribing' : 'Asking the AI'); const timer = setInterval(tick, 1000);
@@ -431,7 +441,7 @@ async function start() {
   finally { clearInterval(timer); if (job === me) { job = null; $('ask').classList.remove('busy') } }
 }
 /* The click on Find Sources is all it takes, unless the service is still missing */
-function askAI() { if (!mind().url) { settings('To ask the AI, fill in its service first.', 'aiurl', askAI); return } show('mind'); start() }
+function askAI() { if (!mind().url) { settings('To ask the AI, fill in its service first.', 'aiurl', askAI); return } if (mind().gone) { settings(GONE, 'aikey', askAI); return } show('mind'); start() }
 $('mind').onclick = () => { if (have.transcript) askAI(); else hear(true) }; $('toset').onclick = () => settings('', hears() ? 'url' : 'aiurl');
 $('start').onclick = start; $('stop').onclick = () => $('ask').close();
 $('ask').onclose = () => { job?.abort(); job = null; $('ask').classList.remove('busy') };
@@ -496,7 +506,7 @@ function open() {
     w.focus();
   };
   /* The saved file has the logo in its own header. Here the bar has it */
-  f.srcdoc = page(TEMPLATE, data).replace('<html ', '<html data-in-app ').replace('<head>', '<head>' + ALONE); $('view').replaceChildren(f);
+  f.bin = bin; f.srcdoc = page(TEMPLATE, data).replace('<html ', '<html data-in-app ').replace('<head>', '<head>' + ALONE); $('view').replaceChildren(f);
 }
 function back() { $('view').replaceChildren(); data = hook = null; for (const k in MENU) { $(k).setAttribute('aria-expanded', false); $(k).classList.remove('said') } $('out').dataset.tip = 'Export'; $('out').innerHTML = ICON; screen(false); $('go').focus() }
 $('go').onclick = open; $('back').onclick = back;
@@ -544,7 +554,7 @@ function enter(t, m) {
 /* The browser gives a site only so much room, and then keeps nothing more. That must not go unseen: the ticks would be gone after a reload */
 let tight = false, headline = null;
 function room(ok) {
-  tight = !ok; $('old').classList.toggle('full', tight); $('old').dataset.tip = tight ? 'Browser storage is full. Delete old meetings to make room' : 'Meetings kept in this browser';
+  tight = !ok; $('old').classList.toggle('full', tight); $('old').dataset.tip = tight ? 'Browser storage is full. Delete old meetings to make room' : `Meetings kept in this ${lone() ? 'tab' : 'browser'}`;
   if (!data) return; if (!tight) { headline?.(); return }
   $('sum').classList.add('bad'); $('sum').title = ''; tally('Browser storage is full, so changes are no longer kept. Delete old meetings under Meetings, or export this one now.', 'Storage is full, changes are not kept. Delete old meetings.');
 }
@@ -574,7 +584,7 @@ function listMeetings() {
     rid.setAttribute('aria-label', `Delete ${title}`); sure(rid, 'Delete?', () => { forget(id, m); settled() }); li.append(to, rid); return li;
   }));
   if (!L.length) $('kept').append(el('li', 'No meetings yet. Each one you open is kept here.', 'none')); $('wipe').hidden = !L.length;
-  tell('knote', tight ? 'Browser storage is full, so nothing new is kept. Delete meetings you no longer need.' : 'Kept in this browser only, unencrypted. An exported page has only the meeting it is made from.', tight);
+  tell('knote', tight ? 'Browser storage is full, so nothing new is kept. Delete meetings you no longer need.' : (lone() ? 'Kept in this tab until you close it.' : 'Kept in this browser only, unencrypted.') + ' An exported page has only the meeting it is made from.', tight);
 }
 function change(m) {
   $('meets').close(); if (data) back();
@@ -591,10 +601,26 @@ function forget(id, m) {
 function clear() { entry = null; if (data) back(); have.recording = opened = null; more = []; for (const k in BOX) BOX[k].value = ''; readClaims(''); typed.clear(); for (const k of FIELDS) $(k).value = ''; showWhen(); dated(); brief(); heard = null; readTranscript() }
 /* After deleting there may be room again for what could not be kept */
 function settled() { if (tight) { const ok = !entry || enter(...entry); room(ok); if (ok) hook?.again() } loose = !stash(); listMeetings(); $('h8').focus() }
-$('old').onclick = () => { menu(false); loose = !stash(); listMeetings(); $('meets').showModal(); $('h8').focus() };
+/* The meetings, with their ticks and edits, go from one storage to the other. All of them or none: what doesn't fit stays where it was */
+function carry(from, to) {
+  const has = k => from.getItem(k) !== null, M = Object.keys(from).filter(k => k.startsWith(SLOT)), names = new Set(M.map(k => json(from.getItem(k))?.key).filter(Boolean));
+  const L = [...M, ...[LAST, HEARD].filter(has), ...Object.keys(from).filter(k => names.has(k) || names.has(k.split(':doc:')[0]))], was = L.map(k => [k, to.getItem(k)]);
+  try { for (const k of L) to.setItem(k, from.getItem(k)) } catch (e) { for (const k of L) to.removeItem(k); for (const [k, v] of was) if (v !== null) to.setItem(k, v); return false }
+  for (const k of L) from.removeItem(k); return true;
+}
+$('stay').hidden = !DISK;
+$('stays').onchange = e => {
+  const on = e.target.checked; let ok = false;
+  try { ok = on ? carry(sessionStorage, localStorage) : carry(localStorage, sessionStorage); if (ok) { if (on) localStorage.removeItem(LONE); else localStorage.setItem(LONE, '1') } } catch (x) { }
+  e.target.checked = !lone(); room(!tight); settled(); e.target.focus(); if (!ok) tell('knote', 'There is no room to move the meetings, so nothing was changed. Delete some and try again.', true);
+};
+$('old').onclick = () => { $('stays').checked = !lone(); menu(false); loose = !stash(); listMeetings(); $('meets').showModal(); $('h8').focus() };
 sure($('wipe'), 'Delete All?', () => { for (const [id, m] of meetings()) forget(id, m); store.drop(HEARD); clear(); $('wipe').blur(); settled() });
 
 readClaims('');
+/* Switched back on in another tab: what this one still has is kept again too */
+if (DISK && !lone()) try { carry(sessionStorage, localStorage) } catch (e) { }
+room(true);
 /* The meeting from the last time is back. Only the recording has to be chosen again: a page can't open files by itself */
 { const l = kept(LAST); if (typeof l?.text === 'string') { heard = Array.isArray(l.heard) ? l.heard : null; origin = String(l.name || ''); BOX.transcript.value = l.text; BOX.summary.value = String(l.summary || '') } }
 readTranscript(); brief();

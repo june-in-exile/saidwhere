@@ -99,8 +99,9 @@ export function viewer(template, { logo = '', icon = '' } = {}) {
   /* Going on without audio is only for now. Kept, it would leave the times dead for good, with nothing to say why */
   sub("try{mute=!!localStorage.getItem(KEY+'-norec')}catch(e){}", '');
   sub("$('nr').onclick=()=>{$('ask').close();hush2(true);point(true)};", "$('nr').onclick=()=>{$('ask').close();point(true)};");
+  /* The page around the viewer says where the ticks and edits are kept (bin). */
   /* A saved file starts with the summary as it was then (now), until the reader changes something in it. Without storage it still has that */
-  sub("const KEY=D.key,", "const got=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},KEY=D.key,");
+  sub("const KEY=D.key,", "const bin=()=>window.frameElement?.bin?.()||localStorage,got=k=>{try{return JSON.parse(bin().getItem(k))}catch(e){return null}},KEY=D.key,");
   sub('const o=JSON.parse(localStorage.getItem(DOC));', 'const o=got(DOC)||D.now?.[0];');
   sub('let V={};try{V=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}', 'let V=got(KEY)||D.now?.[1]||{};');
 
@@ -113,8 +114,8 @@ export function viewer(template, { logo = '', icon = '' } = {}) {
   sub('aria-label="Only what the summary left out" data-tip="Only what the summary left out"', 'aria-label="Dim what is in the summary" data-tip="Dim what is in the summary"');
 
   /* When the browser has no more room, the page around the viewer says so */
-  sub("const store=()=>{try{localStorage.setItem(DOC,JSON.stringify({top:D.top,v:3}))}catch(e){}}", "const store=()=>{try{localStorage.setItem(DOC,JSON.stringify({top:D.top,v:3}))}catch(e){window.saidwhere.full?.()}}");
-  sub("const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(V))}catch(e){}};", "const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(V))}catch(e){window.saidwhere.full?.()}};");
+  sub("const store=()=>{try{localStorage.setItem(DOC,JSON.stringify({top:D.top,v:3}))}catch(e){}}", "const store=()=>{try{bin().setItem(DOC,JSON.stringify({top:D.top,v:3}))}catch(e){window.saidwhere.full?.()}}");
+  sub("const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(V))}catch(e){}};", "const save=()=>{try{bin().setItem(KEY,JSON.stringify(V))}catch(e){window.saidwhere.full?.()}};");
 
   /* The marks */
   sub(',say=c=>fix(c)||c.x;', ',say=c=>fix(c)||c.x;' + CODE);

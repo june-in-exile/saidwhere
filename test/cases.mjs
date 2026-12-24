@@ -23,6 +23,7 @@ export const CASES = [
   ['solo.txt', 'solo', { title: 'Weekly meeting', when: '2026-01-05 09:30' }],
   ['tracks.json', 'tracks', { title: 'Tracks', when: '2026-01-05 09:30' }],
   ['odd.txt', 'odd', { title: 'Odd', when: '2026-01-05 09:30' }],
+  ['breaks.md', 'breaks', { title: 'Picnic', when: '2026-01-05 09:30' }],
   ['subtitles.srt', 'failing', { title: 'Failing', when: '2026-01-05 09:30' }],
 ];
 /* Both files of a case, parsed */

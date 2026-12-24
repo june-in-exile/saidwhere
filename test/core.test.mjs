@@ -148,6 +148,15 @@ test('review shows every point and never takes a near match', () => {
   assert.equal(r.lost, 1, 'a quote that only has the wrong sentence number is not lost');
   for (const bad of [{}, [], 'x', { extra: [] }]) assert.equal(review(J, bad, o).ok, false);
 });
+/* numbered.txt shows each run of spaces and line breaks as one space, so that is how a model copies them */
+test('line breaks and repeated spaces inside a sentence make no difference to a quote, anything else does', () => {
+  const J = parseTranscript('**Ann** (0:01)\nwe move the launch\nto  the\tfourteenth\n\n**Bob** (0:09)\nok fine\n'), ask = (q, no = 1) => review(J, [{ topic: 'A', claims: [{ text: 'p', cites: [[no, q]] }] }], o);
+  for (const q of ['the launch to the fourteenth', 'the launch\nto  the', ' launch to ']) { const r = ask(q); assert.deepEqual([r.stats.found, r.stats.flagged, r.lost], [1, 0, 0], q); const [i, x] = r.data.top[0].claims[0].c[0]; assert.ok(r.data.seg.find(s => s[0] === i)[4].includes(x), 'the viewer finds it to highlight') }
+  assert.deepEqual(ask('the launch to the fourteenth', 2).data.top[0].claims[0].c, [[1, 'the launch to the fourteenth']]);
+  for (const q of ['the launchto the', 'The launch to', 'the launch, to the', 'fourteenth ok fine', ' \n ']) assert.equal(ask(q).stats.found, 0, q);
+  /* The page's name, and with it the ticks, stays what it was */
+  assert.equal(ask('ok').data.key, 'trace-' + sha1(o.title + J.segments.length + J.segments[0].text).slice(0, 12));
+});
 test('without problems, review gives what build.py gives', () => {
   for (const l of CASES) if (l[1] !== 'failing') { const [T, C] = load(l), opt = l[2]; assert.deepEqual(review(T, C, opt), { ...check(T, C, opt), lost: 0 }) }
 });

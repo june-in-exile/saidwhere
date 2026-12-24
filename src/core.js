@@ -524,7 +524,8 @@ function refuse(C, when) {
 function trace(J, C, { title, when = '', people, key } = {}) {
   const no = refuse(C, when);
   if (no.length) return { refused: no };
-  const S = J.segments, by = new Map(S.map(s => [s.id, s])), err = [], cited = new Set(), top = [], ids = new Map(), blk = !Array.isArray(C);
+  /* A model reads numbered(), where each run of spaces and line breaks is one space, and copies its quotes from there. So the sentences and the quotes are compared, and shown, in that form */
+  const S = J.segments.map(s => ({ ...s, text: squeeze(s.text) })), by = new Map(S.map(s => [s.id, s])), err = [], cited = new Set(), top = [], ids = new Map(), blk = !Array.isArray(C);
   let lost = 0, n = 0, nq = 0, nf = 0, found = 0, moved = 0;
   for (const t of topicsOf(C)) {
     const out = [];
@@ -535,17 +536,17 @@ function trace(J, C, { title, when = '', people, key } = {}) {
       const group = groups(c), bare = !group && !cites.length && empty(c.flag);
       if (group) n--;
       if (bare) add('no source, so a flag must say why');
-      for (const [no, q] of cites) {
-        nq++;
+      for (const [no, raw] of cites) {
+        nq++; const q = squeeze(raw);
         /* "12" for 12 is not a guess: build.py refuses it, the page takes it as the number it is */
-        const i = typeof no === 'string' && /^\d{1,9}$/.test(no) ? +no : no, s = by.get(i), inside = s => strip(q) && s.text.includes(q);
+        const i = typeof no === 'string' && /^\d{1,9}$/.test(no) ? +no : no, s = by.get(i), inside = s => q && s.text.includes(q);
         if (typeof no === 'string') add(`there is no sentence "${no}"; a sentence number is written without quotation marks`);
         if (s && inside(s)) { cited.add(i); found++; good.push([i, q]); continue }
         const first = S.find(inside);
         if (typeof no !== 'string') add(s ? `sentence ${i} does not contain "${q}"${first ? `; it is in sentence ${first.id}` : ''}\n    Transcript: ${s.text}` : `there is no sentence ${i}`);
         /* The exact words are in one sentence only: the model just miscounted, and there is nothing for the reader to decide. A very short excerpt could be there by chance */
         const all = first ? S.filter(inside) : [];
-        if (all.length === 1 && len(strip(q)) >= 4) { cited.add(first.id); found++; moved++; if (!good.some(([a, b]) => a === first.id && b === q)) good.push([first.id, q]); continue }
+        if (all.length === 1 && len(q) >= 4) { cited.add(first.id); found++; moved++; if (!good.some(([a, b]) => a === first.id && b === q)) good.push([first.id, q]); continue }
         /* build.py names the first sentence that has the excerpt. The one nearest to the number given is the likelier slip */
         const far = s => Math.abs(s.id - i), at = first && isNum(i) ? all.reduce((a, s) => far(s) < far(a) ? s : a) : first;
         miss.push([i, q, at?.id ?? null]);
@@ -556,7 +557,7 @@ function trace(J, C, { title, when = '', people, key } = {}) {
       ids.set(k, point);
       const spot = i => J.timed ? clock(by.get(i).t) : `sentence ${i}`, alt = miss.filter(m => m[2] !== null).map(([, q, at]) => [at, q]);
       const f = [empty(c.flag) ? '' : c.flag, bare && 'The AI gave no source for this point.', blank && 'This point has no text, so exports leave it out.', twin && 'The same point is in the summary twice. Delete one of them.',
-        ...miss.map(([i, q, at]) => !strip(q) ? 'The AI gave an empty quote.' : `The AI quoted “${q}”${by.has(i) ? ` at ${spot(i)}` : ''}, but ${at === null ? 'nobody says exactly this in the transcript' : `these words are at ${spot(at)}`}.`)].filter(Boolean).join('\n');
+        ...miss.map(([i, q, at]) => !q ? 'The AI gave an empty quote.' : `The AI quoted “${q}”${by.has(i) ? ` at ${spot(i)}` : ''}, but ${at === null ? 'nobody says exactly this in the transcript' : `these words are at ${spot(at)}`}.`)].filter(Boolean).join('\n');
       if (f) nf++;
       out.push({ id: k, x: blank ? '' : x, c: good, ...(alt.length ? { alt } : {}), ...(f ? { f } : {}), ...(l ? { l } : {}) });
       lost += miss.filter(([, , at]) => !at).length;
@@ -568,7 +569,7 @@ function trace(J, C, { title, when = '', people, key } = {}) {
   for (const i of cited) if (by.get(i).twin) cov.add(by.get(i).twin);
   for (const s of S) if (cited.has(s.twin)) cov.add(s.id);
   const data = {
-    title, when, made: false, people: strip(people ?? speakers(J)), key: key || 'trace-' + sha1(title + S.length + S[0].text).slice(0, 12),
+    title, when, made: false, people: strip(people ?? speakers(J)), key: key || 'trace-' + sha1(title + S.length + J.segments[0].text).slice(0, 12),
     timed: J.timed, end: Math.max(1, J.end), est: J.estimated, names: !J.dual,
     seg: S.map(s => [s.id, s.t, +s.approx, s.who, s.text, s.twin, +cov.has(s.id), s.play]), top, nq, blk,
   };

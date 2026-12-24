@@ -604,7 +604,36 @@ async function meetings(url, browser) {
   await p.reload(); assert.equal(await p.inputValue('#ttext'), ''); assert.deepEqual(noise, []);
   console.log('ok meetings', url.slice(0, 7));
 }
+/* From disk every HTML file shares localStorage. So the keys stay in the tab, and the meetings too when the reader wants that. Online nothing changes */
+async function stored(url, browser, tmp) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } }), noise = [], local = url.startsWith('file:'), sent = [];
+  const tab = async () => { const p = await ctx.newPage(); p.on('pageerror', e => noise.push(e.message)); p.on('request', r => { if (r.url().includes('a.example')) sent.push(r.url()) }); p.setDefaultTimeout(8000); await p.goto(url); return p };
+  const all = (p, s = 'localStorage') => p.evaluate(s => JSON.stringify(window[s]), s), settings = async p => { await p.click('#gear'); await p.click('#svc') };
+  let p = await tab(); await settings(p); await p.fill('#aiurl', 'https://a.example/v1'); await p.fill('#aikey', 'SECRET-1'); await p.fill('#aimodel', 'm'); await p.click('#saveset');
+  if (!local) { assert.match(await all(p), /SECRET-1/); const q = await tab(); await settings(q); assert.equal(await q.inputValue('#aikey'), 'SECRET-1'); await q.click('#unset'); await q.click('#old'); assert.equal(await q.isVisible('#stay'), false); assert.deepEqual(noise, []); console.log('ok stored', url.slice(0, 7)); return }
+  /* Another file on this computer, as a stranger would write it */
+  const other = join(tmp, 'other.html'); writeFileSync(other, '<p>hi</p>'); const spy = await ctx.newPage(); await spy.goto(pathToFileURL(other).href); const seen = async () => await all(spy) + await all(spy, 'sessionStorage');
+  assert.match(await seen(), /a\.example/, 'the storage is shared, so this test means something'); assert.doesNotMatch(await seen(), /SECRET/);
+  await p.reload(); await settings(p); assert.equal(await p.inputValue('#aikey'), 'SECRET-1'); assert.match(await p.textContent('#snote'), /until this tab is closed/); await p.click('#unset');
+  /* A new tab knows the service and asks for its key before it sends anything */
+  const T = '[00:01] Ann: Apricots arrive on Monday.\n[00:09] Bob: We need forty crates.', { v, says } = helpers(p), q = await tab(); await q.fill('#ttext', T); await q.click('#mind'); assert.equal(await q.isVisible('#set'), true); assert.match(await q.textContent('#snote'), /API key again/);
+  assert.deepEqual([await q.inputValue('#aiurl'), await q.inputValue('#aikey'), await q.inputValue('#aimodel'), sent.length], ['https://a.example/v1', '', 'm', 0]); await q.click('#saveset'); assert.equal(await q.isVisible('#set'), true, 'not without the key'); await q.close();
+  /* A key kept by an older version is taken out of the shared storage */
+  await p.evaluate(() => { sessionStorage.clear(); localStorage.setItem('saidwhere:ai', '{"url":"https://a.example/v1","key":"SECRET-2","model":"m"}') }); assert.match(await seen(), /SECRET-2/); await p.reload(); assert.doesNotMatch(await seen(), /SECRET/); await settings(p); assert.equal(await p.inputValue('#aikey'), 'SECRET-2'); await p.click('#unset');
+
+  /* Meetings are kept as before, until the reader says not to. Then they are in this tab, with ticks and edits, and nowhere else */
+  await p.fill('#ttext', T); await p.fill('#stext', JSON.stringify([{ topic: 'Plan', claims: [{ text: 'Fruit comes', cites: [[1, 'Apricots arrive']] }, { text: 'Crates too', cites: [[2, 'forty crates']] }] }])); await p.click('#go'); await v.locator('.ck').first().click(); assert.match(await seen(), /Apricots/);
+  await p.click('#old'); assert.equal(await p.isChecked('#stays'), true); await p.uncheck('#stays'); await says('knote', /^Kept in this tab until/); assert.doesNotMatch(await seen(), /Apricots|Fruit|trace-/); await p.keyboard.press('Escape');
+  await v.locator('.ck').nth(1).click(); assert.match(await v.locator('#prog').innerText(), /2 \/ 2/); assert.doesNotMatch(await seen(), /Apricots|Fruit|trace-/);
+  await p.reload(); assert.equal(await p.inputValue('#ttext'), T); await p.click('#go'); await v.locator('.cl').first().waitFor(); assert.match(await v.locator('#prog').innerText(), /2 \/ 2/);
+  const r = await tab(); assert.equal(await r.inputValue('#ttext'), ''); await r.click('#old'); assert.equal(await r.isChecked('#stays'), false); assert.match(await r.textContent('#kept'), /^No meetings yet/); await r.close();
+  /* What doesn't fit is not lost on the way back */
+  await p.evaluate(() => { let z = 'z'.repeat(1e5); for (let n = 0; ; n++) try { localStorage.setItem('z' + n, z) } catch (e) { if (z.length < 2) break; z = z.slice(z.length / 2) } }); await p.click('#old'); await p.locator('#stays').click(); await says('knote', /nothing was changed/); assert.equal(await p.isChecked('#stays'), false); assert.match(await all(p, 'sessionStorage'), /Apricots/); assert.doesNotMatch(await seen(), /Apricots/);
+  await p.evaluate(() => { for (const k of Object.keys(localStorage)) if (/^z\d/.test(k)) localStorage.removeItem(k) }); await p.check('#stays'); await says('knote', /^Kept in this browser only/); assert.match(await seen(), /Apricots/); assert.doesNotMatch(await all(p, 'sessionStorage'), /Apricots|trace-/);
+  await p.reload(); await p.click('#go'); await v.locator('.cl').first().waitFor(); assert.match(await v.locator('#prog').innerText(), /2 \/ 2/); assert.doesNotMatch(await seen(), /SECRET/); assert.deepEqual(noise, []);
+  console.log('ok stored', url.slice(0, 7));
+}
 /* At the same time, each in a browser of its own, because they use the clipboard */
 const disk = pathToFileURL(join(root, 'index.html')).href, alone = async (f, url) => { const c = await chromium.launch({ channel: 'chrome' }); try { await f(url, c, mkdtempSync(join(tmp, 'run-'))) } finally { await c.close() } };
-const done = await Promise.allSettled([alone(firstTime, disk), alone(transcribing, disk), alone(lengths, disk), alone(splitting, disk), alone(aloud, disk), alone(meetings, disk), alone(flow, disk), alone(flow, `http://127.0.0.1:${server.address().port}/`)]);
+const done = await Promise.allSettled([alone(firstTime, disk), alone(transcribing, disk), alone(lengths, disk), alone(splitting, disk), alone(aloud, disk), alone(meetings, disk), alone(stored, disk), alone(stored, `http://127.0.0.1:${server.address().port}/`), alone(flow, disk), alone(flow, `http://127.0.0.1:${server.address().port}/`)]);
 server.close(); rmSync(tmp, { recursive: true }); for (const r of done) if (r.reason) throw r.reason;

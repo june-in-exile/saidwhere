@@ -59,6 +59,8 @@ The page sends nothing by itself. There is no server behind it and no tracking. 
 
 Every meeting you open, with its transcript, its summary, your ticks and edits and the details you type, the last transcript and summary you entered, the last five transcripts made from recordings (each with the recording's name, size and date), the AI's answers and the addresses and API keys of the services are kept in this browser's local storage, unencrypted. The keys are never part of an exported file, and neither is any meeting but the one you export. **Meetings**, in the bar on top, lists what is kept and deletes it, one by one or all at once. The addresses and keys stay until you empty them in the settings.
 
+When you open `index.html` from disk, the browser lets every other HTML file opened from your computer read that storage. So the API keys are then kept only in the tab, until you close it, and **Meetings** has a switch that does the same with your meetings.
+
 **Find Sources** sends the whole transcript to whoever runs the service, unless it is a machine of your own.
 
 ## Formats

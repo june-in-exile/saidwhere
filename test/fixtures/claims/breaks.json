@@ -1,0 +1,38 @@
+[
+ {
+  "topic": "Picnic",
+  "claims": [
+   {
+    "text": "The picnic moves to the harbour on Friday.",
+    "cites": [
+     [
+      1,
+      "the picnic to the harbour on Friday"
+     ]
+    ]
+   },
+   {
+    "text": "The boat leaves at nine.",
+    "cites": [
+     [
+      1,
+      "on Friday. The boat leaves at nine"
+     ]
+    ]
+   },
+   {
+    "text": "Bob brings blankets.",
+    "cites": [
+     [
+      2,
+      "Fine by me. I bring the blankets."
+     ],
+     [
+      2,
+      "I bring\nthe  blankets"
+     ]
+    ]
+   }
+  ]
+ }
+]
