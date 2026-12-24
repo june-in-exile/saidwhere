@@ -66,13 +66,14 @@ textarea::placeholder,.fields input::placeholder{color:var(--mut);opacity:1}
 #details summary::after{content:'›';width:12px;flex:none;text-align:center;font-size:20px;line-height:1;color:var(--mut)}#details[open] summary::after{transform:rotate(90deg)}
 #details summary:hover{color:var(--g)}#details summary>span:first-child{flex:none}
 #short{flex:1;text-align:right;font-size:14px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fields{display:grid;grid-template-columns:250px minmax(0,1fr);gap:12px 16px;padding:4px 0 18px}
+.fields{display:grid;grid-template-columns:320px minmax(0,1fr);gap:12px 16px;padding:4px 0 18px}
 .fields .wide{grid-column:1/-1}
 .fields label{font-size:14px;font-weight:600}
 .fields input{display:block;width:100%;height:40px;margin-top:3px;padding:0 11px;font-weight:400;font-size:16px;background:var(--field);border:1px solid color-mix(in srgb,var(--mut) 85%,var(--card));border-radius:8px}
 .fields input[aria-invalid=true]{border-color:var(--err);box-shadow:inset 0 0 0 1px var(--err)}
 .fields span{display:block;height:20px;font-size:13px;line-height:20px;font-weight:400;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fields input[aria-invalid=true]+span{color:var(--err);font-weight:600}
+.fields input[aria-invalid=true]+span,.fields label:has([aria-invalid=true])>span:last-child{color:var(--err);font-weight:600}
+.fields input[type=hidden]{display:none}.fields .pair{display:flex;gap:8px;height:auto;overflow:visible}.fields .pair input{flex:1.5;min-width:0}.fields .pair input[type=time]{flex:1}.fields input::-webkit-calendar-picker-indicator{cursor:pointer}
 
 /* The same menu as the viewer's, template/template.html */
 #menu{position:fixed;top:58px;right:20px;z-index:21;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 14px 0;box-shadow:0 12px 32px #0003;font-size:14px}
