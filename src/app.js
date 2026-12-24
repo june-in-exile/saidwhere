@@ -664,6 +664,8 @@ room(true);
 { const l = kept(LAST); if (typeof l?.text === 'string') { heard = Array.isArray(l.heard) ? l.heard : null; origin = String(l.name || ''); BOX.transcript.value = l.text; BOX.summary.value = String(l.summary || '') } }
 readTranscript(); brief();
 /* A first visit points at the demo, once: not where meetings are kept already. Got it, or opening the demo, puts the hint away for good */
+/* The demo opens in place, and its Back leads here again. A page opened from disk is not where that Back leads, so there it stays open beside the demo */
+if (DISK) { $('demo').target = '_blank'; $('demo').rel = 'noopener' }
 { const SEEN = 'saidwhere:demo-seen', seen = () => { store.set(SEEN, '1'); $('dhint').hidden = true }; $('dhint').hidden = DEMO || !!store.get(SEEN) || meetings().length > 0; $('dhx').onclick = seen; $('demo').addEventListener('click', seen); $('demo').addEventListener('auxclick', seen) }
 /* The demo opens its meeting as a reader would: the transcript, the summary with its sources, the title and date, then Find Sources. Back goes to an empty home page */
 if (DEMO) {

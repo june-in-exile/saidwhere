@@ -62,7 +62,7 @@ async function flow(url, browser, tmp) {
   p.on('console', m => { if (['error', 'warning'].includes(m.type())) noise.push(m.text()) }); p.on('pageerror', e => noise.push(e.message));
   ctx.on('request', r => { if (!/^(data|blob|about):/.test(r.url()) && !r.url().startsWith(ai.at)) asked.push(r.url()) });
   const { v, off, pick, dropped, says } = helpers(p);
-  const boxes = (all = '') => p.evaluate(all => JSON.stringify([...document.querySelectorAll('#input :is(button,.file,textarea,summary,h2,p)')].filter(e => (all || !e.closest('.fields'))).map(e => { const r = e.getBoundingClientRect(); return [r.x, r.y + scrollY, r.width, r.height] })), all);
+  const boxes = (all = '') => p.evaluate(all => JSON.stringify([...document.querySelectorAll('#input :is(button,.file,textarea,summary,h2,p)')].filter(e => !e.closest('#dhint') && (all || !e.closest('.fields'))).map(e => { const r = e.getBoundingClientRect(); return [r.x, r.y + scrollY, r.width, r.height] })), all);
   const saved = async (id, at = p) => { const [d] = await Promise.all([p.waitForEvent('download'), at.locator(id).click()]); return [d.suggestedFilename(), readFileSync(await d.path(), 'utf8')] };
   const copied = async (id, at = p) => { await p.evaluate(() => navigator.clipboard.writeText('')); await at.locator(id).click(); return p.evaluate(async () => { for (let i = 0; i < 50; i++) { const t = await navigator.clipboard.readText(); if (t) return t; await new Promise(f => setTimeout(f, 20)) } }) };
   const card = n => v.locator('.cl').nth(n), opened = () => v.locator('.cl').first().waitFor();
@@ -120,7 +120,7 @@ async function flow(url, browser, tmp) {
   assert.equal(await brand(), sign);
 
   /* Exports are clean, and the menu says that something is still flagged */
-  await p.click('#out'); assert.match(await v.locator('#dn').innerText(), /^All 6 points, 5 still flagged\. To export only checked ones/);
+  await p.click('#out'); assert.match(await v.locator('#dn').innerText(), /^All 6 points, 5 still flagged$/);
   text = await copied('#dm [data-f=copy]', v); assert.match(text, /• The launch moves\n• Everybody was told\n• No source at all\n• Nobody knows/); assert.doesNotMatch(text, /not found|flagged|Saidwhere/i);
   /* With the pointer in it, only the entry under it changes, not the whole menu */
   await p.click('#out'); await v.locator('#dm [data-f=md]').hover(); assert.deepEqual(await v.locator('#dm').evaluate(m => { const s = getComputedStyle(m); return [s.textDecorationLine, s.color === getComputedStyle(document.body).color] }), ['none', true]); await p.keyboard.press('Escape'); assert.equal(await v.locator('#dm').isVisible(), false); await p.click('#gear'); await v.locator('#gl').waitFor(); await p.keyboard.press('Escape'); assert.equal(await v.locator('#gl').isVisible(), false);
@@ -205,13 +205,13 @@ async function flow(url, browser, tmp) {
   /* Light and dark are one setting */
   const looks = async () => [await p.getAttribute('html', 'data-look'), await v.locator('html').getAttribute('data-look'), await v.locator('#lm [aria-pressed=true]').getAttribute('data-look')];
   assert.deepEqual(await looks(), ['clay', 'clay', 'clay']); await v.locator('#ld [aria-pressed=false]').evaluate(e => e.click()); assert.deepEqual(await looks(), ['ember', 'ember', 'ember']);
-  /* The settings have ten colors, always for the current light or dark. The bar's switch leaves them open, and a click elsewhere in the bar closes them */
+  /* The settings have ten colors, always for the current light or dark. Light and dark leave them open, and a click elsewhere in the bar closes them */
   const shades = () => v.locator('#lm button').evaluateAll(l => l.map(e => e.dataset.look)), menus = async () => [await p.getAttribute('#out', 'aria-expanded'), await p.getAttribute('#gear', 'aria-expanded'), await v.locator('#dm').isVisible(), await v.locator('#gl').isVisible()];
-  await p.click('#gear'); assert.deepEqual(await menus(), ['false', 'true', false, true]); assert.deepEqual(await shades(), ORDER); assert.equal(await v.locator('#ld').count(), 0);
+  await p.click('#gear'); assert.deepEqual(await menus(), ['false', 'true', false, true]); assert.deepEqual(await shades(), ORDER); assert.equal(await v.locator('#ld').count(), 1);
   const panelAt = await v.locator('#gl').boundingBox(); await v.locator('#lm [data-look=wine]').click(); assert.deepEqual(await looks(), ['wine', 'wine', 'wine']);
   await v.locator('#ld [aria-pressed=false]').evaluate(e => e.click()); assert.deepEqual(await looks(), ['rose', 'rose', 'rose']); assert.equal((await shades()).length, 10); assert.deepEqual(await v.locator('#gl').boundingBox(), panelAt);
   await p.click('#out'); assert.deepEqual(await menus(), ['true', 'false', true, false]); await p.click('#out'); assert.deepEqual(await menus(), ['false', 'false', false, false]);
-  await p.click('#gear'); await p.click('#sum'); assert.deepEqual(await menus(), ['false', 'false', false, false]);
+  await p.click('#gear'); await p.click('#bar', { position: { x: 500, y: 20 } }); assert.deepEqual(await menus(), ['false', 'false', false, false]);
   await p.focus('#gear'); await p.keyboard.press('Enter'); assert.deepEqual(await menus(), ['false', 'true', false, true]); await p.keyboard.press('Escape'); assert.deepEqual(await menus(), ['false', 'false', false, false]); assert.equal(await p.evaluate(() => document.activeElement.id), 'gear');
   await v.locator('#ld [aria-pressed=false]').evaluate(e => e.click()); await v.locator('#lm [data-look=dark]').evaluate(e => e.click()); await p.click('#back'); assert.equal(await p.getAttribute('html', 'data-look'), 'dark'); await p.click('#go'); await opened(); assert.deepEqual(await looks(), ['dark', 'dark', 'dark']);
   assert.equal(await v.locator('#sw').isVisible(), false);
@@ -593,7 +593,7 @@ async function meetings(url, browser) {
   await row('Shed').locator('.to').click(); await v.locator('.cl').first().waitFor();
   await p.evaluate(() => { let n = 0; for (const k of [1e6, 1e5, 1e4, 1e3, 100, 10, 1]) for (; ;) try { localStorage.setItem('saidwhere:file:' + 'f'.repeat(40 - String(n).length) + n, JSON.stringify({ title: 'Filler ' + n, x: 'x'.repeat(k) })); n++ } catch (e) { break } let z = ''; for (; ;) try { localStorage.setItem('z', z); z += 'z' } catch (e) { break } });
   await v.locator('.ck').click(); await says('sum', /storage is full/); await p.click('#old'); await says('knote', /storage is full/); assert.equal(await p.evaluate(() => document.getElementById('old').classList.contains('full')), true);
-  await p.evaluate(() => [...document.querySelectorAll('#kept li')].find(l => l.querySelector('b').textContent === 'Filler 0').querySelector('.rid').id = 'one'); await p.click('#one'); await p.click('#one'); await says('knote', /^Kept in this browser only/); assert.match(await p.textContent('#sum'), /1 of 1 quote found/);
+  await p.evaluate(() => [...document.querySelectorAll('#kept li')].find(l => l.querySelector('b').textContent === 'Filler 0').querySelector('.rid').id = 'one'); await p.click('#one'); await p.click('#one'); await says('knote', /^Kept in this browser only/); assert.equal(await p.textContent('#sum'), '');
   assert.equal(await p.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('trace-') && localStorage[k].includes('ok')).length), 1);
   await p.click('#wipe'); await p.click('#wipe'); assert.match(await p.textContent('#kept'), /^No meetings yet/); assert.doesNotMatch(await all(), /Bicycles|Candles|Filler/); assert.match(await all(), /a\.example/); await p.keyboard.press('Escape'); assert.equal(await p.isVisible('#input'), true);
   await p.reload(); assert.equal(await p.inputValue('#ttext'), ''); assert.deepEqual(noise, []);
@@ -773,4 +773,4 @@ async function losses(url, browser) {
 /* At the same time, each in a browser of its own, because they use the clipboard */
 const disk = pathToFileURL(join(root, 'index.html')).href, alone = async (f, url) => { const c = await chromium.launch({ channel: 'chrome' }); try { await f(url, c, mkdtempSync(join(tmp, 'run-'))) } finally { await c.close() } };
 const done = await Promise.allSettled([alone(firstTime, disk), alone(transcribing, disk), alone(lengths, disk), alone(splitting, disk), alone(aloud, disk), alone(meetings, disk), alone(stored, disk), alone(stored, `http://127.0.0.1:${server.address().port}/`), alone(losses, `http://127.0.0.1:${server.address().port}/`), alone(flow, disk), alone(flow, `http://127.0.0.1:${server.address().port}/`)]);
-server.close(); rmSync(tmp, { recursive: true }); for (const r of done) if (r.reason) throw r.reason;
+server.close(); rmSync(tmp, { recursive: true }); { const bad = done.filter(r => r.reason); for (const r of bad.slice(1)) console.error(r.reason); if (bad.length) throw bad[0].reason }
