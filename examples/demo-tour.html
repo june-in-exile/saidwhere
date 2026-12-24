@@ -44,15 +44,20 @@ addEventListener('load',()=>{
   addEventListener('keydown',e=>{if((e.key==='ArrowDown'||e.key==='ArrowUp')&&!e.target.closest?.('input,textarea,[contenteditable=true]'))moved=true},true);
   let asked=0;addEventListener('click',e=>{if(e.target.closest?.('.q'))asked=Date.now()},true);
   q('#player')?.addEventListener('play',()=>{if(Date.now()-asked<3000)heard=true});
+  /* Rearranging counts only when a drag of a handle, or Tab and Shift Tab, changed the order; a heading folding up or a filter changes what is drawn, not the order */
+  let moves=0;const watch=()=>{const was=order();setTimeout(()=>{if(order()!==was)moves++},150)};let held=null;
+  addEventListener('pointerdown',e=>{if(e.target.closest?.('.grip'))held=order()},true);
+  addEventListener('pointerup',()=>{if(held===null)return;const was=held;held=null;setTimeout(()=>{if(order()!==was)moves++},150)},true);
+  addEventListener('keydown',e=>{if(e.key==='Tab'&&!e.target.closest?.('#tour'))watch()},true);
   /* Each step: what to light up, and when it counts as done. A step with no ok is only to read, and Next ticks it off */
   const S=[
     {h:'Move between points',p:'Click a point, then use <kbd>↓</kbd> <kbd>↑</kbd> to go to the next or previous one.',at:()=>q('.cl.on')||q('.cl'),ok:()=>moved},
     {h:'See where it came from',p:'The selected point lists the sentences it was based on. Click one to hear that moment.',at:()=>q('.cl.on .q'),ok:()=>heard},
     {h:'Show only flagged points',p:'Points the AI isn\u2019t sure about have a dot. Click the dot count at the top to see just those.',at:()=>q('#fF'),ok:()=>q('#fF')?.getAttribute('aria-pressed')==='true'},
     {h:'Tick what\u2019s right',p:'If a point checks out, tick its box. The counter at the top shows your progress.',at:()=>q('.cl.on .ck')||[...document.querySelectorAll('.cl .ck')].find(n=>n.offsetParent),start:()=>{ticks0=ticks()},ok:()=>ticks()>ticks0},
-    {h:'Edit anything',p:'Press <kbd>Enter</kbd> or double-click a point to change its text. The title and names work the same way.',at:()=>q('.cl.on .h')||q('.cl .h'),ok:()=>!!q('.cl textarea,.cl input:not([type]),.cl input[type=text],.cl [contenteditable=true]')},
-    {h:'Drag to rearrange',p:'Drag the handle on a point\u2019s left to move it, to the right to nest it, or onto another point to merge.',at:()=>q('.cl.on .grip')||q('.cl .grip'),start:()=>{order0=order()},ok:()=>order()!==order0,drag:true}];
-  let i=0,done=S.map(()=>false),lit=null,timer=0,order0='',ticks0=0;
+    {h:'Edit anything',p:'Click a point or a heading, then press <kbd>Enter</kbd> to change its text. Double-clicking works too, and so do the title and names.',at:()=>q('.cl.on .h')||q('.cl .h'),start:()=>{/* The last step leaves focus on a tick box, where Enter would untick it */const f=document.activeElement;if(f?.closest?.('#list button'))f.blur()},ok:()=>!!q('.cl textarea,.cl input:not([type]),.cl input[type=text],.cl [contenteditable=true]')},
+    {h:'Drag to rearrange',p:'Drag the handle on a point\u2019s left to move it, to the right to nest it, or onto another point to merge.',at:()=>q('.cl.on .grip')||q('.cl .grip'),start:()=>{moves0=moves},ok:()=>moves>moves0,drag:true}];
+  let i=0,done=S.map(()=>false),lit=null,timer=0,moves0=0,ticks0=0;
   const ticks=()=>document.querySelectorAll('.ck[aria-checked=true]').length;
   const order=()=>[...document.querySelectorAll('.cl')].map(n=>n.dataset.c+'<'+(n.parentElement.closest('.cl')?.dataset.c||'')).join();
   /* The pointer glides in toward the step's target and clicks, again every few seconds until the step is done */
