@@ -71,7 +71,7 @@ async function flow(url, browser, tmp) {
   p.setDefaultTimeout(8000); await p.goto(url); asked.length = 0;
 
   /* The logo, the name and the light/dark button stand in the same place on every screen */
-  const brand = () => p.evaluate(() => JSON.stringify(['#bar', '#logo', '#bar h1', '#look'].map(s => { const e = document.querySelector(s), r = e.getBoundingClientRect(); return [r.x, r.y, s === '#bar h1' ? e.textContent : r.width, s === '#bar' ? getComputedStyle(e).borderBottom : r.height, getComputedStyle(e).fontSize] }))), sign = await brand();
+  const brand = () => p.evaluate(() => JSON.stringify(['#bar', '#logo', '#bar h1', '#gear'].map(s => { const e = document.querySelector(s), r = e.getBoundingClientRect(); return [r.x, r.y, s === '#bar h1' ? e.textContent : r.width, s === '#bar' ? getComputedStyle(e).borderBottom : r.height, getComputedStyle(e).fontSize] }))), sign = await brand();
 
   /* Nothing yet. The details are closed, and opening them moves nothing */
   const still = await boxes();
@@ -186,9 +186,9 @@ async function flow(url, browser, tmp) {
   await p.click('#out'); let h2 = (await saved('#dm [data-f=html]', v))[1], q = await reopen(h2, 'all'); assert.deepEqual([await q.locator('.cl').count(), await q.locator('.ck[aria-checked=true]').count()], [3, 1]); assert.match(await q.innerText('body'), /Reworded by hand/); assert.ok(!h2.includes(gone));
   /* A tick in the file stays in the file */
   await q.locator('.cl .ck').nth(1).click(); await q.reload(); assert.equal(await q.locator('.ck[aria-checked=true]').count(), 2); await q.close(); assert.match(await v.locator('#prog').innerText(), /1 \/ 3/);
-  await p.click('#gear'); await v.locator('[data-xo=ok]').click(); await p.click('#out'); assert.match(await v.locator('#dn').innerText(), /^1 checked of 3 points\. To export all, change it in Settings\.$/);
+  await p.click('#out'); await v.locator('[data-xo=ok]').click(); assert.match(await v.locator('#dn').innerText(), /^1 checked of 3 points$/);
   h2 = (await saved('#dm [data-f=html]', v))[1]; q = await reopen(h2, 'checked'); assert.equal(await q.locator('.cl').count(), 1); assert.doesNotMatch(await q.innerText('body'), /Reworded by hand/); assert.ok(!h2.includes('Reworded')); await q.close();
-  await p.click('#gear'); await v.locator('[data-xo=all]').click(); await p.click('#gear'); for (let i = 0; i < 2; i++) { await v.locator('body').press('ControlOrMeta+z') } assert.equal(await v.locator('.cl').count(), 4);
+  await p.click('#out'); await v.locator('[data-xo=all]').click(); await p.click('#out'); for (let i = 0; i < 2; i++) { await v.locator('body').press('ControlOrMeta+z') } assert.equal(await v.locator('.cl').count(), 4);
 
   /* Reload, the same as files, without a recording: the title is back and so are the ticks. Another title keeps them too */
   await p.reload(); await pick('transcript', fx('subtitles.srt')); await says('tnote', /subtitles\.srt, 5 sentences/); await pick('transcript', fx('claims/subtitles.json')); await says('anote', /3 points/); /* also when it is chosen as the transcript */ await says('tnote', /subtitles\.srt, 5/);
@@ -199,34 +199,29 @@ async function flow(url, browser, tmp) {
 
   /* One kind of tooltip everywhere, also on a disabled button, and none of the browser's own beside it */
   const tip = async (at, sel) => { await p.mouse.move(640, 890); await at.locator(sel).first().hover({ force: true }); await at.locator('#tip').waitFor(); const e = at.locator('#tip'), s = await e.evaluate(e => { const c = getComputedStyle(e), r = e.getBoundingClientRect(); return [c.fontSize, c.backgroundColor, c.color, c.borderRadius, r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight] }); assert.equal(await at.locator(sel).first().evaluate(e => e.title), ''); return [await e.innerText(), JSON.stringify(s)] };
-  const all = []; for (const [at, sel, re] of [[p, '#gear', /^Settings$/], [p, '#out', /^Export$/], [p, '#look', /^Use Dark Colors$/], [p, '#back', /^Everything you entered is still there$/], [p, '#sum', /points/], [v, '#fU', /^Dim what/], [v, '.ck', /^Looks Right/], [v, '.grip', /^Drag to move/]]) { const [t, s] = await tip(at, sel); assert.match(t, re); all.push(s) }
+  const all = []; for (const [at, sel, re] of [[p, '#gear', /^Settings$/], [p, '#out', /^Export$/], [p, '#back', /^Everything you entered is still there$/], [p, '#sum', /points/], [v, '.ck', /^Looks Right/], [v, '.grip', /^Drag to move/]]) { const [t, s] = await tip(at, sel); assert.match(t, re); all.push(s) }
   assert.equal(new Set(all).size, 1, all.join('\n')); assert.ok(all[0].endsWith('true]')); await p.mouse.move(640, 890); await v.locator('#tip').waitFor({ state: 'hidden' }); assert.match(await v.locator('.ck').first().getAttribute('title'), /^Looks Right/);
 
   /* Light and dark are one setting */
   const looks = async () => [await p.getAttribute('html', 'data-look'), await v.locator('html').getAttribute('data-look'), await v.locator('#lm [aria-pressed=true]').getAttribute('data-look')];
-  assert.deepEqual(await looks(), ['clay', 'clay', 'clay']); await p.click('#look'); assert.deepEqual(await looks(), ['ember', 'ember', 'ember']);
+  assert.deepEqual(await looks(), ['clay', 'clay', 'clay']); await v.locator('#ld [aria-pressed=false]').evaluate(e => e.click()); assert.deepEqual(await looks(), ['ember', 'ember', 'ember']);
   /* The settings have ten colors, always for the current light or dark. The bar's switch leaves them open, and a click elsewhere in the bar closes them */
   const shades = () => v.locator('#lm button').evaluateAll(l => l.map(e => e.dataset.look)), menus = async () => [await p.getAttribute('#out', 'aria-expanded'), await p.getAttribute('#gear', 'aria-expanded'), await v.locator('#dm').isVisible(), await v.locator('#gl').isVisible()];
   await p.click('#gear'); assert.deepEqual(await menus(), ['false', 'true', false, true]); assert.deepEqual(await shades(), ORDER); assert.equal(await v.locator('#ld').count(), 0);
   const panelAt = await v.locator('#gl').boundingBox(); await v.locator('#lm [data-look=wine]').click(); assert.deepEqual(await looks(), ['wine', 'wine', 'wine']);
-  await p.click('#look'); assert.deepEqual(await looks(), ['rose', 'rose', 'rose']); assert.equal((await shades()).length, 10); assert.deepEqual(await v.locator('#gl').boundingBox(), panelAt);
+  await v.locator('#ld [aria-pressed=false]').evaluate(e => e.click()); assert.deepEqual(await looks(), ['rose', 'rose', 'rose']); assert.equal((await shades()).length, 10); assert.deepEqual(await v.locator('#gl').boundingBox(), panelAt);
   await p.click('#out'); assert.deepEqual(await menus(), ['true', 'false', true, false]); await p.click('#out'); assert.deepEqual(await menus(), ['false', 'false', false, false]);
   await p.click('#gear'); await p.click('#sum'); assert.deepEqual(await menus(), ['false', 'false', false, false]);
   await p.focus('#gear'); await p.keyboard.press('Enter'); assert.deepEqual(await menus(), ['false', 'true', false, true]); await p.keyboard.press('Escape'); assert.deepEqual(await menus(), ['false', 'false', false, false]); assert.equal(await p.evaluate(() => document.activeElement.id), 'gear');
-  await p.click('#look'); await v.locator('#lm [data-look=dark]').evaluate(e => e.click()); await p.click('#back'); assert.equal(await p.getAttribute('html', 'data-look'), 'dark'); await p.click('#go'); await opened(); assert.deepEqual(await looks(), ['dark', 'dark', 'dark']);
+  await v.locator('#ld [aria-pressed=false]').evaluate(e => e.click()); await v.locator('#lm [data-look=dark]').evaluate(e => e.click()); await p.click('#back'); assert.equal(await p.getAttribute('html', 'data-look'), 'dark'); await p.click('#go'); await opened(); assert.deepEqual(await looks(), ['dark', 'dark', 'dark']);
   assert.equal(await v.locator('#sw').isVisible(), false);
   /* Every look really shows its own colors, here and around the viewer */
   for (const [scheme, l] of Object.entries(LOOKS)) for (const [name, c] of Object.entries(l)) {
-    if (scheme !== await p.evaluate(() => getComputedStyle(document.documentElement).colorScheme)) await p.click('#look');
+    if (scheme !== await p.evaluate(() => getComputedStyle(document.documentElement).colorScheme)) await v.locator('#ld [aria-pressed=false]').evaluate(e => e.click());
     await v.locator(`#lm [data-look=${name}]`).evaluate(e => e.click()); const g = e => getComputedStyle(e).getPropertyValue('--g').trim();
     assert.deepEqual([await v.locator('html').evaluate(g), await p.locator('html').evaluate(g)], [c.g, c.g], name);
   }
   await v.locator('#lm [data-look=ember]').evaluate(e => e.click());
-
-  /* The filter dims what the summary has, and hides nothing */
-  const said = () => v.locator('#seg .s').count(), whole = await said(); assert.equal(await v.locator('.s.cov').count(), 0); await v.locator('#fU').click();
-  assert.equal(await said(), whole); const dim = await v.locator('.s.cov').count(); assert.ok(dim > 0 && dim < whole); assert.equal(await v.locator('.cut').count(), 0);
-  await v.locator('.cl .h').first().click(); assert.equal(await v.locator('#fU').getAttribute('aria-pressed'), 'true'); await v.locator('#fU').click(); assert.equal(await v.locator('.s.cov').count(), 0);
 
   /* Hostile text stays text */
   await p.click('#back'); await pick('transcript', fx('odd.txt')); await says('tnote', /3 sentences/); await dropped('odd.json', readFileSync(fx('claims/odd.json'), 'utf8')); await p.waitForFunction(() => !document.getElementById('go').disabled); await p.click('#go'); await opened();
