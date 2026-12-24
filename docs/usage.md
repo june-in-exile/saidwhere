@@ -7,12 +7,14 @@ The [Quick Start](../README.md#quick-start) covers the usual way through. This p
 You need a transcript or a recording. The summary is optional.
 
 - **The summary** goes on the left: paste it, or choose a Markdown or TXT file. Leave it empty and the AI writes one.
-- **The transcript** goes on the right: paste it, or choose an SRT, VTT, Markdown, JSON or TXT file, with or without times. It is drawn as a sound wave, higher where more is said.
-- **The recording** goes below. Beside a transcript it is only for playback and isn't sent anywhere. If their times are too far apart, a note in amber says that they may be from different meetings. You can go on all the same, or remove the wrong one. Times of day, such as 14:00, can't be compared. If there is no transcript, the recording is made into one (see below). If your transcript doesn't have a time on every line, clear it and then add the recording to get one that does.
-- **Several tracks** of one meeting, such as the microphone and the computer's sound that some recorders keep apart, can be chosen or dropped together, and **Add Track** adds one more. They all start at 0:00 and play as one recording. If their lengths differ by more than 30 seconds, a note asks whether they are from the same meeting. In the summary, the **tracks** button beside the speed mutes one at a time, and sets when each track starts, in seconds after the longest one (negative if it started before), to line them up by ear. The exported page keeps these starts. Speech to Text takes one track only, so with several, add the transcript yourself.
+- **The transcript** goes in the middle: paste it, or choose an SRT, VTT, Markdown, JSON or TXT file, with or without times. It is drawn as a sound wave, higher where more is said.
+- **The recording**, on the right, is for when you have no transcript: it is made into one ([see below](#starting-from-a-recording)). So it is one or the other. While there is a transcript, the recording is greyed out, and the other way round. Clear the transcript, or remove the recording, to switch.
+
+If you have both, add the transcript here, and the recording in the summary with **Load Recording**, at the bottom right. There it is only for playback and isn't sent anywhere. It needs a transcript with times. If your transcript doesn't have a time on every line, clear it and add the recording here to get one that does.
+
 - **Find Sources** asks the AI and opens the result. **Open Summary** brings it back later without asking again.
 
-The last meeting, with its transcript and summary, comes back when you open the page again. Only the recording has to be chosen anew.
+The last meeting, with its transcript and summary, comes back when you open the page again. Only the recording has to be loaded anew.
 
 ## Earlier meetings
 
@@ -40,9 +42,17 @@ Exports don't carry the flags. To export only what you have checked, choose **Ch
 
 **HTML Page**, in the export menu, saves a single file that works on its own. It has the summary as you see it, with your edits and ticks. The whole transcript is in it, so think before you share it. So is the recording, every track of it, when one is playing: the menu then says **With Recording**, the file is about a third larger than the recording, and whoever opens it can listen without loading anything. The other meetings kept in this browser are never in it.
 
+## Listening along
+
+**Load Recording** in the summary takes one file, or several tracks of one meeting chosen together, such as the microphone and the computer's sound that some recorders keep apart. They all start at 0:00 and play as one recording. The **tracks** button beside the speed mutes one at a time, and sets when each track starts, in seconds after the longest one (negative if it started before), to line them up by ear. The exported page keeps these starts.
+
+If the times of the transcript and the recording are too far apart, a note in amber on top says that they may be from different meetings. You can go on all the same, or load another one. Times of day, such as 14:00, can't be compared.
+
+The recording is still there when you go **Back** and open the summary again, until you reload the page.
+
 ## Starting from a recording
 
-A recording without a transcript goes to the speech-to-text service under **Settings**, **AI Services** ([what it needs](ai-services.md#speech-to-text)), which sends back a transcript with a time for every line. A recording of more than 10 minutes goes in pieces, and the window says which one it is at. If you cancel, or it fails, the recording stays, and **Find Sources** starts it again. You can correct words in the box, and the times stay. If an AI service is filled in too, the summary follows by itself.
+A recording without a transcript goes to the speech-to-text service under **Settings**, **AI Services** ([what it needs](ai-services.md#speech-to-text)), which sends back a transcript with a time for every line. A recording of more than 10 minutes goes in pieces, and the window says which one it is at. If you cancel, or it fails, the recording stays, and **Find Sources** starts it again. Speech to Text takes one track only. You can correct words in the box, and the times stay. If an AI service is filled in too, the summary follows by itself.
 
 The last five transcripts are kept in this browser, so choosing the same recording again brings its transcript back at once. To make a new one, clear the transcript and add the recording again.
 

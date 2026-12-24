@@ -35,8 +35,8 @@
     <div id="wave" aria-hidden="true"></div>
     <p id="ends" aria-hidden="true"><span></span><span></span></p>
     <!-- The start of what the reader puts in, right above the boxes it is about -->
-    <div id="intake"><h2 id="h9">Your meeting</h2><p id="need">Add at least a transcript or a recording. The summary can be left out.</p></div>
-    <!-- In the order of the screen with the result: the summary left, the transcript right -->
+    <div id="intake"><h2 id="h9">Your meeting</h2><p id="need">Add a transcript or a recording. The summary can be left out.</p></div>
+    <!-- In the order of the screen with the result: the summary left, what it is checked against right -->
     <div class="two">
       <section class="panel" aria-labelledby="h2" data-slot="summary">
         <div class="head"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-doc"/></svg></span><h2 id="h2">Summary</h2><label class="file">Choose File<input type="file" accept=".md,.markdown,.txt,.json" aria-label="Choose the summary file"></label></div>
@@ -45,18 +45,15 @@
       </section>
       <section class="panel" aria-labelledby="h1" data-slot="transcript">
         <div class="head"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-chat"/></svg></span><h2 id="h1">Transcript</h2><label class="file">Choose File<input type="file" accept=".srt,.vtt,.md,.markdown,.json,.txt" aria-label="Choose the transcript file"></label></div>
-        <textarea id="ttext" aria-labelledby="h1" aria-describedby="tnote" spellcheck="false" autocomplete="off" placeholder="Paste the transcript. If you don’t have one, add a recording below"></textarea>
+        <textarea id="ttext" aria-labelledby="h1" aria-describedby="tnote" spellcheck="false" autocomplete="off" placeholder="Paste the transcript, or add a recording instead"></textarea>
         <p class="note" id="tnote" role="status"></p>
       </section>
+      <!-- Either a transcript or a recording: while there is one, the other is closed and says why. With a transcript, the recording is loaded in the summary, to listen along -->
+      <section class="panel" id="rec" aria-labelledby="h7" data-slot="recording">
+        <div class="head"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-wave"/></svg></span><h2 id="h7">Recording</h2><label class="file">Choose File<input type="file" id="pickrec" accept="audio/*,video/*" aria-label="Choose the recording" aria-describedby="tape"></label></div>
+        <label id="tape" for="pickrec"><span class="name" role="status"></span><span class="why"></span><button id="drop" disabled>Remove</button></label>
+      </section>
     </div>
-    <section class="panel" id="rec" aria-labelledby="h7" data-slot="recording">
-      <h2 id="h7"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-wave"/></svg></span>Recording</h2>
-      <p class="name" role="status"></p><button id="drop" disabled>Remove</button>
-      <label class="file off" id="addt">Add Track<input type="file" id="addrec" multiple accept="audio/*,video/*" aria-label="Add another track of the same meeting"></label>
-      <label class="file">Choose File<input type="file" id="pickrec" multiple accept="audio/*,video/*" aria-label="Choose the recording, or several tracks of it"></label>
-      <!-- Several tracks of one meeting, such as the microphone and the computer's sound, play together -->
-      <ul id="tracks" hidden></ul>
-    </section>
     <!-- The note says what the button will do, and afterwards what came of it -->
     <div class="go"><button id="mind" class="main" disabled>Find Sources</button><p class="note" id="anote" role="status"></p><button id="go" disabled>Open Summary</button></div>
     <!-- Last on the screen, so opening it moves nothing else -->

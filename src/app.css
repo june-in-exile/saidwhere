@@ -47,17 +47,26 @@ button:disabled{opacity:.45;cursor:default}
 /* Without a transcript there are no times below, so the dots stand in the middle of the room that is left */
 #wave:has(+#ends>:empty){translate:0 13px}
 @media(prefers-reduced-motion:reduce){#wave i{transition:none}}
-.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+/* The summary, and then either a transcript or a recording, with an "or" on the gap between the two. The summary has a row of its own when three don't fit */
+.two{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+#rec{position:relative}#rec::before{content:'or';position:absolute;z-index:1;left:-23px;top:50%;translate:0 -50%;box-sizing:border-box;width:28px;height:28px;border:1px solid var(--line);border-radius:50%;background:var(--bg);color:var(--mut);font-size:13px;line-height:25px;text-align:center}
+#tape{position:relative;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:12px 15px;border:1px dashed var(--line);border-radius:8px;background:var(--field);text-align:center;font-size:15px;line-height:21px;cursor:pointer}
+#tape .name{overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}#tape .name.has{font-weight:600}#tape .why{color:var(--mut);font-size:14px}#tape #drop{position:absolute;bottom:8px}
+/* Closed, because the other one is there. What says why stays easy to read */
+.shut .head{opacity:.45}.shut textarea,.shut #tape{background:none;border-style:dashed;color:var(--mut);cursor:default}.shut .file{pointer-events:none}#rec:has(#drop:not(:disabled)) #tape{cursor:default}
+@media(min-width:641px) and (max-width:1000px){.two{grid-template-columns:repeat(2,minmax(0,1fr))}.two [data-slot=summary]{grid-column:1/-1}}
 /* Every line keeps its height, empty or not, so nothing moves when something is added or can't be read */
 textarea{font:inherit;font-size:16px;line-height:1.5;color:inherit;display:block;width:100%;resize:none;background:var(--field);border:1px solid var(--line);border-radius:8px;padding:12px 15px}
 textarea:focus{outline:2px solid var(--g);outline-offset:-1px}
 textarea::placeholder,.fields input::placeholder{color:var(--mut);opacity:1}
 /* The note lies in the lowest lines of its box, which gives them up only while there is a note. So no empty room is kept below the box, and nothing moves when a note comes */
-#stext,#ttext{height:224px}.two .note{position:relative;box-sizing:border-box;height:48px;margin:-49px 1px 1px;padding:5px 14px 0;line-height:19px;pointer-events:none}.two .note:not(:empty){border-top:1px solid var(--line);border-bottom:4px solid transparent}
-@media(max-width:1000px){.two #tnote{height:68px;margin-top:-69px;-webkit-line-clamp:3}.two #ttext:has(+.note:not(:empty)){border-bottom-width:69px}}
-.two textarea:has(+.note:not(:empty)){border-bottom:49px solid var(--field);outline:1px solid var(--line);outline-offset:-1px}.two textarea:has(+.note:not(:empty)):focus{outline:2px solid var(--g)}.two .over textarea:has(+.note:not(:empty)),.two .over:has(.note:not(:empty)) textarea{border-bottom-color:var(--field);outline-color:var(--gfill)}
+#stext,#ttext,#tape{height:224px}.two .note{position:relative;box-sizing:border-box;height:68px;margin:-69px 1px 1px;-webkit-line-clamp:3;padding:5px 14px 0;line-height:19px;pointer-events:none}.two .note:not(:empty){border-top:1px solid var(--line);border-bottom:4px solid transparent}
+.two textarea:has(+.note:not(:empty)){border-bottom:69px solid var(--field);outline:1px solid var(--line);outline-offset:-1px}.two textarea:has(+.note:not(:empty)):focus{outline:2px solid var(--g)}.two .over textarea:has(+.note:not(:empty)),.two .over:has(.note:not(:empty)) textarea{border-bottom-color:var(--field);outline-color:var(--gfill)}
+/* What went wrong can take a line more */
+.two .note.bad{height:87px;margin-top:-88px;-webkit-line-clamp:4}.two textarea:has(+.note.bad:not(:empty)){border-bottom-width:88px}
 /* In a low window, such as a tablet on its side, the main button stays in sight */
-@media(max-height:860px){#stext,#ttext{height:152px}}
+@media(max-height:860px){#stext,#ttext,#tape{height:200px}}
+@media(min-width:641px) and (max-width:1000px){#stext{height:120px}#ttext,#tape{height:180px}}
 .head{display:flex;gap:12px;align-items:center;min-height:36px;margin-bottom:12px}
 .head h2{flex:1;font-size:19px;line-height:28px;font-weight:700}
 /* What is not the next thing to do is only text, until the pointer is on it */
@@ -67,14 +76,7 @@ textarea::placeholder,.fields input::placeholder{color:var(--mut);opacity:1}
 .note{margin-top:8px;font-size:14px;line-height:20px;height:40px;color:var(--mut);overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 #anote{flex:1;margin:0;display:flex;align-items:center;font-size:15px}@media(max-width:860px){#anote{height:60px;margin-block:-8px;font-size:14px}}
 #hnote{white-space:pre-line}.note.bad{color:var(--err)}.note.warn{color:var(--warn)}
-#rec{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto;gap:8px 20px;align-items:center;min-height:56px;margin-top:16px;padding-block:6px;font-size:15px}
-#rec h2{display:flex;align-items:center;gap:12px;font-size:15px;font-weight:400}
-#rec .name{color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#rec .name.has{color:var(--ink)}
-/* Until there is a recording, the hint has the room of the buttons that are still hidden */
-@media(min-width:641px) and (max-width:1000px){#rec .name{grid-area:1/2}#rec .name:not(.has){grid-column:2/5}#rec #drop{grid-area:1/3}#rec #addt{grid-area:1/4}#rec .file:not(#addt){grid-area:1/5}}
-/* Like Remove, Add Track keeps its place while there is nothing to add to, so a recording moves nothing */
-#addt.off{visibility:hidden}#tracks{grid-column:1/-1;list-style:none;margin:0 0 4px;padding:0;display:grid;gap:4px}#tracks[hidden]{display:none}#tracks li{display:flex;align-items:center;gap:12px;padding:2px 4px 2px 12px;border:1px solid var(--line);border-radius:8px}#tracks .tn{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#tracks .tl{color:var(--mut);font-variant-numeric:tabular-nums}#tracks button{background:none;border-color:transparent;min-width:36px;padding:2px 8px;color:var(--mut)}#tracks button:hover{background:var(--soft);color:var(--ink)}
-.over textarea{border-color:var(--gfill)}
+.over :is(textarea,#tape){border-color:var(--gfill)}
 .go{display:flex;align-items:center;gap:10px}#input .go{gap:16px;margin-top:16px}
 .go button{min-height:48px}.main{padding:0 20px;font-size:16px;font-weight:650;flex:none;width:176px;background:var(--g);border-color:var(--g);color:var(--on)}
 /* The same size in either style, so nothing moves when the two swap */
@@ -143,12 +145,10 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
   #gear,#by{order:1}.opened #sum{order:2;flex:1 0 calc(100% - 114px);width:0;font-size:13px;line-height:17px;height:36px;max-height:none;display:flex;align-items:center;margin-top:0}#out,.opened #old{order:3;margin-top:0!important}
   #input{padding:0 16px 28px}#claim{padding:24px 0 0}#intake{margin-top:28px}#wave{height:60px}
   .note{height:60px;-webkit-line-clamp:3}#input .go{flex-wrap:wrap;gap:16px 10px}#anote{order:-1;flex:1 0 100%;height:auto;min-height:40px;margin-block:0}
-  #input :is(.file,button){min-height:44px}#stext{height:160px}#ttext{height:192px}.two #mnote{height:48px}#mnote{-webkit-line-clamp:2}.two{grid-template-columns:minmax(0,1fr)}
-  #rec{grid-template-columns:minmax(0,1fr) auto auto;gap:4px;padding:10px 14px}#details{padding-block:0}
+  #input :is(.file,button){min-height:44px}#stext,#tape{height:160px}#ttext{height:192px}.two{grid-template-columns:minmax(0,1fr)}#rec::before{left:50%;top:-23px;translate:-50%}
+  #details{padding-block:0}
   #input .go button{flex:1 1 0;width:auto;padding:0 8px}
   .fields,dialog .fields{grid-template-columns:minmax(0,1fr)}.panel,dialog .panel{padding:14px}.cap,dialog .go{padding:12px 14px}.body{padding:14px;gap:14px}#meets>.info{margin:0 14px 14px}.head h2{font-size:17px}dialog .note{height:80px;-webkit-line-clamp:4}
-  /* Two lines for what it is good for, and for a long file name */
-  #rec .name{grid-area:2/1/auto/3;max-height:44px;line-height:22px;white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}#rec .name:not(.has){grid-column:1/4}#rec .file{grid-area:1/2/auto/4}#rec .file:not(#addt){grid-area:1/3}#rec #addt{grid-area:1/2}#input #drop{grid-area:2/3;justify-self:end;margin-right:-11px}
   /* Room for Try Again on the narrowest phones */
   dialog .go button{padding-inline:10px}dialog .go .main{flex:1 0 84px}#toset{flex:none}#stop,#unset{width:auto;flex:0 1 104px}
 }
