@@ -199,7 +199,7 @@ async function flow(url, browser, tmp) {
 
   /* One kind of tooltip everywhere, also on a disabled button, and none of the browser's own beside it */
   const tip = async (at, sel) => { await p.mouse.move(640, 890); await at.locator(sel).first().hover({ force: true }); await at.locator('#tip').waitFor(); const e = at.locator('#tip'), s = await e.evaluate(e => { const c = getComputedStyle(e), r = e.getBoundingClientRect(); return [c.fontSize, c.backgroundColor, c.color, c.borderRadius, r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight] }); assert.equal(await at.locator(sel).first().evaluate(e => e.title), ''); return [await e.innerText(), JSON.stringify(s)] };
-  const all = []; for (const [at, sel, re] of [[p, '#gear', /^Settings$/], [p, '#out', /^Export$/], [p, '#back', /^Everything you entered is still there$/], [p, '#sum', /points/], [v, '.ck', /^Looks Right/], [v, '.grip', /^Drag to move/]]) { const [t, s] = await tip(at, sel); assert.match(t, re); all.push(s) }
+  const all = []; for (const [at, sel, re] of [[p, '#gear', /^Settings$/], [p, '#out', /^Export$/], [p, '#back', /^Everything you entered is still there$/], [v, '.ck', /^Looks Right/], [v, '.grip', /^Drag to move/]]) { const [t, s] = await tip(at, sel); assert.match(t, re); all.push(s) }
   assert.equal(new Set(all).size, 1, all.join('\n')); assert.ok(all[0].endsWith('true]')); await p.mouse.move(640, 890); await v.locator('#tip').waitFor({ state: 'hidden' }); assert.match(await v.locator('.ck').first().getAttribute('title'), /^Looks Right/);
 
   /* Light and dark are one setting */

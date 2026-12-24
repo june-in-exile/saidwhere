@@ -1479,7 +1479,8 @@ function open() {
   if (!picked) { picked = look(); store.set(LOOK, picked) }
   const s = res.stats, odd = stranger(s, res.lost); data = res.data; hook = null; touched = +store.get(data.key + ':at') || 0;
   const lost = s.quotes - s.found, n = `${s.found} of ${some(s.quotes, 'quote')} found${lost && !odd ? `, the other${lost > 1 ? ` ${lost} are` : ' is'} flagged` : ''}. `, long = n + (odd ? 'This answer was probably made from a different transcript.' : 'Whether they support the points is for you to judge.');
-  headline = () => { $('sum').classList.toggle('bad', odd); tally(long, n + (odd ? 'Probably a different transcript.' : 'You judge whether they fit.')); $('sum').title = facts }; const facts = `${long} ${some(s.points, 'point')}, ${s.flagged} flagged, ${s.cover}% of the transcript cited${s.moved ? `. ${some(s.moved, 'quote')} had the wrong sentence number, which was corrected` : ''}`; room(ok);
+  /* Only something to look into is said: every quote found needs no word */
+  headline = () => { $('sum').classList.toggle('bad', odd); if (!lost && !odd) { tally('', ''); $('sum').title = ''; return } tally(long, n + (odd ? 'Probably a different transcript.' : 'You judge whether they fit.')); $('sum').title = facts }; const facts = `${long} ${some(s.points, 'point')}, ${s.flagged} flagged, ${s.cover}% of the transcript cited${s.moved ? `. ${some(s.moved, 'quote')} had the wrong sentence number, which was corrected` : ''}`; room(ok);
   cited = new Set(data.top.flatMap(t => t.claims.flatMap(c => c.c.map(([i]) => i)))); wave();
   menu(false); screen(true);
   const f = el('iframe'); f.setAttribute('aria-label', data.title); f.allow = 'clipboard-write *'; // on file:// no origin counts as the same, so * is needed
