@@ -1537,11 +1537,12 @@ const foreign = m => given && typeof m.answer === 'string' && m.answer !== answe
 /* The meeting in the boxes, also when it was never opened. false when leaving it would lose something. Only what was changed in this tab is written: another tab may have a newer summary by now, or have deleted the meeting, and every new tab starts with the last one in its boxes */
 function stash() {
   const t = have.transcript; if (!t) return !BOX.transcript.value.trim() && !BOX.summary.value.trim() && !given;
-  const m = memory(t), [was, stored] = known?.[0] === t.id ? known.slice(1) : [m, true], [title, when, people] = FIELDS.map(k => $(k).value.trim());
+  /* After a write that failed, what counts is what the storage really has */
+  const m = memory(t), [, last, stored] = known?.[0] === t.id ? known : [t.id, m, true], was = stored ? last : kept(slotOf(t)) || {}, [title, when, people] = FIELDS.map(k => $(k).value.trim());
   if (foreign(m)) { if (!m.text) keep(slotOf(t), { ...m, ...boxes(), summary: m.summary }); return false }
   const here = { title, when, people, ...boxes(), ...(have.claims ? { answer } : {}) }, mine = Object.keys(here).filter(k => JSON.stringify(here[k] || '') !== JSON.stringify(was[k] || ''));
   if (stored && was.text && !mine.length) return true;
-  const base = Object.keys(m).length ? m : was, next = { ...base, ...Object.fromEntries(mine.map(k => [k, here[k]])), ...(mine.includes('answer') ? { asked } : {}) };
+  const base = Object.keys(m).length ? m : last, next = { ...base, ...Object.fromEntries(mine.map(k => [k, here[k]])), ...(mine.includes('answer') ? { asked } : {}) };
   next.shown = base.key && base.shown || next.title || named(t) || 'Untitled meeting'; next.at = base.at || Date.now(); if (!base.at || mine.some(k => !['text', 'heard', 'name'].includes(k))) next.on = Date.now();
   const ok = keep(slotOf(t), next); known = [t.id, next, ok]; if (!ok) room(false); return ok;
 }

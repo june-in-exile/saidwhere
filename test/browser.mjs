@@ -642,6 +642,8 @@ async function losses(url, browser) {
   const all = (p, s = 'localStorage') => p.evaluate(s => JSON.stringify(window[s]), s), record = (p, word) => p.evaluate(w => { const k = Object.keys(localStorage).find(k => k.startsWith('saidwhere:file:') && localStorage[k].includes(w)); return k ? JSON.parse(localStorage[k]) : null }, word);
   const fill = (p, s = 'localStorage') => p.evaluate(s => { let n = 0; for (let z = 1e6; z >= 1; z = Math.floor(z / 10)) for (; ;) try { window[s].setItem('z' + n, 'x'.repeat(z)); n++ } catch (e) { break } }, s), away = async (p, name) => { await row(p, name).locator('.rid').click(); await row(p, name).locator('.rid').click() };
   const five = points(...[1, 2, 3, 4, 5].map(i => ['Point ' + i, 1, 'Apricots arrive'])), tab = async ctx => { const q = await ctx.newPage(); q.setDefaultTimeout(8000); await q.goto(disk); return q }, turn = async (p, on) => { await p.click('#old'); await p.locator('#stays').click(); assert.equal(await p.isChecked('#stays'), on); await p.keyboard.press('Escape') };
+  /* The other tab has noticed the switch: it has taken its meetings along, or says that there is no room */
+  const went = (p, on) => p.waitForFunction(on => { const here = Object.keys(sessionStorage).some(k => k.startsWith('saidwhere:file:')); return on ? !here || document.getElementById('old').classList.contains('full') : here }, on);
   const tick = async (p, n, from = 0) => { for (let i = from; i < from + n; i++) await helpers(p).v.locator('.ck').nth(i).click() }, empty = p => p.evaluate(() => { for (const k of Object.keys(localStorage)) if (/^z\d/.test(k)) localStorage.removeItem(k) });
   const settings = async p => { await p.click('#gear'); await p.click('#svc') }, texts = p => helpers(p).v.locator('.cl .h').allInnerTexts(), done = p => helpers(p).v.locator('#prog').innerText();
   const cases = {
@@ -710,21 +712,21 @@ async function losses(url, browser) {
     }],
     /* The same meeting in two tabs from disk. Whichever way it goes from one storage to the other, the newer ticks stay */
     'newer ticks win over the older ones of a tab where the meeting is open': [disk, async (p, ctx) => {
-      await enter(p, A, five, 'Fruit'); const q = await tab(ctx); await turn(q, false); await open(q); await tick(q, 5); await turn(q, true); await p.waitForTimeout(400); assert.match(await done(p), /5 \/ 5/, 'the open one shows them too'); for (const x of [p, q]) { await x.reload(); await open(x); assert.match(await done(x), /5 \/ 5/) }
+      await enter(p, A, five, 'Fruit'); const q = await tab(ctx); await turn(q, false); await open(q); await tick(q, 5); await turn(q, true); await went(p, true); assert.match(await done(p), /5 \/ 5/, 'the open one shows them too'); for (const x of [p, q]) { await x.reload(); await open(x); assert.match(await done(x), /5 \/ 5/) }
     }],
     'newer ticks win over a tab that only has the meeting in its boxes, also when it was renamed': [disk, async (p, ctx) => {
-      await enter(p, A, five, 'First'); await tick(p, 1); await p.click('#back'); await p.fill('#title', 'Second'); await open(p); const q = await tab(ctx); await turn(p, false); await q.waitForTimeout(400); await tick(p, 4, 1); await turn(p, true); await p.waitForTimeout(400); await p.reload(); await open(p); assert.match(await done(p), /5 \/ 5/); await p.click('#old'); assert.deepEqual(await rows(p), ['Second']);
+      await enter(p, A, five, 'First'); await tick(p, 1); await p.click('#back'); await p.fill('#title', 'Second'); await open(p); const q = await tab(ctx); await turn(p, false); await went(q, false); await tick(p, 4, 1); await turn(p, true); await went(p, true); await p.reload(); await open(p); assert.match(await done(p), /5 \/ 5/); await p.click('#old'); assert.deepEqual(await rows(p), ['Second']);
     }],
     'newer ticks win over a tab that had no room before': [disk, async (p, ctx) => {
-      await enter(p, A, five, 'Fruit'); const q = await tab(ctx); await turn(q, false); await p.waitForTimeout(400); await p.evaluate(() => sessionStorage.setItem('saidwhere:file:' + 'b'.repeat(40), JSON.stringify({ text: '[00:01] Ann: Long. ' + 'x'.repeat(60000), shown: 'Big', at: 5 })));
-      await q.evaluate(() => localStorage.setItem('pad', 'x'.repeat(20000))); await fill(q); await q.evaluate(() => localStorage.removeItem('pad')); await turn(q, true); await p.waitForTimeout(400); await p.click('#old'); await helpers(p).says('knote', /no room/); await p.keyboard.press('Escape');
+      await enter(p, A, five, 'Fruit'); const q = await tab(ctx); await turn(q, false); await went(p, false); await p.evaluate(() => sessionStorage.setItem('saidwhere:file:' + 'b'.repeat(40), JSON.stringify({ text: '[00:01] Ann: Long. ' + 'x'.repeat(60000), shown: 'Big', at: 5 })));
+      await q.evaluate(() => localStorage.setItem('pad', 'x'.repeat(20000))); await fill(q); await q.evaluate(() => localStorage.removeItem('pad')); await turn(q, true); await went(p, true); await p.click('#old'); await helpers(p).says('knote', /no room/); await p.keyboard.press('Escape');
       await open(q); await tick(q, 5); await empty(q); await turn(p, true); for (const x of [q, p]) { await x.reload(); await open(x); assert.match(await done(x), /5 \/ 5/) }
     }],
     'newer ticks win at the start, also over a meeting that was opened later': [disk, async (p, ctx) => {
-      await enter(p, A, five, 'Fruit'); await turn(p, false); const q = await tab(ctx); await fill(q); await q.evaluate(() => localStorage.removeItem('saidwhere:tab')); await fill(q); await p.waitForTimeout(400); await empty(q); await enter(q, A, five, 'Fruit'); await tick(p, 5); await p.reload(); await open(p); assert.match(await done(p), /5 \/ 5/);
+      await enter(p, A, five, 'Fruit'); await turn(p, false); const q = await tab(ctx); await fill(q); await q.evaluate(() => localStorage.removeItem('saidwhere:tab')); await fill(q); await went(p, true); await empty(q); await enter(q, A, five, 'Fruit'); await tick(p, 5); await p.reload(); await open(p); assert.match(await done(p), /5 \/ 5/);
     }],
     'a title given before the switch was used elsewhere stays': [disk, async (p, ctx) => {
-      await enter(p, A, FRUIT, 'Fruit'); await p.click('#back'); await p.fill('#title', 'Renamed'); await p.click('#old'); await p.keyboard.press('Escape'); const q = await tab(ctx); await turn(q, false); await p.waitForTimeout(400); await p.reload(); assert.equal(await p.inputValue('#title'), 'Renamed'); assert.match(await all(p, 'sessionStorage'), /Fruit comes/);
+      await enter(p, A, FRUIT, 'Fruit'); await p.click('#back'); await p.fill('#title', 'Renamed'); await p.click('#old'); await p.keyboard.press('Escape'); const q = await tab(ctx); await turn(q, false); await went(p, false); await p.reload(); assert.equal(await p.inputValue('#title'), 'Renamed'); assert.match(await all(p, 'sessionStorage'), /Fruit comes/);
     }],
     'an old API key leaves the shared storage, with or without room in the tab': [disk, async p => {
       await fill(p, 'sessionStorage'); await p.evaluate(() => localStorage.setItem('saidwhere:ai', '{"url":"https://ai.example/v1","key":"FAKE-OLD","model":"m"}')); await p.reload(); assert.doesNotMatch(await all(p), /FAKE-OLD/); await settings(p); assert.equal(await p.inputValue('#aiurl'), 'https://ai.example/v1');
@@ -747,11 +749,24 @@ async function losses(url, browser) {
       await enter(p, A, FRUIT, 'Fruit'); const q = await ctx.newPage(); q.setDefaultTimeout(8000); await q.goto(url); await p.click('#old'); await away(p, 'Fruit'); await q.click('#old'); assert.match(await q.textContent('#kept'), /^No meetings yet/); assert.equal(await record(q, 'Apricots'), null);
     }],
     'an idle tab leaves a newer summary alone after the switch, too': [disk, async (p, ctx) => {
-      await enter(p, A, FRUIT, 'First'); const q = await tab(ctx); await turn(p, false); await q.waitForTimeout(300); await p.click('#back'); await p.fill('#stext', points(['A newer point', 2, 'forty crates'])); await open(p); await turn(p, true); await q.waitForTimeout(300); await q.click('#old'); assert.match((await record(q, 'Apricots')).answer, /A newer point/);
+      await enter(p, A, FRUIT, 'First'); const q = await tab(ctx); await turn(p, false); await went(q, false); await p.click('#back'); await p.fill('#stext', points(['A newer point', 2, 'forty crates'])); await open(p); await turn(p, true); await went(q, true); await q.click('#old'); assert.match((await record(q, 'Apricots')).answer, /A newer point/);
     }],
     'looking at a point without changing it does not make its ticks newer': [url, async p => {
       await enter(p, A, five, 'Fruit'); await tick(p, 1); const at = () => p.evaluate(() => Object.entries(localStorage).filter(([k]) => /^trace-.*:at$/.test(k)).map(([, v]) => v).join()), was = await at(); assert.match(was, /^\d+$/); await p.waitForTimeout(20);
       const { v } = helpers(p); await v.locator('.cl .h').nth(1).click(); await p.keyboard.press('Enter'); await v.locator('[contenteditable=true],textarea:visible,.cl input:visible').first().waitFor(); await p.keyboard.press('Escape'); assert.equal(await at(), was); await tick(p, 1, 1); assert.notEqual(await at(), was);
+    }],
+    /* What could not be written is not taken for kept the next time the list is opened */
+    'without room, a summary typed for a kept meeting is kept once there is some': [url, async p => {
+      await enter(p, B + '\n[00:20] Kim: ' + 'The shed is large. '.repeat(100), SHED, 'Shed'); await p.click('#back'); await enter(p, C, points(['No candles', 1, 'Candles are sold out']), 'Candles'); await p.click('#back'); await enter(p, A, FRUIT, 'Fruit'); await p.reload(); await fill(p); const mine = '- Typed by hand '.repeat(40).trim(); await p.fill('#stext', mine); await p.click('#old'); await helpers(p).says('knote', /storage is full/);
+      await away(p, 'Shed'); await helpers(p).says('knote', /^Kept in this browser only/); assert.equal((await record(p, 'Apricots')).summary, mine); await row(p, 'Candles').locator('.to').click(); await helpers(p).v.locator('.cl').first().waitFor(); await p.click('#old'); await row(p, 'Fruit').locator('.to').click(); await p.waitForFunction(x => document.getElementById('stext').value === x, mine);
+    }],
+    'without room, a new answer is not left behind unasked': [url, async p => {
+      await enter(p, B, SHED, 'Shed'); await p.click('#back'); await enter(p, A, FRUIT, 'Fruit'); await p.click('#back'); await fill(p); await p.fill('#stext', points(['A newer point ' + 'x'.repeat(400), 2, 'forty crates'])); await open(p);
+      for (let i = 0; i < 2; i++) { await p.click('#old'); await row(p, 'Shed').locator('.to').click(); await helpers(p).says('knote', /There is no room to keep the meeting you have now/); await p.keyboard.press('Escape') } assert.match((await texts(p))[0], /A newer point/);
+    }],
+    'without room, a transcript that is not kept is not left behind unasked': [url, async p => {
+      await enter(p, B, SHED, 'Shed'); await p.click('#back'); await fill(p); await p.evaluate(() => { for (const k of Object.keys(localStorage)) if (/^z\d/.test(k) && localStorage[k].length === 1000) { localStorage.removeItem(k); break } });
+      const long = A + '\n' + Array.from({ length: 400 }, (_, i) => `[01:${String(i % 60).padStart(2, '0')}] Ann: Filler sentence number ${i} about crates.`).join('\n'); await enter(p, long, FRUIT, 'Fruit'); for (let i = 0; i < 2; i++) { await p.click('#old'); await row(p, 'Shed').locator('.to').click(); await helpers(p).says('knote', /There is no room to keep the meeting you have now/); await p.keyboard.press('Escape') }
     }],
   };
   const only = process.env.CASE, failed = (await Promise.all(Object.entries(cases).filter(([k]) => !only || k.includes(only)).map(async ([name, [at, f]]) => {
