@@ -7,7 +7,9 @@ const el = (tag, text, cls) => { const e = document.createElement(tag); if (text
 const DISK = location.protocol === 'file:', LONE = 'saidwhere:tab', lone = () => { try { return DISK && (stuck || localStorage.getItem(LONE) === '1') } catch (e) { return false } };
 /* The switch is on, but what this tab has did not fit into the storage they all share. It stays here then */
 let stuck = false;
-const bin = () => lone() ? sessionStorage : localStorage, spot = k => /^(saidwhere:(file:|last$|heard$)|trace-)/.test(k) ? bin() : localStorage;
+/* The hosted demo, at /demo, is this page with a finished meeting opened in it. What is ticked or changed there stays in the tab, so it never joins the reader's own meetings */
+const DEMO = /\/demo(\.html)?$/.test(location.pathname);
+const bin = () => DEMO || lone() ? sessionStorage : localStorage, spot = k => /^(saidwhere:(file:|last$|heard$)|trace-)/.test(k) ? bin() : localStorage;
 const store = { get(k) { try { return spot(k).getItem(k) } catch (e) { return null } }, set(k, v) { try { spot(k).setItem(k, v); return true } catch (e) { return false } }, drop(k) { try { spot(k).removeItem(k) } catch (e) { } }, keys() { try { return Object.keys(bin()) } catch (e) { return [] } } };
 const some = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
@@ -477,7 +479,7 @@ for (const k of FIELDS) { $(k).oninput = () => { typed.add(k); stale.delete(k); 
 /* ---------- Check, then the viewer ---------- */
 /* The viewer shows text from others, so there the browser keeps blocking every request */
 const ALONE = '<meta http-equiv="Content-Security-Policy" content="connect-src \'none\'">';
-let data = null;
+let data = null, streams = '';
 /* touched: when the ticks or points of the open meeting were last changed. Writing them once more is not a change */
 let touched = 0;
 const rewrite = () => { if (!hook) return; const t = touched; hook.again(); touched = t; if (t) store.set(data.key + ':at', t); else store.drop(data.key + ':at') };
@@ -517,7 +519,10 @@ function open() {
     w.focus();
   };
   /* The saved file has the logo in its own header. Here the bar has it */
-  f.bin = bin; f.srcdoc = page(TEMPLATE, data).replace('<html ', '<html data-in-app ').replace('<head>', '<head>' + ALONE); $('view').replaceChildren(f);
+  /* The demo's recording is a file beside the page that streams as it plays, so the screen is there before any of it has loaded */
+  let doc = page(TEMPLATE, data).replace('<html ', '<html data-in-app ').replace('<head>', '<head>' + ALONE);
+  if (streams && res.data.timed) { const i = doc.lastIndexOf('</body>'); doc = doc.slice(0, i) + streams + doc.slice(i) }
+  f.bin = bin; f.srcdoc = doc; $('view').replaceChildren(f);
 }
 function back() { $('view').replaceChildren(); data = hook = null; for (const k in MENU) { $(k).setAttribute('aria-expanded', false); $(k).classList.remove('said') } $('out').dataset.tip = 'Export'; $('out').innerHTML = ICON; screen(false); $('go').focus() }
 $('go').onclick = open; $('back').onclick = back;
@@ -527,7 +532,9 @@ const MENU = { out: 'down', gear: 'gb' }, ICON = $('out').innerHTML;
 /* The page as it is now. It gets a key of its own, so that what is ticked in the file and what is ticked here stay apart, also when both are opened in one browser */
 /* The tracks that play go along, each in base64 at the end of the page, so whoever opens the file can listen too */
 async function saveHTML(only) {
-  const { title, top, ticks } = hook.snap(only), key = `${data.key}-${sha1(JSON.stringify([title, top, ticks])).slice(0, 8)}`, R = hook.recs || [], off = hook.offs?.() || [];
+  const { title, top, ticks } = hook.snap(only), key = `${data.key}-${sha1(JSON.stringify([title, top, ticks])).slice(0, 8)}`, off = hook.offs?.() || [];
+  /* A recording that streams from the site, as the demo's does, stays out: it is large, and the viewer may not fetch it */
+  const R = (hook.recs || []).some(r => r.url) ? [] : hook.recs || [];
   let h = page(TEMPLATE, { ...data, title, top, key, now: [{ top, v: 3 }, ticks] });
   const B = await Promise.all(R.map(async r => base64(new Uint8Array(await r.arrayBuffer()))));
   if (R.length && data.timed) { const at = h.lastIndexOf('</body>'), attr = v => String(v).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`), parts = [h.slice(0, at)];
@@ -657,4 +664,15 @@ room(true);
 { const l = kept(LAST); if (typeof l?.text === 'string') { heard = Array.isArray(l.heard) ? l.heard : null; origin = String(l.name || ''); BOX.transcript.value = l.text; BOX.summary.value = String(l.summary || '') } }
 readTranscript(); brief();
 /* A first visit points at the demo, once: not where meetings are kept already. Got it, or opening the demo, puts the hint away for good */
-{ const SEEN = 'saidwhere:demo-seen', seen = () => { store.set(SEEN, '1'); $('dhint').hidden = true }; $('dhint').hidden = !!store.get(SEEN) || meetings().length > 0; $('dhx').onclick = seen; $('demo').addEventListener('click', seen); $('demo').addEventListener('auxclick', seen) }
+{ const SEEN = 'saidwhere:demo-seen', seen = () => { store.set(SEEN, '1'); $('dhint').hidden = true }; $('dhint').hidden = DEMO || !!store.get(SEEN) || meetings().length > 0; $('dhx').onclick = seen; $('demo').addEventListener('click', seen); $('demo').addEventListener('auxclick', seen) }
+/* The demo opens its meeting as a reader would: the transcript, the summary with its sources, the title and date, then Find Sources. Back goes to an empty home page */
+if (DEMO) {
+  document.body.classList.add('demo'); $('back').onclick = () => { location.href = './' };
+  fetch('demo-meeting.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json() }).then(m => {
+    BOX.transcript.value = m.transcript; origin = m.name; heard = null; readTranscript();
+    BOX.summary.value = m.claims; BOX.summary.oninput();
+    for (const k of ['title', 'when']) { $(k).value = m[k]; typed.add(k) } showWhen();
+    streams = `<script type="application/octet-stream" class="rec" data-name="${m.recording.name}" data-type="audio/mpeg" data-off="0" data-src="${m.recording.src}"></` + 'script>';
+    open(); document.body.classList.remove('demo');
+  }).catch(() => { document.body.classList.remove('demo'); tell('anote', 'The demo could not be loaded. Reload the page to try again.', true) });
+}
