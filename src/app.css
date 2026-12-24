@@ -24,7 +24,7 @@ button:disabled{opacity:.45;cursor:default}
 #bar h1{flex:none;font-size:20px;line-height:1.2;font-weight:750;margin-right:8px}
 #bar p{flex:1;font-size:14px;line-height:18px;max-height:36px;overflow:hidden;color:var(--mut)}#bar p.bad{color:var(--err)}
 #bar button{flex:none}
-#by{flex:none;display:flex;align-items:center;gap:8px;margin-left:6px;color:var(--ink);text-decoration:none}#by svg{width:34px;height:34px;padding:7px;border-radius:9px;background:var(--ink);color:var(--card)}#by span{display:flex;flex-direction:column;line-height:1.15}#by small{font-size:11px;color:var(--mut)}#by b{font-size:13px;font-weight:650}#by:hover b{color:var(--g)}#bar [aria-expanded=true]{border-color:var(--g)}
+#by{flex:none;display:flex;align-items:center;gap:8px;color:var(--ink);text-decoration:none}#by svg{width:36px;height:36px;padding:7.5px;border-radius:9px;background:var(--ink);color:var(--card)}#by span{display:flex;flex-direction:column;line-height:1.15}#by small{font-size:11px;color:var(--mut)}#by b{font-size:13px;font-weight:650}#by:hover b{color:var(--g)}#bar [aria-expanded=true]{border-color:var(--g)}
 #out{position:relative}#out.said::after{content:attr(data-tip);position:absolute;top:calc(100% + 6px);right:0;background:var(--ink);color:var(--bg);border-radius:6px;padding:4px 9px;font-size:13px}.short{display:none}body:not(.opened) .res{display:none}body:not(.opened) #look{margin-left:auto}
 .opened{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
 
@@ -112,7 +112,7 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
 @media(max-width:640px){
   #bar{flex-wrap:wrap;height:auto;padding:0 14px;gap:0 8px}#bar>*{margin-block:5px}#bar h1{flex:1 0 auto;margin-right:0}
   /* Second row in the viewer: what was found, export */
-  #look,#gear,#by{order:1}#by span{display:none}#by{margin-left:0}.opened #sum{order:2;flex:1 0 calc(100% - 162px);width:0;font-size:13px;line-height:17px;height:36px;max-height:none;display:flex;align-items:center;margin-top:0}#out{order:3;margin-top:0!important}
+  #look,#gear,#by{order:1}#by span{display:none}.opened #sum{order:2;flex:1 0 calc(100% - 162px);width:0;font-size:13px;line-height:17px;height:36px;max-height:none;display:flex;align-items:center;margin-top:0}#out{order:3;margin-top:0!important}
   #input{padding:0 16px 28px}#claim{padding:24px 0 8px}#wave{height:60px}
   .note{height:60px;-webkit-line-clamp:3}#input .go{flex-wrap:wrap;gap:12px 10px}#anote{order:-1;flex:1 0 100%}
   #input :is(.file,button){min-height:44px}#stext,#ttext{height:132px}#mnote{height:40px;-webkit-line-clamp:2}.two{grid-template-columns:minmax(0,1fr)}
