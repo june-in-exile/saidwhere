@@ -62,7 +62,7 @@ async function flow(url, browser, tmp) {
   p.on('console', m => { if (['error', 'warning'].includes(m.type())) noise.push(m.text()) }); p.on('pageerror', e => noise.push(e.message));
   ctx.on('request', r => { if (!/^(data|blob|about):/.test(r.url()) && !r.url().startsWith(ai.at)) asked.push(r.url()) });
   const { v, off, pick, dropped, says } = helpers(p);
-  const boxes = (all = '') => p.evaluate(all => JSON.stringify([...document.querySelectorAll('#input :is(button,.file,textarea,summary,h2,p)')].filter(e => !e.closest('#dhint') && (all || !e.closest('.fields'))).map(e => { const r = e.getBoundingClientRect(); return [r.x, r.y + scrollY, r.width, r.height] })), all);
+  const boxes = (all = '') => p.evaluate(all => JSON.stringify([...document.querySelectorAll('#input :is(button,.file,textarea,summary,h2,p)')].filter(e => !e.closest('#dhint') && !e.matches('.two .note') && (all || !e.closest('.fields'))).map(e => { const r = e.getBoundingClientRect(); return [r.x, r.y + scrollY, r.width, r.height] })), all);
   const saved = async (id, at = p) => { const [d] = await Promise.all([p.waitForEvent('download'), at.locator(id).click()]); return [d.suggestedFilename(), readFileSync(await d.path(), 'utf8')] };
   const copied = async (id, at = p) => { await p.evaluate(() => navigator.clipboard.writeText('')); await at.locator(id).click(); return p.evaluate(async () => { for (let i = 0; i < 50; i++) { const t = await navigator.clipboard.readText(); if (t) return t; await new Promise(f => setTimeout(f, 20)) } }) };
   const card = n => v.locator('.cl').nth(n), opened = () => v.locator('.cl').first().waitFor();
@@ -81,7 +81,7 @@ async function flow(url, browser, tmp) {
 
   /* Files that are not a transcript say so */
   await pick('transcript', docx); await says('tnote', /document\.docx can’t be used here\. Use SRT, VTT, Markdown, JSON or TXT, or paste/);
-  assert.deepEqual(await p.$$eval('input[type=file]', l => l.map(e => e.accept)), ['.md,.markdown,.txt,.json', '.srt,.vtt,.md,.markdown,.json,.txt', 'audio/*,video/*', 'audio/*,video/*']);
+  assert.deepEqual(await p.$$eval('input[type=file]', l => l.map(e => e.accept)), ['.md,.markdown,.txt,.json', '.srt,.vtt,.md,.markdown,.json,.txt', 'audio/*,video/*']);
   for (const x of [PARTLY, PARTLY.slice(0, 200)]) { await p.fill('#ttext', x); await says('tnote', /a summary with its sources\. It belongs under Summary/) }
   /* No way to carry a prompt to another chat and its answer back */
   assert.doesNotMatch(await p.innerText('body'), /prompt|paste (the|its|answer)|copy|AI chat/i);
@@ -91,7 +91,7 @@ async function flow(url, browser, tmp) {
   /* Step 1 and 2: the prompt, with and without an existing summary */
   await p.fill('#ttext', `**Ann** (0:01)\n\n${'We talked about the launch for a while. '.repeat(40)}\n\n**Bob** (9:00)\n\nThanks.`); await says('tnote', /^Only 2 times in this file/); assert.equal(await boxes(), still);
   await p.fill('#ttext', T); await says('tnote', /^5 sentences, 1:06/);
-  await pick('transcript', wav); assert.equal(await p.locator('dialog[open]').count(), 0, 'with a transcript, a recording is only for playback'); assert.equal(await p.textContent('[data-slot=recording] .name'), 'meeting.wav'); await p.click('#drop'); assert.equal(await p.inputValue('#ttext'), T.replace(/\r\n/g, '\n'), 'a wrong file must not clear the box'); assert.equal(await boxes(), still);
+  await pick('transcript', wav); assert.equal(await p.locator('dialog[open]').count(), 0, 'beside a transcript, a recording waits for the summary'); assert.equal(await p.textContent('[data-slot=recording] .name'), 'meeting.wav can be loaded on the next screen'); assert.equal(await p.isDisabled('#pickrec'), true); assert.equal(await p.inputValue('#ttext'), T.replace(/\r\n/g, '\n'), 'a wrong file must not clear the box'); assert.equal(await boxes(), still);
   await p.fill('#ttext', T + ' '); await p.fill('#ttext', T); await says('tnote', /^5 sentences, 1:06/);
   /* Without a service the settings open first, and saving them goes on with the question */
   const num = numbered(parseTranscript(T)).trimEnd(); ai.queue = [reply(PARTLY).slice(0, 300), reply(PARTLY).slice(0, 300)];
@@ -165,9 +165,9 @@ async function flow(url, browser, tmp) {
   /* A clean answer: the same page as build.py's data in the adapted viewer. Files dropped anywhere find their place, the recording too */
   await p.click('#back'); await p.click('#details summary'); await p.fill('#title', 'Launch <img src=x onerror=top.hacked=1> $&'); await p.fill('#wday', '2026-01-05'); await p.fill('#wtime', '09:30'); await p.click('#details summary');
   await p.evaluate(([c, w]) => { const d = new DataTransfer(); d.items.add(new File([c], 'claims.json')); d.items.add(new File([Uint8Array.from(atob(w), x => x.charCodeAt(0))], 'meeting.wav', { type: 'audio/wav' })); document.body.dispatchEvent(new DragEvent('drop', { dataTransfer: d, bubbles: true, cancelable: true })) }, [clean, b.toString('base64')]);
-  await p.waitForFunction(() => document.querySelector('[data-slot=recording] .name').textContent === 'meeting.wav' && /3 points/.test(document.getElementById('anote').textContent)); assert.equal(await boxes(), still);
+  await p.waitForFunction(() => document.querySelector('[data-slot=recording] .name').textContent === 'meeting.wav can be loaded on the next screen' && /3 points/.test(document.getElementById('anote').textContent)); assert.equal(await boxes(), still);
   await p.click('#go'); await opened(); assert.equal(await v.locator('.cl').count(), 4); assert.equal(await dots(), 1); assert.equal(await strip(), bar);
-  await p.waitForFunction(() => document.querySelector('#view iframe').contentDocument.getElementById('player').duration > 69);
+  await v.locator('#aud').setInputFiles(wav); await p.waitForFunction(() => document.querySelector('#view iframe').contentDocument.getElementById('player').duration > 69); assert.equal(await p.textContent('#sum'), '');
   const want = check(parseTranscript(T), JSON.parse(clean), { title: 'Launch <img src=x onerror=top.hacked=1> $&', when: '2026-01-05 09:30', key: await p.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k => k.startsWith('saidwhere:file:')))).key) });
   await p.click('#out'); const [as, html] = await saved('#dm [data-f=html]', v);
   assert.equal(as, 'Launch -img src=x onerror=top.hacked=1- $&.html'); /* The recording that played is at the end, in base64. The rest is build.py's page */
@@ -236,12 +236,9 @@ async function flow(url, browser, tmp) {
   await alone.click('#gb'); const bright = () => alone.evaluate(() => [document.documentElement.dataset.look, document.querySelectorAll('#lm button').length, document.querySelector('#ld [aria-pressed=true]').textContent]);
   const [one, , way] = await bright(); await alone.click(`#ld [data-ld=${way === 'Dark' ? 'light' : 'dark'}]`); const [two, ten, other] = await bright(); assert.notEqual(two, one); assert.equal(ten, 10); assert.notEqual(other, way); assert.equal(await alone.locator('.web').count(), 0);
 
-  /* Several tracks of one meeting: each has a row, tracks far apart are pointed out, and they play together, each can be muted, and all go into the saved file */
+  /* Several tracks of one meeting: chosen in the summary, they play together, each can be muted, and all go into the saved file */
   await p.click('#back'); await pick('transcript', fx('subtitles.srt')); await says('tnote', /subtitles\.srt, 5 sentences/); await pick('transcript', fx('claims/subtitles.json')); await says('anote', /3 points/);
-  await p.setInputFiles('#pickrec', [them, wav]); assert.equal(await p.textContent('[data-slot=recording] .name'), '2 tracks, played together'); await p.waitForFunction(() => [...document.querySelectorAll('#tracks .tl')].every(e => e.textContent));
-  assert.deepEqual(await p.locator('#tracks .tl').allTextContents(), ['0:30', '1:10']); await says('anote', /The tracks end 0:40 apart/); assert.equal(await p.locator('#addt.off').count(), 0);
-  await p.click('#tracks li:first-child button'); assert.equal(await p.textContent('[data-slot=recording] .name'), 'meeting.wav'); assert.equal(await p.isVisible('#tracks'), false); await p.setInputFiles('#addrec', [them, wav]); assert.equal(await p.locator('#tracks li').count(), 2);
-  await p.click('#go'); await opened(); await v.locator('#trk').waitFor(); assert.equal(await v.locator('#trk').innerText(), '2 tracks'); assert.equal(await v.locator('audio').count(), 2);
+  await p.click('#go'); await opened(); await v.locator('#aud').setInputFiles([them, wav]); await v.locator('#trk').waitFor(); assert.equal(await v.locator('#trk').innerText(), '2 tracks'); assert.equal(await v.locator('audio').count(), 2);
   assert.equal(await v.locator('#player').evaluate(a => a.dataset.name), 'meeting.wav', 'the longest track leads');
   await v.locator('.cl .h').first().click(); await v.locator('.q').first().click();
   await p.waitForFunction(() => { const [a, b] = document.querySelector('#view iframe').contentDocument.querySelectorAll('audio'); return !a.paused && !b.paused && a.currentTime >= 8 && Math.abs(a.currentTime - b.currentTime) < .5 });
@@ -252,7 +249,8 @@ async function flow(url, browser, tmp) {
   await v.locator('#pp').click();
   await p.click('#out'); const many = (await saved('#dm [data-f=html]', v))[1]; assert.deepEqual([...many.matchAll(/class="rec" data-name="([^"]+)" data-type="[^"]*" data-off="([^"]+)"/g)].map(m => m.slice(1)), [['meeting.wav', '0'], ['them.wav', '5']]);
   const both = await reopen(many, 'tracks'); await both.locator('#trk').waitFor(); assert.equal(await both.locator('audio').count(), 2); assert.deepEqual(await both.locator('audio').evaluateAll(l => l.map(a => a.off ?? 0)), [0, 5]); assert.equal(await both.locator('script.rec').count(), 0); await both.close();
-  await p.click('#back'); await p.click('#drop'); assert.equal(await p.isVisible('#tracks'), false); await p.click('#go'); await opened();
+  /* After Back they are still there, with their starts */
+  await p.click('#back'); assert.equal(await p.textContent('[data-slot=recording] .name'), 'The recording is loaded on the next screen'); await p.click('#go'); await opened(); await v.locator('#trk').waitFor(); assert.deepEqual(await v.locator('audio').evaluateAll(l => l.map(a => a.off ?? 0)), [0, 5]);
 
   assert.deepEqual(asked.filter(u => !u.endsWith('saved.html') && u !== url), []); assert.deepEqual(noise, []);
 
@@ -279,7 +277,7 @@ async function transcribing(url, browser) {
   const { v, off, pick, dropped, says: say } = helpers(p), says = re => say('hnote', re), told = re => say('snote', re);
   try {
     await p.goto(url); assert.ok(await off('#mind')); /* Nothing is set up yet: the settings open first, and then it goes on with what the reader wanted */
-    const name = () => p.textContent('[data-slot=recording] .name'); assert.equal(await name(), 'To listen along, or to make the transcript'); await pick('recording', wav); await told(/Speech to Text makes the transcript/); await p.fill('#url', 'example.com'); await p.click('#saveset'); await told(/whole address/); await p.fill('#url', at); await p.fill('#key', 'test-key'); await p.click('#saveset'); assert.equal(await p.isVisible('#set'), false);
+    const name = () => p.textContent('[data-slot=recording] .name'); assert.equal(await name(), 'Choose or drop a recording'); await pick('recording', wav); await told(/Speech to Text makes the transcript/); await p.fill('#url', 'example.com'); await p.click('#saveset'); await told(/whole address/); await p.fill('#url', at); await p.fill('#key', 'test-key'); await p.click('#saveset'); assert.equal(await p.isVisible('#set'), false);
     assert.equal(await p.textContent('#which'), 'meeting.wav'); assert.equal(await p.textContent('#hnote'), `The recording goes to ${at.slice(7)}.`); assert.equal(got.length, 0);
     answer = [401, { error: { message: 'no' } }]; await p.click('#start'); await says(/did not accept the API key/); assert.equal(await p.textContent('#start'), 'Try Again');
     answer = [500, { error: { message: 'out of memory' } }]; await p.click('#start'); await says(/500.*out of memory/);
@@ -288,7 +286,7 @@ async function transcribing(url, browser) {
     /* Cancelled halfway: nothing arrives */
     hold = true; const n = got.length; await p.click('#start'); await says(/^Transcribing/); while (got.length === n) await p.waitForTimeout(20); await p.click('#stop'); assert.equal(await p.inputValue('#ttext'), ''); hold = false;
     /* The recording stays, and Find Sources starts it again */
-    assert.equal(await name(), 'meeting.wav'); assert.match(await p.textContent('#anote'), /^Makes the transcript first, then writes the summary\.$/); const cut = got.length; await p.click('#mind'); assert.equal(await p.textContent('#which'), 'meeting.wav'); assert.equal(got.length, cut); await p.click('#stop'); await p.click('#drop'); assert.ok(await off('#mind'));
+    assert.equal(await name(), 'meeting.wav'); assert.equal(await p.isDisabled('#ttext'), true, 'either a transcript or a recording'); assert.match(await p.textContent('#anote'), /^Makes the transcript first, then writes the summary\.$/); const cut = got.length; await p.click('#mind'); assert.equal(await p.textContent('#which'), 'meeting.wav'); assert.equal(got.length, cut); await p.click('#stop'); await p.click('#drop'); assert.ok(await off('#mind')); assert.equal(await p.isDisabled('#ttext'), false);
     /* Without its address the window says so, and Start leads to the settings */
     await pick('recording', wav); await p.click('#toset'); assert.equal(await p.evaluate(() => document.activeElement.id), 'url'); await p.fill('#url', ''); await p.click('#saveset'); assert.equal(await p.textContent('#hnote'), 'Speech to Text has no service address. Add it under Settings.'); await p.click('#start'); await told(/Speech to Text makes the transcript/); await p.fill('#url', at); await p.click('#saveset'); assert.equal(await p.isVisible('#ask'), true); await p.click('#stop');
     /* Pressed on Find Sources, a transcript alone is not the end: the AI's service is asked for next */
@@ -305,9 +303,9 @@ async function transcribing(url, browser) {
     /* The same recording again needs no service, also after a reload, whether it is chosen in the window or dropped */
     const sent = got.length; await p.fill('#ttext', ''); await pick('recording', wav); assert.equal(await p.isVisible('#ask'), true, 'after clearing its transcript, it can be made anew'); await p.click('#stop'); await p.reload(); await pick('recording', wav); assert.equal(await p.isVisible('#ask'), false); assert.match(await p.inputValue('#ttext'), /^0:01  Good morning/); assert.equal(got.length, sent);
     /* With a transcript, another recording is only for playback, whichever way it comes in */
-    const text = await p.inputValue('#ttext'); for (const k of ['transcript', 'summary', 'recording']) { await pick(k, { name: k + '.wav', mimeType: 'audio/wav', buffer: b }); assert.equal(await name(), k + '.wav'); assert.equal(await p.locator('dialog[open]').count(), 0); assert.equal(await p.inputValue('#ttext'), text) } assert.equal(got.length, sent);
+    const text = await p.inputValue('#ttext'); for (const k of ['transcript', 'summary', 'recording']) { await pick(k, { name: k + '.wav', mimeType: 'audio/wav', buffer: b }); assert.equal(await name(), 'meeting.wav'); assert.equal(await p.textContent('#tape .why'), k + '.wav can be loaded on the next screen'); assert.equal(await p.locator('dialog[open]').count(), 0); assert.equal(await p.inputValue('#ttext'), text) } assert.equal(got.length, sent);
     /* Text that can't be read isn't replaced either */
-    await p.fill('#ttext', '{"a":1}'); await pick('recording', wav); assert.equal(await p.locator('dialog[open]').count(), 0); assert.ok(await off('#mind')); await p.fill('#ttext', ''); assert.equal(await off('#mind'), false); await p.reload(); await pick('recording', wav); assert.equal(await p.inputValue('#ttext'), text);
+    await p.fill('#ttext', '{"a":1}'); await pick('recording', wav); assert.equal(await p.locator('dialog[open]').count(), 0); assert.ok(await off('#mind')); assert.equal(await name(), 'meeting.wav can be loaded on the next screen'); await p.fill('#ttext', ''); assert.ok(await off('#mind')); assert.equal(await name(), 'Choose or drop a recording'); await p.reload(); await pick('recording', wav); assert.equal(await p.inputValue('#ttext'), text);
     const [path, auth, body] = got.at(-1); assert.equal(path, '/v1/audio/transcriptions'); assert.equal(auth, 'Bearer test-key'); for (const s of ['name="file"; filename="meeting.wav"', 'whisper-1', 'verbose_json', 'RIFF']) assert.ok(body.includes(s), s);
     await dropped('a.json', JSON.stringify([{ topic: 'A', claims: [{ text: 'Over', cites: [[2, 'bye']] }] }])); await say('anote', /1 point with/); await p.click('#go');
     const f = await (await p.waitForSelector('#view iframe')).contentFrame(); await f.waitForSelector('.cl'); assert.ok(!(await f.content()).includes('test-key'));
@@ -315,7 +313,7 @@ async function transcribing(url, browser) {
     const before = got.length; assert.equal(await f.evaluate(u => fetch(u, { method: 'POST' }).then(() => 'sent', () => 'blocked'), at), 'blocked'); assert.equal(got.length, before);
     /* A recording dropped anywhere makes the transcript when there is none, and is only for playback once there is one */
     const drop = () => p.evaluate(() => { const d = new DataTransfer(); d.items.add(new File(['x'], 'dropped.wav', { type: 'audio/wav' })); document.body.dispatchEvent(new DragEvent('drop', { dataTransfer: d, bubbles: true, cancelable: true })) });
-    await p.click('#back'); await drop(); assert.equal(await p.isVisible('#ask'), false); assert.equal(await p.textContent('[data-slot=recording] .name'), 'dropped.wav');
+    await p.click('#back'); await drop(); assert.equal(await p.isVisible('#ask'), false); assert.match(await p.textContent('#tape'), /dropped\.wav can be loaded on the next screen/);
     await p.fill('#ttext', ''); await drop(); await p.waitForSelector('#ask[open]'); assert.equal(await p.textContent('#which'), 'dropped.wav'); await p.click('#stop'); await p.reload();
     await pick('transcript', wav); await p.waitForFunction(() => !document.getElementById('go').disabled); await p.click('#go'); await p.waitForSelector('#view iframe');
     /* The prompt alone: a wrong model, an answer cut off twice, and then one that is cut off only once */
@@ -336,9 +334,9 @@ async function transcribing(url, browser) {
     await p.click('#back'); await p.fill('#ttext', ''); await p.fill('#stext', '- Over'); assert.match(await p.textContent('#anote'), /then checks your summary/); says2 = [GOOD]; answer = [200, { segments: [{ start: 0, end: 4, text: 'Good morning, all.' }, { start: 5, end: 9, text: 'Bye now.' }] }]; await p.click('#mind'); assert.equal(await p.isVisible('#ask'), true); await p.click('#start'); await shown(); assert.equal(got.length, before2[0] + 2); assert.match(chats.at(-1)[1].messages[0].content, /somebody else wrote[^]*Good morning, all[^]*- Over/);
     /* The settings are one place, also from the summary. Another model transcribes the same recording anew */
     await p.click('#gear'); await v.locator('#sv').click(); assert.equal(await p.inputValue('#aimodel'), 'm1'); await p.fill('#model', 'better'); await p.click('#saveset'); await p.click('#back');
-    const spoken = await p.inputValue('#ttext'); await p.fill('#ttext', ''); await pick('transcript', wav); assert.equal(await p.isVisible('#ask'), true); await p.click('#stop'); await p.fill('#ttext', spoken); await p.click('#gear'); await p.click('#svc'); assert.equal(await p.inputValue('#model'), 'better'); await p.fill('#model', ''); await p.click('#unset'); await p.click('#gear'); await p.click('#svc'); assert.equal(await p.inputValue('#model'), 'better'); await p.click('#unset'); await p.click('#go'); await shown();
+    const spoken = await p.inputValue('#ttext'); await p.fill('#ttext', ''); await pick('transcript', wav); assert.equal(await p.isVisible('#ask'), true); await p.click('#stop'); await p.click('#drop'); await p.fill('#ttext', spoken); await p.click('#gear'); await p.click('#svc'); assert.equal(await p.inputValue('#model'), 'better'); await p.fill('#model', ''); await p.click('#unset'); await p.click('#gear'); await p.click('#svc'); assert.equal(await p.inputValue('#model'), 'better'); await p.click('#unset'); await p.click('#go'); await shown();
     /* On a phone the window fits */
-    await p.click('#back'); await p.setViewportSize({ width: 390, height: 800 }); const words = await p.inputValue('#ttext'); await p.fill('#ttext', ''); await pick('recording', { ...third, name: 'fourth.wav' }); assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390); await says(/^The recording goes to/); assert.equal(await p.evaluate(() => { const n = document.getElementById('hnote'); return n.scrollHeight <= n.clientHeight }), true); await p.click('#stop'); await p.fill('#ttext', words);
+    await p.click('#back'); await p.setViewportSize({ width: 390, height: 800 }); const words = await p.inputValue('#ttext'); await p.fill('#ttext', ''); await pick('recording', { ...third, name: 'fourth.wav' }); assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390); await says(/^The recording goes to/); assert.equal(await p.evaluate(() => { const n = document.getElementById('hnote'); return n.scrollHeight <= n.clientHeight }), true); await p.click('#stop'); await p.click('#drop'); await p.fill('#ttext', words);
     await p.click('#gear'); await p.click('#svc'); assert.equal(await p.evaluate(() => { const n = document.getElementById('snote'); return n.scrollHeight <= n.clientHeight && document.documentElement.scrollWidth === 390 }), true);
     /* The service's models can be picked, the likely ones first. Any other name can be typed, and nothing is asked before the list is opened */
     await p.setViewportSize({ width: 1280, height: 900 }); await p.click('#unset'); await p.click('#gear'); await p.click('#svc'); assert.equal(looked.length, 0); const names = () => p.locator('#models [role=option]').allTextContents(), listed = () => p.locator('#models [role=option]').first().waitFor();
@@ -379,7 +377,7 @@ async function firstTime(url, browser) {
     await p.goto(url);
     /* A transcript and a larger recording dropped together: the recording is for playback, and nothing opens */
     await p.evaluate(x => { const d = new DataTransfer(); d.items.add(new File([x], 'talk.txt')); d.items.add(new File(['x'.repeat(9999)], 'talk.wav', { type: 'audio/wav' })); document.body.dispatchEvent(new DragEvent('drop', { dataTransfer: d, bubbles: true, cancelable: true })) }, TALK);
-    await p.waitForFunction(() => document.querySelector('[data-slot=recording] .name').textContent === 'talk.wav'); assert.equal(await p.inputValue('#ttext'), TALK); assert.equal(await p.locator('dialog[open]').count(), 0);
+    await p.waitForFunction(() => document.querySelector('[data-slot=recording] .name').textContent === 'talk.wav can be loaded on the next screen'); assert.equal(await p.inputValue('#ttext'), TALK); assert.equal(await p.locator('dialog[open]').count(), 0);
     /* Files dropped beside the boxes find the right one, in any order: a list is a summary, times or speakers who take turns are a transcript */
     const LIST = '# Launch\n\n- The launch moves\n- Test for one more week (0:15)\n', drop = l => p.evaluate(l => { const d = new DataTransfer(); for (const [n, x] of l) d.items.add(new File([x], n)); document.body.dispatchEvent(new DragEvent('drop', { dataTransfer: d, bubbles: true, cancelable: true })) }, l), empty = async () => { await p.fill('#ttext', ''); await p.fill('#stext', '') }, both = async (t, s, why) => { await p.waitForFunction(([t, s]) => document.getElementById('ttext').value === t && document.getElementById('stext').value === s, [t, s]).catch(async () => assert.deepEqual([await p.inputValue('#ttext'), await p.inputValue('#stext')], [t, s], why)) };
     const SRT = '1\n00:00:01,000 --> 00:00:04,000\nAnn: Hello.\n\n2\n00:00:05,000 --> 00:00:08,000\nBob: Bye.\n\n', PLAIN = 'Ann: The launch moves.\nBob: Why?\nAnn: The tests fail.\nBob: I see.', LONG = LIST + '- And more\n'.repeat(40);
@@ -390,13 +388,13 @@ async function firstTime(url, browser) {
     /* Together with a summary it is the next meeting. Of two transcripts the longer is taken, and the other is named */
     await drop([['t.md', PLAIN], ['s.md', LONG]]); await both(PLAIN, LONG); await empty(); await drop([['a.srt', SRT], ['b.srt', SRT + SRT]]); await both(SRT + SRT, ''); await says('tnote', /Left out: a\.srt/);
     /* With only a summary that has its sources, either of the two is still needed */
-    await empty(); await p.click('#drop'); await drop([['claims.json', ANSWER]]); await says('anote', /3 quotes\. Now add the transcript or a recording\.$/); await p.fill('#stext', 'x'); await empty();
+    await empty(); await drop([['claims.json', ANSWER]]); await says('anote', /3 quotes\. Now add a transcript or a recording\.$/); await p.fill('#stext', 'x'); await empty();
     /* A list with times and speakers is a transcript. Prose beside a recording is a summary */
     const DASH = '- [00:01] Zed: Hello.\n- [00:04] Ann: Hi.\n- [00:09] Zed: Bye.', PROSE = 'We agreed to move the launch.'; await empty(); await drop([['d.txt', DASH]]); await both(DASH, ''); await says('tnote', /3 sentences, 0:\d\d, .*speakers: Zed, Ann/); await empty(); await pick('recording', wav); await p.click('#unset'); await drop([['p.txt', PROSE]]); await both('', PROSE); await p.click('#drop'); await empty(); await drop([['p.txt', PROSE]]); await both(PROSE, '');
     /* With an older meeting still there, files that belong together replace it. A single text that would replace a summary changes nothing and asks */
     const OLD = '[00:01] Kim: We move the office in June.\n[00:09] Lee: Boxes arrive on Monday.', old = async () => { await empty(); await p.fill('#ttext', OLD); await p.fill('#stext', '- Mine') };
     await old(); await drop([['t.txt', TALK], ['claims.json', ANSWER]]); await both(TALK, ''); await says('anote', /3 points.*Ready/);
-    await old(); await drop([['t.txt', TALK], ['b.wav', 'x']]); await p.waitForFunction(t => document.getElementById('ttext').value === t, TALK); await says('stext', /^$/); assert.equal(await p.inputValue('#stext'), '- Mine'); assert.equal(await p.textContent('[data-slot=recording] .name'), 'b.wav'); await p.click('#drop');
+    await old(); await drop([['t.txt', TALK], ['b.wav', 'x']]); await p.waitForFunction(t => document.getElementById('ttext').value === t, TALK); await says('stext', /^$/); assert.equal(await p.inputValue('#stext'), '- Mine'); assert.equal(await p.textContent('[data-slot=recording] .name'), 'b.wav can be loaded on the next screen');
     await old(); await drop([['t.txt', TALK]]); await says('mnote', /^Drop it on Transcript or on Summary: t\.txt$/); await both(OLD, '- Mine'); await p.fill('#ttext', TALK); await says('mnote', /^$/);
     await old(); await drop([['claims.json', ANSWER]]); await both(OLD, ''); await drop([['t.txt', TALK]]); await says('mnote', /^Drop it on/); await both(OLD, ''); await says('anote', /3 points/); await p.fill('#ttext', TALK); await says('anote', /3 points.*Ready/); await empty(); await drop([['claims.json', ANSWER]]); await p.fill('#stext', 'x'); await empty();
     /* Curly quotes are named as what is wrong */
@@ -407,13 +405,13 @@ async function firstTime(url, browser) {
     for (const t of ['', TALK]) { await p.fill('#ttext', t); await drop([['claims.json', ANSWER.slice(0, 200)]]); await says('anote', /The answer is incomplete/); await both(t, '') } await p.fill('#stext', ANSWER); await says('anote', /3 points/); await both(TALK, ''); await empty();
     /* What was cleared stays cleared, also after text that can't be read */
     await p.fill('#ttext', '{"a":1}'); await p.fill('#ttext', ''); await p.reload(); assert.equal(await p.inputValue('#ttext'), '');
-    /* A recording in the lower row, with no transcript yet, leads on too, and stays for playback */
+    /* A recording, with no transcript yet, leads on too */
     await pick('recording', wav); assert.equal(await p.isVisible('#set'), true); await p.click('#unset'); assert.equal(await p.textContent('[data-slot=recording] .name'), 'meeting.wav');
     /* A wrong file for the summary says so under its own box */
     await pick('summary', text('a.docx', 'PK')); await says('mnote', /^DOCX|^Word files don’t work here\. Paste the text\.$/); assert.doesNotMatch(await p.textContent('#tnote'), /Word|docx/); await pick('summary', text('a.json', '{"a":1}')); await says('mnote', /^JSON files don’t work here/);
     await pick('summary', text('old.md', '- The launch moves')); await p.waitForFunction(() => document.getElementById('stext').value === '- The launch moves');
     /* Files that came before the transcript stay with it */
-    await dropped('a.json', ANSWER); await says('anote', /3 points/); await p.fill('#ttext', TALK); assert.equal(await p.inputValue('#stext'), ''); assert.equal(await p.textContent('[data-slot=recording] .name'), 'meeting.wav'); await p.click('#drop'); await p.click('#go'); await v.locator('.cl').first().waitFor(); await p.click('#back'); await p.fill('#stext', '- The launch moves'); await p.click('#go'); await v.locator('.cl').first().waitFor();
+    await dropped('a.json', ANSWER); await says('anote', /3 points/); await p.click('#drop'); await p.fill('#ttext', TALK); assert.equal(await p.inputValue('#stext'), ''); await p.click('#go'); await v.locator('.cl').first().waitFor(); await p.click('#back'); await p.fill('#stext', '- The launch moves'); await p.click('#go'); await v.locator('.cl').first().waitFor();
     /* Every heading is open, so the flagged point shows, and the counter and the dot say what they are */
     assert.equal(await v.locator('.top[aria-expanded=false]').count(), 0); assert.equal(await v.locator('.cl').count(), 3); assert.equal(await v.locator('.cl .dot').count(), 1); assert.equal(await v.locator('.cl .dot').getAttribute('title'), 'Flagged: open to see why');
     assert.match(await v.locator('#fF>span').evaluate(e => e.innerText + getComputedStyle(e, '::after').content), /1" flagged"/); assert.ok((await v.locator('#fF').boundingBox()).width > 70);
@@ -429,11 +427,11 @@ async function firstTime(url, browser) {
     const entries = at => at.locator('#lm button').evaluateAll(l => l.map(e => [e.dataset.look, e.getAttribute('aria-label'), e.getAttribute('aria-pressed')])); await p.click('#gear'); await v.locator('#gl').waitFor(); const there = await entries(v), first = await v.locator('#gl button').first().innerText(); await p.click('#back'); await p.click('#gear');
     assert.equal(await p.locator('#menu button').first().innerText(), first); assert.deepEqual(await entries(p), there); await p.click('#menu [data-look=wine], #menu [data-look=rose]'); assert.equal(await p.getAttribute('html', 'data-look'), 'rose'); await p.keyboard.press('Escape'); assert.equal(await p.isVisible('#menu'), false);
     /* Correcting a word keeps everything, another meeting starts empty. A summary added for the new one before its transcript stays */
-    await pick('recording', wav); await p.fill('#ttext', TALK.replace('third', 'fourth')); assert.equal(await p.inputValue('#stext'), '- The launch moves'); assert.equal(await p.textContent('[data-slot=recording] .name'), 'meeting.wav');
+    await pick('recording', wav); await p.fill('#ttext', TALK.replace('third', 'fourth')); assert.equal(await p.inputValue('#stext'), '- The launch moves'); assert.equal(await p.textContent('[data-slot=recording] .name'), 'meeting.wav can be loaded on the next screen');
     const KIM = '[00:01] Kim: We move the office in June.\n[00:09] Lee: Boxes arrive on Monday.', title = async x => { await p.click('#details summary'); await p.fill('#title', x); await p.click('#details summary') }, again = async () => { await p.fill('#ttext', TALK); await p.click('#go'); await v.locator('.cl').first().waitFor(); await p.click('#back') };
     await again(); await title('Of the old one'); await p.fill('#ttext', KIM); assert.equal(await p.inputValue('#title'), ''); assert.equal(await p.inputValue('#stext'), ''); assert.equal(await p.isDisabled('#go'), true); assert.notEqual(await p.textContent('[data-slot=recording] .name'), 'meeting.wav'); assert.doesNotMatch(await p.textContent('#anote'), /points/);
-    /* A recording and details that were added for the new one before its transcript stay as well */
-    await again(); await title('Old'); await pick('recording', wav); await p.fill('#ttext', ''); await p.click('#details summary'); await p.fill('#wday', '2026-02-03'); await p.click('#details summary'); await p.fill('#ttext', KIM); assert.equal(await p.textContent('[data-slot=recording] .name'), 'meeting.wav'); assert.deepEqual([await p.inputValue('#title'), await p.inputValue('#when')], ['', '2026-02-03']); await p.click('#drop');
+    /* Details that were added for the new one before its transcript stay as well */
+    await again(); await title('Old'); await p.fill('#ttext', ''); await p.click('#details summary'); await p.fill('#wday', '2026-02-03'); await p.click('#details summary'); await p.fill('#ttext', KIM); assert.deepEqual([await p.inputValue('#title'), await p.inputValue('#when')], ['', '2026-02-03']);
     await again(); await p.fill('#stext', '- Boxes'); await p.fill('#ttext', '[00:01] Kim: We move the office in June.\n[00:09] Lee: Boxes arrive on Monday.'); assert.equal(await p.inputValue('#stext'), '- Boxes'); await p.fill('#ttext', TALK); await p.click('#go'); await v.locator('.cl').first().waitFor(); await p.click('#back'); await dropped('next.json', JSON.stringify([{ topic: 'A', claims: [{ text: 'June', cites: [[1, 'in June']] }] }])); await p.fill('#ttext', '[00:01] Kim: We move the office in June.\n[00:09] Lee: Boxes arrive on Monday.'); await says('anote', /1 point with 1 quote\. Ready/); await p.fill('#stext', ''); await p.fill('#ttext', TALK); await p.fill('#stext', 'Mine');
     /* Once there is a summary for what is in the boxes, Open Summary stands out instead of Find Sources, and nothing moves. Another summary turns it back, and the older one can still be opened */
     const row = () => p.evaluate(() => ['mind', 'anote', 'go'].map(i => { const { x, y, width, height } = document.getElementById(i).getBoundingClientRect(); return [x, y + scrollY, width, height] })), looks = () => p.evaluate(() => ['mind', 'go'].map(i => getComputedStyle(document.getElementById(i)).backgroundColor)), size = p.viewportSize();
@@ -452,37 +450,32 @@ async function firstTime(url, browser) {
   } finally { await ctx.close() }
   console.log('ok first time', url.slice(0, 7));
 }
-/* A transcript and a recording that may be from different meetings */
+/* A transcript and a recording that may be from different meetings. The summary says so, where the recording is loaded */
 async function lengths(url, browser) {
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } }), p = await ctx.newPage(); p.setDefaultTimeout(8000); const { pick, says } = helpers(p);
-  const quiet = s => { const r = 3000, x = Buffer.alloc(44 + r * s, 128); b.copy(x, 0, 0, 44); x.writeUInt32LE(36 + r * s, 4); x.writeUInt32LE(r, 24); x.writeUInt32LE(r, 28); x.writeUInt32LE(r * s, 40); return x }, tape = (name, s) => pick('recording', { name, mimeType: 'audio/wav', buffer: s ? quiet(s) : Buffer.from('no sound') });
-  const TALK = '[00:01] Ann: The launch moves.\n[12:00] Bob: Bye.', ODD = /^The transcript and the recording may be from different meetings: one goes to 12:00, the other to 1:10\.$/, FINE = /^AI writes a summary and finds/, look = () => p.evaluate(() => [document.getElementById('anote').className, document.getElementById('mind').disabled]);
-  /* Object URLs that are still open, and whether the length of the recording is still being read */
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } }), p = await ctx.newPage(); p.setDefaultTimeout(8000); const { v, pick, says, dropped } = helpers(p);
+  const quiet = s => { const r = 3000, x = Buffer.alloc(44 + r * s, 128); b.copy(x, 0, 0, 44); x.writeUInt32LE(36 + r * s, 4); x.writeUInt32LE(r, 24); x.writeUInt32LE(r, 28); x.writeUInt32LE(r * s, 40); return x }, tape = (name, s) => v.locator('#aud').setInputFiles({ name, mimeType: 'audio/wav', buffer: s ? quiet(s) : Buffer.from('no sound') });
+  const TALK = '[00:01] Ann: The launch moves.\n[12:00] Bob: Bye.', ODD = /^The transcript and the recording may be from different meetings: one goes to 12:00, the other to 1:10\./, NONE = /^$/, name = () => p.textContent('[data-slot=recording] .name');
+  const opened = async () => { await p.click('#go'); await v.locator('.cl').first().waitFor() }, points = q => dropped('claims.json', JSON.stringify([{ topic: 'A', claims: [{ text: 'A point', cites: [[1, q]] }] }]));
+  /* Object URLs of this page that are still open, and whether the length of the recording is still being read */
   await p.addInitScript(() => { const { createObjectURL: c, revokeObjectURL: r } = URL; window.urls = new Set(); URL.createObjectURL = f => { const u = c.call(URL, f); urls.add(u); return u }; URL.revokeObjectURL = u => { urls.delete(u); r.call(URL, u) } });
-  const read = () => p.waitForFunction(() => !urls.size), row = () => p.evaluate(() => JSON.stringify([...document.querySelectorAll('#input :is(button,.file,textarea,summary,h2,p)')].filter(e => !e.closest('.fields')).map(e => { const r = e.getBoundingClientRect(); return [r.x, r.y + scrollY, r.width, r.height] })));
   try {
-    /* The transcript first. It only warns, and removing either one takes it away */
-    await p.goto(url); assert.equal(await p.textContent('#need'), 'Add at least a transcript or a recording. The summary can be left out.'); const still = await row(); await p.fill('#ttext', TALK); await tape('other.wav', 70); await says('anote', ODD); assert.deepEqual(await look(), ['note warn', false]); assert.equal(await row(), still); await read();
-    await p.click('#drop'); await says('anote', FINE); assert.deepEqual(await look(), ['note', false]);
-    /* The recording first */
-    await p.fill('#ttext', ''); await tape('other.wav', 70); await p.click('#unset'); await read(); await p.fill('#ttext', TALK); await says('anote', ODD); await p.fill('#ttext', ''); await says('anote', /^Makes the transcript first/); await p.fill('#ttext', TALK); await says('anote', ODD);
-    /* A recording that fits takes its place, and the length of one that was replaced meanwhile never counts */
-    await tape('right.wav', 730); await says('anote', FINE); await read(); await p.evaluate(x => { const i = document.querySelector('[data-slot=recording] input'); for (const b of [Uint8Array.from(atob(x), c => c.charCodeAt(0)), 'no sound']) { const d = new DataTransfer(); d.items.add(new File([b], 'x.wav', { type: 'audio/wav' })); i.files = d.files; i.dispatchEvent(new Event('change')) } }, quiet(70).toString('base64')); await read(); await p.waitForTimeout(200); await says('anote', FINE);
-    /* The length of the last one is forgotten at once, not only when the next one is known */
-    await tape('other.wav', 70); await says('anote', ODD); assert.match(await p.evaluate(() => { const i = document.querySelector('[data-slot=recording] input'), d = new DataTransfer(); d.items.add(new File(['no sound'], 'y.wav', { type: 'audio/wav' })); i.files = d.files; i.dispatchEvent(new Event('change')); return document.getElementById('anote').textContent }), FINE);
-    /* Far longer than the transcript counts too. Without a length or without times there is nothing to say */
-    await tape('long.wav', 1200); await says('anote', /goes to 12:00, the other to 20:00\.$/); await tape('broken.wav', 0); await read(); await says('anote', FINE); await tape('other.wav', 70); await says('anote', ODD); await p.fill('#ttext', 'Ann: Hello.\nBob: Bye.'); await says('anote', FINE);
-    /* The note about guessed times stays beside it */
-    await p.fill('#ttext', `[00:01] Ann: ${'We talked about the launch. '.repeat(40)}\n[12:00] Bob: Bye.`); await says('tnote', /^Only 2 times/); await says('anote', /^The transcript and the recording may/);
-    /* What went wrong is said first */
-    await pick('summary', { name: 'claims.json', mimeType: '', buffer: Buffer.from('[{"topic":"A","claims":[{') }); await says('anote', /incomplete/); assert.equal((await look())[0], 'note bad'); await p.fill('#stext', 'x'); await p.fill('#stext', ''); await says('anote', /^The transcript and the recording may/);
-    /* It has room at every width */
-    for (const width of [320, 375, 641, 700, 761, 860, 861, 1000]) { await p.setViewportSize({ width, height: 800 }); await p.waitForTimeout(100); assert.deepEqual(await p.evaluate(() => { const n = document.getElementById('anote'), r = document.createRange(); r.selectNodeContents(n); return [r.getBoundingClientRect().height <= n.clientHeight, document.documentElement.scrollWidth] }), [true, width], `at ${width}px`) }
-    /* A transcript made from this recording belongs to it, however long the silence after it, also after a reload and a corrected word. Another recording is compared again */
-    let sent = 0; const made = quiet(1200), one = { name: 'made.wav', mimeType: 'audio/wav', buffer: made }, S = [{ start: 0, end: 4, text: 'Good morning.' }, { start: 5, end: 9, text: 'Bye.' }];
-    await p.route('https://ear.test/**', r => r.fulfill({ headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' }, json: { segments: sent++ ? [] : S } })); writeFileSync(join(tmp, one.name), made);
-    await p.click('#drop'); await p.fill('#ttext', ''); await pick('recording', join(tmp, one.name)); await p.fill('#url', 'https://ear.test/v1'); await p.click('#saveset'); await p.click('#start'); await p.waitForFunction(() => /Good morning/.test(document.getElementById('ttext').value)); await read(); await says('anote', FINE);
-    await p.fill('#ttext', '0:00  Good evening.\n0:05  Bye.'); await says('anote', FINE); await p.fill('#ttext', '0:00  Good evening.\n0:05  See you.'); await says('anote', FINE); await p.fill('#ttext', '0:00  Good morning.'); await says('anote', FINE); await p.fill('#ttext', '0:00  Another talk.'); await says('anote', /goes to 0:00, the other to 20:00\.$/); await p.fill('#ttext', '0:00  Good evening.\n0:05  Bye.'); await p.reload(); await pick('recording', join(tmp, one.name)); await read(); await says('anote', FINE); await tape('long.wav', 1200); await says('anote', /goes to 0:05, the other to 20:00\.$/);
+    await p.goto(url); assert.equal(await p.textContent('#need'), 'Add a transcript or a recording. The summary can be left out.');
+    await p.fill('#ttext', TALK); await points('launch moves'); await says('anote', /Ready to open/); await opened();
+    /* Far shorter or far longer than the transcript. One that fits, or whose length isn't known, takes the warning away */
+    await tape('other.wav', 70); await says('sum', ODD); assert.equal(await p.locator('#sum.bad').count(), 1); await tape('right.wav', 730); await says('sum', NONE); await tape('long.wav', 1200); await says('sum', /goes to 12:00, the other to 20:00\./); await tape('broken.wav', 0); await says('sum', NONE);
+    /* It has room at every width, and comes back with the recording after Back */
+    await tape('other.wav', 70); await says('sum', ODD); for (const width of [320, 375, 641, 861, 1000]) { await p.setViewportSize({ width, height: 800 }); await p.waitForTimeout(50); assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), width) } await p.setViewportSize({ width: 1280, height: 800 });
+    await p.click('#back'); assert.equal(await name(), 'The recording is loaded on the next screen'); await opened(); await says('sum', ODD); await p.click('#back');
+    /* Another meeting doesn't get it. Without times no recording can play along */
+    await p.fill('#ttext', '[00:01] Kim: We move in June.\n[00:09] Lee: Boxes arrive.'); assert.equal(await name(), 'You can load the recording on the next screen'); await p.fill('#ttext', 'Ann: Hello.\nBob: Bye.'); assert.equal(await name(), 'A recording needs a transcript with times');
+    /* A transcript made from a recording belongs to it, however long the silence after it, also after a corrected word. Another text takes its place */
+    let sent = 0; const S = [{ start: 0, end: 4, text: 'Good morning.' }, { start: 5, end: 9, text: 'Bye.' }]; /* It goes in pieces, and all after the first are silent */
+    await p.route('https://ear.test/**', r => r.fulfill({ headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' }, json: { segments: sent++ ? [] : S } }));
+    await p.fill('#ttext', ''); await pick('recording', { name: 'made.wav', mimeType: 'audio/wav', buffer: quiet(1200) }); await p.fill('#url', 'https://ear.test/v1'); await p.click('#saveset'); await p.click('#start'); await p.waitForFunction(() => /Good morning/.test(document.getElementById('ttext').value)); await p.waitForFunction(() => !urls.size);
+    assert.equal(await name(), 'made.wav'); assert.equal(await p.isDisabled('#ttext'), false); await points('Good morning'); await says('anote', /Ready to open/); await opened(); await p.waitForFunction(() => document.querySelector('#view iframe').contentDocument.getElementById('player').duration > 1199); assert.equal(await p.textContent('#sum'), ''); await p.click('#back');
+    for (const x of ['0:00  Good evening.\n0:05  Bye.', '0:00  Good evening.\n0:05  See you.', '0:00  Good morning.']) { await p.fill('#ttext', x); assert.equal(await name(), 'made.wav', x) } await p.fill('#ttext', '0:00  Another talk.'); assert.equal(await name(), 'made.wav can be loaded on the next screen');
+    /* Cleared by hand, the box stays open to paste into until the reader leaves it */
+    await p.fill('#ttext', ''); assert.equal(await name(), 'Choose or drop a recording');
   } finally { await ctx.close() }
   console.log('ok lengths', url.slice(0, 7));
 }
@@ -770,7 +763,7 @@ async function losses(url, browser) {
   }))).filter(Boolean);
   assert.equal(failed.length, 0, '\n' + failed.map(x => '- ' + x).join('\n')); console.log('ok losses', url.slice(0, 7));
 }
-/* At the same time, each in a browser of its own, because they use the clipboard */
-const disk = pathToFileURL(join(root, 'index.html')).href, alone = async (f, url) => { const c = await chromium.launch({ channel: 'chrome' }); try { await f(url, c, mkdtempSync(join(tmp, 'run-'))) } finally { await c.close() } };
+/* At the same time, each in a browser of its own, because they use the clipboard. ONLY=lengths,flow runs just those */
+const disk = pathToFileURL(join(root, 'index.html')).href, alone = async (f, url) => { if (process.env.ONLY && !process.env.ONLY.split(',').includes(f.name)) return; const c = await chromium.launch({ channel: 'chrome' }); try { await f(url, c, mkdtempSync(join(tmp, 'run-'))) } finally { await c.close() } };
 const done = await Promise.allSettled([alone(firstTime, disk), alone(transcribing, disk), alone(lengths, disk), alone(splitting, disk), alone(aloud, disk), alone(meetings, disk), alone(stored, disk), alone(stored, `http://127.0.0.1:${server.address().port}/`), alone(losses, `http://127.0.0.1:${server.address().port}/`), alone(flow, disk), alone(flow, `http://127.0.0.1:${server.address().port}/`)]);
 server.close(); rmSync(tmp, { recursive: true }); { const bad = done.filter(r => r.reason); for (const r of bad.slice(1)) console.error(r.reason); if (bad.length) throw bad[0].reason }

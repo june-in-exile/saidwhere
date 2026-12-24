@@ -43,7 +43,7 @@ There is no AI in the page itself. It asks an AI service of your choice.
 Download `index.html` and open it in a browser. There is nothing to install.
 
 1. **Set up an AI service**, once: press the gear, then **AI Services**, and fill in the address, your API key and the model. Any service that takes the common `/v1/chat/completions` request and allows requests from web pages will do. See [AI services](docs/ai-services.md).
-2. **Add the transcript** on the right, with or without times. If you don't have one, add a recording below instead, which needs a speech-to-text service.
+2. **Add the transcript**, with or without times, or, if you don't have one, the recording beside it, which needs a speech-to-text service. If you have both, add the transcript here and load the recording in the summary, to listen along.
 3. **Add the summary** you want checked on the left. This is optional: leave it empty and the AI writes one.
 4. **Press Find Sources**, then go through the points. Click one to see its sources in the transcript, and tick it when it is right. A flagged point has a quote that isn't in the transcript, or one the AI had doubts about.
 

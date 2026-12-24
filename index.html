@@ -81,17 +81,26 @@ button:disabled{opacity:.45;cursor:default}
 /* Without a transcript there are no times below, so the dots stand in the middle of the room that is left */
 #wave:has(+#ends>:empty){translate:0 13px}
 @media(prefers-reduced-motion:reduce){#wave i{transition:none}}
-.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+/* The summary, and then either a transcript or a recording, with an "or" on the gap between the two. The summary has a row of its own when three don't fit */
+.two{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+#rec{position:relative}#rec::before{content:'or';position:absolute;z-index:1;left:-23px;top:50%;translate:0 -50%;box-sizing:border-box;width:28px;height:28px;border:1px solid var(--line);border-radius:50%;background:var(--bg);color:var(--mut);font-size:13px;line-height:25px;text-align:center}
+#tape{position:relative;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:12px 15px;border:1px dashed var(--line);border-radius:8px;background:var(--field);text-align:center;font-size:15px;line-height:21px;cursor:pointer}
+#tape .name{overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}#tape .name.has{font-weight:600}#tape .why{color:var(--mut);font-size:14px}#tape #drop{position:absolute;bottom:8px}
+/* Closed, because the other one is there. What says why stays easy to read */
+.shut .head{opacity:.45}.shut textarea,.shut #tape{background:none;border-style:dashed;color:var(--mut);cursor:default}.shut .file{pointer-events:none}#rec:has(#drop:not(:disabled)) #tape{cursor:default}
+@media(min-width:641px) and (max-width:1000px){.two{grid-template-columns:repeat(2,minmax(0,1fr))}.two [data-slot=summary]{grid-column:1/-1}}
 /* Every line keeps its height, empty or not, so nothing moves when something is added or can't be read */
 textarea{font:inherit;font-size:16px;line-height:1.5;color:inherit;display:block;width:100%;resize:none;background:var(--field);border:1px solid var(--line);border-radius:8px;padding:12px 15px}
 textarea:focus{outline:2px solid var(--g);outline-offset:-1px}
 textarea::placeholder,.fields input::placeholder{color:var(--mut);opacity:1}
 /* The note lies in the lowest lines of its box, which gives them up only while there is a note. So no empty room is kept below the box, and nothing moves when a note comes */
-#stext,#ttext{height:224px}.two .note{position:relative;box-sizing:border-box;height:48px;margin:-49px 1px 1px;padding:5px 14px 0;line-height:19px;pointer-events:none}.two .note:not(:empty){border-top:1px solid var(--line);border-bottom:4px solid transparent}
-@media(max-width:1000px){.two #tnote{height:68px;margin-top:-69px;-webkit-line-clamp:3}.two #ttext:has(+.note:not(:empty)){border-bottom-width:69px}}
-.two textarea:has(+.note:not(:empty)){border-bottom:49px solid var(--field);outline:1px solid var(--line);outline-offset:-1px}.two textarea:has(+.note:not(:empty)):focus{outline:2px solid var(--g)}.two .over textarea:has(+.note:not(:empty)),.two .over:has(.note:not(:empty)) textarea{border-bottom-color:var(--field);outline-color:var(--gfill)}
+#stext,#ttext,#tape{height:224px}.two .note{position:relative;box-sizing:border-box;height:68px;margin:-69px 1px 1px;-webkit-line-clamp:3;padding:5px 14px 0;line-height:19px;pointer-events:none}.two .note:not(:empty){border-top:1px solid var(--line);border-bottom:4px solid transparent}
+.two textarea:has(+.note:not(:empty)){border-bottom:69px solid var(--field);outline:1px solid var(--line);outline-offset:-1px}.two textarea:has(+.note:not(:empty)):focus{outline:2px solid var(--g)}.two .over textarea:has(+.note:not(:empty)),.two .over:has(.note:not(:empty)) textarea{border-bottom-color:var(--field);outline-color:var(--gfill)}
+/* What went wrong can take a line more */
+.two .note.bad{height:87px;margin-top:-88px;-webkit-line-clamp:4}.two textarea:has(+.note.bad:not(:empty)){border-bottom-width:88px}
 /* In a low window, such as a tablet on its side, the main button stays in sight */
-@media(max-height:860px){#stext,#ttext{height:152px}}
+@media(max-height:860px){#stext,#ttext,#tape{height:200px}}
+@media(min-width:641px) and (max-width:1000px){#stext{height:120px}#ttext,#tape{height:180px}}
 .head{display:flex;gap:12px;align-items:center;min-height:36px;margin-bottom:12px}
 .head h2{flex:1;font-size:19px;line-height:28px;font-weight:700}
 /* What is not the next thing to do is only text, until the pointer is on it */
@@ -101,14 +110,7 @@ textarea::placeholder,.fields input::placeholder{color:var(--mut);opacity:1}
 .note{margin-top:8px;font-size:14px;line-height:20px;height:40px;color:var(--mut);overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 #anote{flex:1;margin:0;display:flex;align-items:center;font-size:15px}@media(max-width:860px){#anote{height:60px;margin-block:-8px;font-size:14px}}
 #hnote{white-space:pre-line}.note.bad{color:var(--err)}.note.warn{color:var(--warn)}
-#rec{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto;gap:8px 20px;align-items:center;min-height:56px;margin-top:16px;padding-block:6px;font-size:15px}
-#rec h2{display:flex;align-items:center;gap:12px;font-size:15px;font-weight:400}
-#rec .name{color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#rec .name.has{color:var(--ink)}
-/* Until there is a recording, the hint has the room of the buttons that are still hidden */
-@media(min-width:641px) and (max-width:1000px){#rec .name{grid-area:1/2}#rec .name:not(.has){grid-column:2/5}#rec #drop{grid-area:1/3}#rec #addt{grid-area:1/4}#rec .file:not(#addt){grid-area:1/5}}
-/* Like Remove, Add Track keeps its place while there is nothing to add to, so a recording moves nothing */
-#addt.off{visibility:hidden}#tracks{grid-column:1/-1;list-style:none;margin:0 0 4px;padding:0;display:grid;gap:4px}#tracks[hidden]{display:none}#tracks li{display:flex;align-items:center;gap:12px;padding:2px 4px 2px 12px;border:1px solid var(--line);border-radius:8px}#tracks .tn{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#tracks .tl{color:var(--mut);font-variant-numeric:tabular-nums}#tracks button{background:none;border-color:transparent;min-width:36px;padding:2px 8px;color:var(--mut)}#tracks button:hover{background:var(--soft);color:var(--ink)}
-.over textarea{border-color:var(--gfill)}
+.over :is(textarea,#tape){border-color:var(--gfill)}
 .go{display:flex;align-items:center;gap:10px}#input .go{gap:16px;margin-top:16px}
 .go button{min-height:48px}.main{padding:0 20px;font-size:16px;font-weight:650;flex:none;width:176px;background:var(--g);border-color:var(--g);color:var(--on)}
 /* The same size in either style, so nothing moves when the two swap */
@@ -177,12 +179,10 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
   #gear,#by{order:1}.opened #sum{order:2;flex:1 0 calc(100% - 114px);width:0;font-size:13px;line-height:17px;height:36px;max-height:none;display:flex;align-items:center;margin-top:0}#out,.opened #old{order:3;margin-top:0!important}
   #input{padding:0 16px 28px}#claim{padding:24px 0 0}#intake{margin-top:28px}#wave{height:60px}
   .note{height:60px;-webkit-line-clamp:3}#input .go{flex-wrap:wrap;gap:16px 10px}#anote{order:-1;flex:1 0 100%;height:auto;min-height:40px;margin-block:0}
-  #input :is(.file,button){min-height:44px}#stext{height:160px}#ttext{height:192px}.two #mnote{height:48px}#mnote{-webkit-line-clamp:2}.two{grid-template-columns:minmax(0,1fr)}
-  #rec{grid-template-columns:minmax(0,1fr) auto auto;gap:4px;padding:10px 14px}#details{padding-block:0}
+  #input :is(.file,button){min-height:44px}#stext,#tape{height:160px}#ttext{height:192px}.two{grid-template-columns:minmax(0,1fr)}#rec::before{left:50%;top:-23px;translate:-50%}
+  #details{padding-block:0}
   #input .go button{flex:1 1 0;width:auto;padding:0 8px}
   .fields,dialog .fields{grid-template-columns:minmax(0,1fr)}.panel,dialog .panel{padding:14px}.cap,dialog .go{padding:12px 14px}.body{padding:14px;gap:14px}#meets>.info{margin:0 14px 14px}.head h2{font-size:17px}dialog .note{height:80px;-webkit-line-clamp:4}
-  /* Two lines for what it is good for, and for a long file name */
-  #rec .name{grid-area:2/1/auto/3;max-height:44px;line-height:22px;white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}#rec .name:not(.has){grid-column:1/4}#rec .file{grid-area:1/2/auto/4}#rec .file:not(#addt){grid-area:1/3}#rec #addt{grid-area:1/2}#input #drop{grid-area:2/3;justify-self:end;margin-right:-11px}
   /* Room for Try Again on the narrowest phones */
   dialog .go button{padding-inline:10px}dialog .go .main{flex:1 0 84px}#toset{flex:none}#stop,#unset{width:auto;flex:0 1 104px}
 }
@@ -220,8 +220,8 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
     <div id="wave" aria-hidden="true"></div>
     <p id="ends" aria-hidden="true"><span></span><span></span></p>
     <!-- The start of what the reader puts in, right above the boxes it is about -->
-    <div id="intake"><h2 id="h9">Your meeting</h2><p id="need">Add at least a transcript or a recording. The summary can be left out.</p></div>
-    <!-- In the order of the screen with the result: the summary left, the transcript right -->
+    <div id="intake"><h2 id="h9">Your meeting</h2><p id="need">Add a transcript or a recording. The summary can be left out.</p></div>
+    <!-- In the order of the screen with the result: the summary left, what it is checked against right -->
     <div class="two">
       <section class="panel" aria-labelledby="h2" data-slot="summary">
         <div class="head"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-doc"/></svg></span><h2 id="h2">Summary</h2><label class="file">Choose File<input type="file" accept=".md,.markdown,.txt,.json" aria-label="Choose the summary file"></label></div>
@@ -230,18 +230,15 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
       </section>
       <section class="panel" aria-labelledby="h1" data-slot="transcript">
         <div class="head"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-chat"/></svg></span><h2 id="h1">Transcript</h2><label class="file">Choose File<input type="file" accept=".srt,.vtt,.md,.markdown,.json,.txt" aria-label="Choose the transcript file"></label></div>
-        <textarea id="ttext" aria-labelledby="h1" aria-describedby="tnote" spellcheck="false" autocomplete="off" placeholder="Paste the transcript. If you don’t have one, add a recording below"></textarea>
+        <textarea id="ttext" aria-labelledby="h1" aria-describedby="tnote" spellcheck="false" autocomplete="off" placeholder="Paste the transcript, or add a recording instead"></textarea>
         <p class="note" id="tnote" role="status"></p>
       </section>
+      <!-- Either a transcript or a recording: while there is one, the other is closed and says why. With a transcript, the recording is loaded in the summary, to listen along -->
+      <section class="panel" id="rec" aria-labelledby="h7" data-slot="recording">
+        <div class="head"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-wave"/></svg></span><h2 id="h7">Recording</h2><label class="file">Choose File<input type="file" id="pickrec" accept="audio/*,video/*" aria-label="Choose the recording" aria-describedby="tape"></label></div>
+        <label id="tape" for="pickrec"><span class="name" role="status"></span><span class="why"></span><button id="drop" disabled>Remove</button></label>
+      </section>
     </div>
-    <section class="panel" id="rec" aria-labelledby="h7" data-slot="recording">
-      <h2 id="h7"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-wave"/></svg></span>Recording</h2>
-      <p class="name" role="status"></p><button id="drop" disabled>Remove</button>
-      <label class="file off" id="addt">Add Track<input type="file" id="addrec" multiple accept="audio/*,video/*" aria-label="Add another track of the same meeting"></label>
-      <label class="file">Choose File<input type="file" id="pickrec" multiple accept="audio/*,video/*" aria-label="Choose the recording, or several tracks of it"></label>
-      <!-- Several tracks of one meeting, such as the microphone and the computer's sound, play together -->
-      <ul id="tracks" hidden></ul>
-    </section>
     <!-- The note says what the button will do, and afterwards what came of it -->
     <div class="go"><button id="mind" class="main" disabled>Find Sources</button><p class="note" id="anote" role="status"></p><button id="go" disabled>Open Summary</button></div>
     <!-- Last on the screen, so opening it moves nothing else -->
@@ -1025,10 +1022,12 @@ $('ld').onclick = e => { const x = e.target.closest('button'), v = look(), k = L
 function save(text, type, file) { const a = el('a'), u = URL.createObjectURL(new Blob([].concat(text), { type })); a.href = u; a.download = file; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 10000) }
 
 /* ---------- What was given ---------- */
-/* transcript: {name, J, id}; claims: the answer's JSON; recording: a File, the first track. null when there is none, or it can't be read.
-   more: the other tracks of the same meeting, such as the computer's sound beside the microphone. They play together */
+/* transcript: {name, J, id}; claims: the answer's JSON; recording: the File that the transcript is made from. null when there is none, or it can't be read */
 const have = { transcript: null, claims: null, recording: null }, BOX = { transcript: $('ttext'), summary: $('stext') };
-let more = []; const tracks = () => have.recording ? [have.recording, ...more] : [];
+/* late: a recording that came while there was a transcript already. crowd: several came at once. played: what was loaded in the summary, to have it there again after Back */
+let late = '', crowd = false, played = [];
+/* Is the text in the box still the one made from the recording, also after its words or some of its lines were changed? */
+const made = text => !!heard && (!!corrected(text) || heard.some(s => text.includes(asLine(s) + s.text)));
 const MEDIA = /\.(mp3|m4a|m4b|wav|aac|ogg|oga|opus|flac|aiff?|mp4|m4v|mov|webm|mkv|avi)$/i, isMedia = f => /^(audio|video)\//.test(f.type) || MEDIA.test(f.name);
 const json = text => { try { return JSON.parse(text) } catch (e) { return undefined } };
 const kept = k => json(store.get(k)), keep = (k, v) => store.set(k, JSON.stringify(v));
@@ -1056,15 +1055,17 @@ let opened = null;
 /* typed: the details written since the last summary was opened. stale: those of them that were there when the transcript was cleared */
 const FIELDS = ['title', 'when', 'people'], typed = new Set(); let stale = new Set();
 const another = J => { const was = new Set(opened.J.segments.map(s => s.text)); return J.segments.filter(s => was.has(s.text)).length < Math.min(was.size, J.segments.length) / 2 };
-const settle = () => { given = false; opened = { ...have.transcript, summary: BOX.summary.value, recording: have.recording } };
+const settle = () => { given = false; opened = { ...have.transcript, summary: BOX.summary.value } };
 /* made: the transcript came from the recording here. Then the summary that was in sight stays, because it is what the reader wants checked */
-function leave(made, was) { const o = opened; opened = null; for (const k of was ? FIELDS : stale) typed.delete(k); if (have.recording === o.recording) { have.recording = null; more = [] } if (!made && BOX.summary.value === o.summary) BOX.summary.value = ''; if (!given) readClaims('') }
+function leave(made, was) { const o = opened; opened = null; played = []; for (const k of was ? FIELDS : stale) typed.delete(k); if (!made && BOX.summary.value === o.summary) BOX.summary.value = ''; if (!given) readClaims('') }
 /* When it can't be kept, the one before it must not come back in its place */
 const keepLast = () => { if (have.transcript && !keep(LAST, { name: origin, text: BOX.transcript.value, heard, summary: BOX.summary.value })) { store.set(LAST, ''); room(false) } };
-function readTranscript(made = false) {
+function readTranscript(own = false) {
   const text = BOX.transcript.value, name = origin, was = have.transcript?.id;
   have.transcript = null; tell('mnote', '');
-  if (!text.trim()) { again(); stale = new Set(typed); origin = ''; heard = null; store.set(LAST, ''); tell('tnote', '') }
+  /* Another transcript takes the place of the recording */
+  if (text.trim() && have.recording && !own && !made(text)) { late = have.recording.name; have.recording = null }
+  if (!text.trim()) { late = ''; again(); stale = new Set(typed); origin = ''; heard = null; store.set(LAST, ''); tell('tnote', '') }
   else try {
     const j = /^\s*[[{]/.test(text) ? json(text) : undefined;
     if (linked(text)) throw new TraceError('This is a summary with its sources. It belongs under Summary.');
@@ -1072,10 +1073,10 @@ function readTranscript(made = false) {
     have.transcript = { name, J, id: sha1(J.segments.map(s => s.text).join('\n')) };
     /* Most of the meeting under a few times: the rest is spread by text length and can be more than a minute off, which nobody should find out from the recording */
     const times = new Set(J.segments.map(s => s.turn)).size, guessed = J.estimated.reduce((n, [a, b]) => n + b - a, 0) > J.end / 2;
-    if (guessed) tell('tnote', `Only ${some(times, 'time')} in this file, the rest are guesses. Use a file with all times, or clear the box and add the recording.`, 'warn');
+    if (guessed) tell('tnote', `Only ${some(times, 'time')} in this file, the rest are guesses. Use a file with all times, or clear this and add the recording.`, 'warn');
     else tell('tnote', [name, some(J.segments.length, 'sentence'), J.timed ? clock(Math.ceil(J.end)) : 'no times', text.includes('\ufffd') && 'some characters are not UTF-8', J.estimated.length && 'times in long blocks are estimated',
       J.dual ? 'two overlapping tracks, so speaker labels are unreliable' : who.length && (who.length > 1 ? 'speakers: ' : 'speaker: ') + who.join(', ')].filter(Boolean).join(', '));
-    if (have.transcript.id !== was) { if (opened && another(J)) leave(made, was); recall() }
+    if (have.transcript.id !== was) { if (opened && another(J)) leave(own, was); recall() }
     keepLast();
   } catch (e) { tell('tnote', e instanceof TraceError ? e.message : 'This transcript could not be read.', true) }
   ready();
@@ -1111,53 +1112,54 @@ function wave() {
   const [a, z] = $('ends').children; a.textContent = S.length && timed ? '0:00' : ''; z.textContent = S.length && timed ? clock(Math.ceil(J.end)) : '';
 }
 addEventListener('resize', wave);
-/* lasts: the length of the longest track in seconds, NaN while it isn't known. spread: how far apart the tracks end. They come later, one track at a time */
+/* lasts: the length of the recording in seconds, NaN while it isn't known */
 const idOf = f => [f.name, f.size, f.lastModified].join('|');
-const lengths = new Map(), measuring = new Set(); let lasts = NaN, spread = 0;
+const lengths = new Map(), measuring = new Set(); let lasts = NaN;
 function measure() {
-  for (const f of tracks()) {
-    if (lengths.has(f) || measuring.has(f)) continue;
+  const f = have.recording;
+  if (f && !lengths.has(f) && !measuring.has(f)) {
     measuring.add(f); const a = new Audio(), u = URL.createObjectURL(f);
-    a.onloadedmetadata = a.onerror = () => { lengths.set(f, a.duration); measuring.delete(f); a.onloadedmetadata = a.onerror = null; a.removeAttribute('src'); a.load(); URL.revokeObjectURL(u); if (tracks().includes(f)) ready() }; a.preload = 'metadata'; a.src = u;
+    a.onloadedmetadata = a.onerror = () => { lengths.set(f, a.duration); measuring.delete(f); a.onloadedmetadata = a.onerror = null; a.removeAttribute('src'); a.load(); URL.revokeObjectURL(u); if (have.recording === f) ready() }; a.preload = 'metadata'; a.src = u;
   }
-  const d = tracks().map(f => lengths.get(f)), known = d.length && d.every(x => x >= 0);
-  lasts = known ? Math.max(...d) : NaN; spread = known ? lasts - Math.min(...d) : 0;
+  lasts = lengths.get(f) ?? NaN;
 }
-/* Tracks of one meeting end within a few seconds of each other. Further apart, one may be from another meeting */
-const APART = 30;
-/* L: the tracks, in place of the ones there were. Only one track alone makes a transcript */
-function record(L, quiet) { have.recording = L[0] || null; more = L.slice(1); ready(); if (!quiet && L.length === 1 && !BOX.transcript.value.trim()) hear() }
-/* A transcript made from this very recording belongs to it, also after its words or some of its lines were changed */
-const fromIt = () => { const h = heard && JSON.stringify(heard), text = BOX.transcript.value; return !!h && past().some(([k, S]) => k.startsWith(idOf(have.recording) + '|') && JSON.stringify(S) === h) && (!!corrected(text) || heard.some(s => text.includes(asLine(s) + s.text))) };
+/* A recording makes the transcript. Beside one that is there already it isn't needed, and is only named */
+function record(f, several = false) {
+  if (f && BOX.transcript.value.trim()) { late = several ? 'The recordings' : f.name; ready(); return }
+  if (f) BOX.transcript.blur(); have.recording = f; late = ''; crowd = several; played = []; ready(); if (f) hear();
+}
+/* Either the transcript or the recording. The other one is closed, but never while the reader is writing in it */
+function either(t, r, blank) {
+  const rec = slot('recording'), box = BOX.transcript, off = !!r && blank && document.activeElement !== box, shut = !r && !blank;
+  rec.classList.toggle('shut', shut); slot('transcript').classList.toggle('shut', off); box.disabled = slot('transcript').querySelector('input[type=file]').disabled = off; $('pickrec').disabled = shut || !!r && !blank; $('drop').disabled = !r;
+  box.placeholder = off ? 'Comes from the recording. To paste one instead, remove the recording' : PASTE;
+  const next = late ? `${late} can be loaded on the next screen` : 'You can load the recording on the next screen';
+  const n = rec.querySelector('.name'); n.classList.toggle('has', !!r);
+  n.textContent = n.title = r ? r.name : !shut ? 'Choose or drop a recording' : t?.J.timed === false ? 'A recording needs a transcript with times' : played.length ? 'The recording is loaded on the next screen' : next;
+  rec.querySelector('.why').textContent = r ? blank ? crowd ? 'One track makes the transcript. Load all of them on the next screen' : 'Makes the transcript' : late ? next : t?.J.timed === false ? 'The transcript has no times. Clear it to redo it' : 'The transcript was made from it' : shut ? '' : 'Speech to Text makes the transcript';
+}
+const PASTE = BOX.transcript.placeholder;
 function ready() {
   measure();
   const { transcript: t, claims: c, recording: r } = have, sum = !!BOX.summary.value.trim();
-  $('drop').disabled = !r; $('addt').classList.toggle('off', !r); $('go').disabled = !t || !c;
+  $('go').disabled = !t || !c;
   /* The button to press next stands out: Open Summary once there is one for what is in the boxes. An older one can still be opened */
   const fits = !!c && about() === asked, next = !!t && fits; $('go').classList.toggle('main', next); $('mind').classList.toggle('main', !next);
-  /* With nothing in the box, a recording makes the transcript. With anything in it, the recording is only for playback. Clearing the box starts over */
-  const blank = !BOX.transcript.value.trim(), first = blank && r && !more.length, several = blank && more.length > 0; $('mind').disabled = !t && !first;
-  if (t || first) delete $('mind').dataset.tip; else $('mind').dataset.tip = several ? 'Speech to Text takes one track. Add a transcript, or remove the other tracks' : blank ? 'Add a transcript or a recording first' : 'The transcript can’t be read yet';
-  const n = slot('recording').querySelector('.name'); n.textContent = n.title = !r ? 'To listen along, or to make the transcript' : t?.J.timed === false ? 'The transcript has no times. Clear it to redo it' : more.length ? `${more.length + 1} tracks, played together` : r.name; n.classList.toggle('has', !!r);
-  rows();
-  const odd = !!t && !!r && apart(t.J, lasts) && !fromIt(), split = more.length > 0 && spread > APART;
-  tell('anote', fault || (several ? 'Speech to Text takes one track at a time. Add a transcript, or remove the other tracks.' : split ? `The tracks end ${clock(Math.round(spread))} apart. They all start at 0:00, and a shorter one goes quiet at its end. Are they from the same meeting?` : odd ? `The transcript and the recording may be from different meetings: one goes to ${clock(Math.floor(lastStart(t.J)))}, the other to ${clock(Math.round(lasts))}.` : fits && (!first || given) ? size + (t ? ' Ready to open.' : first ? ' The recording makes the transcript.' : ' Now add the transcript or a recording.') : first ? `Makes the transcript first, then ${sum ? 'checks your' : 'writes the'} summary.` : sum ? 'Finds where each point of your summary was said.' : 'AI writes a summary and finds where each point was said.'), fault ? true : (several || split || odd) && 'warn');
+  const blank = !BOX.transcript.value.trim(), first = blank && !!r; $('mind').disabled = !t && !first;
+  if (t || first) delete $('mind').dataset.tip; else $('mind').dataset.tip = blank ? 'Add a transcript or a recording first' : 'The transcript can’t be read yet';
+  either(t, r, blank);
+  tell('anote', fault || (fits && (!first || given) ? size + (t ? ' Ready to open.' : first ? ' The recording makes the transcript.' : ' Now add a transcript or a recording.') : first ? `Makes the transcript first, then ${sum ? 'checks your' : 'writes the'} summary.` : sum ? 'Finds where each point of your summary was said.' : 'AI writes a summary and finds where each point was said.'), !!fault);
   /* A summary with sources isn't shown in the box, so the line below it says that it is there */
   /* Only over an empty line or its own: a message about a file that was just added stays */
   const m = $('mnote'), held = given && !!c && !sum;
   if (held && (!m.textContent || m.dataset.claims)) { tell('mnote', `${claimsFrom || 'A summary with sources'}, ${size}`); m.dataset.claims = '1' } else if (!held && m.dataset.claims) tell('mnote', '');
   wave();
 }
-/* With several tracks, each has a row: its name, its length and a button to take it out */
-function rows() {
-  const u = $('tracks'), L = tracks(); u.hidden = L.length < 2; if (u.hidden) { u.replaceChildren(); return }
-  u.replaceChildren(...L.map(f => { const li = el('li'), d = lengths.get(f), x = el('button', '×'); li.append(el('span', f.name, 'tn'), el('span', d >= 0 ? clock(Math.round(d)) : '', 'tl'), x); x.setAttribute('aria-label', `Remove ${f.name}`); x.onclick = () => record(tracks().filter(g => g !== f), true); return li }));
-}
 BOX.transcript.oninput = () => readTranscript();
 /* A summary that has its sources already needs no AI. It is not shown as text, the line below the boxes says what is in it */
 BOX.summary.oninput = () => { const text = BOX.summary.value; tell('mnote', ''); if (linked(text)) { BOX.summary.value = ''; claimsFrom = ''; readClaims(text, true) } else if (given && text.trim()) readClaims(''); keepLast(); ready() };
 /* Show the beginning again, not wherever a paste ended */
-for (const k in BOX) BOX[k].onblur = () => { BOX[k].scrollTop = 0 };
+for (const k in BOX) BOX[k].onblur = () => { BOX[k].scrollTop = 0; ready() };
 
 /* The formats of a transcript. The file window greys out the rest (accept in app.html), but a dropped file gets past it */
 const TAKES = 'SRT, VTT, Markdown, JSON or TXT';
@@ -1165,8 +1167,8 @@ const misfit = (k, f) => { const x = /\.([a-z][a-z0-9]*)$/i.exec(f.name); return
 
 async function load(k, f) {
   const media = isMedia(f);
-  /* A recording goes to its row, wherever it comes in */
-  if (media || k === 'recording') { if (media || !f.type) record([f]); return }
+  /* A recording goes to its box, wherever it comes in */
+  if (media || k === 'recording') { if (media || !f.type) record(f); return }
   /* What was there already stays */
   const no = m => tell(k === 'summary' ? 'mnote' : 'tnote', m, true), odd = k !== 'claims' && misfit(k, f), x = f.name.split('.').pop().toLowerCase(); let text = '';
   try { text = decode(await f.arrayBuffer()) } catch (e) { if (!odd) { no('This file could not be read.'); return } }
@@ -1177,11 +1179,8 @@ async function load(k, f) {
   if (k === 'transcript') { heard = null; origin = f.name } BOX[k].value = text; BOX[k].scrollTop = 0; BOX[k].oninput();
 }
 for (const k of ['transcript', 'summary']) slot(k).querySelector('input[type=file]').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) load(k, f) };
-/* Choosing replaces the tracks there were, Add Track keeps them. A file that is already there isn't added twice */
-const tapes = e => { const L = [...e.target.files].filter(f => isMedia(f) || !f.type); e.target.value = ''; return L };
-$('pickrec').onchange = e => { const L = tapes(e); if (L.length) record(L) };
-$('addrec').onchange = e => { const have = tracks().map(idOf), L = tapes(e).filter(f => !have.includes(idOf(f))); if (L.length) record([...tracks(), ...L], true) };
-$('drop').onclick = () => record([]);
+$('pickrec').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f && (isMedia(f) || !f.type)) record(f) };
+$('drop').onclick = () => { record(null); BOX.transcript.focus() };
 
 /* A transcript kept as a list: its times only show without the bullets. core.js reads what the skill reads, so this is done here */
 function reads(text) {
@@ -1219,9 +1218,9 @@ addEventListener('drop', async e => {
   if (l.length === 1 && BOX[to]) { load(to, l[0]); return }
   /* Elsewhere, files find their own place, the longest first */
   const L = (await Promise.all(l.map(async f => [await sort(f), f]))).sort((a, b) => b[1].size - a[1].size); assign(L);
-  /* The recording last: with a transcript beside it, it is only for playback */
+  /* The recording last: beside a transcript it has to wait for the summary */
   for (const k of ['transcript', 'summary', 'claims']) for (const [to, f] of L) if (to === k) await load(k, f);
-  const rec = L.filter(([k]) => k === 'recording').map(([, f]) => f); if (rec.length) record(rec);
+  const rec = L.filter(([k]) => k === 'recording').map(([, f]) => f); if (rec.length) record(rec[0], rec.length > 1);
   const extra = L.find(([k]) => k === 'extra'); if (extra) tell('tnote', `Only one transcript fits. Left out: ${extra[1].name}`, 'warn');
   if (L[0]?.[0] === 'ask') tell('mnote', `Drop it on Transcript or on Summary: ${L[0][1].name}`, true);
 });
@@ -1491,7 +1490,8 @@ function open() {
   if (!picked) { picked = look(); store.set(LOOK, picked) }
   const s = res.stats, odd = stranger(s, res.lost); data = res.data; hook = null; touched = +store.get(data.key + ':at') || 0;
   /* The top says something only when the whole answer is in doubt. A quote that isn't in the transcript flags its point, which says why */
-  headline = () => { $('sum').classList.toggle('bad', odd); $('sum').title = ''; if (odd) tally(`Only ${s.found} of ${some(s.quotes, 'quote')} are in this transcript. The summary was probably made from another one.`, 'Probably made from another transcript.'); else tally('', '') }; room(ok);
+  let far = 0;
+  headline = () => { $('sum').classList.toggle('bad', odd || !!far); $('sum').title = ''; if (odd) tally(`Only ${s.found} of ${some(s.quotes, 'quote')} are in this transcript. The summary was probably made from another one.`, 'Probably made from another transcript.'); else if (far) tally(`The transcript and the recording may be from different meetings: one goes to ${clock(Math.floor(lastStart(t.J)))}, the other to ${clock(Math.round(far))}.`, 'The recording may be from another meeting.'); else tally('', '') }; room(ok);
   cited = new Set(data.top.flatMap(t => t.claims.flatMap(c => c.c.map(([i]) => i)))); wave();
   menu(false); screen(true);
   const f = el('iframe'); f.setAttribute('aria-label', data.title); f.allow = 'clipboard-write *'; // on file:// no origin counts as the same, so * is needed
@@ -1505,7 +1505,11 @@ function open() {
     /* A file dropped on the viewer would replace it */
     for (const k of ['dragover', 'drop']) w.addEventListener(k, e => { if (carries(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'none' } });
     /* The viewer's own recording button, pressed for the reader */
-    if (r && res.data.timed && a) { const x = new w.DataTransfer(); for (const g of tracks()) x.items.add(g); a.files = x.files; a.dispatchEvent(new w.Event('change')) }
+    const L = played.length ? played : r ? [r] : [], P = d.getElementById('player');
+    /* The recording the transcript was made from belongs to it. Any other one may be from another meeting */
+    const compare = () => { far = P.dataset.name !== r?.name && apart(t.J, P.duration) ? P.duration : 0; if (!tight) headline() };
+    if (P && res.data.timed) { P.addEventListener('loadedmetadata', compare); P.addEventListener('emptied', compare); if (P.readyState) compare() }
+    if (L.length && res.data.timed && a) a.onchange({ target: { files: L } });
     const place = () => { for (const k in MENU) d.documentElement.style.setProperty('--' + k, `${innerWidth - $(k).getBoundingClientRect().right}px`) }; place(); w.addEventListener('resize', place);
     w.focus();
   };
@@ -1515,7 +1519,11 @@ function open() {
   if (streams && res.data.timed) { const i = doc.lastIndexOf('</body>'); doc = doc.slice(0, i) + streams + doc.slice(i) }
   f.bin = bin; f.srcdoc = doc; $('view').replaceChildren(f);
 }
-function back() { $('view').replaceChildren(); data = hook = null; for (const k in MENU) { $(k).setAttribute('aria-expanded', false); $(k).classList.remove('said') } $('out').dataset.tip = 'Export'; $('out').innerHTML = ICON; screen(false); $('go').focus() }
+function back() {
+  /* New Files, because those of the viewer go with it */
+  const R = hook?.recs || [], off = hook?.offs?.() || []; if (R.length && !R.some(r => r.url)) played = R.map((r, i) => Object.assign(new File([r], r.name, { type: r.type, lastModified: r.lastModified }), { off: +off[i] || 0 }));
+  $('view').replaceChildren(); data = hook = null; for (const k in MENU) { $(k).setAttribute('aria-expanded', false); $(k).classList.remove('said') } $('out').dataset.tip = 'Export'; $('out').innerHTML = ICON; screen(false); ready(); $('go').focus()
+}
 $('go').onclick = open; $('back').onclick = back;
 
 /* ---------- Export and settings: the buttons are in the bar, the menus are the viewer's ---------- */
@@ -1608,7 +1616,7 @@ function listMeetings() {
 }
 /* same: it is the one that is open, and only read again */
 function change(m, same = false) {
-  if (!same) { $('meets').close(); have.recording = null; more = [] } if (data) back();
+  if (!same) { $('meets').close(); have.recording = null } if (data) back(); if (!same) played = [];
   have.transcript = opened = null; typed.clear(); stale = new Set(); claimsFrom = ''; readClaims('');
   heard = Array.isArray(m.heard) ? m.heard : null; origin = String(m.name || ''); BOX.transcript.value = m.text; BOX.summary.value = String(m.summary || ''); readTranscript();
   if (have.transcript && have.claims && about() === asked) open();
@@ -1622,7 +1630,7 @@ function forget(id, m) {
   const l = kept(LAST); if (l?.text && (l.text === m.text || !have.transcript && alike(l.text, m.text))) store.set(LAST, '');
   if (id === have.transcript?.id) clear();
 }
-function clear() { entry = known = null; if (data) back(); have.recording = opened = null; more = []; for (const k in BOX) BOX[k].value = ''; readClaims(''); typed.clear(); for (const k of FIELDS) $(k).value = ''; showWhen(); dated(); brief(); heard = null; readTranscript() }
+function clear() { entry = known = null; if (data) back(); have.recording = opened = null; played = []; for (const k in BOX) BOX[k].value = ''; readClaims(''); typed.clear(); for (const k of FIELDS) $(k).value = ''; showWhen(); dated(); brief(); heard = null; readTranscript() }
 /* After deleting there may be room again for what could not be kept */
 function settled() { if (tight) { const now = entry && kept(slotOf(entry[0])), ok = !entry || now?.text && now.on >= entry[1].on || enter(...entry); room(ok); if (ok) rewrite() } loose = !stash(); listMeetings(); $('h8').focus() }
 $('stay').hidden = !DISK;
