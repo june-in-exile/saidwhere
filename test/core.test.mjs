@@ -173,16 +173,21 @@ test('meetings go from one storage to the other, and the newer ticks win', () =>
   for (const [a, b] of [[rec({ key: undefined, answer: undefined, on: 99, title: '' }), rec({ title: 'T' })], [rec({ title: 'T' }), rec({ key: undefined, answer: undefined, on: 99, title: '' })]]) { const m = JSON.parse(go({ [F]: a }, { [F]: b })[2][F]); assert.deepEqual([m.key, m.answer, m.title], ['trace-a', 'y', 'T']) }
   /* Two names for one meeting: one stays, and nothing is left under the other */
   r = go(side(rec(), 'A', 9), { [F]: rec({ key: 'trace-b' }), 'trace-b': 'B', 'trace-b:at': '3', 'trace-b:doc:1': 'd' }); assert.deepEqual(Object.keys(r[2]), [F, 'trace-a', 'trace-a:at']);
+  /* Ticks win over a meeting opened later without any, and what another meeting still uses stays */
+  for (const at of [3, 0]) { r = go({ [F]: rec({ key: 'trace-b', on: 99 }) }, side(rec(), 'A', at)); assert.deepEqual([JSON.parse(r[2][F]).key, r[2]['trace-a']], ['trace-a', 'A']) }
+  r = go(side(rec({ key: 'trace-b' }), 'x', 0, { 'trace-b': 'B', 'trace-b:at': '9' }), { ...side(rec(), 'A', 2), [FILE + '2']: rec() }); assert.deepEqual([JSON.parse(r[2][F]).key, r[2]['trace-a'], r[2]['trace-b']], ['trace-b', 'A', 'B']);
   const heard = (...l) => ({ [HEARD]: JSON.stringify(l.map(x => [x, []])) }); assert.deepEqual(JSON.parse(go(heard('a', 'b', 'c'), heard('b', 'd', 'e', 'f'))[2][HEARD]).map(x => x[0]), ['a', 'b', 'c', 'd', 'e']);
 });
 test('moving the meetings changes everything or nothing', () => {
   let seed = 7, full = 0, moved = 0; const rnd = n => (seed = seed * 1103515245 + 12345 & 0x7fffffff) % n;
-  const some = () => { const o = {}; for (let i = 0; i < 4; i++) if (rnd(3)) { const key = rnd(4) ? 'trace-' + i + (rnd(4) ? '' : 'x') : undefined; o[FILE + i] = JSON.stringify({ key, on: rnd(20), text: 't'.repeat(rnd(60)) }); if (key && rnd(3)) { o[key] = 'v' + rnd(1e6); if (rnd(4)) o[key + ':at'] = String(rnd(40)); if (rnd(2)) o[key + ':doc:' + rnd(3)] = 'd' + rnd(1e6) } } if (rnd(2)) o[LAST] = 'l' + rnd(99); if (rnd(2)) o[HEARD] = JSON.stringify([['h' + rnd(4), 1]]); return o };
+  const some = () => { const o = {}; for (let i = 0; i < 4; i++) if (rnd(3)) { const key = rnd(4) ? rnd(5) ? 'trace-' + i + (rnd(4) ? '' : 'x') : 'trace-s' : undefined; o[FILE + i] = JSON.stringify({ key, on: rnd(20), text: 't'.repeat(rnd(60)) }); if (key && rnd(3)) { o[key] = 'v' + rnd(1e6); if (rnd(4)) o[key + ':at'] = String(rnd(40)); if (rnd(2)) o[key + ':doc:' + rnd(3)] = 'd' + rnd(1e6) } } if (rnd(2)) o[LAST] = 'l' + rnd(99); if (rnd(2)) o[HEARD] = JSON.stringify([['h' + rnd(4), 1]]); return o };
   for (let n = 0; n < 3000; n++) {
     const a = some(), b = { mine: 'm', ...some() }, from = shelf(a), to = shelf(b), max = to.size() + rnd(500), tight = shelf(b, max), before = [from.all(), tight.all()], r = carry(from, tight);
     if (!r) { full++; assert.deepEqual([from.all(), tight.all()], before); continue }
     moved++; assert.deepEqual(from.all(), {}); const t = tight.all(); assert.equal(t.mine, 'm');
     for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) if (k.startsWith(FILE)) assert.ok(t[k]);
+    /* Whatever a record names has ticks if it had any, and nothing is left that no record names */
+    const names = Object.keys(t).filter(k => k.startsWith(FILE)).map(k => JSON.parse(t[k]).key); for (const key of names) if (key && (a[key] || b[key])) assert.ok(t[key], key);
     /* Every ticked meeting has the ticks that were changed last */
     for (let i = 0; i < 4; i++) { const key = JSON.parse(t[FILE + i] ?? '{}').key, at = o => +(o[key + ':at'] ?? 0); if (!key || !a[key] && !b[key]) continue; const own = o => JSON.parse(o[FILE + i] ?? '{}').key === key && o[key] !== undefined; if (own(a) && own(b)) assert.equal(t[key], at(a) > at(b) ? a[key] : b[key]); else if (own(a) || own(b)) assert.equal(t[key], own(a) && b[key] === undefined ? a[key] : t[key]) }
   }

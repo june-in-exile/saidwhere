@@ -113,9 +113,9 @@ export function viewer(template, { logo = '', icon = '' } = {}) {
   sub("unc?'Showing only what the summary left out. Click to show all':'Only what the summary left out'", "unc?'Stop dimming what is in the summary':'Dim what is in the summary'");
   sub('aria-label="Only what the summary left out" data-tip="Only what the summary left out"', 'aria-label="Dim what is in the summary" data-tip="Dim what is in the summary"');
 
-  /* When the browser has no more room, the page around the viewer says so */
-  sub("const store=()=>{try{localStorage.setItem(DOC,JSON.stringify({top:D.top,v:3}))}catch(e){}}", "const store=()=>{try{bin().setItem(DOC,JSON.stringify({top:D.top,v:3}));window.saidwhere.changed?.()}catch(e){window.saidwhere.full?.()}}");
-  sub("const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(V))}catch(e){}};", "const save=()=>{try{bin().setItem(KEY,JSON.stringify(V));window.saidwhere.changed?.()}catch(e){window.saidwhere.full?.()}};");
+  /* When the browser has no more room, the page around the viewer says so. It also notes when something was changed, not merely written once more */
+  sub("const store=()=>{try{localStorage.setItem(DOC,JSON.stringify({top:D.top,v:3}))}catch(e){}}", "let sd=JSON.stringify(D.top);const store=()=>{const t=JSON.stringify(D.top);try{bin().setItem(DOC,JSON.stringify({top:D.top,v:3}));if(t!==sd){sd=t;window.saidwhere.changed?.()}}catch(e){window.saidwhere.full?.()}}");
+  sub("const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(V))}catch(e){}};", "let sv=JSON.stringify(V);const save=()=>{const t=JSON.stringify(V);try{bin().setItem(KEY,t);if(t!==sv){sv=t;window.saidwhere.changed?.()}}catch(e){window.saidwhere.full?.()}};");
 
   /* The marks */
   sub(',say=c=>fix(c)||c.x;', ',say=c=>fix(c)||c.x;' + CODE);

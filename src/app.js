@@ -459,7 +459,7 @@ const prompt = () => { const s = BOX.summary.value; return fillPrompt(PROMPTS[s.
 /* ---------- Meeting details ---------- */
 /* What was typed for a transcript comes back with it, together with the name its ticks are stored under. So the ticks survive a reload, and also another title */
 const slotOf = t => SLOT + t.id;
-/* known: the record this tab read or wrote last. When another tab has just taken the meetings (LONE), it is all there is here of the one in the boxes */
+/* known: the id and the record this tab read or wrote last, and whether it is in the storage. When another tab has just taken the meetings (LONE), it is all there is here of the one in the boxes */
 let known = null;
 const memory = t => { const m = kept(slotOf(t)); return m && typeof m === 'object' ? m : lone() && known?.[0] === t.id ? known[1] : {} };
 /* The closed row shows what is filled in, so nothing is used without being seen */
@@ -470,7 +470,7 @@ const joinWhen = () => { const d = $('wday').value, t = $('wtime').value; $('whe
 const showWhen = () => { const m = /^(\d{4}-\d\d-\d\d)(?: (\d\d:\d\d))?$/.exec($('when').value.trim()); $('wday').value = m && validWhen(m[0]) ? m[1] : ''; $('wtime').value = m && validWhen(m[0]) ? m[2] ?? '' : ''; joinWhen() };
 for (const k of ['wday', 'wtime']) { $(k).oninput = () => { joinWhen(); $('when').oninput() }; $(k).onblur = dated; $(k).onkeydown = e => { if (e.key === 'Enter' && !$('go').disabled) open() } }
 function recall() {
-  const m = memory(have.transcript); known = [have.transcript.id, m]; for (const k of FIELDS) if (!typed.has(k)) $(k).value = typeof m[k] === 'string' ? m[k] : ''; showWhen(); dated(); brief();
+  const m = memory(have.transcript); known = [have.transcript.id, m, true]; for (const k of FIELDS) if (!typed.has(k)) $(k).value = typeof m[k] === 'string' ? m[k] : ''; showWhen(); dated(); brief();
   /* The answer opened with this transcript the last time, unless another one is waiting */
   if (typeof m.answer === 'string' && (!have.claims || !given && opened && opened.id !== have.transcript.id)) { readClaims(m.answer, false, BOX.summary.value.trim() && typeof m.asked === 'string' ? m.asked : undefined); if (have.claims) settle() }
 }
@@ -507,7 +507,7 @@ function open() {
   f.onload = () => {
     const w = f.contentWindow, d = f.contentDocument, a = d.getElementById('aud');
     hook = w.saidwhere; hook.look(look());
-    hook.save = saveHTML; hook.full = () => room(false); hook.changed = () => { touched = Date.now(); store.set(res.data.key + ':at', touched) }; hook.services = () => settings(); mirror(d); new w.MutationObserver(() => mirror(d)).observe(d.querySelector('.tools'), { attributes: true, subtree: true, attributeFilter: ['aria-expanded', 'class'] });
+    hook.save = saveHTML; hook.full = () => { touched = Date.now(); room(false) }; hook.changed = () => { touched = Date.now(); store.set(res.data.key + ':at', touched) }; hook.services = () => settings(); mirror(d); new w.MutationObserver(() => mirror(d)).observe(d.querySelector('.tools'), { attributes: true, subtree: true, attributeFilter: ['aria-expanded', 'class'] });
     /* The viewer gives the focus back to its own button, which is hidden here. Only after Esc: copying needs the focus to stay in the viewer */
     for (const k in MENU) d.getElementById(MENU[k]).focus = () => { if (w.event?.key === 'Escape') $(k).focus() };
     hook.looked = v => { if (v !== look()) { picked = v; paint() } };
@@ -558,7 +558,7 @@ let entry = null;
 const said = text => { try { return parseTranscript(text).segments.map(s => s.text) } catch (e) { return [] } };
 const alike = (a, b) => { if (!a || !b) return false; const x = said(a), y = said(b); return x.length === y.length && x.filter((s, i) => s === y[i]).length > x.length / 2 };
 function enter(t, m) {
-  entry = [t, m]; known = [t.id, m]; const ok = keep(slotOf(t), m);
+  entry = [t, m]; const ok = keep(slotOf(t), m); known = [t.id, m, ok];
   /* Without room for the transcript, at least what was always kept. But not in place of a record that has it all */
   const less = kept(slotOf(t)); if (!ok && !(less?.text && less.answer)) { const { text, heard, summary, ...rest } = m; keep(slotOf(t), rest) }
   /* A transcript with some words corrected is the same meeting, and has the same name for its ticks: only the new one stays */
@@ -574,13 +574,16 @@ function room(ok) {
 }
 /* A summary with sources was added, but this meeting has another one. It may be waiting for its own transcript, so it isn't kept with this one unless the reader opens it */
 const foreign = m => given && typeof m.answer === 'string' && m.answer !== answer;
-/* The meeting in the boxes, also when it was never opened. false when leaving it would lose something */
+/* The meeting in the boxes, also when it was never opened. false when leaving it would lose something. Only what was changed in this tab is written: another tab may have a newer summary by now, or have deleted the meeting, and every new tab starts with the last one in its boxes */
 function stash() {
   const t = have.transcript; if (!t) return !BOX.transcript.value.trim() && !BOX.summary.value.trim() && !given;
-  const m = memory(t), [title, when, people] = FIELDS.map(k => $(k).value.trim()), c = have.claims ? { answer, asked } : {};
+  const m = memory(t), [was, stored] = known?.[0] === t.id ? known.slice(1) : [m, true], [title, when, people] = FIELDS.map(k => $(k).value.trim());
   if (foreign(m)) { if (!m.text) keep(slotOf(t), { ...m, ...boxes(), summary: m.summary }); return false }
-  const next = { ...m, ...c, title, when, people, ...boxes(), shown: m.key && m.shown || title || named(t) || 'Untitled meeting', at: m.at || Date.now() }; if (!m.on || ['title', 'when', 'people', 'text', 'summary', 'answer'].some(k => next[k] !== m[k])) next.on = Date.now();
-  known = [t.id, next]; const ok = keep(slotOf(t), next); if (!ok) room(false); return ok;
+  const here = { title, when, people, ...boxes(), ...(have.claims ? { answer } : {}) }, mine = Object.keys(here).filter(k => JSON.stringify(here[k] || '') !== JSON.stringify(was[k] || ''));
+  if (stored && was.text && !mine.length) return true;
+  const base = Object.keys(m).length ? m : was, next = { ...base, ...Object.fromEntries(mine.map(k => [k, here[k]])), ...(mine.includes('answer') ? { asked } : {}) };
+  next.shown = base.key && base.shown || next.title || named(t) || 'Untitled meeting'; next.at = base.at || Date.now(); if (!base.at || mine.some(k => !['text', 'heard', 'name'].includes(k))) next.on = Date.now();
+  const ok = keep(slotOf(t), next); known = [t.id, next, ok]; if (!ok) room(false); return ok;
 }
 /* Nothing is lost with one press: the first one only asks. Whatever else is pressed takes the question back. Not only a blur: Safari gives a clicked button no focus to lose */
 let calm = () => { };
@@ -624,7 +627,7 @@ function forget(id, m) {
 }
 function clear() { entry = known = null; if (data) back(); have.recording = opened = null; more = []; for (const k in BOX) BOX[k].value = ''; readClaims(''); typed.clear(); for (const k of FIELDS) $(k).value = ''; showWhen(); dated(); brief(); heard = null; readTranscript() }
 /* After deleting there may be room again for what could not be kept */
-function settled() { if (tight) { const ok = !entry || enter(...entry); room(ok); if (ok) rewrite() } loose = !stash(); listMeetings(); $('h8').focus() }
+function settled() { if (tight) { const now = entry && kept(slotOf(entry[0])), ok = !entry || now?.text && now.on >= entry[1].on || enter(...entry); room(ok); if (ok) rewrite() } loose = !stash(); listMeetings(); $('h8').focus() }
 $('stay').hidden = !DISK;
 /* What this tab has goes to the storage that all share. The switch is turned on after that, because the other tabs look there as soon as it is. Where one of them changed the open meeting later, that is what is shown from now on */
 function share() {

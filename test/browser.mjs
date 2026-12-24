@@ -736,6 +736,23 @@ async function losses(url, browser) {
       const { transcript, storage } = JSON.parse(file('test/fixtures/kept-before.json')), k = Object.keys(storage).find(k => k.includes(':doc:')), o = JSON.parse(storage[k]); o.top[0].claims[2].note = 'n'.repeat(60000); storage[k] = JSON.stringify(o); await p.evaluate(s => Object.assign(localStorage, s), storage); await p.evaluate(() => localStorage.setItem('pad', 'x'.repeat(20000))); await fill(p); await p.evaluate(() => localStorage.removeItem('pad'));
       await p.fill('#ttext', transcript); await open(p); assert.deepEqual(await texts(p), ['Fruit comes', 'Crates', 'Crates']);
     }],
+    /* A new tab has the last meeting in its boxes by itself. Looking at the list there is not a change */
+    'an idle tab that opens the list leaves a newer summary alone': [url, async (p, ctx) => {
+      await enter(p, A, FRUIT, 'First'); const q = await ctx.newPage(); q.setDefaultTimeout(8000); await q.goto(url); assert.equal(await q.inputValue('#ttext'), A);
+      await p.click('#back'); await p.fill('#title', 'Second'); await p.fill('#stext', points(['A newer point', 2, 'forty crates'])); await open(p); await q.click('#old'); assert.deepEqual(await rows(q), ['Second']); let m = await record(q, 'Apricots'); assert.match(m.answer, /A newer point/); assert.equal(m.title, 'Second');
+      /* What was changed there is written, and only that */
+      await q.keyboard.press('Escape'); if (!await q.isVisible('#people')) await q.click('#details summary'); await q.fill('#people', 'Ann'); await q.click('#old'); m = await record(q, 'Apricots'); assert.match(m.answer, /A newer point/); assert.deepEqual([m.title, m.people], ['Second', 'Ann']); await p.reload(); await open(p); assert.deepEqual(await texts(p), ['A newer point']);
+    }],
+    'a meeting deleted in one tab does not come back from an idle one': [url, async (p, ctx) => {
+      await enter(p, A, FRUIT, 'Fruit'); const q = await ctx.newPage(); q.setDefaultTimeout(8000); await q.goto(url); await p.click('#old'); await away(p, 'Fruit'); await q.click('#old'); assert.match(await q.textContent('#kept'), /^No meetings yet/); assert.equal(await record(q, 'Apricots'), null);
+    }],
+    'an idle tab leaves a newer summary alone after the switch, too': [disk, async (p, ctx) => {
+      await enter(p, A, FRUIT, 'First'); const q = await tab(ctx); await turn(p, false); await q.waitForTimeout(300); await p.click('#back'); await p.fill('#stext', points(['A newer point', 2, 'forty crates'])); await open(p); await turn(p, true); await q.waitForTimeout(300); await q.click('#old'); assert.match((await record(q, 'Apricots')).answer, /A newer point/);
+    }],
+    'looking at a point without changing it does not make its ticks newer': [url, async p => {
+      await enter(p, A, five, 'Fruit'); await tick(p, 1); const at = () => p.evaluate(() => Object.entries(localStorage).filter(([k]) => /^trace-.*:at$/.test(k)).map(([, v]) => v).join()), was = await at(); assert.match(was, /^\d+$/); await p.waitForTimeout(20);
+      const { v } = helpers(p); await v.locator('.cl .h').nth(1).click(); await p.keyboard.press('Enter'); await v.locator('[contenteditable=true],textarea:visible,.cl input:visible').first().waitFor(); await p.keyboard.press('Escape'); assert.equal(await at(), was); await tick(p, 1, 1); assert.notEqual(await at(), was);
+    }],
   };
   const only = process.env.CASE, failed = (await Promise.all(Object.entries(cases).filter(([k]) => !only || k.includes(only)).map(async ([name, [at, f]]) => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } }), p = await ctx.newPage(), noise = []; p.on('pageerror', e => noise.push(e.message)); p.setDefaultTimeout(8000);
