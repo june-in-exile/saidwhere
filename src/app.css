@@ -16,6 +16,8 @@ button:disabled{opacity:.45;cursor:default}
 /* What belongs together stands on a card, and an icon on a tile says what it is */
 .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
 .tile{flex:none;width:36px;height:36px;border-radius:9px;display:grid;place-items:center;background:var(--gbg);color:var(--g)}.tile .i{width:20px;height:20px}
+/* The recording sits on one line, so its tile is smaller, in the same colors as the boxes above */
+.tile.sm{width:28px;height:28px;border-radius:7px}.tile.sm .i{width:16px;height:16px}
 .ic{width:38px;padding:0;flex:none}.ic svg{width:19px;height:19px}
 
 /* The bar of every screen. Its left edge is that of the viewer's title, its right edge that of the viewer's buttons */
@@ -30,7 +32,7 @@ button:disabled{opacity:.45;cursor:default}
 
 #input{max-width:1240px;margin:0 auto;padding:0 34px 28px}
 #claim{font-size:clamp(26px,3.1vw,38px);line-height:1.12;font-weight:750;letter-spacing:-.022em;text-wrap:balance;padding:34px 0 8px}
-#need{font-size:15px;line-height:22px;color:var(--mut);padding-bottom:12px}
+#need{font-size:15px;line-height:22px;color:var(--mut);padding-bottom:12px}#claim{margin-bottom:6px}
 #drow{position:relative;display:flex;width:fit-content;max-width:100%;margin-bottom:14px}#demo{display:inline-flex;align-items:center;gap:10px;padding:7px 16px 7px 7px;border:1px solid var(--gfill);border-radius:22px;background:var(--gbg);color:var(--g);font-size:15px;font-weight:650;text-decoration:none;transition:border-color .2s,box-shadow .2s}#demo svg{flex:none;width:28px;height:28px;padding:7px 6px 7px 8px;box-sizing:border-box;border-radius:50%;background:var(--g);color:var(--on)}#demo em{font-style:normal}#demo b{font-weight:650;color:var(--ink)}#demo:hover,#demo:focus-visible{border-color:var(--g);box-shadow:0 0 0 3px var(--gbg)}
 /* Shown on a first visit only, beside the demo button (under it on a narrow screen), floating over the page so nothing moves when it goes. It goes away for good on Got it or once the demo is opened */
 #dhint{position:absolute;z-index:3;left:calc(100% + 14px);top:50%;translate:0 -50%;display:flex;align-items:center;gap:12px;width:max-content;max-width:330px;box-sizing:border-box;margin:0;padding:8px 8px 8px 14px;border-radius:10px;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.4;box-shadow:0 6px 20px rgba(0,0,0,.16);animation:dh-in .3s ease-out}#dhint[hidden]{display:none}
