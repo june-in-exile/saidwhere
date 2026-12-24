@@ -130,11 +130,12 @@ header{padding:5px 20px 5px 34px}
 /* Around the viewer the bar has the two buttons, so here only their menus are left, right below them */
 [data-in-app] .tools{position:absolute;right:0;top:0;margin:0}[data-in-app] :is(#dm,#gl,#kl){position:fixed!important;inset:6px var(--gear) auto auto!important;margin:0}[data-in-app] #dm{right:var(--out)!important}
 #dm{width:240px}
-#sv,#kb{display:flex;justify-content:space-between;align-items:center;width:100%;margin:0 0 12px;padding:5px 11px;border:1px solid var(--line);border-radius:8px}#kb{margin:4px 0 6px}:is(#sv,#kb):hover{border-color:var(--g)}#sv::after{content:"›";font-size:18px;line-height:1;color:var(--mut)}@media(hover:none){#kb{display:none}}
+#sv,#kb{display:flex;justify-content:space-between;align-items:center;width:100%;margin:0;padding:5px 11px;border:1px solid var(--line);border-radius:8px}#kb{margin-top:14px}:is(#sv,#kb):hover{border-color:var(--g)}#sv::after{content:"›";font-size:18px;line-height:1;color:var(--mut)}@media(hover:none){#kb{display:none}}
 #list .act button{min-height:32px;padding:3px 11px}
 @media(min-width:641px){#fF>span::after{content:' flagged'}}
 /* The same cards, boxes and corners as on the input screen, src/app.css */
-button,.file{background:var(--field)}#pb .file,:where(#dm,#sm,#gm) button{background:none}#sv,#kb{background:var(--field)}:is(#gl,#dm,#gm,#kl,#sm){border-radius:12px;box-shadow:0 12px 32px #0003}#gl{padding:14px 14px 8px}
+button,.file{background:var(--field)}#pb .file,:where(#dm,#sm,#gm) button{background:none}#sv,#kb{background:var(--field)}:is(#gl,#dm,#gm,#kl,#sm){border-radius:12px;box-shadow:0 12px 32px #0003}/* One rhythm in the settings, as in those of the input screen: 14 between the choices, 8 below a name. In the export menu everything starts where the words of its entries do */
+#gl{padding:14px}#gl>b{margin:14px 0 8px}#gl>b:first-child{margin-top:0}#gl :is(.sg,#lm),#gl #lm{margin-bottom:0}#gl .op{margin:14px 0 0}#dm>b{padding:7px 11px 6px}#dm .sg{margin:0 11px 6px}
 .cl.on{border-radius:10px;border-bottom-color:transparent;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gfill) 45%,transparent)}
 .q{border:1px solid var(--line)}.q.cur{border-color:var(--gfill);box-shadow:inset 0 0 0 1px var(--gfill)}
 .warn{display:flex;gap:9px;border-radius:9px;padding:9px 11px}.warn::before{content:'';flex:none;width:18px;height:18px;margin-top:2px;background:currentColor;-webkit-mask:var(--info) center/contain no-repeat;mask:var(--info) center/contain no-repeat}

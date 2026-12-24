@@ -2,7 +2,9 @@
 :root{--err:light-dark(#b3261e,#ff9d94);--warn:light-dark(#8a5a00,#ffc65c);--errbg:light-dark(#fdeceb,#43201d)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-html,body{height:100%;margin:0}
+html{height:100%}
+/* The body grows with what is in it, or the bar would stop staying at the top once a phone scrolls further than one screen */
+body{min-height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
 h1,h2,h3,p{margin:0;padding:0}
 .i{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -16,8 +18,6 @@ button:disabled{opacity:.45;cursor:default}
 /* What belongs together stands on a card, and an icon on a tile says what it is */
 .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
 .tile{flex:none;width:36px;height:36px;border-radius:9px;display:grid;place-items:center;background:var(--gbg);color:var(--g)}.tile .i{width:20px;height:20px}
-/* The recording sits on one line, so its tile is smaller, in the same colors as the boxes above */
-.tile.sm{width:28px;height:28px;border-radius:7px}.tile.sm .i{width:16px;height:16px}
 .ic{width:38px;padding:0;flex:none}.ic svg{width:19px;height:19px}
 
 /* The bar of every screen. Its left edge is that of the viewer's title, its right edge that of the viewer's buttons */
@@ -27,14 +27,14 @@ button:disabled{opacity:.45;cursor:default}
 #bar p{flex:1;font-size:14px;line-height:18px;max-height:36px;overflow:hidden;color:var(--mut)}/* A warning on the bar, so it does not read like the grey details around it */
 #bar p.bad{color:var(--warn);font-weight:600}
 #bar button{flex:none}
-#by{flex:none;display:flex;align-items:center;gap:8px;color:var(--ink);text-decoration:none}#by svg{box-sizing:border-box;width:38px;height:36px;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink)}#by:hover svg{border-color:var(--g)}#by span{display:flex;flex-direction:column;line-height:1.15}#by small{font-size:11px;color:var(--mut)}#by b{font-size:13px;font-weight:650}#by:hover b{color:var(--g)}#bar [aria-expanded=true]{border-color:var(--g)}
+#by{flex:none;color:var(--ink)}#by svg{display:block;box-sizing:border-box;width:38px;height:36px;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink)}#by:hover svg{border-color:var(--g)}#bar [aria-expanded=true]{border-color:var(--g)}
 #out{position:relative}#out.said::after{content:attr(data-tip);position:absolute;top:calc(100% + 6px);right:0;background:var(--ink);color:var(--bg);border-radius:6px;padding:4px 9px;font-size:13px}.short{display:none}body:not(.opened) .res{display:none}body:not(.opened) #old{margin-left:auto}#old.full{color:var(--err);border-color:var(--err)}
 .opened{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
 
 #input{max-width:1240px;margin:0 auto;padding:0 34px 28px}
 #claim{font-size:clamp(26px,3.1vw,38px);line-height:1.12;font-weight:750;letter-spacing:-.022em;text-wrap:balance;padding:34px 0 0}
 /* One rhythm on the input screen: 16 between the boxes, the recording, Find Sources and the details, 32 between parts */
-#claim{margin-bottom:16px}#intake{margin:32px 0 14px}#h9{font-size:19px;line-height:26px;font-weight:700}#need{margin-top:2px;font-size:15px;line-height:22px;color:var(--mut)}
+#claim{margin-bottom:16px}#intake{margin:32px 0 16px}#h9{font-size:19px;line-height:26px;font-weight:700}#need{margin-top:2px;font-size:15px;line-height:22px;color:var(--mut)}
 #drow{position:relative;display:flex;width:fit-content;max-width:100%;margin-bottom:24px}#demo{display:inline-flex;align-items:center;gap:10px;padding:7px 16px 7px 7px;border:1px solid var(--gfill);border-radius:22px;background:var(--gbg);color:var(--g);font-size:15px;font-weight:650;text-decoration:none;transition:border-color .2s,box-shadow .2s}#demo svg{flex:none;width:28px;height:28px;padding:7px 6px 7px 8px;box-sizing:border-box;border-radius:50%;background:var(--g);color:var(--on)}#demo em{font-style:normal}#demo b{font-weight:650;color:var(--ink)}#demo:hover,#demo:focus-visible{border-color:var(--g);box-shadow:0 0 0 3px var(--gbg)}
 /* Shown on a first visit only, beside the demo button (under it on a narrow screen), floating over the page so nothing moves when it goes. It goes away for good on Got it or once the demo is opened */
 #dhint{position:absolute;z-index:3;left:calc(100% + 14px);top:50%;translate:0 -50%;display:flex;align-items:center;gap:12px;width:max-content;max-width:330px;box-sizing:border-box;margin:0;padding:8px 8px 8px 14px;border-radius:10px;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.4;box-shadow:0 6px 20px rgba(0,0,0,.16);animation:dh-in .3s ease-out}#dhint[hidden]{display:none}
@@ -44,13 +44,20 @@ button:disabled{opacity:.45;cursor:default}
 #wave{height:92px;display:flex;align-items:center;justify-content:space-between}
 #wave i{flex:none;width:5px;height:5px;border-radius:3px;background:color-mix(in srgb,var(--ink) 26%,var(--bg));transition:height .45s cubic-bezier(.2,.8,.2,1),background-color .3s}#wave i.on{background:var(--gfill)}
 #ends{display:flex;justify-content:space-between;height:20px;margin-top:6px;font-size:13px;line-height:20px;color:var(--mut);font-variant-numeric:tabular-nums}
+/* Without a transcript there are no times below, so the dots stand in the middle of the room that is left */
+#wave:has(+#ends>:empty){translate:0 13px}
 @media(prefers-reduced-motion:reduce){#wave i{transition:none}}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 /* Every line keeps its height, empty or not, so nothing moves when something is added or can't be read */
 textarea{font:inherit;font-size:16px;line-height:1.5;color:inherit;display:block;width:100%;resize:none;background:var(--field);border:1px solid var(--line);border-radius:8px;padding:12px 15px}
 textarea:focus{outline:2px solid var(--g);outline-offset:-1px}
 textarea::placeholder,.fields input::placeholder{color:var(--mut);opacity:1}
-#stext,#ttext{height:176px}
+/* The note lies in the lowest lines of its box, which gives them up only while there is a note. So no empty room is kept below the box, and nothing moves when a note comes */
+#stext,#ttext{height:224px}.two .note{position:relative;box-sizing:border-box;height:48px;margin:-49px 1px 1px;padding:5px 14px 0;line-height:19px;pointer-events:none}.two .note:not(:empty){border-top:1px solid var(--line);border-bottom:4px solid transparent}
+@media(max-width:1000px){.two #tnote{height:68px;margin-top:-69px;-webkit-line-clamp:3}.two #ttext:has(+.note:not(:empty)){border-bottom-width:69px}}
+.two textarea:has(+.note:not(:empty)){border-bottom:49px solid var(--field);outline:1px solid var(--line);outline-offset:-1px}.two textarea:has(+.note:not(:empty)):focus{outline:2px solid var(--g)}.two .over textarea:has(+.note:not(:empty)),.two .over:has(.note:not(:empty)) textarea{border-bottom-color:var(--field);outline-color:var(--gfill)}
+/* In a low window, such as a tablet on its side, the main button stays in sight */
+@media(max-height:860px){#stext,#ttext{height:152px}}
 .head{display:flex;gap:12px;align-items:center;min-height:36px;margin-bottom:12px}
 .head h2{flex:1;font-size:19px;line-height:28px;font-weight:700}
 /* What is not the next thing to do is only text, until the pointer is on it */
@@ -58,11 +65,13 @@ textarea::placeholder,.fields input::placeholder{color:var(--mut);opacity:1}
 .file{margin-right:-11px}
 #input :is(#drop,#go):disabled{visibility:hidden}
 .note{margin-top:8px;font-size:14px;line-height:20px;height:40px;color:var(--mut);overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
-#anote{flex:1;margin:0;display:flex;align-items:center;font-size:15px}@media(max-width:860px){#anote{height:60px;font-size:14px}}
+#anote{flex:1;margin:0;display:flex;align-items:center;font-size:15px}@media(max-width:860px){#anote{height:60px;margin-block:-8px;font-size:14px}}
 #hnote{white-space:pre-line}.note.bad{color:var(--err)}.note.warn{color:var(--warn)}
 #rec{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto;gap:8px 20px;align-items:center;min-height:56px;margin-top:16px;padding-block:6px;font-size:15px}
-#rec h2{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:400}#rec .i{color:var(--mut)}
+#rec h2{display:flex;align-items:center;gap:12px;font-size:15px;font-weight:400}
 #rec .name{color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#rec .name.has{color:var(--ink)}
+/* Until there is a recording, the hint has the room of the buttons that are still hidden */
+@media(min-width:641px) and (max-width:1000px){#rec .name{grid-area:1/2}#rec .name:not(.has){grid-column:2/5}#rec #drop{grid-area:1/3}#rec #addt{grid-area:1/4}#rec .file:not(#addt){grid-area:1/5}}
 /* Like Remove, Add Track keeps its place while there is nothing to add to, so a recording moves nothing */
 #addt.off{visibility:hidden}#tracks{grid-column:1/-1;list-style:none;margin:0 0 4px;padding:0;display:grid;gap:4px}#tracks[hidden]{display:none}#tracks li{display:flex;align-items:center;gap:12px;padding:2px 4px 2px 12px;border:1px solid var(--line);border-radius:8px}#tracks .tn{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#tracks .tl{color:var(--mut);font-variant-numeric:tabular-nums}#tracks button{background:none;border-color:transparent;min-width:36px;padding:2px 8px;color:var(--mut)}#tracks button:hover{background:var(--soft);color:var(--ink)}
 .over textarea{border-color:var(--gfill)}
@@ -70,10 +79,10 @@ textarea::placeholder,.fields input::placeholder{color:var(--mut);opacity:1}
 .go button{min-height:48px}.main{padding:0 20px;font-size:16px;font-weight:650;flex:none;width:176px;background:var(--g);border-color:var(--g);color:var(--on)}
 /* The same size in either style, so nothing moves when the two swap */
 #input .go button{flex:none;width:176px;padding:0 16px;font-size:16px;font-weight:650}@media(max-width:760px){#input .go button{width:148px}}
-#details{margin-top:16px;padding-block:0}#details .i{color:var(--mut)}
-#details summary{display:flex;gap:10px;align-items:center;height:48px;cursor:pointer;font-size:15px;list-style:none;border-radius:6px}
+#details{margin-top:16px;padding-block:0}
+#details summary{display:flex;gap:12px;align-items:center;height:54px;cursor:pointer;font-size:15px;list-style:none;border-radius:6px}
 #details summary::-webkit-details-marker{display:none}
-#details summary::after{content:'›';width:12px;flex:none;text-align:center;font-size:20px;line-height:1;color:var(--mut)}#details[open] summary::after{transform:rotate(90deg)}
+#details summary::after{content:'›';width:12px;margin-right:-3px;flex:none;text-align:center;font-size:20px;line-height:1;color:var(--mut)}#details[open] summary::after{transform:rotate(90deg)}
 #details summary:hover{color:var(--g)}#details summary>span:first-child{flex:none}
 #short{flex:1;text-align:right;font-size:14px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fields{display:grid;grid-template-columns:320px minmax(0,1fr);gap:12px 16px;padding:4px 0 18px}
@@ -97,9 +106,9 @@ dialog{width:min(620px,calc(100vw - 32px));max-height:calc(100dvh - 32px);paddin
 .cap,dialog .go{flex:none;padding:12px 16px}.cap{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}.cap h2{font-size:20px;line-height:28px;font-weight:700;outline:none}
 .tag{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 8px;border:1px solid color-mix(in srgb,var(--gfill) 60%,transparent);border-radius:7px;background:var(--gbg);color:var(--g);font-size:12px;font-weight:650}.tag .i{width:14px;height:14px}
 .x{margin-left:auto;border-color:transparent;background:none;color:var(--mut)}.x:hover{background:var(--soft);color:var(--ink)}
-.body{flex:1;overflow-y:auto;padding:16px;display:grid;gap:12px;align-content:start}
-dialog .panel{padding:14px 14px 16px}.top{display:flex;gap:12px;align-items:center;margin-bottom:10px}.top h3{font-size:16px;line-height:21px;font-weight:650}.top p{font-size:14px;line-height:19px;color:var(--mut)}
-dialog .fields{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:10px 12px;padding:0}
+.body{flex:1;overflow-y:auto;padding:16px;display:grid;gap:16px;align-content:start}
+dialog .panel{padding:16px}.top{display:flex;gap:12px;align-items:center;margin-bottom:12px}.top h3{font-size:16px;line-height:21px;font-weight:650}.top p{font-size:14px;line-height:19px;color:var(--mut)}
+dialog .fields{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:12px;padding:0}
 /* A box with its icon and its button inside */
 .box{position:relative;margin-top:3px}.box input{margin:0;padding:0 11px}.box>.i{position:absolute;left:11px;top:11px;color:var(--mut);pointer-events:none}.box>.i+input{padding-left:38px}.box:has(>button) input{padding-right:42px}
 .box button{position:absolute;right:2px;top:2px;width:36px;min-height:36px;padding:0;border-color:transparent;background:none;color:var(--mut)}.box button:hover:enabled{border-color:transparent;color:var(--ink)}
@@ -121,25 +130,25 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
 #kept{list-style:none;margin:0;padding:0;display:grid;gap:8px}#kept li{display:flex;align-items:center;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:4px}#kept li.at{border-color:var(--gfill)}
 #kept .to{flex:1;display:block;text-align:left;border-color:transparent;background:none;padding:6px 10px}#kept .to:hover:enabled{background:var(--soft)}#kept .to:disabled{opacity:1}#kept .to>*{display:block;overflow:hidden;text-overflow:ellipsis}#kept .to b{font-size:15px;line-height:21px;font-weight:650}#kept .to small{font-size:13px;line-height:18px;color:var(--mut)}
 #stay:not([hidden]){display:flex;gap:10px;align-items:flex-start;padding:2px 10px;cursor:pointer}#stay input{flex:none;width:18px;height:18px;margin:1px 0 0;accent-color:var(--gfill)}#stay b{display:block;font-size:15px;line-height:20px;font-weight:600}#stay small{display:block;font-size:14px;line-height:19px;color:var(--mut)}
-#meets>.info{flex:none;margin:0 16px 14px}#kept .rid{flex:none;border-color:transparent;background:none;color:var(--mut)}#kept .rid:hover{background:var(--soft);color:var(--ink)}#kept .sure,#wipe.sure{color:var(--err);border-color:var(--err)}#kept .none{border:0;background:none;padding:10px;color:var(--mut)}
+#meets>.info{flex:none;margin:0 16px 16px}#meets .go:has(#wipe[hidden]){display:none}#kept .rid{flex:none;border-color:transparent;background:none;color:var(--mut)}#kept .rid:hover{background:var(--soft);color:var(--ink)}#kept .sure,#wipe.sure{color:var(--err);border-color:var(--err)}#kept .none{border:0;background:none;padding:0;color:var(--mut)}
 
 #result{flex:1;min-height:0;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);background:var(--bg)}
 #view{grid-area:1/1}#view iframe{display:block;width:100%;height:100%;border:0}
 
 @media(max-width:1000px){#bar{padding-right:14px}}
-@media(max-width:900px){.long{display:none}.short{display:inline}.opened #by span{display:none}#bar p{font-size:13px;line-height:17px}}
+@media(max-width:900px){.long{display:none}.short{display:inline}#bar p{font-size:13px;line-height:17px}}
 @media(max-width:640px){
   #bar{flex-wrap:wrap;height:auto;padding:0 14px;gap:0 8px}#bar>*{margin-block:5px}#bar h1{flex:1 0 auto;margin-right:0}
   /* Second row in the viewer: what was found, the meetings, export */
-  #gear,#by{order:1}#by span{display:none}.opened #sum{order:2;flex:1 0 calc(100% - 114px);width:0;font-size:13px;line-height:17px;height:36px;max-height:none;display:flex;align-items:center;margin-top:0}#out,.opened #old{order:3;margin-top:0!important}
+  #gear,#by{order:1}.opened #sum{order:2;flex:1 0 calc(100% - 114px);width:0;font-size:13px;line-height:17px;height:36px;max-height:none;display:flex;align-items:center;margin-top:0}#out,.opened #old{order:3;margin-top:0!important}
   #input{padding:0 16px 28px}#claim{padding:24px 0 0}#intake{margin-top:28px}#wave{height:60px}
-  .note{height:60px;-webkit-line-clamp:3}#input .go{flex-wrap:wrap;gap:12px 10px}#anote{order:-1;flex:1 0 100%}
-  #input :is(.file,button){min-height:44px}#stext,#ttext{height:132px}#mnote{height:auto;max-height:40px;-webkit-line-clamp:2}#mnote:empty{display:none}.two{grid-template-columns:minmax(0,1fr)}
-  #rec{grid-template-columns:minmax(0,1fr) auto auto;gap:4px;padding:10px 14px}
+  .note{height:60px;-webkit-line-clamp:3}#input .go{flex-wrap:wrap;gap:16px 10px}#anote{order:-1;flex:1 0 100%;height:auto;min-height:40px;margin-block:0}
+  #input :is(.file,button){min-height:44px}#stext{height:160px}#ttext{height:192px}.two #mnote{height:48px}#mnote{-webkit-line-clamp:2}.two{grid-template-columns:minmax(0,1fr)}
+  #rec{grid-template-columns:minmax(0,1fr) auto auto;gap:4px;padding:10px 14px}#details{padding-block:0}
   #input .go button{flex:1 1 0;width:auto;padding:0 8px}
-  .fields,dialog .fields{grid-template-columns:minmax(0,1fr)}.panel{padding:14px}.body{padding:12px}.head h2{font-size:17px}dialog .note{height:80px;-webkit-line-clamp:4}
+  .fields,dialog .fields{grid-template-columns:minmax(0,1fr)}.panel,dialog .panel{padding:14px}.cap,dialog .go{padding:12px 14px}.body{padding:14px;gap:14px}#meets>.info{margin:0 14px 14px}.head h2{font-size:17px}dialog .note{height:80px;-webkit-line-clamp:4}
   /* Two lines for what it is good for, and for a long file name */
-  #rec .name{grid-area:2/1/auto/3;height:44px;line-height:22px;white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}#rec .name:not(.has){grid-column:1/4}#rec .file{grid-area:1/2/auto/4}#rec .file:not(#addt){grid-area:1/3}#rec #addt{grid-area:1/2}#input #drop{grid-area:2/3;justify-self:end;margin-right:-11px}
+  #rec .name{grid-area:2/1/auto/3;max-height:44px;line-height:22px;white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}#rec .name:not(.has){grid-column:1/4}#rec .file{grid-area:1/2/auto/4}#rec .file:not(#addt){grid-area:1/3}#rec #addt{grid-area:1/2}#input #drop{grid-area:2/3;justify-self:end;margin-right:-11px}
   /* Room for Try Again on the narrowest phones */
   dialog .go button{padding-inline:10px}dialog .go .main{flex:1 0 84px}#toset{flex:none}#stop,#unset{width:auto;flex:0 1 104px}
 }
