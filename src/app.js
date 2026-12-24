@@ -1,4 +1,4 @@
-import { AnswerError, TO_ANSWER, TO_MODELS, TraceError, apart, asSubtitles, askAgain, checkSegments, clock, cuts, decode, deltas, endpoint, fillPrompt, isClaims, isSegments, lastStart, numbered, outline, page, parseTranscript, readAnswer, reason, renamed, review, sha1, stranger, validWhen, wav } from './core.js';
+import { AnswerError, FILE, HEARD, LAST, TO_ANSWER, TO_MODELS, TraceError, apart, asSubtitles, askAgain, carry, checkSegments, clock, cuts, decode, deltas, endpoint, fillPrompt, isClaims, isSegments, lastStart, numbered, outline, page, parseTranscript, readAnswer, reason, renamed, review, sha1, stranger, validWhen, wav } from './core.js';
 
 const $ = id => document.getElementById(id), slot = k => document.querySelector(`[data-slot=${k}]`);
 /* File contents only ever go through textContent and value, never through innerHTML */
@@ -61,7 +61,7 @@ let given = false;
 /* The file a summary with sources came from, '' when it was pasted */
 let claimsFrom = '';
 /* opened: the transcript whose summary was opened last, and what lay beside it. A transcript that shares fewer than half of its sentences is another meeting, and nothing of the old one may stay beside it. What was put in since then stays. Correcting some words is not another meeting */
-const LAST = 'saidwhere:last'; let opened = null;
+let opened = null;
 /* typed: the details written since the last summary was opened. stale: those of them that were there when the transcript was cleared */
 const FIELDS = ['title', 'when', 'people'], typed = new Set(); let stale = new Set();
 const another = J => { const was = new Set(opened.J.segments.map(s => s.text)); return J.segments.filter(s => was.has(s.text)).length < Math.min(was.size, J.segments.length) / 2 };
@@ -248,7 +248,7 @@ function keepService(k, v) {
   keep(k, { url: v.url, model: v.model, keyed }); return true;
 }
 /* Keys from before this was so */
-if (DISK) for (const k in SERVICES) { const v = kept(k); if (v?.key) keepService(k, inTab(k) || v) }
+if (DISK) for (const k in SERVICES) { const v = kept(k); if (v?.key && !keepService(k, inTab(k) || v)) keep(k, { url: v.url, model: v.model, keyed: true }) }
 const GONE = 'Fill in the API key again. A page opened from disk keeps it only until its tab is closed.', ear = () => service('saidwhere:service'), mind = () => service('saidwhere:ai');
 const host = v => { try { return new URL(endpoint(v)).host } catch (e) { return '' } };
 /* The settings. then: what the reader was about to do when something was still missing here */
@@ -336,7 +336,7 @@ const mine = () => mode === 'hear' && given && !!have.claims;
 const hint = () => tell('hnote', hears() ? !ear().url ? 'Speech to Text has no service address. Add it under Settings.' : `The recording goes to ${host(ear().url)}${mind().url && !mine() ? `, then its transcript to ${host(mind().url)} for the summary` : ''}.` : mind().url ? `The transcript goes to ${host(mind().url)}.` : '');
 function show(m) { mode = m; $('ask').classList.toggle('mind', m === 'mind'); $('h3').textContent = m === 'mind' ? 'Find Sources' : 'Transcribe'; $('start').textContent = 'Start'; hint(); if (!$('ask').open) $('ask').showModal() }
 /* The last few transcripts stay in this browser. Transcribing again takes time and money, and words that come out differently would lose the ticks. Another service or model starts anew */
-const HEARD = 'saidwhere:heard', mark = f => [idOf(f), ear().url, ear().model].join('|'), past = () => { const l = kept(HEARD); return Array.isArray(l) ? l.filter(x => Array.isArray(x) && x.length === 2) : [] };
+const mark = f => [idOf(f), ear().url, ear().model].join('|'), past = () => { const l = kept(HEARD); return Array.isArray(l) ? l.filter(x => Array.isArray(x) && x.length === 2) : [] };
 function remember(f, S) { anew.delete(mark(f)); for (const l = [[mark(f), S], ...past().filter(([k]) => k !== mark(f))].slice(0, 5); l.length; l.pop()) if (keep(HEARD, l)) return }
 /* Clearing a transcript made from a recording is how to have it made anew, so then the one that was kept isn't used */
 const anew = new Set(); function again() { const h = heard && JSON.stringify(heard), old = h && past().find(([, S]) => JSON.stringify(S) === h); if (old) anew.add(old[0]) }
@@ -459,7 +459,9 @@ const prompt = () => { const s = BOX.summary.value; return fillPrompt(PROMPTS[s.
 /* ---------- Meeting details ---------- */
 /* What was typed for a transcript comes back with it, together with the name its ticks are stored under. So the ticks survive a reload, and also another title */
 const slotOf = t => SLOT + t.id;
-const memory = t => { const m = kept(slotOf(t)); return m && typeof m === 'object' ? m : {} };
+/* known: the record this tab read or wrote last. When another tab has just taken the meetings (LONE), it is all there is here of the one in the boxes */
+let known = null;
+const memory = t => { const m = kept(slotOf(t)); return m && typeof m === 'object' ? m : lone() && known?.[0] === t.id ? known[1] : {} };
 /* The closed row shows what is filled in, so nothing is used without being seen */
 const brief = () => { $('short').textContent = $('short').title = FIELDS.map(k => $(k).value.trim()).filter(Boolean).join(' · ') };
 /* The date and the time are picked apart; #when holds them together, as they are kept. A time without a date is the only way to get it wrong */
@@ -468,7 +470,7 @@ const joinWhen = () => { const d = $('wday').value, t = $('wtime').value; $('whe
 const showWhen = () => { const m = /^(\d{4}-\d\d-\d\d)(?: (\d\d:\d\d))?$/.exec($('when').value.trim()); $('wday').value = m && validWhen(m[0]) ? m[1] : ''; $('wtime').value = m && validWhen(m[0]) ? m[2] ?? '' : ''; joinWhen() };
 for (const k of ['wday', 'wtime']) { $(k).oninput = () => { joinWhen(); $('when').oninput() }; $(k).onblur = dated; $(k).onkeydown = e => { if (e.key === 'Enter' && !$('go').disabled) open() } }
 function recall() {
-  const m = memory(have.transcript); for (const k of FIELDS) if (!typed.has(k)) $(k).value = typeof m[k] === 'string' ? m[k] : ''; showWhen(); dated(); brief();
+  const m = memory(have.transcript); known = [have.transcript.id, m]; for (const k of FIELDS) if (!typed.has(k)) $(k).value = typeof m[k] === 'string' ? m[k] : ''; showWhen(); dated(); brief();
   /* The answer opened with this transcript the last time, unless another one is waiting */
   if (typeof m.answer === 'string' && (!have.claims || !given && opened && opened.id !== have.transcript.id)) { readClaims(m.answer, false, BOX.summary.value.trim() && typeof m.asked === 'string' ? m.asked : undefined); if (have.claims) settle() }
 }
@@ -478,6 +480,9 @@ for (const k of FIELDS) { $(k).oninput = () => { typed.add(k); stale.delete(k); 
 /* The viewer shows text from others, so there the browser keeps blocking every request */
 const ALONE = '<meta http-equiv="Content-Security-Policy" content="connect-src \'none\'">';
 let data = null;
+/* touched: when the ticks or points of the open meeting were last changed. Writing them once more is not a change */
+let touched = 0;
+const rewrite = () => { if (!hook) return; const t = touched; hook.again(); touched = t; if (t) store.set(data.key + ':at', t); else store.drop(data.key + ':at') };
 /* The bar shows the parts that belong to the screen */
 const screen = res => { document.body.classList.toggle('opened', res); $('input').hidden = res; $('result').hidden = !res };
 const tally = (long, short) => $('sum').replaceChildren(el('span', long, 'long'), el('span', short, 'short'));
@@ -490,10 +495,10 @@ function open() {
   const [title, when, people] = FIELDS.map(k => $(k).value.trim()), m = memory(t);
   let res; try { res = review(t.J, c, { title: title || named(t) || 'Untitled meeting', when, people: people || undefined, key: typeof m.key === 'string' ? m.key : undefined }) } catch (e) { res = { ok: false, errors: ['This answer could not be read.'] } }
   if (!res.ok) { tell('anote', res.errors[0], true); return }
-  const old = store.keys().some(k => k.startsWith(res.data.key + ':doc:')) && renamed(t.J, c, { title: res.data.title, when }, res.data), had = old && !store.get(old[1]) && kept(old[0]); if (Array.isArray(had?.top) && store.set(old[1], JSON.stringify({ ...had, top: old[2](had.top) }))) store.drop(old[0]);
-  const ok = enter(t, { ...m, title, when, people, key: res.data.key, answer, asked, ...boxes(), shown: res.data.title, points: res.stats.points, at: Date.now() }); settle(); typed.clear();
+  const old = store.keys().some(k => k.startsWith(res.data.key + ':doc:')) && renamed(t.J, c, { title: res.data.title, when }, res.data), had = old && !store.get(old[1]) && kept(old[0]); if (Array.isArray(had?.top)) { /* The old one goes first: there may be no room for both */ const was = store.get(old[0]); store.drop(old[0]); if (!store.set(old[1], JSON.stringify({ ...had, top: old[2](had.top) }))) store.set(old[0], was) }
+  const ok = enter(t, { ...m, title, when, people, key: res.data.key, answer, asked, ...boxes(), shown: res.data.title, points: res.stats.points, at: Date.now(), on: Date.now() }); settle(); typed.clear();
   if (!picked) { picked = look(); store.set(LOOK, picked) }
-  const s = res.stats, odd = stranger(s, res.lost); data = res.data; hook = null;
+  const s = res.stats, odd = stranger(s, res.lost); data = res.data; hook = null; touched = +store.get(data.key + ':at') || 0;
   const lost = s.quotes - s.found, n = `${s.found} of ${some(s.quotes, 'quote')} found${lost && !odd ? `, the other${lost > 1 ? ` ${lost} are` : ' is'} flagged` : ''}. `, long = n + (odd ? 'This answer was probably made from a different transcript.' : 'Whether they support the points is for you to judge.');
   headline = () => { $('sum').classList.toggle('bad', odd); tally(long, n + (odd ? 'Probably a different transcript.' : 'You judge whether they fit.')); $('sum').title = facts }; const facts = `${long} ${some(s.points, 'point')}, ${s.flagged} flagged, ${s.cover}% of the transcript cited${s.moved ? `. ${some(s.moved, 'quote')} had the wrong sentence number, which was corrected` : ''}`; room(ok);
   cited = new Set(data.top.flatMap(t => t.claims.flatMap(c => c.c.map(([i]) => i)))); wave();
@@ -502,7 +507,7 @@ function open() {
   f.onload = () => {
     const w = f.contentWindow, d = f.contentDocument, a = d.getElementById('aud');
     hook = w.saidwhere; hook.look(look());
-    hook.save = saveHTML; hook.full = () => room(false); hook.services = () => settings(); mirror(d); new w.MutationObserver(() => mirror(d)).observe(d.querySelector('.tools'), { attributes: true, subtree: true, attributeFilter: ['aria-expanded', 'class'] });
+    hook.save = saveHTML; hook.full = () => room(false); hook.changed = () => { touched = Date.now(); store.set(res.data.key + ':at', touched) }; hook.services = () => settings(); mirror(d); new w.MutationObserver(() => mirror(d)).observe(d.querySelector('.tools'), { attributes: true, subtree: true, attributeFilter: ['aria-expanded', 'class'] });
     /* The viewer gives the focus back to its own button, which is hidden here. Only after Esc: copying needs the focus to stay in the viewer */
     for (const k in MENU) d.getElementById(MENU[k]).focus = () => { if (w.event?.key === 'Escape') $(k).focus() };
     hook.looked = v => { if (v !== look()) { picked = v; paint() } };
@@ -545,7 +550,7 @@ addEventListener('pointerdown', e => { if (!e.target.closest?.('#menu,#out,#gear
 
 /* ---------- The meetings kept in this browser ---------- */
 /* Each has a record of its own under slotOf: what was in the boxes, the AI's answer, the details, and the name its ticks and edits are stored under. shown, points and at are for the list */
-const SLOT = 'saidwhere:file:', boxes = () => ({ name: origin, text: BOX.transcript.value, heard, summary: BOX.summary.value });
+const SLOT = FILE, boxes = () => ({ name: origin, text: BOX.transcript.value, heard, summary: BOX.summary.value });
 const meetings = () => store.keys().filter(k => k.startsWith(SLOT)).map(k => [k.slice(SLOT.length), kept(k)]).filter(([, m]) => m && typeof m === 'object').sort(([, a], [, b]) => (b.at || 0) - (a.at || 0));
 /* What was written last, to try again once there is room */
 let entry = null;
@@ -553,9 +558,9 @@ let entry = null;
 const said = text => { try { return parseTranscript(text).segments.map(s => s.text) } catch (e) { return [] } };
 const alike = (a, b) => { if (!a || !b) return false; const x = said(a), y = said(b); return x.length === y.length && x.filter((s, i) => s === y[i]).length > x.length / 2 };
 function enter(t, m) {
-  entry = [t, m]; const ok = keep(slotOf(t), m);
-  /* Without room for the transcript, at least what was always kept. But not in place of a record that has one */
-  if (!ok && !memory(t).text) { const { text, heard, summary, ...rest } = m; keep(slotOf(t), rest) }
+  entry = [t, m]; known = [t.id, m]; const ok = keep(slotOf(t), m);
+  /* Without room for the transcript, at least what was always kept. But not in place of a record that has it all */
+  const less = kept(slotOf(t)); if (!ok && !(less?.text && less.answer)) { const { text, heard, summary, ...rest } = m; keep(slotOf(t), rest) }
   /* A transcript with some words corrected is the same meeting, and has the same name for its ticks: only the new one stays */
   else if (ok) for (const [id, o] of meetings()) if (id !== t.id && o.key && o.key === m.key && alike(o.text, m.text)) store.drop(SLOT + id);
   return ok;
@@ -574,7 +579,8 @@ function stash() {
   const t = have.transcript; if (!t) return !BOX.transcript.value.trim() && !BOX.summary.value.trim() && !given;
   const m = memory(t), [title, when, people] = FIELDS.map(k => $(k).value.trim()), c = have.claims ? { answer, asked } : {};
   if (foreign(m)) { if (!m.text) keep(slotOf(t), { ...m, ...boxes(), summary: m.summary }); return false }
-  const ok = keep(slotOf(t), { ...m, ...c, title, when, people, ...boxes(), shown: m.key && m.shown || title || named(t) || 'Untitled meeting', at: m.at || Date.now() }); if (!ok) room(false); return ok;
+  const next = { ...m, ...c, title, when, people, ...boxes(), shown: m.key && m.shown || title || named(t) || 'Untitled meeting', at: m.at || Date.now() }; if (!m.on || ['title', 'when', 'people', 'text', 'summary', 'answer'].some(k => next[k] !== m[k])) next.on = Date.now();
+  known = [t.id, next]; const ok = keep(slotOf(t), next); if (!ok) room(false); return ok;
 }
 /* Nothing is lost with one press: the first one only asks. Whatever else is pressed takes the question back. Not only a blur: Safari gives a clicked button no focus to lose */
 let calm = () => { };
@@ -600,53 +606,50 @@ function listMeetings() {
   if (!L.length) $('kept').append(el('li', 'No meetings yet. Each one you open is kept here.', 'none')); $('wipe').hidden = !L.length;
   tell('knote', tight ? 'Browser storage is full, so nothing new is kept. Delete meetings you no longer need.' : stuck ? 'There is no room in the browser for the meetings of this tab, so they are gone when you close it. Delete some, here or in another tab, and turn the switch on.' : (lone() ? 'Kept in this tab until you close it.' : 'Kept in this browser only, unencrypted.') + ' An exported page has only the meeting it is made from.', tight || stuck);
 }
-function change(m) {
-  $('meets').close(); if (data) back();
-  have.recording = have.transcript = opened = null; more = []; typed.clear(); stale = new Set(); claimsFrom = ''; readClaims('');
+/* same: it is the one that is open, and only read again */
+function change(m, same = false) {
+  if (!same) { $('meets').close(); have.recording = null; more = [] } if (data) back();
+  have.transcript = opened = null; typed.clear(); stale = new Set(); claimsFrom = ''; readClaims('');
   heard = Array.isArray(m.heard) ? m.heard : null; origin = String(m.name || ''); BOX.transcript.value = m.text; BOX.summary.value = String(m.summary || ''); readTranscript();
   if (have.transcript && have.claims && about() === asked) open();
 }
 /* Its ticks and edits go too, but not those of a page exported from it, which has a name of its own (key-…). Nor what the last recordings became, if it is this meeting */
 function forget(id, m) {
-  store.drop(SLOT + id); if (m.key && !meetings().some(([, o]) => o.key === m.key)) for (const k of store.keys()) if (k === m.key || k.startsWith(m.key + ':doc:')) store.drop(k);
+  store.drop(SLOT + id); if (m.key && !meetings().some(([, o]) => o.key === m.key)) for (const k of store.keys()) if (k === m.key || k === m.key + ':at' || k.startsWith(m.key + ':doc:')) store.drop(k);
   if (m.heard) { const h = JSON.stringify(m.heard); keep(HEARD, past().filter(([, S]) => JSON.stringify(S) !== h)) }
   /* Nor may it come back: as what is tried again (entry), or as what the page starts with. That can also be this meeting with a word corrected, when the box has something else by now */
-  if (entry?.[0].id === id) entry = null;
+  if (entry?.[0].id === id) entry = null; if (known?.[0] === id) known = null;
   const l = kept(LAST); if (l?.text && (l.text === m.text || !have.transcript && alike(l.text, m.text))) store.set(LAST, '');
   if (id === have.transcript?.id) clear();
 }
-function clear() { entry = null; if (data) back(); have.recording = opened = null; more = []; for (const k in BOX) BOX[k].value = ''; readClaims(''); typed.clear(); for (const k of FIELDS) $(k).value = ''; showWhen(); dated(); brief(); heard = null; readTranscript() }
+function clear() { entry = known = null; if (data) back(); have.recording = opened = null; more = []; for (const k in BOX) BOX[k].value = ''; readClaims(''); typed.clear(); for (const k of FIELDS) $(k).value = ''; showWhen(); dated(); brief(); heard = null; readTranscript() }
 /* After deleting there may be room again for what could not be kept */
-function settled() { if (tight) { const ok = !entry || enter(...entry); room(ok); if (ok) hook?.again() } loose = !stash(); listMeetings(); $('h8').focus() }
-/* The meetings, with their ticks and edits, go from one storage to the other. All of them or none: what doesn't fit stays where it was */
-/* late: from may be older than what is there by now. A meeting that was opened later there stays as it is there */
-function carry(from, to, late = false) {
-  const has = k => from.getItem(k) !== null, of = (b, k) => json(b.getItem(k)) || {}, M = Object.keys(from).filter(k => k.startsWith(SLOT)), newer = k => late && of(to, k).at > (of(from, k).at || 0);
-  const under = L => { const names = new Set(L.map(k => of(from, k).key).filter(Boolean)); return Object.keys(from).filter(k => names.has(k) || names.has(k.split(':doc:')[0])) };
-  const go = M.filter(k => !newer(k)), L = [...new Set([...go, ...[LAST, HEARD].filter(has), ...under(go)])], was = L.map(k => [k, to.getItem(k)]);
-  try { for (const k of L) to.setItem(k, from.getItem(k)) } catch (e) { for (const k of L) to.removeItem(k); for (const [k, v] of was) if (v !== null) to.setItem(k, v); return false }
-  for (const k of new Set([...L, ...M, ...under(M)])) from.removeItem(k); return true;
-}
+function settled() { if (tight) { const ok = !entry || enter(...entry); room(ok); if (ok) rewrite() } loose = !stash(); listMeetings(); $('h8').focus() }
 $('stay').hidden = !DISK;
+/* What this tab has goes to the storage that all share. The switch is turned on after that, because the other tabs look there as soon as it is. Where one of them changed the open meeting later, that is what is shown from now on */
+function share() {
+  let newer = null; try { newer = carry(sessionStorage, localStorage); if (newer) { localStorage.removeItem(LONE); stuck = false } } catch (e) { }
+  if (newer && data && newer.has(data.key)) change(memory(have.transcript), true); return !!newer;
+}
 $('stays').onchange = e => {
-  const on = e.target.checked; let ok = false;
-  try { ok = on ? carry(sessionStorage, localStorage) : carry(localStorage, sessionStorage); if (ok) { stuck = false; if (on) localStorage.removeItem(LONE); else localStorage.setItem(LONE, '1') } } catch (x) { }
+  let ok = false;
+  if (e.target.checked) ok = share(); else try { ok = !!carry(localStorage, sessionStorage); if (ok) { stuck = false; localStorage.setItem(LONE, '1') } } catch (x) { }
   e.target.checked = !lone(); room(!tight); settled(); e.target.focus(); if (!ok) tell('knote', 'There is no room to move the meetings, so nothing was changed. Delete some and try again.', true);
 };
 /* The switch was used in another tab. What this one has goes along at once, before anything more is written to the other place. Switched off, that tab took the meetings, and what is open here is written anew */
-function follow() {
-  const held = stuck; stuck = false;
-  if (!lone()) { try { stuck = !carry(sessionStorage, localStorage) } catch (e) { } }
-  else if (!held) { if (entry) enter(...entry); else stash(); hook?.again(); keepLast() }
+function along() {
+  const held = stuck, t = have.transcript; stuck = false;
+  if (!lone()) stuck = !share();
+  else if (!held && t) { if (known?.[0] === t.id) keep(slotOf(t), known[1]); rewrite(); stash(); keepLast() }
   room(!tight); if ($('meets').open) { $('stays').checked = !lone(); loose = !stash(); listMeetings() }
 }
-addEventListener('storage', e => { if (DISK && e.key === LONE) follow() });
+addEventListener('storage', e => { if (DISK && e.key === LONE) along() });
 $('old').onclick = () => { $('stays').checked = !lone(); menu(false); loose = !stash(); listMeetings(); $('meets').showModal(); $('h8').focus() };
 sure($('wipe'), 'Delete All?', () => { for (const [id, m] of meetings()) forget(id, m); store.drop(HEARD); clear(); $('wipe').blur(); settled() });
 
 readClaims('');
 /* Switched back on while this tab was asleep: what it still has is kept again too */
-if (DISK && !lone()) try { stuck = !carry(sessionStorage, localStorage, true) } catch (e) { }
+if (DISK && !lone()) stuck = !share();
 room(true);
 /* The meeting from the last time is back. Only the recording has to be chosen again: a page can't open files by itself */
 { const l = kept(LAST); if (typeof l?.text === 'string') { heard = Array.isArray(l.heard) ? l.heard : null; origin = String(l.name || ''); BOX.transcript.value = l.text; BOX.summary.value = String(l.summary || '') } }

@@ -61,7 +61,7 @@ window.saidwhere={
   snap(only){const v={},top=D.top.map(t=>({...t,claims:chosen(t.claims,only)})).filter((t,i,a)=>!only||t.claims.length||a.slice(i+1,i+1+kids(i)).some(t=>t.claims.length));
     for(const k in V)if(k[0]==='@'&&k!=='@title')v[k]=V[k];
     for(const t of top){for(const c of t.claims){c.x=say(c);if(done(c))v[c.id]='ok';delete c.f0;delete c.alt0}if(t.o?.c&&V[t.o.c.id])v[t.o.c.id]=V[t.o.c.id]}
-    return JSON.parse(JSON.stringify({title:val('t'),top,ticks:v}))},looked:null,save:null,full:null,again(){store();save()},
+    return JSON.parse(JSON.stringify({title:val('t'),top,ticks:v}))},looked:null,save:null,full:null,changed:null,again(){store();save()},
   /* Opens or closes the menu of 'down' or 'gb', and closes the other one; null closes both */
   menu(k,key){if(k!=='down'&&!$('dm').hidden)$('down').onclick({detail:1});if(k!=='gb'){settings(false);$('kl').hidden=true}if(k)$(k).onclick({detail:key?0:1})}};
 `;
@@ -114,8 +114,8 @@ export function viewer(template, { logo = '', icon = '' } = {}) {
   sub('aria-label="Only what the summary left out" data-tip="Only what the summary left out"', 'aria-label="Dim what is in the summary" data-tip="Dim what is in the summary"');
 
   /* When the browser has no more room, the page around the viewer says so */
-  sub("const store=()=>{try{localStorage.setItem(DOC,JSON.stringify({top:D.top,v:3}))}catch(e){}}", "const store=()=>{try{bin().setItem(DOC,JSON.stringify({top:D.top,v:3}))}catch(e){window.saidwhere.full?.()}}");
-  sub("const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(V))}catch(e){}};", "const save=()=>{try{bin().setItem(KEY,JSON.stringify(V))}catch(e){window.saidwhere.full?.()}};");
+  sub("const store=()=>{try{localStorage.setItem(DOC,JSON.stringify({top:D.top,v:3}))}catch(e){}}", "const store=()=>{try{bin().setItem(DOC,JSON.stringify({top:D.top,v:3}));window.saidwhere.changed?.()}catch(e){window.saidwhere.full?.()}}");
+  sub("const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(V))}catch(e){}};", "const save=()=>{try{bin().setItem(KEY,JSON.stringify(V));window.saidwhere.changed?.()}catch(e){window.saidwhere.full?.()}};");
 
   /* The marks */
   sub(',say=c=>fix(c)||c.x;', ',say=c=>fix(c)||c.x;' + CODE);

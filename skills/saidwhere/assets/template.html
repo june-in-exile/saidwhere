@@ -172,7 +172,7 @@ const kids=i=>{let n=0;if(D.top[i].h)while(D.top[i+n+1]&&!D.top[i+n+1].h)n++;ret
 /* Each point chooses its own marker: c.n means 1 2 3, otherwise a bullet. Numbers run on only while they are adjacent; after a bullet they start at 1 again */
 const nums=a=>{const w=[];return a.map(c=>{const l=lv(c);w.length=l+1;return w[l]=c.n===1?(w[l]||0)+1:0})};let nos=new Map();
 let C=[],back={},labs=new Set();const index=()=>{C=[];nos=new Map();back={};labs=new Set();D.top.forEach((t,i)=>{norm(t.claims);for(const c of t.claims)if(lv(c)&&c.n===2)delete c.n;const no=nums(t.claims);t.claims.forEach((c,k)=>{c.ti=i;if(no[k])nos.set(c,no[k]);C.push(c);if(!c.c.length&&!c.f&&t.claims[k+1]&&lv(t.claims[k+1])>lv(c))labs.add(c);c.c.sort(byTime).forEach(([s])=>{(back[s]=back[s]||[]).includes(c)||back[s].push(c)})})});const tw=new Set(S.filter(s=>back[s.id]).map(s=>s.tw));S.forEach(s=>s.cov=!!(back[s.id]||back[s.tw]||tw.has(s.id)))};index();
-const store=()=>{try{bin().setItem(DOC,JSON.stringify({top:D.top,v:3}))}catch(e){window.saidwhere.full?.()}},keep=()=>{index();store();commit()};let nid=0;const uid=()=>'u'+Date.now().toString(36)+(nid++),fresh=t=>({id:uid(),x:'',c:[],me:1,...(n=>n?{n}:{})(t.claims.length?t.claims.findLast(c=>!lv(c))?.n:t.p&&2)});
+const store=()=>{try{bin().setItem(DOC,JSON.stringify({top:D.top,v:3}));window.saidwhere.changed?.()}catch(e){window.saidwhere.full?.()}},keep=()=>{index();store();commit()};let nid=0;const uid=()=>'u'+Date.now().toString(36)+(nid++),fresh=t=>({id:uid(),x:'',c:[],me:1,...(n=>n?{n}:{})(t.claims.length?t.claims.findLast(c=>!lv(c))?.n:t.p&&2)});
 let V=got(KEY)||D.now?.[1]||{};
 for(const k in V){const v=V[k];if(v?.fix&&v.k===undefined)V[k]=v.ok?'ok':{fix:v.fix,k:1}}
 const fix=c=>V[c.id]?.fix,done=c=>V[c.id]==='ok'||!!V[c.id]?.k,say=c=>fix(c)||c.x;
@@ -227,11 +227,11 @@ window.saidwhere={
   snap(only){const v={},top=D.top.map(t=>({...t,claims:chosen(t.claims,only)})).filter((t,i,a)=>!only||t.claims.length||a.slice(i+1,i+1+kids(i)).some(t=>t.claims.length));
     for(const k in V)if(k[0]==='@'&&k!=='@title')v[k]=V[k];
     for(const t of top){for(const c of t.claims){c.x=say(c);if(done(c))v[c.id]='ok';delete c.f0;delete c.alt0}if(t.o?.c&&V[t.o.c.id])v[t.o.c.id]=V[t.o.c.id]}
-    return JSON.parse(JSON.stringify({title:val('t'),top,ticks:v}))},looked:null,save:null,full:null,again(){store();save()},
+    return JSON.parse(JSON.stringify({title:val('t'),top,ticks:v}))},looked:null,save:null,full:null,changed:null,again(){store();save()},
   /* Opens or closes the menu of 'down' or 'gb', and closes the other one; null closes both */
   menu(k,key){if(k!=='down'&&!$('dm').hidden)$('down').onclick({detail:1});if(k!=='gb'){settings(false);$('kl').hidden=true}if(k)$(k).onclick({detail:key?0:1})}};
 
-const save=()=>{try{bin().setItem(KEY,JSON.stringify(V))}catch(e){window.saidwhere.full?.()}};
+const save=()=>{try{bin().setItem(KEY,JSON.stringify(V));window.saidwhere.changed?.()}catch(e){window.saidwhere.full?.()}};
 /* One undo step per action, Ctrl+Z to undo and Ctrl+Shift+Z to redo. Typing, and a new point that is still empty, are not steps */
 let ed=false,ren=null;const state=()=>JSON.stringify([D.top,V]);let cur=state(),past=[],next=[];
 const commit=()=>{if(ed||ren||C.some(c=>c.me&&!c.x.trim()&&!c.c.length))return;const s=state();if(s===cur)return;past.push(cur);if(past.length>100)past.shift();next=[];cur=s;$('ud').hidden=true};

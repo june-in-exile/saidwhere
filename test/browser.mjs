@@ -641,6 +641,8 @@ async function losses(url, browser) {
   const open = async p => { await p.click('#go'); await helpers(p).v.locator('.cl').first().waitFor() }, rows = p => p.locator('#kept .to b').allTextContents(), row = (p, name) => p.locator('#kept li', { hasText: name });
   const all = (p, s = 'localStorage') => p.evaluate(s => JSON.stringify(window[s]), s), record = (p, word) => p.evaluate(w => { const k = Object.keys(localStorage).find(k => k.startsWith('saidwhere:file:') && localStorage[k].includes(w)); return k ? JSON.parse(localStorage[k]) : null }, word);
   const fill = (p, s = 'localStorage') => p.evaluate(s => { let n = 0; for (let z = 1e6; z >= 1; z = Math.floor(z / 10)) for (; ;) try { window[s].setItem('z' + n, 'x'.repeat(z)); n++ } catch (e) { break } }, s), away = async (p, name) => { await row(p, name).locator('.rid').click(); await row(p, name).locator('.rid').click() };
+  const five = points(...[1, 2, 3, 4, 5].map(i => ['Point ' + i, 1, 'Apricots arrive'])), tab = async ctx => { const q = await ctx.newPage(); q.setDefaultTimeout(8000); await q.goto(disk); return q }, turn = async (p, on) => { await p.click('#old'); await p.locator('#stays').click(); assert.equal(await p.isChecked('#stays'), on); await p.keyboard.press('Escape') };
+  const tick = async (p, n, from = 0) => { for (let i = from; i < from + n; i++) await helpers(p).v.locator('.ck').nth(i).click() }, empty = p => p.evaluate(() => { for (const k of Object.keys(localStorage)) if (/^z\d/.test(k)) localStorage.removeItem(k) });
   const settings = async p => { await p.click('#gear'); await p.click('#svc') }, texts = p => helpers(p).v.locator('.cl .h').allInnerTexts(), done = p => helpers(p).v.locator('#prog').innerText();
   const cases = {
     'a summary that waits for its transcript stays out of the meeting before it': [url, async p => {
@@ -700,6 +702,39 @@ async function losses(url, browser) {
     }],
     'a key that could not be kept is not passed over': [disk, async p => {
       await p.click('#old'); await p.uncheck('#stays'); await p.keyboard.press('Escape'); await fill(p, 'sessionStorage'); await settings(p); await p.fill('#aiurl', 'https://ai.example/v1'); await p.fill('#aikey', 'A1'); await p.fill('#aimodel', 'm'); await p.click('#saveset'); assert.equal(await p.isVisible('#set'), true); await helpers(p).says('snote', /no room/);
+    }],
+    'the list of services stays at its box, and a resize changes nothing that is kept': [disk, async p => {
+      await p.setViewportSize({ width: 1280, height: 520 }); await settings(p); await p.locator('[data-models=url]').click(); const gap = () => p.evaluate(() => { const l = document.getElementById('models'); return l.hidden ? 'closed' : Math.round(l.getBoundingClientRect().top - document.getElementById('url').getBoundingClientRect().bottom) }), at = await gap(); assert.equal(typeof at, 'number');
+      const scroll = y => p.evaluate(async y => { document.querySelector('#set .body').scrollTop = y; await new Promise(f => setTimeout(f, 100)) }, y); await scroll(20); assert.equal(await gap(), at); await scroll(400); assert.equal(await gap(), 'closed'); await p.click('#unset');
+      await p.setViewportSize({ width: 1280, height: 900 }); await enter(p, A, FRUIT, 'Fruit'); await turn(p, false); await p.click('#back'); await p.fill('#title', 'Renamed'); await p.click('#old'); await p.click('#wipe'); await p.setViewportSize({ width: 1200, height: 860 }); await p.waitForTimeout(150); assert.equal(await p.innerText('#wipe'), 'Delete All?'); assert.match(await all(p, 'sessionStorage'), /"title\\":\\"Renamed/);
+    }],
+    /* The same meeting in two tabs from disk. Whichever way it goes from one storage to the other, the newer ticks stay */
+    'newer ticks win over the older ones of a tab where the meeting is open': [disk, async (p, ctx) => {
+      await enter(p, A, five, 'Fruit'); const q = await tab(ctx); await turn(q, false); await open(q); await tick(q, 5); await turn(q, true); await p.waitForTimeout(400); assert.match(await done(p), /5 \/ 5/, 'the open one shows them too'); for (const x of [p, q]) { await x.reload(); await open(x); assert.match(await done(x), /5 \/ 5/) }
+    }],
+    'newer ticks win over a tab that only has the meeting in its boxes, also when it was renamed': [disk, async (p, ctx) => {
+      await enter(p, A, five, 'First'); await tick(p, 1); await p.click('#back'); await p.fill('#title', 'Second'); await open(p); const q = await tab(ctx); await turn(p, false); await q.waitForTimeout(400); await tick(p, 4, 1); await turn(p, true); await p.waitForTimeout(400); await p.reload(); await open(p); assert.match(await done(p), /5 \/ 5/); await p.click('#old'); assert.deepEqual(await rows(p), ['Second']);
+    }],
+    'newer ticks win over a tab that had no room before': [disk, async (p, ctx) => {
+      await enter(p, A, five, 'Fruit'); const q = await tab(ctx); await turn(q, false); await p.waitForTimeout(400); await p.evaluate(() => sessionStorage.setItem('saidwhere:file:' + 'b'.repeat(40), JSON.stringify({ text: '[00:01] Ann: Long. ' + 'x'.repeat(60000), shown: 'Big', at: 5 })));
+      await q.evaluate(() => localStorage.setItem('pad', 'x'.repeat(20000))); await fill(q); await q.evaluate(() => localStorage.removeItem('pad')); await turn(q, true); await p.waitForTimeout(400); await p.click('#old'); await helpers(p).says('knote', /no room/); await p.keyboard.press('Escape');
+      await open(q); await tick(q, 5); await empty(q); await turn(p, true); for (const x of [q, p]) { await x.reload(); await open(x); assert.match(await done(x), /5 \/ 5/) }
+    }],
+    'newer ticks win at the start, also over a meeting that was opened later': [disk, async (p, ctx) => {
+      await enter(p, A, five, 'Fruit'); await turn(p, false); const q = await tab(ctx); await fill(q); await q.evaluate(() => localStorage.removeItem('saidwhere:tab')); await fill(q); await p.waitForTimeout(400); await empty(q); await enter(q, A, five, 'Fruit'); await tick(p, 5); await p.reload(); await open(p); assert.match(await done(p), /5 \/ 5/);
+    }],
+    'a title given before the switch was used elsewhere stays': [disk, async (p, ctx) => {
+      await enter(p, A, FRUIT, 'Fruit'); await p.click('#back'); await p.fill('#title', 'Renamed'); await p.click('#old'); await p.keyboard.press('Escape'); const q = await tab(ctx); await turn(q, false); await p.waitForTimeout(400); await p.reload(); assert.equal(await p.inputValue('#title'), 'Renamed'); assert.match(await all(p, 'sessionStorage'), /Fruit comes/);
+    }],
+    'an old API key leaves the shared storage, with or without room in the tab': [disk, async p => {
+      await fill(p, 'sessionStorage'); await p.evaluate(() => localStorage.setItem('saidwhere:ai', '{"url":"https://ai.example/v1","key":"FAKE-OLD","model":"m"}')); await p.reload(); assert.doesNotMatch(await all(p), /FAKE-OLD/); await settings(p); assert.equal(await p.inputValue('#aiurl'), 'https://ai.example/v1');
+    }],
+    'without room, the first summary of a transcript is kept rather than nothing': [url, async p => {
+      const long = A + '\n' + Array.from({ length: 400 }, (_, i) => `[01:${String(i % 60).padStart(2, '0')}] Ann: Filler sentence number ${i} about crates.`).join('\n'); await p.fill('#ttext', long); await p.click('#old'); await p.keyboard.press('Escape'); await fill(p); await p.fill('#stext', points(['Fruit comes', 1, 'Apricots arrive'], ['Crates '.repeat(60), 2, 'forty crates'])); await open(p); await helpers(p).says('sum', /storage is full/); assert.match(await all(p), /Fruit comes/);
+    }],
+    'old changes are found again without room for a second copy': [url, async p => {
+      const { transcript, storage } = JSON.parse(file('test/fixtures/kept-before.json')), k = Object.keys(storage).find(k => k.includes(':doc:')), o = JSON.parse(storage[k]); o.top[0].claims[2].note = 'n'.repeat(60000); storage[k] = JSON.stringify(o); await p.evaluate(s => Object.assign(localStorage, s), storage); await p.evaluate(() => localStorage.setItem('pad', 'x'.repeat(20000))); await fill(p); await p.evaluate(() => localStorage.removeItem('pad'));
+      await p.fill('#ttext', transcript); await open(p); assert.deepEqual(await texts(p), ['Fruit comes', 'Crates', 'Crates']);
     }],
   };
   const only = process.env.CASE, failed = (await Promise.all(Object.entries(cases).filter(([k]) => !only || k.includes(only)).map(async ([name, [at, f]]) => {
