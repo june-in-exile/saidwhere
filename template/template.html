@@ -32,7 +32,20 @@ button:hover{border-color:var(--g)}:focus-visible{outline:3px solid var(--g);out
 [aria-pressed=true]{background:var(--gbg);color:var(--g);border-color:var(--gfill);font-weight:650}
 header{position:relative;z-index:11;background:var(--card);padding:14px 20px 12px 34px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}
 h1{font-size:22px;line-height:1.2;margin:0;font-weight:750}
-.hd{flex:1 1 300px;min-width:0}#pe{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:10px;font-size:15px;line-height:28px;color:var(--mut)}.mf{display:flex;align-items:flex-start;gap:4px;min-width:0;max-width:100%}.ps{flex-wrap:wrap;align-items:center;gap:4px 6px}.mv{overflow-wrap:anywhere;min-width:0;cursor:text;border-radius:6px;padding:0 4px;margin:0 -4px}.mv:hover{background:var(--soft);color:var(--ink)}.mv:empty{display:none}/* The time keeps the same width whether it is shown, edited or empty, so the attendees never move */
+.hd{flex:1 1 300px;min-width:0}#pe{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:10px;font-size:15px;line-height:28px;color:var(--mut)}.mf{display:flex;align-items:flex-start;gap:4px;min-width:0;max-width:100%}.ps{flex:1 1 260px;flex-wrap:nowrap;align-items:center;gap:4px 6px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+/* Many attendees stay on one line that scrolls sideways; a fade at either end shows there are more */
+.ps::-webkit-scrollbar{display:none}
+.ps>.mi{position:sticky;left:0;z-index:1;flex:none;background:var(--card)}
+/* + sits first, so it is plain that names can be added, and stays put while the names scroll */
+.ps>.np{position:sticky;left:30px;z-index:1;background:var(--card);box-shadow:4px 0 0 4px var(--card)}
+.ps>.nm,.ps>.np,.ps>#pi{flex:none}
+/* Room above and below, so the scrolling line does not cut off a name's × or its focus ring */
+.ps{padding:8px 4px 4px 0;margin:-8px 0 -4px}
+/* On a touch screen a swipe on a name scrolls the line; dragging to reorder is for a mouse */
+.ps .nt{touch-action:pan-x}
+.ps.fr{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 48px),transparent)}
+.ps.fl{-webkit-mask-image:linear-gradient(90deg,#000 56px,transparent 56px,#000 104px);mask-image:linear-gradient(90deg,#000 56px,transparent 56px,#000 104px)}
+.ps.fl.fr{-webkit-mask-image:linear-gradient(90deg,#000 56px,transparent 56px,#000 104px,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(90deg,#000 56px,transparent 56px,#000 104px,#000 calc(100% - 48px),transparent)}.mv{overflow-wrap:anywhere;min-width:0;cursor:text;border-radius:6px;padding:0 4px;margin:0 -4px}.mv:hover{background:var(--soft);color:var(--ink)}.mv:empty{display:none}/* The time keeps the same width whether it is shown, edited or empty, so the attendees never move */
 .mf.tw{flex:none;width:198px;position:relative}.tw .mv{white-space:nowrap;font-variant-numeric:tabular-nums}#pe .tw input{padding:0 6px;overflow:hidden}#pe #wd{width:100px}#pe #wt{width:54px}#pe .tw input[aria-invalid=true]{border-color:var(--p);outline-color:var(--p)}#pe .tw #wc{position:absolute;left:0;bottom:0;width:1px;height:1px;min-height:0;padding:0;border:0;opacity:0;pointer-events:none}
 #pe input{min-width:0;height:28px;border:1px solid var(--gfill);border-radius:6px;background:var(--card);color:var(--ink);padding:0 8px;font:inherit}#pe #pi{width:130px;height:28px;border-radius:14px;padding:0 12px}h1 input{width:100%;max-width:640px;font:inherit;border:1px solid var(--gfill);border-radius:6px;background:var(--card);color:var(--ink);padding:0 8px;margin:-1px 0 -1px -9px}
 .tv{overflow-wrap:anywhere;border-radius:6px;cursor:default;padding:1px 6px;margin-left:-6px}.tv:hover,.tv:focus{background:var(--soft)}.nm{position:relative;display:inline-flex;max-width:100%}.nt{user-select:none;-webkit-user-select:none;touch-action:none;line-height:26px;height:28px;border:1px solid var(--line);border-radius:14px;padding:0 11px;color:var(--ink);background:var(--bg);cursor:default;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nt:hover{border-color:var(--g)}.nt:focus{background:var(--gbg);border-color:var(--gfill)}
@@ -541,9 +554,11 @@ $('so').onclick=e=>{const b=e.target.closest('button');if(!b)return;so=b.dataset
 function meta(to){const ico=(f,l)=>`<button class="mi" aria-label="${l}" data-tip="${l}"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${F[f].i}</svg></button>`,w=val('w'),[d,h]=w.split(' '),box=n=>`<input id="pi" aria-label="Name" autocomplete="off" value="${E(n)}">`;
   busy=true;document.title=val('t');
   $('tt').innerHTML=fe==='t'?`<input id="ti" aria-label="Title" value="${E(val('t'))}">`:`<span class="tv" role="button" tabindex="0" title="Double-click or Enter to edit">${E(val('t'))}</span>`;
-  $('pe').innerHTML=`<div class="mf tw" data-f="w">${ico('w',w?'Time':'Add Time')}`+(fe==='w'?`<input id="wd" inputmode="numeric" autocomplete="off" placeholder="YYYY-MM-DD" aria-label="Date, YYYY-MM-DD" value="${E(d||'')}"><input id="wt" inputmode="numeric" autocomplete="off" placeholder="HH:MM" aria-label="Time, 24-hour HH:MM (optional)" value="${E(h||'')}"><input id="wc" type="date" tabindex="-1" aria-hidden="true" value="${E(d||'')}">`:`<span class="mv"${D.made&&w===D.when?' title="When this page was made. Click to set the meeting time"':''}>${E(w)}</span>`)+`</div><div class="mf ps" data-f="p">${ico('p','Add Attendee')}`+
-    names().map((n,i)=>fe===i?box(n):`<span class="nm"><span class="nt" role="button" tabindex="0" data-n="${i}" title="Drag to reorder, double-click or Enter to edit, Delete to remove">${E(n)}</span><button class="nx" tabindex="-1" data-nx="${i}" aria-label="Remove ${E(n)}">×</button></span>`).join('')+(fe==='add'?box(''):'<button class="np" aria-label="Add Attendee" title="Add Attendee">+</button>')+'</div>';
-  busy=false;draw();if(to)$('hd').querySelector(to)?.focus()}
+  $('pe').innerHTML=`<div class="mf tw" data-f="w">${ico('w',w?'Time':'Add Time')}`+(fe==='w'?`<input id="wd" inputmode="numeric" autocomplete="off" placeholder="YYYY-MM-DD" aria-label="Date, YYYY-MM-DD" value="${E(d||'')}"><input id="wt" inputmode="numeric" autocomplete="off" placeholder="HH:MM" aria-label="Time, 24-hour HH:MM (optional)" value="${E(h||'')}"><input id="wc" type="date" tabindex="-1" aria-hidden="true" value="${E(d||'')}">`:`<span class="mv"${D.made&&w===D.when?' title="When this page was made. Click to set the meeting time"':''}>${E(w)}</span>`)+`</div><div class="mf ps" data-f="p">${ico('p','Add Attendee')}`+(fe==='add'?box(''):'<button class="np" aria-label="Add Attendee" title="Add Attendee">+</button>')+
+    names().map((n,i)=>fe===i?box(n):`<span class="nm"><span class="nt" role="button" tabindex="0" data-n="${i}" title="Drag to reorder, double-click or Enter to edit, Delete to remove">${E(n)}</span><button class="nx" tabindex="-1" data-nx="${i}" aria-label="Remove ${E(n)}">×</button></span>`).join('')+'</div>';
+  busy=false;draw();fade();if(to)$('hd').querySelector(to)?.focus()}
+/* Marks which ends of the attendee line have more names past them */
+function fade(){const p=$('pe').querySelector('.ps');if(!p)return;const m=p.scrollWidth-p.clientWidth;p.classList.toggle('fl',p.scrollLeft>1);p.classList.toggle('fr',p.scrollLeft<m-1)}
 /* Plain text fields: the browser's own date and time fields follow its language and can't be set to 24 hours.
    Both return '' for empty and null for something that isn't a date or a time. #wc is only there for its calendar. */
 const isoD=v=>{v=v.trim();if(!v)return'';const m=/^(\d{4})(?:[-\/.](\d{1,2})[-\/.](\d{1,2})|(\d\d)(\d\d))$/.exec(v);if(!m)return null;const x=m[1]+'-'+(m[2]||m[4]).padStart(2,0)+'-'+(m[3]||m[5]).padStart(2,0),t=new Date(x+'T00:00Z');return isNaN(t)||t.toISOString().slice(0,10)!==x?null:x},
@@ -576,6 +591,9 @@ H.addEventListener('focusout',e=>{if(busy||fe===null||!e.target.matches('input')
     g.style.transform=`translate(${Math.min(x+12,innerWidth-g.offsetWidth-8)}px,${y+12}px)`;
     let m=null,b=0;a.forEach((n,i)=>{const r=n.getBoundingClientRect(),v=Math.max(r.top-y,y-r.bottom,0),h=Math.max(r.left-x,x-r.right,0),s=v*1e4+h;if(v<50&&(!m||s<b)){b=s;m={r,i}}});
     l.hidden=!m;if(!m){nd.k=null;return}const f=x>(m.r.left+m.r.right)/2;nd.k=m.i+f;l.style.cssText=`left:${f?m.r.right+1.5:m.r.left-4.5}px;top:${m.r.top}px;width:3px;height:${m.r.height}px`});
+  H.addEventListener('scroll',e=>{if(e.target.classList?.contains('ps'))fade()},true);addEventListener('resize',fade);
+  /* A mouse wheel scrolls the attendee line sideways, and the page again once the line is at its end */
+  H.addEventListener('wheel',e=>{const p=e.target.closest?.('.ps');if(!p||Math.abs(e.deltaX)>=Math.abs(e.deltaY))return;const m=p.scrollWidth-p.clientWidth;if(e.deltaY<0?p.scrollLeft<=0:p.scrollLeft>=m-1)return;e.preventDefault();p.scrollLeft+=e.deltaY},{passive:false});
   document.addEventListener('pointerup',e=>{if(e.pointerId===nd?.p)end(true)});document.addEventListener('pointercancel',e=>{if(e.pointerId===nd?.p)end(false)});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&nd?.on){e.preventDefault();e.stopPropagation();end(false)}},true)}
 /* Typing a comma, or pasting a list of names, splits it into single names */

@@ -12,7 +12,7 @@ const uncached = ['/v1/:path*', '/gpu/v1/:path*'].map(source => ({ source, heade
 export const config = {
   framework: null,
   installCommand: '',
-  buildCommand: 'npm test && npm run build && mkdir -p dist && cp index.html dist/ && cp slides/saidwhere-intro.html dist/intro.html',
+  buildCommand: 'npm test && npm run build && mkdir -p dist && cp index.html dist/ && cp slides/saidwhere-intro.html dist/intro.html && cp slides/saidwhere-demo.html dist/demo.html && cp examples/huang-hearing/recording.mp3 dist/demo-recording.mp3',
   outputDirectory: 'dist',
   cleanUrls: true,
   headers: uncached,

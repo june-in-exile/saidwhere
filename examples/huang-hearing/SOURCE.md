@@ -1,0 +1,5 @@
+# Source
+
+- **Recording**: the Senate Committee on Banking, Housing, and Urban Affairs hearing "Protecting America's AI Advantage: Oversight of U.S. Export Controls", December 3, 2026, with Nvidia CEO Jensen Huang as witness ([hearing page](https://www.banking.senate.gov/hearings/protecting-americas-ai-advantage-oversight-of-us-export-controls/), Senate video file `banking120326`). The audio was taken from a re-upload of the Senate's official feed (https://youtu.be/crh9VzVThR4) and re-encoded to 24 kbps mono. A recording made by a congressional committee is a work of the US government and is in the public domain.
+- **Transcript**: made locally with openai-whisper (`small.en`, word timestamps). Speaker names were added by hand from the hearing's turn-taking, and misheard names were corrected (for example "Wong" → "Huang", "Craybow" → "Crapo"). Other recognition errors are left as they are, so some sentences still read oddly.
+- **Summary** (`claims.json`): written by Claude from the transcript. Every quote matches its sentence, and two points carry a flag where the transcript itself gives reason to doubt.

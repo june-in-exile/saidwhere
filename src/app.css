@@ -31,6 +31,7 @@ button:disabled{opacity:.45;cursor:default}
 #input{max-width:1240px;margin:0 auto;padding:0 34px 28px}
 #claim{font-size:clamp(26px,3.1vw,38px);line-height:1.12;font-weight:750;letter-spacing:-.022em;text-wrap:balance;padding:34px 0 8px}
 #need{font-size:15px;line-height:22px;color:var(--mut);padding-bottom:12px}
+#demo{display:inline-flex;align-items:center;gap:6px;margin-bottom:14px;padding:6px 14px 6px 10px;border:1px solid var(--line);border-radius:18px;background:var(--field);color:var(--ink);font-size:14px;font-weight:600;text-decoration:none}#demo svg{width:16px;height:16px;color:var(--g)}#demo:hover{border-color:var(--g);color:var(--g)}
 #wave{height:92px;display:flex;align-items:center;justify-content:space-between}
 #wave i{flex:none;width:5px;height:5px;border-radius:3px;background:color-mix(in srgb,var(--ink) 26%,var(--bg));transition:height .45s cubic-bezier(.2,.8,.2,1),background-color .3s}#wave i.on{background:var(--gfill)}
 #ends{display:flex;justify-content:space-between;height:20px;margin-top:6px;font-size:13px;line-height:20px;color:var(--mut);font-variant-numeric:tabular-nums}

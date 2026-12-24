@@ -14,7 +14,7 @@ An AI can write meeting minutes in a minute, but finding out whether they are ri
 
 So a transcript or a recording is all you need. The summary is always optional.
 
-**New to it?** [See the 20-second introduction](https://saidwhere.vercel.app/intro). The page links to it too, under the gear on its first screen: **What is Saidwhere?**
+**New to it?** [See the 20-second introduction](https://saidwhere.vercel.app/intro), or [open the demo](https://saidwhere.vercel.app/demo): the full three-hour Senate hearing with Nvidia CEO Jensen Huang, with its public-domain recording, ready to play and check, no API key needed. The page links to it too, under the gear on its first screen: **What is Saidwhere?**
 
 | You have | You get |
 |---|---|
@@ -80,7 +80,7 @@ npm test
 
 ## Hosted copy
 
-Vercel deploys `main` after every push, once the tests pass there. [`vercel.mjs`](vercel.mjs) serves `index.html`, and the introduction from [`slides/`](slides) at `/intro`, and passes a few paths on to two services that don't take requests from other sites. Their addresses are not in this repository. They are environment variables of the Vercel project, for Production and Preview, and each ends in `/v1`:
+Vercel deploys `main` after every push, once the tests pass there. [`vercel.mjs`](vercel.mjs) serves `index.html`, the introduction from [`slides/`](slides) at `/intro` and the demo at `/demo` (rebuilt with `examples/make-demo.sh`), and passes a few paths on to two services that don't take requests from other sites. Their addresses are not in this repository. They are environment variables of the Vercel project, for Production and Preview, and each ends in `/v1`:
 
 | Variable | Service | Address to fill in under **Settings**, **AI Services** | Paths |
 | --- | --- | --- | --- |
