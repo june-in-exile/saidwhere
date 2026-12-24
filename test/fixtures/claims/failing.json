@@ -1,0 +1,84 @@
+{
+ "conclusion": [
+  {
+   "text": "The launch moves to the fourteenth, says Ann 😀😀",
+   "cites": [
+    [
+     2,
+     "push it to the fourteenth"
+    ]
+   ]
+  }
+ ],
+ "actions": [
+  {
+   "topic": "Team",
+   "claims": [
+    {
+     "text": "Bob",
+     "children": [
+      {
+       "text": "Do a thing nobody asked for"
+      }
+     ]
+    },
+    {
+     "text": "  ",
+     "cites": [
+      [
+       1,
+       "Good morning"
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "summary": [
+  {
+   "topic": "Launch",
+   "claims": [
+    {
+     "text": "Missing sentence",
+     "cites": [
+      [
+       99,
+       "anything"
+      ]
+     ]
+    },
+    {
+     "text": "Invented words",
+     "cites": [
+      [
+       1,
+       "we cancel the launch"
+      ],
+      [
+       3,
+       " "
+      ]
+     ]
+    },
+    {
+     "text": "Same point",
+     "cites": [
+      [
+       1,
+       "launch"
+      ]
+     ]
+    },
+    {
+     "text": "Same point",
+     "cites": [
+      [
+       1,
+       "launch"
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}

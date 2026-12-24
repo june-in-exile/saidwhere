@@ -1,0 +1,55 @@
+{
+ "conclusion": [
+  {
+   "text": "The launch moves to the fourteenth.",
+   "cites": [
+    [
+     3,
+     "push it to the fourteenth"
+    ]
+   ]
+  }
+ ],
+ "actions": [
+  {
+   "topic": "Engineering",
+   "claims": [
+    {
+     "text": "Bob",
+     "children": [
+      {
+       "text": "Finish the payment tests by March 7",
+       "cites": [
+        [
+         5,
+         "Those tests have to be done before March 7"
+        ]
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "summary": [
+  {
+   "topic": "Launch",
+   "claims": [
+    {
+     "text": "A third of the payment tests still fail",
+     "cites": [
+      [
+       2,
+       "still failing 😅"
+      ],
+      [
+       2,
+       "A third"
+      ]
+     ],
+     "flag": "No source was given for the number."
+    }
+   ]
+  }
+ ]
+}

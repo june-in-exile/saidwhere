@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "claims.json",
+  "description": "A meeting summary whose points name the transcript sentences they came from. See format.md for the rules that need the transcript.",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "conclusion": { "type": "array", "items": { "$ref": "#/$defs/point" } },
+        "actions": { "$ref": "#/$defs/topics" },
+        "summary": { "$ref": "#/$defs/topics" }
+      },
+      "additionalProperties": false
+    },
+    { "$ref": "#/$defs/topics" }
+  ],
+  "$defs": {
+    "topics": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "topic": { "type": "string" },
+          "claims": { "type": "array", "items": { "$ref": "#/$defs/point" } }
+        },
+        "required": ["topic", "claims"]
+      }
+    },
+    "point": {
+      "type": "object",
+      "properties": {
+        "text": { "type": "string", "pattern": "\\S" },
+        "cites": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              { "type": "integer", "description": "Sentence number" },
+              { "type": "string", "pattern": "\\S", "description": "Excerpt, copied verbatim from that sentence" }
+            ],
+            "items": false,
+            "minItems": 2
+          }
+        },
+        "children": { "type": "array", "items": { "$ref": "#/$defs/point" } },
+        "flag": { "type": ["string", "null"], "description": "Why a person should look at this point" },
+        "id": { "type": ["string", "integer"], "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$", "minimum": 1 }
+      },
+      "required": ["text"],
+      "anyOf": [
+        { "required": ["cites"], "properties": { "cites": { "minItems": 1 } } },
+        { "required": ["flag"], "properties": { "flag": { "type": "string", "minLength": 1 } } },
+        { "required": ["children"], "properties": { "children": { "minItems": 1 } } }
+      ]
+    }
+  }
+}

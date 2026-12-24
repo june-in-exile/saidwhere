@@ -1,0 +1,43 @@
+[
+ {
+  "topic": "Login <b>",
+  "claims": [
+   {
+    "text": "Fix the login first $& $1",
+    "cites": [
+     [
+      3,
+      "we fix the login first"
+     ]
+    ],
+    "children": [
+     {
+      "text": "Most of it is the reset mail",
+      "cites": [
+       [
+        2,
+        "🔑🔑. and that is mostly"
+       ]
+      ],
+      "children": [
+       {
+        "text": "A point without a source",
+        "cites": [],
+        "flag": "The transcript doesn't say so."
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "text": "Version by Friday",
+    "cites": [
+     [
+      4,
+      "you get a version before Friday"
+     ]
+    ]
+   }
+  ]
+ }
+]

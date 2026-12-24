@@ -1,0 +1,501 @@
+{
+ "segments": {
+  "timed": true,
+  "end": 202,
+  "dual": false,
+  "estimated": [
+   [
+    7,
+    90
+   ],
+   [
+    90,
+    195
+   ]
+  ],
+  "segments": [
+   {
+    "id": 1,
+    "who": "Ann",
+    "t": 0,
+    "play": 0.5,
+    "approx": false,
+    "turn": 0,
+    "text": "Let's start. The budget is 40,000.",
+    "twin": null
+   },
+   {
+    "id": 2,
+    "who": "Bob",
+    "t": 7,
+    "play": 7,
+    "approx": true,
+    "turn": 1,
+    "text": "Item 1 went out on time, and the team agreed to keep",
+    "twin": null
+   },
+   {
+    "id": 3,
+    "who": "Bob",
+    "t": 14,
+    "play": 13.97,
+    "approx": true,
+    "turn": 1,
+    "text": "the same plan for week 1. Item 2 went out on time, and",
+    "twin": null
+   },
+   {
+    "id": 4,
+    "who": "Bob",
+    "t": 21,
+    "play": 21.21,
+    "approx": true,
+    "turn": 1,
+    "text": "the team agreed to keep the same plan for week 2. Item",
+    "twin": null
+   },
+   {
+    "id": 5,
+    "who": "Bob",
+    "t": 28,
+    "play": 28.44,
+    "approx": true,
+    "turn": 1,
+    "text": "3 went out on time, and the team agreed to keep the",
+    "twin": null
+   },
+   {
+    "id": 6,
+    "who": "Bob",
+    "t": 35,
+    "play": 35.28,
+    "approx": true,
+    "turn": 1,
+    "text": "same plan for week 3. Item 4 went out on time, and the",
+    "twin": null
+   },
+   {
+    "id": 7,
+    "who": "Bob",
+    "t": 43,
+    "play": 42.52,
+    "approx": true,
+    "turn": 1,
+    "text": "team agreed to keep the same plan for week 4. Item 5",
+    "twin": null
+   },
+   {
+    "id": 8,
+    "who": "Bob",
+    "t": 49,
+    "play": 49.49,
+    "approx": true,
+    "turn": 1,
+    "text": "went out on time, and the team agreed to keep the same",
+    "twin": null
+   },
+   {
+    "id": 9,
+    "who": "Bob",
+    "t": 57,
+    "play": 56.72,
+    "approx": true,
+    "turn": 1,
+    "text": "plan for week 5. Item 6 went out on time, and the team",
+    "twin": null
+   },
+   {
+    "id": 10,
+    "who": "Bob",
+    "t": 64,
+    "play": 63.96,
+    "approx": true,
+    "turn": 1,
+    "text": "agreed to keep the same plan for week 6. Item 7 went",
+    "twin": null
+   },
+   {
+    "id": 11,
+    "who": "Bob",
+    "t": 71,
+    "play": 70.93,
+    "approx": true,
+    "turn": 1,
+    "text": "out on time, and the team agreed to keep the same plan",
+    "twin": null
+   },
+   {
+    "id": 12,
+    "who": "Bob",
+    "t": 78,
+    "play": 78.16,
+    "approx": true,
+    "turn": 1,
+    "text": "for week 7. Item 8 went out on time, and the team",
+    "twin": null
+   },
+   {
+    "id": 13,
+    "who": "Bob",
+    "t": 85,
+    "play": 84.74,
+    "approx": true,
+    "turn": 1,
+    "text": "agreed to keep the same plan for week 8.",
+    "twin": null
+   },
+   {
+    "id": 14,
+    "who": "Mia Lane",
+    "t": 90,
+    "play": 90,
+    "approx": true,
+    "turn": 2,
+    "text": "Topic 1 is the budget, and everyone wants to watch the",
+    "twin": null
+   },
+   {
+    "id": 15,
+    "who": "Mia Lane",
+    "t": 93,
+    "play": 93.25,
+    "approx": true,
+    "turn": 2,
+    "text": "𝐙ed price 😀 first, then decide next week whether to",
+    "twin": null
+   },
+   {
+    "id": 16,
+    "who": "Mia Lane",
+    "t": 96,
+    "play": 96.33,
+    "approx": true,
+    "turn": 2,
+    "text": "change it. Topic 2 is the budget, and everyone wants",
+    "twin": null
+   },
+   {
+    "id": 17,
+    "who": "Mia Lane",
+    "t": 99,
+    "play": 99.46,
+    "approx": true,
+    "turn": 2,
+    "text": "to watch the 𝐙ed price 😀 first, then decide next week",
+    "twin": null
+   },
+   {
+    "id": 18,
+    "who": "Mia Lane",
+    "t": 103,
+    "play": 102.66,
+    "approx": true,
+    "turn": 2,
+    "text": "whether to change it. Topic 3 is the budget, and",
+    "twin": null
+   },
+   {
+    "id": 19,
+    "who": "Mia Lane",
+    "t": 106,
+    "play": 105.56,
+    "approx": true,
+    "turn": 2,
+    "text": "everyone wants to watch the 𝐙ed price 😀 first, then",
+    "twin": null
+   },
+   {
+    "id": 20,
+    "who": "Mia Lane",
+    "t": 109,
+    "play": 108.63,
+    "approx": true,
+    "turn": 2,
+    "text": "decide next week whether to change it. Topic 4 is the",
+    "twin": null
+   },
+   {
+    "id": 21,
+    "who": "Mia Lane",
+    "t": 112,
+    "play": 111.83,
+    "approx": true,
+    "turn": 2,
+    "text": "budget, and everyone wants to watch the 𝐙ed price 😀",
+    "twin": null
+   },
+   {
+    "id": 22,
+    "who": "Mia Lane",
+    "t": 115,
+    "play": 114.9,
+    "approx": true,
+    "turn": 2,
+    "text": "first, then decide next week whether to change it.",
+    "twin": null
+   },
+   {
+    "id": 23,
+    "who": "Mia Lane",
+    "t": 118,
+    "play": 117.92,
+    "approx": true,
+    "turn": 2,
+    "text": "Topic 5 is the budget, and everyone wants to watch the",
+    "twin": null
+   },
+   {
+    "id": 24,
+    "who": "Mia Lane",
+    "t": 121,
+    "play": 121.17,
+    "approx": true,
+    "turn": 2,
+    "text": "𝐙ed price 😀 first, then decide next week whether to",
+    "twin": null
+   },
+   {
+    "id": 25,
+    "who": "Mia Lane",
+    "t": 124,
+    "play": 124.25,
+    "approx": true,
+    "turn": 2,
+    "text": "change it. Topic 6 is the budget, and everyone wants",
+    "twin": null
+   },
+   {
+    "id": 26,
+    "who": "Mia Lane",
+    "t": 127,
+    "play": 127.39,
+    "approx": true,
+    "turn": 2,
+    "text": "to watch the 𝐙ed price 😀 first, then decide next week",
+    "twin": null
+   },
+   {
+    "id": 27,
+    "who": "Mia Lane",
+    "t": 131,
+    "play": 130.58,
+    "approx": true,
+    "turn": 2,
+    "text": "whether to change it. Topic 7 is the budget, and",
+    "twin": null
+   },
+   {
+    "id": 28,
+    "who": "Mia Lane",
+    "t": 133,
+    "play": 133.48,
+    "approx": true,
+    "turn": 2,
+    "text": "everyone wants to watch the 𝐙ed price 😀 first, then",
+    "twin": null
+   },
+   {
+    "id": 29,
+    "who": "Mia Lane",
+    "t": 137,
+    "play": 136.55,
+    "approx": true,
+    "turn": 2,
+    "text": "decide next week whether to change it. Topic 8 is the",
+    "twin": null
+   },
+   {
+    "id": 30,
+    "who": "Mia Lane",
+    "t": 140,
+    "play": 139.75,
+    "approx": true,
+    "turn": 2,
+    "text": "budget, and everyone wants to watch the 𝐙ed price 😀",
+    "twin": null
+   },
+   {
+    "id": 31,
+    "who": "Mia Lane",
+    "t": 143,
+    "play": 142.83,
+    "approx": true,
+    "turn": 2,
+    "text": "first, then decide next week whether to change it.",
+    "twin": null
+   },
+   {
+    "id": 32,
+    "who": "Mia Lane",
+    "t": 146,
+    "play": 145.84,
+    "approx": true,
+    "turn": 2,
+    "text": "Topic 9 is the budget, and everyone wants to watch the",
+    "twin": null
+   },
+   {
+    "id": 33,
+    "who": "Mia Lane",
+    "t": 149,
+    "play": 149.1,
+    "approx": true,
+    "turn": 2,
+    "text": "𝐙ed price 😀 first, then decide next week whether to",
+    "twin": null
+   },
+   {
+    "id": 34,
+    "who": "Mia Lane",
+    "t": 152,
+    "play": 152.17,
+    "approx": true,
+    "turn": 2,
+    "text": "change it. Topic 10 is the budget, and everyone wants",
+    "twin": null
+   },
+   {
+    "id": 35,
+    "who": "Mia Lane",
+    "t": 155,
+    "play": 155.37,
+    "approx": true,
+    "turn": 2,
+    "text": "to watch the 𝐙ed price 😀 first, then decide next week",
+    "twin": null
+   },
+   {
+    "id": 36,
+    "who": "Mia Lane",
+    "t": 159,
+    "play": 158.56,
+    "approx": true,
+    "turn": 2,
+    "text": "whether to change it. Topic 11 is the budget, and",
+    "twin": null
+   },
+   {
+    "id": 37,
+    "who": "Mia Lane",
+    "t": 162,
+    "play": 161.52,
+    "approx": true,
+    "turn": 2,
+    "text": "everyone wants to watch the 𝐙ed price 😀 first, then",
+    "twin": null
+   },
+   {
+    "id": 38,
+    "who": "Mia Lane",
+    "t": 165,
+    "play": 164.59,
+    "approx": true,
+    "turn": 2,
+    "text": "decide next week whether to change it. Topic 12 is the",
+    "twin": null
+   },
+   {
+    "id": 39,
+    "who": "Mia Lane",
+    "t": 168,
+    "play": 167.85,
+    "approx": true,
+    "turn": 2,
+    "text": "budget, and everyone wants to watch the 𝐙ed price 😀",
+    "twin": null
+   },
+   {
+    "id": 40,
+    "who": "Mia Lane",
+    "t": 171,
+    "play": 170.92,
+    "approx": true,
+    "turn": 2,
+    "text": "first, then decide next week whether to change it.",
+    "twin": null
+   },
+   {
+    "id": 41,
+    "who": "Mia Lane",
+    "t": 174,
+    "play": 173.94,
+    "approx": true,
+    "turn": 2,
+    "text": "Topic 13 is the budget, and everyone wants to watch",
+    "twin": null
+   },
+   {
+    "id": 42,
+    "who": "Mia Lane",
+    "t": 177,
+    "play": 177.02,
+    "approx": true,
+    "turn": 2,
+    "text": "the 𝐙ed price 😀 first, then decide next week whether",
+    "twin": null
+   },
+   {
+    "id": 43,
+    "who": "Mia Lane",
+    "t": 180,
+    "play": 180.15,
+    "approx": true,
+    "turn": 2,
+    "text": "to change it. Topic 14 is the budget, and everyone",
+    "twin": null
+   },
+   {
+    "id": 44,
+    "who": "Mia Lane",
+    "t": 183,
+    "play": 183.17,
+    "approx": true,
+    "turn": 2,
+    "text": "wants to watch the 𝐙ed price 😀 first, then decide next",
+    "twin": null
+   },
+   {
+    "id": 45,
+    "who": "Mia Lane",
+    "t": 186,
+    "play": 186.42,
+    "approx": true,
+    "turn": 2,
+    "text": "week whether to change it. Topic 15 is the budget, and",
+    "twin": null
+   },
+   {
+    "id": 46,
+    "who": "Mia Lane",
+    "t": 190,
+    "play": 189.68,
+    "approx": true,
+    "turn": 2,
+    "text": "everyone wants to watch the 𝐙ed price 😀 first, then",
+    "twin": null
+   },
+   {
+    "id": 47,
+    "who": "Mia Lane",
+    "t": 193,
+    "play": 192.75,
+    "approx": true,
+    "turn": 2,
+    "text": "decide next week whether to change it.",
+    "twin": null
+   },
+   {
+    "id": 48,
+    "who": "Ann",
+    "t": 195,
+    "play": 195.5,
+    "approx": false,
+    "turn": 3,
+    "text": "Thanks. We keep the budget as it is.",
+    "twin": null
+   }
+  ]
+ },
+ "numbered": "1|0:00 Ann: Let's start. The budget is 40,000.\n2|0:07~ Bob: Item 1 went out on time, and the team agreed to keep\n3|0:14~ Bob: the same plan for week 1. Item 2 went out on time, and\n4|0:21~ Bob: the team agreed to keep the same plan for week 2. Item\n5|0:28~ Bob: 3 went out on time, and the team agreed to keep the\n6|0:35~ Bob: same plan for week 3. Item 4 went out on time, and the\n7|0:43~ Bob: team agreed to keep the same plan for week 4. Item 5\n8|0:49~ Bob: went out on time, and the team agreed to keep the same\n9|0:57~ Bob: plan for week 5. Item 6 went out on time, and the team\n10|1:04~ Bob: agreed to keep the same plan for week 6. Item 7 went\n11|1:11~ Bob: out on time, and the team agreed to keep the same plan\n12|1:18~ Bob: for week 7. Item 8 went out on time, and the team\n13|1:25~ Bob: agreed to keep the same plan for week 8.\n14|1:30~ Mia Lane: Topic 1 is the budget, and everyone wants to watch the\n15|1:33~ Mia Lane: 𝐙ed price 😀 first, then decide next week whether to\n16|1:36~ Mia Lane: change it. Topic 2 is the budget, and everyone wants\n17|1:39~ Mia Lane: to watch the 𝐙ed price 😀 first, then decide next week\n18|1:43~ Mia Lane: whether to change it. Topic 3 is the budget, and\n19|1:46~ Mia Lane: everyone wants to watch the 𝐙ed price 😀 first, then\n20|1:49~ Mia Lane: decide next week whether to change it. Topic 4 is the\n21|1:52~ Mia Lane: budget, and everyone wants to watch the 𝐙ed price 😀\n22|1:55~ Mia Lane: first, then decide next week whether to change it.\n23|1:58~ Mia Lane: Topic 5 is the budget, and everyone wants to watch the\n24|2:01~ Mia Lane: 𝐙ed price 😀 first, then decide next week whether to\n25|2:04~ Mia Lane: change it. Topic 6 is the budget, and everyone wants\n26|2:07~ Mia Lane: to watch the 𝐙ed price 😀 first, then decide next week\n27|2:11~ Mia Lane: whether to change it. Topic 7 is the budget, and\n28|2:13~ Mia Lane: everyone wants to watch the 𝐙ed price 😀 first, then\n29|2:17~ Mia Lane: decide next week whether to change it. Topic 8 is the\n30|2:20~ Mia Lane: budget, and everyone wants to watch the 𝐙ed price 😀\n31|2:23~ Mia Lane: first, then decide next week whether to change it.\n32|2:26~ Mia Lane: Topic 9 is the budget, and everyone wants to watch the\n33|2:29~ Mia Lane: 𝐙ed price 😀 first, then decide next week whether to\n34|2:32~ Mia Lane: change it. Topic 10 is the budget, and everyone wants\n35|2:35~ Mia Lane: to watch the 𝐙ed price 😀 first, then decide next week\n36|2:39~ Mia Lane: whether to change it. Topic 11 is the budget, and\n37|2:42~ Mia Lane: everyone wants to watch the 𝐙ed price 😀 first, then\n38|2:45~ Mia Lane: decide next week whether to change it. Topic 12 is the\n39|2:48~ Mia Lane: budget, and everyone wants to watch the 𝐙ed price 😀\n40|2:51~ Mia Lane: first, then decide next week whether to change it.\n41|2:54~ Mia Lane: Topic 13 is the budget, and everyone wants to watch\n42|2:57~ Mia Lane: the 𝐙ed price 😀 first, then decide next week whether\n43|3:00~ Mia Lane: to change it. Topic 14 is the budget, and everyone\n44|3:03~ Mia Lane: wants to watch the 𝐙ed price 😀 first, then decide next\n45|3:06~ Mia Lane: week whether to change it. Topic 15 is the budget, and\n46|3:10~ Mia Lane: everyone wants to watch the 𝐙ed price 😀 first, then\n47|3:13~ Mia Lane: decide next week whether to change it.\n48|3:15 Ann: Thanks. We keep the budget as it is.\n",
+ "data": "{\"title\":\"Budget\",\"when\":\"2026-01-05 09:30\",\"made\":false,\"people\":\"Ann, Bob, Mia Lane\",\"key\":\"trace-a843b2f62b73\",\"timed\":true,\"end\":202,\"est\":[[7,90],[90,195]],\"names\":true,\"seg\":[[1,0,0,\"Ann\",\"Let's start. The budget is 40,000.\",null,1,0.5],[2,7,1,\"Bob\",\"Item 1 went out on time, and the team agreed to keep\",null,0,7.0],[3,14,1,\"Bob\",\"the same plan for week 1. Item 2 went out on time, and\",null,0,13.97],[4,21,1,\"Bob\",\"the team agreed to keep the same plan for week 2. Item\",null,0,21.21],[5,28,1,\"Bob\",\"3 went out on time, and the team agreed to keep the\",null,0,28.44],[6,35,1,\"Bob\",\"same plan for week 3. Item 4 went out on time, and the\",null,0,35.28],[7,43,1,\"Bob\",\"team agreed to keep the same plan for week 4. Item 5\",null,0,42.52],[8,49,1,\"Bob\",\"went out on time, and the team agreed to keep the same\",null,0,49.49],[9,57,1,\"Bob\",\"plan for week 5. Item 6 went out on time, and the team\",null,0,56.72],[10,64,1,\"Bob\",\"agreed to keep the same plan for week 6. Item 7 went\",null,0,63.96],[11,71,1,\"Bob\",\"out on time, and the team agreed to keep the same plan\",null,0,70.93],[12,78,1,\"Bob\",\"for week 7. Item 8 went out on time, and the team\",null,0,78.16],[13,85,1,\"Bob\",\"agreed to keep the same plan for week 8.\",null,0,84.74],[14,90,1,\"Mia Lane\",\"Topic 1 is the budget, and everyone wants to watch the\",null,0,90.0],[15,93,1,\"Mia Lane\",\"𝐙ed price 😀 first, then decide next week whether to\",null,1,93.25],[16,96,1,\"Mia Lane\",\"change it. Topic 2 is the budget, and everyone wants\",null,0,96.33],[17,99,1,\"Mia Lane\",\"to watch the 𝐙ed price 😀 first, then decide next week\",null,0,99.46],[18,103,1,\"Mia Lane\",\"whether to change it. Topic 3 is the budget, and\",null,0,102.66],[19,106,1,\"Mia Lane\",\"everyone wants to watch the 𝐙ed price 😀 first, then\",null,0,105.56],[20,109,1,\"Mia Lane\",\"decide next week whether to change it. Topic 4 is the\",null,0,108.63],[21,112,1,\"Mia Lane\",\"budget, and everyone wants to watch the 𝐙ed price 😀\",null,0,111.83],[22,115,1,\"Mia Lane\",\"first, then decide next week whether to change it.\",null,0,114.9],[23,118,1,\"Mia Lane\",\"Topic 5 is the budget, and everyone wants to watch the\",null,0,117.92],[24,121,1,\"Mia Lane\",\"𝐙ed price 😀 first, then decide next week whether to\",null,0,121.17],[25,124,1,\"Mia Lane\",\"change it. Topic 6 is the budget, and everyone wants\",null,0,124.25],[26,127,1,\"Mia Lane\",\"to watch the 𝐙ed price 😀 first, then decide next week\",null,0,127.39],[27,131,1,\"Mia Lane\",\"whether to change it. Topic 7 is the budget, and\",null,0,130.58],[28,133,1,\"Mia Lane\",\"everyone wants to watch the 𝐙ed price 😀 first, then\",null,0,133.48],[29,137,1,\"Mia Lane\",\"decide next week whether to change it. Topic 8 is the\",null,0,136.55],[30,140,1,\"Mia Lane\",\"budget, and everyone wants to watch the 𝐙ed price 😀\",null,0,139.75],[31,143,1,\"Mia Lane\",\"first, then decide next week whether to change it.\",null,0,142.83],[32,146,1,\"Mia Lane\",\"Topic 9 is the budget, and everyone wants to watch the\",null,0,145.84],[33,149,1,\"Mia Lane\",\"𝐙ed price 😀 first, then decide next week whether to\",null,0,149.1],[34,152,1,\"Mia Lane\",\"change it. Topic 10 is the budget, and everyone wants\",null,0,152.17],[35,155,1,\"Mia Lane\",\"to watch the 𝐙ed price 😀 first, then decide next week\",null,0,155.37],[36,159,1,\"Mia Lane\",\"whether to change it. Topic 11 is the budget, and\",null,0,158.56],[37,162,1,\"Mia Lane\",\"everyone wants to watch the 𝐙ed price 😀 first, then\",null,0,161.52],[38,165,1,\"Mia Lane\",\"decide next week whether to change it. Topic 12 is the\",null,0,164.59],[39,168,1,\"Mia Lane\",\"budget, and everyone wants to watch the 𝐙ed price 😀\",null,0,167.85],[40,171,1,\"Mia Lane\",\"first, then decide next week whether to change it.\",null,0,170.92],[41,174,1,\"Mia Lane\",\"Topic 13 is the budget, and everyone wants to watch\",null,0,173.94],[42,177,1,\"Mia Lane\",\"the 𝐙ed price 😀 first, then decide next week whether\",null,0,177.02],[43,180,1,\"Mia Lane\",\"to change it. Topic 14 is the budget, and everyone\",null,0,180.15],[44,183,1,\"Mia Lane\",\"wants to watch the 𝐙ed price 😀 first, then decide next\",null,0,183.17],[45,186,1,\"Mia Lane\",\"week whether to change it. Topic 15 is the budget, and\",null,0,186.42],[46,190,1,\"Mia Lane\",\"everyone wants to watch the 𝐙ed price 😀 first, then\",null,0,189.68],[47,193,1,\"Mia Lane\",\"decide next week whether to change it.\",null,0,192.75],[48,195,0,\"Ann\",\"Thanks. We keep the budget as it is.\",null,0,195.5]],\"top\":[{\"topic\":\"\",\"claims\":[],\"b\":\"c\"},{\"topic\":\"Budget\",\"claims\":[{\"id\":\"ffaa0c95\",\"x\":\"The budget stays at 40,000.\",\"c\":[[1,\"The budget is 40,000\"]]},{\"id\":\"e9d61a42\",\"x\":\"The price is watched first.\",\"c\":[[15,\"𝐙ed price\"]]}]}],\"nq\":2,\"blk\":true}"
+}

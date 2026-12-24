@@ -1,0 +1,21 @@
+[
+ {
+  "topic": "Release",
+  "claims": [
+   {
+    "text": "It ships on Friday.",
+    "cites": [
+     [
+      2,
+      "We ship on Friday"
+     ]
+    ],
+    "id": "ship"
+   }
+  ]
+ },
+ {
+  "topic": "Empty",
+  "claims": []
+ }
+]

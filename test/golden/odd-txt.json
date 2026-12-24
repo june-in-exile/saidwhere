@@ -1,0 +1,42 @@
+{
+ "segments": {
+  "timed": true,
+  "end": 20,
+  "dual": false,
+  "estimated": [],
+  "segments": [
+   {
+    "id": 1,
+    "who": "Ann",
+    "t": 1,
+    "play": 1.5,
+    "approx": false,
+    "turn": 0,
+    "text": "tab\tand no-break, a next line, zero﻿width & <b>tags</b> $& $1 \\ \"quotes\"",
+    "twin": null
+   },
+   {
+    "id": 2,
+    "who": "Bob",
+    "t": 4,
+    "play": 4.5,
+    "approx": false,
+    "turn": 1,
+    "text": "Arabic digits in the time",
+    "twin": null
+   },
+   {
+    "id": 3,
+    "who": "𝐙ed",
+    "t": 8,
+    "play": 8.5,
+    "approx": false,
+    "turn": 2,
+    "text": "𝐙 is outside the BMP, so is 😀 </script><script>alert(1)</script>",
+    "twin": null
+   }
+  ]
+ },
+ "numbered": "1|0:01 Ann: tab and no-break, a next line, zero﻿width & <b>tags</b> $& $1 \\ \"quotes\"\n2|0:04 Bob: Arabic digits in the time\n3|0:08 𝐙ed: 𝐙 is outside the BMP, so is 😀 </script><script>alert(1)</script>\n",
+ "data": "{\"title\":\"Odd\",\"when\":\"2026-01-05 09:30\",\"made\":false,\"people\":\"Ann, Bob, 𝐙ed\",\"key\":\"trace-00ef051ed33b\",\"timed\":true,\"end\":20,\"est\":[],\"names\":true,\"seg\":[[1,1,0,\"Ann\",\"tab\\tand no-break, a next line, zero﻿width & \\u003cb>tags\\u003c/b> $& $1 \\\\ \\\"quotes\\\"\",null,1,1.5],[2,4,0,\"Bob\",\"Arabic digits in the time\",null,0,4.5],[3,8,0,\"𝐙ed\",\"𝐙 is outside the BMP, so is 😀 \\u003c/script>\\u003cscript>alert(1)\\u003c/script>\",null,1,8.5]],\"top\":[{\"topic\":\"Odd\",\"claims\":[{\"id\":\"dc8fad0e\",\"x\":\"\\u003c/script> & \\\"quotes\\\" \\\\ 𝐙\",\"c\":[[3,\"\\u003c/script>\\u003cscript>alert(1)\"],[1,\"$& $1 \\\\ \\\"quotes\\\"\"]]}]}],\"nq\":2,\"blk\":false}"
+}

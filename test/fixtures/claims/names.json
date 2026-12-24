@@ -1,0 +1,22 @@
+{
+ "summary": [
+  {
+   "topic": "Venue",
+   "claims": [
+    {
+     "text": "The library is preferred but has to be booked.",
+     "cites": [
+      [
+       2,
+       "I prefer the library"
+      ],
+      [
+       3,
+       "has to be booked ahead"
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}

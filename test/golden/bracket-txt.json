@@ -1,0 +1,62 @@
+{
+ "segments": {
+  "timed": true,
+  "end": 3755,
+  "dual": false,
+  "estimated": [],
+  "segments": [
+   {
+    "id": 1,
+    "who": "Ann",
+    "t": 5,
+    "play": 5.5,
+    "approx": false,
+    "turn": 0,
+    "text": "We have 12 open tickets.",
+    "twin": null
+   },
+   {
+    "id": 2,
+    "who": "Bob",
+    "t": 9,
+    "play": 9.5,
+    "approx": false,
+    "turn": 1,
+    "text": "Nine of them are about login 🔑🔑. and that is mostly the reset mail.",
+    "twin": null
+   },
+   {
+    "id": 3,
+    "who": "Ann",
+    "t": 15,
+    "play": 15.5,
+    "approx": false,
+    "turn": 2,
+    "text": "Then we fix the login first and look at the rest next week.",
+    "twin": null
+   },
+   {
+    "id": 4,
+    "who": "Dan Wood",
+    "t": 3723,
+    "play": 3723.5,
+    "approx": false,
+    "turn": 3,
+    "text": "Fine, you get a version before Friday.",
+    "twin": null
+   },
+   {
+    "id": 5,
+    "who": "?",
+    "t": 3750,
+    "play": 3750.5,
+    "approx": false,
+    "turn": 4,
+    "text": "nobody labels this line",
+    "twin": null
+   }
+  ]
+ },
+ "numbered": "1|0:05 Ann: We have 12 open tickets.\n2|0:09 Bob: Nine of them are about login 🔑🔑. and that is mostly the reset mail.\n3|0:15 Ann: Then we fix the login first and look at the rest next week.\n4|1:02:03 Dan Wood: Fine, you get a version before Friday.\n5|1:02:30 ?: nobody labels this line\n",
+ "data": "{\"title\":\"Login meeting 🔑\",\"when\":\"2026-01-05 09:30\",\"made\":false,\"people\":\"Ann, Bob, Dan Wood\",\"key\":\"trace-825486fafd83\",\"timed\":true,\"end\":3755,\"est\":[],\"names\":true,\"seg\":[[1,5,0,\"Ann\",\"We have 12 open tickets.\",null,0,5.5],[2,9,0,\"Bob\",\"Nine of them are about login 🔑🔑. and that is mostly the reset mail.\",null,1,9.5],[3,15,0,\"Ann\",\"Then we fix the login first and look at the rest next week.\",null,1,15.5],[4,3723,0,\"Dan Wood\",\"Fine, you get a version before Friday.\",null,1,3723.5],[5,3750,0,\"?\",\"nobody labels this line\",null,0,3750.5]],\"top\":[{\"topic\":\"Login \\u003cb>\",\"claims\":[{\"id\":\"5b71a4fc\",\"x\":\"Fix the login first $& $1\",\"c\":[[3,\"we fix the login first\"]]},{\"id\":\"a61cade2\",\"x\":\"Most of it is the reset mail\",\"c\":[[2,\"🔑🔑. and that is mostly\"]],\"l\":1},{\"id\":\"5a7e9b4d\",\"x\":\"A point without a source\",\"c\":[],\"f\":\"The transcript doesn't say so.\",\"l\":2},{\"id\":\"319f692d\",\"x\":\"Version by Friday\",\"c\":[[4,\"you get a version before Friday\"]]}]}],\"nq\":3,\"blk\":false}"
+}

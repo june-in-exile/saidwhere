@@ -1,0 +1,30 @@
+# Development
+
+There are no dependencies. Node 20 or later is enough.
+
+```bash
+npm run build   # src/, prompts/ and template/ -> index.html and skills/saidwhere/assets/template.html
+npm test
+```
+
+- `src/core.js` reads the transcript and the answer and does the checking, `src/app.*` is everything around the viewer.
+- `src/tips.js` draws the tooltips, the same ones in both.
+- `src/viewer.js` holds the changes the build makes to the viewer.
+- `src/brand.js` holds the name and the default colors, `src/logo.svg` the logo.
+- `template/template.html` is the base of the viewer. The build stops if something `src/viewer.js` changes is no longer in it.
+
+Two further tests are optional:
+
+```bash
+# Compare with the skill's Python scripts instead of their saved results (needs python3; CI runs this)
+SAIDWHERE_SKILL=1 npm test
+
+# The whole flow in a real Chrome
+PLAYWRIGHT=/path/to/node_modules/playwright-core npm run test:browser
+```
+
+## The skill
+
+The `saidwhere:saidwhere` skill lives in [`skills/saidwhere`](../skills/saidwhere), and [`.claude-plugin/plugin.json`](../.claude-plugin/plugin.json) makes this repository a Claude Code plugin. The june-in-exile marketplace in [claude-plugins](https://github.com/june-in-exile/claude-plugins) lists it with this repository as its source, so `/plugin install saidwhere@june-in-exile` installs it from `main` here. Raise the version in `plugin.json` when the skill changes, or Claude Code won't offer the update.
+
+The summary screen is made in `src/` and `template/` only. The skill's pages use the same one: they skip the input screen and open straight on a summary that has its sources. `npm run build` writes it to `skills/saidwhere/assets/template.html` along with `index.html`. Never edit that file by hand. The tests fail when it is not the current one, and so does the check on every pull request.

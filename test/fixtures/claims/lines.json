@@ -1,0 +1,16 @@
+[
+ {
+  "topic": "Demo",
+  "claims": [
+   {
+    "text": "The demo is on Tuesday.",
+    "cites": [
+     [
+      2,
+      "moved to Tuesday"
+     ]
+    ]
+   }
+  ]
+ }
+]

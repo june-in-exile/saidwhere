@@ -1,0 +1,42 @@
+{
+ "segments": {
+  "timed": true,
+  "end": 5,
+  "dual": false,
+  "estimated": [],
+  "segments": [
+   {
+    "id": 1,
+    "who": "me",
+    "t": 0,
+    "play": 0,
+    "approx": false,
+    "turn": 0,
+    "text": "Shall we start?",
+    "twin": null
+   },
+   {
+    "id": 2,
+    "who": "them",
+    "t": 1,
+    "play": 1.5,
+    "approx": false,
+    "turn": 1,
+    "text": "Yes. The demo moved to Tuesday.",
+    "twin": null
+   },
+   {
+    "id": 3,
+    "who": "?",
+    "t": 4,
+    "play": 4.2,
+    "approx": false,
+    "turn": 2,
+    "text": "Okay 👍🏽",
+    "twin": null
+   }
+  ]
+ },
+ "numbered": "1|0:00 me: Shall we start?\n2|0:01 them: Yes. The demo moved to Tuesday.\n3|0:04 ?: Okay 👍🏽\n",
+ "data": "{\"title\":\"Demo\",\"when\":\"2026-01-05 09:30\",\"made\":false,\"people\":\"\",\"key\":\"trace-dfcfaab49542\",\"timed\":true,\"end\":5,\"est\":[],\"names\":true,\"seg\":[[1,0,0,\"me\",\"Shall we start?\",null,0,0.0],[2,1,0,\"them\",\"Yes. The demo moved to Tuesday.\",null,1,1.5],[3,4,0,\"?\",\"Okay 👍🏽\",null,0,4.2]],\"top\":[{\"topic\":\"Demo\",\"claims\":[{\"id\":\"e4fa7a38\",\"x\":\"The demo is on Tuesday.\",\"c\":[[2,\"moved to Tuesday\"]]}]}],\"nq\":1,\"blk\":false}"
+}

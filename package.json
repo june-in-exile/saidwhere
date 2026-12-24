@@ -1,0 +1,14 @@
+{
+  "name": "saidwhere",
+  "version": "0.1.0",
+  "description": "Check a meeting summary against its transcript, sentence by sentence, in the browser",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test/*.test.mjs",
+    "test:browser": "node test/browser.mjs"
+  }
+}

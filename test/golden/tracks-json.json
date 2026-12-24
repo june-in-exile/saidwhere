@@ -1,0 +1,212 @@
+{
+ "segments": {
+  "timed": true,
+  "end": 58,
+  "dual": true,
+  "estimated": [],
+  "segments": [
+   {
+    "id": 1,
+    "who": "me",
+    "t": 0,
+    "play": 0.125,
+    "approx": false,
+    "turn": 0,
+    "text": "The new site goes live on Monday morning",
+    "twin": 2
+   },
+   {
+    "id": 2,
+    "who": "them",
+    "t": 0,
+    "play": 0.625,
+    "approx": false,
+    "turn": 1,
+    "text": "the new site goes live monday morning",
+    "twin": 1
+   },
+   {
+    "id": 3,
+    "who": "me",
+    "t": 6,
+    "play": 6.125,
+    "approx": false,
+    "turn": 2,
+    "text": "We still need the photos from the workshop",
+    "twin": 4
+   },
+   {
+    "id": 4,
+    "who": "them",
+    "t": 6,
+    "play": 6.625,
+    "approx": false,
+    "turn": 3,
+    "text": "we still need photos from the workshop",
+    "twin": 3
+   },
+   {
+    "id": 5,
+    "who": "me",
+    "t": 12,
+    "play": 12.125,
+    "approx": false,
+    "turn": 4,
+    "text": "Customers keep asking for a dark theme",
+    "twin": 6
+   },
+   {
+    "id": 6,
+    "who": "them",
+    "t": 12,
+    "play": 12.625,
+    "approx": false,
+    "turn": 5,
+    "text": "customers keep asking for dark theme",
+    "twin": 5
+   },
+   {
+    "id": 7,
+    "who": "me",
+    "t": 18,
+    "play": 18.125,
+    "approx": false,
+    "turn": 6,
+    "text": "The support queue is down to nineteen",
+    "twin": 8
+   },
+   {
+    "id": 8,
+    "who": "them",
+    "t": 18,
+    "play": 18.625,
+    "approx": false,
+    "turn": 7,
+    "text": "support queue is down to nineteen",
+    "twin": 7
+   },
+   {
+    "id": 9,
+    "who": "me",
+    "t": 24,
+    "play": 24.125,
+    "approx": false,
+    "turn": 8,
+    "text": "Dana will rewrite the welcome mail",
+    "twin": 10
+   },
+   {
+    "id": 10,
+    "who": "them",
+    "t": 24,
+    "play": 24.625,
+    "approx": false,
+    "turn": 9,
+    "text": "Diana will rewrite the welcome mail",
+    "twin": 9
+   },
+   {
+    "id": 11,
+    "who": "me",
+    "t": 30,
+    "play": 30.125,
+    "approx": false,
+    "turn": 10,
+    "text": "Shipping to Canada costs too much now",
+    "twin": 12
+   },
+   {
+    "id": 12,
+    "who": "them",
+    "t": 30,
+    "play": 30.625,
+    "approx": false,
+    "turn": 11,
+    "text": "shipping to Canada costs too much now",
+    "twin": 11
+   },
+   {
+    "id": 13,
+    "who": "me",
+    "t": 36,
+    "play": 36.125,
+    "approx": false,
+    "turn": 12,
+    "text": "Our contract with the printer ends in May",
+    "twin": 14
+   },
+   {
+    "id": 14,
+    "who": "them",
+    "t": 36,
+    "play": 36.625,
+    "approx": false,
+    "turn": 13,
+    "text": "our contract with the printer ends in may",
+    "twin": 13
+   },
+   {
+    "id": 15,
+    "who": "me",
+    "t": 42,
+    "play": 42.125,
+    "approx": false,
+    "turn": 14,
+    "text": "Please test the coupon page once more",
+    "twin": 16
+   },
+   {
+    "id": 16,
+    "who": "them",
+    "t": 42,
+    "play": 42.625,
+    "approx": false,
+    "turn": 15,
+    "text": "please test the coupon page once more",
+    "twin": 15
+   },
+   {
+    "id": 17,
+    "who": "me",
+    "t": 48,
+    "play": 48.125,
+    "approx": false,
+    "turn": 16,
+    "text": "The survey had four hundred answers",
+    "twin": 18
+   },
+   {
+    "id": 18,
+    "who": "them",
+    "t": 48,
+    "play": 48.625,
+    "approx": false,
+    "turn": 17,
+    "text": "the survey had five hundred answers",
+    "twin": 17
+   },
+   {
+    "id": 19,
+    "who": "me",
+    "t": 54,
+    "play": 54.125,
+    "approx": false,
+    "turn": 18,
+    "text": "Let us meet again next Wednesday",
+    "twin": 20
+   },
+   {
+    "id": 20,
+    "who": "them",
+    "t": 54,
+    "play": 54.625,
+    "approx": false,
+    "turn": 19,
+    "text": "let us meet again next wednesday",
+    "twin": 19
+   }
+  ]
+ },
+ "numbered": "1|0:00 me: The new site goes live on Monday morning\n2|0:00 them: the new site goes live monday morning\n3|0:06 me: We still need the photos from the workshop\n4|0:06 them: we still need photos from the workshop\n5|0:12 me: Customers keep asking for a dark theme\n6|0:12 them: customers keep asking for dark theme\n7|0:18 me: The support queue is down to nineteen\n8|0:18 them: support queue is down to nineteen\n9|0:24 me: Dana will rewrite the welcome mail\n10|0:24 them: Diana will rewrite the welcome mail\n11|0:30 me: Shipping to Canada costs too much now\n12|0:30 them: shipping to Canada costs too much now\n13|0:36 me: Our contract with the printer ends in May\n14|0:36 them: our contract with the printer ends in may\n15|0:42 me: Please test the coupon page once more\n16|0:42 them: please test the coupon page once more\n17|0:48 me: The survey had four hundred answers\n18|0:48 them: the survey had five hundred answers\n19|0:54 me: Let us meet again next Wednesday\n20|0:54 them: let us meet again next wednesday\n",
+ "data": "{\"title\":\"Tracks\",\"when\":\"2026-01-05 09:30\",\"made\":false,\"people\":\"\",\"key\":\"trace-73825e448a63\",\"timed\":true,\"end\":58,\"est\":[],\"names\":false,\"seg\":[[1,0,0,\"me\",\"The new site goes live on Monday morning\",2,0,0.125],[2,0,0,\"them\",\"the new site goes live monday morning\",1,0,0.625],[3,6,0,\"me\",\"We still need the photos from the workshop\",4,0,6.125],[4,6,0,\"them\",\"we still need photos from the workshop\",3,0,6.625],[5,12,0,\"me\",\"Customers keep asking for a dark theme\",6,0,12.125],[6,12,0,\"them\",\"customers keep asking for dark theme\",5,0,12.625],[7,18,0,\"me\",\"The support queue is down to nineteen\",8,0,18.125],[8,18,0,\"them\",\"support queue is down to nineteen\",7,0,18.625],[9,24,0,\"me\",\"Dana will rewrite the welcome mail\",10,0,24.125],[10,24,0,\"them\",\"Diana will rewrite the welcome mail\",9,0,24.625],[11,30,0,\"me\",\"Shipping to Canada costs too much now\",12,0,30.125],[12,30,0,\"them\",\"shipping to Canada costs too much now\",11,0,30.625],[13,36,0,\"me\",\"Our contract with the printer ends in May\",14,0,36.125],[14,36,0,\"them\",\"our contract with the printer ends in may\",13,0,36.625],[15,42,0,\"me\",\"Please test the coupon page once more\",16,0,42.125],[16,42,0,\"them\",\"please test the coupon page once more\",15,0,42.625],[17,48,0,\"me\",\"The survey had four hundred answers\",18,1,48.125],[18,48,0,\"them\",\"the survey had five hundred answers\",17,1,48.625],[19,54,0,\"me\",\"Let us meet again next Wednesday\",20,0,54.125],[20,54,0,\"them\",\"let us meet again next wednesday\",19,0,54.625]],\"top\":[{\"topic\":\"Survey\",\"claims\":[{\"id\":\"00742641\",\"x\":\"The survey had 400 answers.\",\"c\":[[17,\"four hundred answers\"]],\"f\":\"The other track says five hundred.\"}]}],\"nq\":1,\"blk\":false}"
+}

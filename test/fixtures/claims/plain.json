@@ -1,0 +1,16 @@
+[
+ {
+  "topic": "Office",
+  "claims": [
+   {
+    "text": "The office moves in June.",
+    "cites": [
+     [
+      2,
+      "moves in June"
+     ]
+    ]
+   }
+  ]
+ }
+]

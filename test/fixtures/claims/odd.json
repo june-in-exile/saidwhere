@@ -1,0 +1,20 @@
+[
+ {
+  "topic": "Odd",
+  "claims": [
+   {
+    "text": "</script> & \"quotes\" \\ 𝐙",
+    "cites": [
+     [
+      3,
+      "</script><script>alert(1)"
+     ],
+     [
+      1,
+      "$& $1 \\ \"quotes\""
+     ]
+    ]
+   }
+  ]
+ }
+]

@@ -1,0 +1,20 @@
+1
+00:00:01,250 --> 00:00:04,000
+Ann: Good morning, let's look at the <i>launch</i> date.
+
+2
+00:00:04,500 --> 00:00:08,125
+Bob: A third of the payment tests
+are still failing 😅
+
+3
+00:00:08,125 --> 00:00:11,900
+Ann: Then let's push it to the fourteenth.
+
+4
+00:00:12,000 --> 00:00:15,000
+[door closes]
+
+5
+00:01:02,075 --> 00:01:06,000
+Bob: Those tests have to be done before March 7.

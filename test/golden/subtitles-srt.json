@@ -1,0 +1,62 @@
+{
+ "segments": {
+  "timed": true,
+  "end": 66,
+  "dual": false,
+  "estimated": [],
+  "segments": [
+   {
+    "id": 1,
+    "who": "Ann",
+    "t": 1,
+    "play": 1.25,
+    "approx": false,
+    "turn": 0,
+    "text": "Good morning, let's look at the launch date.",
+    "twin": null
+   },
+   {
+    "id": 2,
+    "who": "Bob",
+    "t": 4,
+    "play": 4.5,
+    "approx": false,
+    "turn": 1,
+    "text": "A third of the payment tests are still failing 😅",
+    "twin": null
+   },
+   {
+    "id": 3,
+    "who": "Ann",
+    "t": 8,
+    "play": 8.125,
+    "approx": false,
+    "turn": 2,
+    "text": "Then let's push it to the fourteenth.",
+    "twin": null
+   },
+   {
+    "id": 4,
+    "who": "?",
+    "t": 12,
+    "play": 12,
+    "approx": false,
+    "turn": 3,
+    "text": "[door closes]",
+    "twin": null
+   },
+   {
+    "id": 5,
+    "who": "Bob",
+    "t": 62,
+    "play": 62.075,
+    "approx": false,
+    "turn": 4,
+    "text": "Those tests have to be done before March 7.",
+    "twin": null
+   }
+  ]
+ },
+ "numbered": "1|0:01 Ann: Good morning, let's look at the launch date.\n2|0:04 Bob: A third of the payment tests are still failing 😅\n3|0:08 Ann: Then let's push it to the fourteenth.\n4|0:12 ?: [door closes]\n5|1:02 Bob: Those tests have to be done before March 7.\n",
+ "data": "{\"title\":\"Launch & \\u003cplan> \\\"Q1\\\" $& $1\",\"when\":\"2026-01-05 09:30\",\"made\":false,\"people\":\"Ann, Bob\",\"key\":\"trace-fd8200044e4a\",\"timed\":true,\"end\":66,\"est\":[],\"names\":true,\"seg\":[[1,1,0,\"Ann\",\"Good morning, let's look at the launch date.\",null,0,1.25],[2,4,0,\"Bob\",\"A third of the payment tests are still failing 😅\",null,1,4.5],[3,8,0,\"Ann\",\"Then let's push it to the fourteenth.\",null,1,8.125],[4,12,0,\"?\",\"[door closes]\",null,0,12.0],[5,62,0,\"Bob\",\"Those tests have to be done before March 7.\",null,1,62.075]],\"top\":[{\"topic\":\"\",\"claims\":[{\"id\":\"89dd2d48\",\"x\":\"The launch moves to the fourteenth.\",\"c\":[[3,\"push it to the fourteenth\"]]}],\"b\":\"c\"},{\"topic\":\"Engineering\",\"claims\":[{\"id\":\"da6645f6\",\"x\":\"Bob\",\"c\":[]},{\"id\":\"6c6a7aed\",\"x\":\"Finish the payment tests by March 7\",\"c\":[[5,\"Those tests have to be done before March 7\"]],\"l\":1}],\"b\":\"a\"},{\"topic\":\"Launch\",\"claims\":[{\"id\":\"ce73f0ac\",\"x\":\"A third of the payment tests still fail\",\"c\":[[2,\"still failing 😅\"],[2,\"A third\"]],\"f\":\"No source was given for the number.\"}]}],\"nq\":4,\"blk\":true}"
+}

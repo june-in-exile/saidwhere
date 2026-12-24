@@ -1,0 +1,530 @@
+import { AnswerError, TO_ANSWER, TO_MODELS, TraceError, apart, asSubtitles, askAgain, checkSegments, clock, cuts, decode, deltas, endpoint, fillPrompt, isClaims, isSegments, lastStart, numbered, outline, page, parseTranscript, readAnswer, reason, review, sha1, stranger, validWhen, wav } from './core.js';
+
+const $ = id => document.getElementById(id), slot = k => document.querySelector(`[data-slot=${k}]`);
+/* File contents only ever go through textContent and value, never through innerHTML */
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e };
+const store = { get(k) { try { return localStorage.getItem(k) } catch (e) { return null } }, set(k, v) { try { localStorage.setItem(k, v); return true } catch (e) { return false } } };
+const some = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+
+tips(document);
+
+/* ---------- Light and dark: the viewer's own setting, so both always show the same colors ---------- */
+const LOOK = 'saidwhere:color', night = matchMedia('(prefers-color-scheme:dark)');
+/* picked: what the reader chose, here or in the viewer's settings; null follows the system */
+let picked = store.get(LOOK), hook = null; if (!LOOKS.flat().includes(picked)) picked = null;
+const look = () => picked || BASE[night.matches ? 1 : 0];
+const SUN = '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/>', MOON = '<path d="M20 14.2A8.3 8.3 0 0 1 9.8 4a8.3 8.3 0 1 0 10.2 10.2z"/>';
+function paint() {
+  const v = look(), dark = LOOKS[1].includes(v), l = dark ? 'Use Light Colors' : 'Use Dark Colors', b = $('look');
+  document.documentElement.dataset.look = v;
+  b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${dark ? SUN : MOON}</svg>`;
+  b.dataset.tip = l; b.setAttribute('aria-label', l); hook?.look(v);
+  $('lm').replaceChildren(...LOOKS[dark ? 1 : 0].map(k => { const c = el('button'); c.dataset.look = k; c.setAttribute('aria-label', COLORS[k]); c.setAttribute('aria-pressed', k === v); return c }));
+}
+$('lm').onclick = e => { const k = e.target.dataset?.look; if (k) { picked = k; store.set(LOOK, k); paint(); $('lm').querySelector(`[data-look=${k}]`).focus() } };
+paint(); night.addEventListener('change', paint);
+/* Light and dark looks come in pairs */
+$('look').onclick = () => { const v = look(), k = LOOKS[0].includes(v) ? 0 : 1; picked = LOOKS[1 - k][LOOKS[k].indexOf(v)]; store.set(LOOK, picked); paint() };
+
+function save(text, type, file) { const a = el('a'), u = URL.createObjectURL(new Blob([].concat(text), { type })); a.href = u; a.download = file; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 10000) }
+
+/* ---------- What was given ---------- */
+/* transcript: {name, J, id}; claims: the answer's JSON; recording: a File, the first track. null when there is none, or it can't be read.
+   more: the other tracks of the same meeting, such as the computer's sound beside the microphone. They play together */
+const have = { transcript: null, claims: null, recording: null }, BOX = { transcript: $('ttext'), summary: $('stext') };
+let more = []; const tracks = () => have.recording ? [have.recording, ...more] : [];
+const MEDIA = /\.(mp3|m4a|m4b|wav|aac|ogg|oga|opus|flac|aiff?|mp4|m4v|mov|webm|mkv|avi)$/i, isMedia = f => /^(audio|video)\//.test(f.type) || MEDIA.test(f.name);
+const json = text => { try { return JSON.parse(text) } catch (e) { return undefined } };
+const kept = k => json(store.get(k)), keep = (k, v) => store.set(k, JSON.stringify(v));
+/* bad: true for what went wrong, 'warn' for what still works but is worth knowing */
+const tell = (id, text, bad = false) => { const n = $(id); delete n.dataset.claims; n.textContent = text; n.title = n.scrollHeight > n.clientHeight ? text : ''; n.classList.toggle('bad', bad === true); n.classList.toggle('warn', bad === 'warn') };
+
+/* answer: the AI's reply as it came, fault: what is wrong with it, size: what is in it */
+/* origin: the name of the file the transcript came from. heard: what the service sent for the text in the box, one entry for each line there */
+let heard = null, origin = '', retry = '', answer = '', fault = '', size = '';
+/* The box shows a time and the words, not the service's format. Correcting words keeps the exact times. Anything else in the box is read like a pasted transcript */
+const asLine = s => `${clock(Math.floor(s.start))}  ${s.speaker ? s.speaker + ': ' : ''}`;
+function corrected(text) {
+  const l = text.split('\n'); if (!heard || l.length !== heard.length) return null;
+  const S = heard.map((s, i) => ({ ...s, text: l[i].startsWith(asLine(s)) ? l[i].slice(asLine(s).length).trim() : '' }));
+  return S.every(s => s.text) ? parseTranscript(asSubtitles({ segments: S })) : null;
+}
+/* Is it a summary that has its sources already, a claims.json? Also when it is cut off or broken, so that the reader learns what is wrong with it */
+function linked(text) { try { if (isClaims(readAnswer(text))) return true } catch (e) { } return /^\s*(?:```\w*\s*)?[[{]/.test(text) && /["“”„](?:claims|cites)["“”]\s*:/.test(text) }
+/* given: the reader added the claims here since the last summary was opened. They are not asked for again, and stay for the next transcript. They and the text under Summary replace each other */
+let given = false;
+/* The file a summary with sources came from, '' when it was pasted */
+let claimsFrom = '';
+/* opened: the transcript whose summary was opened last, and what lay beside it. A transcript that shares fewer than half of its sentences is another meeting, and nothing of the old one may stay beside it. What was put in since then stays. Correcting some words is not another meeting */
+const LAST = 'saidwhere:last'; let opened = null;
+/* typed: the details written since the last summary was opened. stale: those of them that were there when the transcript was cleared */
+const FIELDS = ['title', 'when', 'people'], typed = new Set(); let stale = new Set();
+const another = J => { const was = new Set(opened.J.segments.map(s => s.text)); return J.segments.filter(s => was.has(s.text)).length < Math.min(was.size, J.segments.length) / 2 };
+const settle = () => { given = false; opened = { ...have.transcript, summary: BOX.summary.value, recording: have.recording } };
+/* made: the transcript came from the recording here. Then the summary that was in sight stays, because it is what the reader wants checked */
+function leave(made, was) { const o = opened; opened = null; for (const k of was ? FIELDS : stale) typed.delete(k); if (have.recording === o.recording) { have.recording = null; more = [] } if (!made && BOX.summary.value === o.summary) BOX.summary.value = ''; if (!given) readClaims('') }
+/* When it can't be kept, the one before it must not come back in its place */
+const keepLast = () => { if (have.transcript && !keep(LAST, { name: origin, text: BOX.transcript.value, heard, summary: BOX.summary.value })) store.set(LAST, '') };
+function readTranscript(made = false) {
+  const text = BOX.transcript.value, name = origin, was = have.transcript?.id;
+  have.transcript = null; tell('mnote', '');
+  if (!text.trim()) { again(); stale = new Set(typed); origin = ''; heard = null; store.set(LAST, ''); tell('tnote', '') }
+  else try {
+    const j = /^\s*[[{]/.test(text) ? json(text) : undefined;
+    if (linked(text)) throw new TraceError('This is a summary with its sources. It belongs under Summary.');
+    const J = corrected(text) ?? (isSegments(j) ? checkSegments(j) : reads(text)), who = [...new Set(J.segments.map(s => s.who))].filter(w => w !== '?');
+    have.transcript = { name, J, id: sha1(J.segments.map(s => s.text).join('\n')) };
+    /* Most of the meeting under a few times: the rest is spread by text length and can be more than a minute off, which nobody should find out from the recording */
+    const times = new Set(J.segments.map(s => s.turn)).size, guessed = J.estimated.reduce((n, [a, b]) => n + b - a, 0) > J.end / 2;
+    if (guessed) tell('tnote', `Only ${some(times, 'time')} in this file, the rest are guesses. Use a file with all times, or clear the box and add the recording.`, 'warn');
+    else tell('tnote', [name, some(J.segments.length, 'sentence'), J.timed ? clock(Math.ceil(J.end)) : 'no times', text.includes('\ufffd') && 'some characters are not UTF-8', J.estimated.length && 'times in long blocks are estimated',
+      J.dual ? 'two overlapping tracks, so speaker labels are unreliable' : who.length && (who.length > 1 ? 'speakers: ' : 'speaker: ') + who.join(', ')].filter(Boolean).join(', '));
+    if (have.transcript.id !== was) { if (opened && another(J)) leave(made, was); recall() }
+    keepLast();
+  } catch (e) { tell('tnote', e instanceof TraceError ? e.message : 'This transcript could not be read.', true) }
+  ready();
+}
+/* asked: the summary the claims were made for. Once another one is in the box, they no longer answer what is on the screen */
+let asked = ''; const about = () => sha1(BOX.summary.value.trim());
+function readClaims(text, own = false, by = about()) {
+  answer = text; given = own; asked = own ? sha1('') : by; have.claims = null; retry = fault = size = ''; cited = new Set();
+  if (answer.trim()) try {
+    const C = readAnswer(answer), { errors, points, quotes } = outline(C);
+    if (errors.length) { retry = askAgain('bad', 'These parts do not have the form you were given:\n' + errors.slice(0, 20).map(e => '- ' + e).join('\n')); throw new TraceError(errors[0] + (errors.length > 1 ? ` And ${errors.length - 1} more.` : '')) }
+    have.claims = C; size = `${some(points, 'point')} with ${some(quotes, 'quote')}.`;
+  } catch (e) {
+    if (e instanceof AnswerError) retry = askAgain(e.kind, e.message);
+    fault = e instanceof TraceError ? e.message : 'This answer could not be read.';
+  }
+  ready();
+}
+/* The picture on top: bars like those of the logo, higher where more is said. Orange, like the logo's marker, are the places the summary was made from */
+let cited = new Set(), drawn = null;
+function wave() {
+  const box = $('wave'), J = have.transcript?.J, S = J?.segments ?? [], n = Math.max(24, Math.floor((box.clientWidth + 5) / 10)), timed = J?.timed;
+  const key = [n, have.transcript?.id, [...cited].join()].join('|'); if (!box.clientWidth || key === drawn) return; drawn = key;
+  const H = Array(n).fill(0), on = Array(n).fill(false), end = timed ? Math.max(J?.end ?? 0, 1) : S.length;
+  S.forEach((s, i) => {
+    const a = timed ? s.t : i, b = Math.max(a + end / n / 4, timed ? S[i + 1]?.t ?? end : i + 1), from = Math.min(n - 1, Math.floor(a / end * n)), to = Math.min(n - 1, Math.ceil(b / end * n) - 1);
+    for (let k = from; k <= to; k++) { H[k] += s.text.length * Math.max(0, Math.min(b, (k + 1) * end / n) - Math.max(a, k * end / n)) / (b - a); if (cited.has(s.id)) on[k] = true }
+  });
+  const l = H.filter(Boolean).sort((a, b) => a - b), low = l[Math.floor(l.length * .05)] ?? 0, high = l[Math.floor(l.length * .95)] ?? 0;
+  while (box.children.length > n) box.lastChild.remove(); while (box.children.length < n) box.append(document.createElement('i'));
+  /* From quiet to busy across the whole height, or an even talk would be a plain block */
+  H.forEach((h, k) => { const i = box.children[k], x = high > low ? Math.max(0, Math.min(1, (h - low) / (high - low))) : .5; i.style.height = h ? `${Math.round(18 + 82 * x)}%` : ''; i.style.transitionDelay = `${k * 2}ms`; i.className = on[k] ? 'on' : '' });
+  const [a, z] = $('ends').children; a.textContent = S.length && timed ? '0:00' : ''; z.textContent = S.length && timed ? clock(Math.ceil(J.end)) : '';
+}
+addEventListener('resize', wave);
+/* lasts: the length of the longest track in seconds, NaN while it isn't known. spread: how far apart the tracks end. They come later, one track at a time */
+const idOf = f => [f.name, f.size, f.lastModified].join('|');
+const lengths = new Map(), measuring = new Set(); let lasts = NaN, spread = 0;
+function measure() {
+  for (const f of tracks()) {
+    if (lengths.has(f) || measuring.has(f)) continue;
+    measuring.add(f); const a = new Audio(), u = URL.createObjectURL(f);
+    a.onloadedmetadata = a.onerror = () => { lengths.set(f, a.duration); measuring.delete(f); a.onloadedmetadata = a.onerror = null; a.removeAttribute('src'); a.load(); URL.revokeObjectURL(u); if (tracks().includes(f)) ready() }; a.preload = 'metadata'; a.src = u;
+  }
+  const d = tracks().map(f => lengths.get(f)), known = d.length && d.every(x => x >= 0);
+  lasts = known ? Math.max(...d) : NaN; spread = known ? lasts - Math.min(...d) : 0;
+}
+/* Tracks of one meeting end within a few seconds of each other. Further apart, one may be from another meeting */
+const APART = 30;
+/* L: the tracks, in place of the ones there were. Only one track alone makes a transcript */
+function record(L, quiet) { have.recording = L[0] || null; more = L.slice(1); ready(); if (!quiet && L.length === 1 && !BOX.transcript.value.trim()) hear() }
+/* A transcript made from this very recording belongs to it, also after its words or some of its lines were changed */
+const fromIt = () => { const h = heard && JSON.stringify(heard), text = BOX.transcript.value; return !!h && past().some(([k, S]) => k.startsWith(idOf(have.recording) + '|') && JSON.stringify(S) === h) && (!!corrected(text) || heard.some(s => text.includes(asLine(s) + s.text))) };
+function ready() {
+  measure();
+  const { transcript: t, claims: c, recording: r } = have, sum = !!BOX.summary.value.trim();
+  $('drop').disabled = !r; $('addt').classList.toggle('off', !r); $('go').disabled = !t || !c;
+  /* The button to press next stands out: Open Summary once there is one for what is in the boxes. An older one can still be opened */
+  const fits = !!c && about() === asked, next = !!t && fits; $('go').classList.toggle('main', next); $('mind').classList.toggle('main', !next);
+  /* With nothing in the box, a recording makes the transcript. With anything in it, the recording is only for playback. Clearing the box starts over */
+  const blank = !BOX.transcript.value.trim(), first = blank && r && !more.length, several = blank && more.length > 0; $('mind').disabled = !t && !first;
+  if (t || first) delete $('mind').dataset.tip; else $('mind').dataset.tip = several ? 'Speech to Text takes one track. Add a transcript, or remove the other tracks' : blank ? 'Add a transcript or a recording first' : 'The transcript can’t be read yet';
+  const n = slot('recording').querySelector('.name'); n.textContent = n.title = !r ? 'To listen along, or to make the transcript' : t?.J.timed === false ? 'The transcript has no times. Clear it to redo it' : more.length ? `${more.length + 1} tracks, played together` : r.name; n.classList.toggle('has', !!r);
+  rows();
+  const odd = !!t && !!r && apart(t.J, lasts) && !fromIt(), split = more.length > 0 && spread > APART;
+  tell('anote', fault || (several ? 'Speech to Text takes one track at a time. Add a transcript, or remove the other tracks.' : split ? `The tracks end ${clock(Math.round(spread))} apart. They all start at 0:00, and a shorter one goes quiet at its end. Are they from the same meeting?` : odd ? `The transcript and the recording may be from different meetings: one goes to ${clock(Math.floor(lastStart(t.J)))}, the other to ${clock(Math.round(lasts))}.` : fits && (!first || given) ? size + (t ? ' Ready to open.' : first ? ' The recording makes the transcript.' : ' Now add the transcript or a recording.') : first ? `Makes the transcript first, then ${sum ? 'checks your' : 'writes the'} summary.` : sum ? 'Finds where each point of your summary was said.' : 'AI writes a summary and finds where each point was said.'), fault ? true : (several || split || odd) && 'warn');
+  /* A summary with sources isn't shown in the box, so the line below it says that it is there */
+  /* Only over an empty line or its own: a message about a file that was just added stays */
+  const m = $('mnote'), held = given && !!c && !sum;
+  if (held && (!m.textContent || m.dataset.claims)) { tell('mnote', `${claimsFrom || 'A summary with sources'}, ${size}`); m.dataset.claims = '1' } else if (!held && m.dataset.claims) tell('mnote', '');
+  wave();
+}
+/* With several tracks, each has a row: its name, its length and a button to take it out */
+function rows() {
+  const u = $('tracks'), L = tracks(); u.hidden = L.length < 2; if (u.hidden) { u.replaceChildren(); return }
+  u.replaceChildren(...L.map(f => { const li = el('li'), d = lengths.get(f), x = el('button', '×'); li.append(el('span', f.name, 'tn'), el('span', d >= 0 ? clock(Math.round(d)) : '', 'tl'), x); x.setAttribute('aria-label', `Remove ${f.name}`); x.onclick = () => record(tracks().filter(g => g !== f), true); return li }));
+}
+BOX.transcript.oninput = () => readTranscript();
+/* A summary that has its sources already needs no AI. It is not shown as text, the line below the boxes says what is in it */
+BOX.summary.oninput = () => { const text = BOX.summary.value; tell('mnote', ''); if (linked(text)) { BOX.summary.value = ''; claimsFrom = ''; readClaims(text, true) } else if (given && text.trim()) readClaims(''); keepLast(); ready() };
+/* Show the beginning again, not wherever a paste ended */
+for (const k in BOX) BOX[k].onblur = () => { BOX[k].scrollTop = 0 };
+
+/* The formats of a transcript. The file window greys out the rest (accept in app.html), but a dropped file gets past it */
+const TAKES = 'SRT, VTT, Markdown, JSON or TXT';
+const misfit = (k, f) => { const x = /\.([a-z][a-z0-9]*)$/i.exec(f.name); return x && !slot(k).querySelector('input[type=file]').accept.split(',').includes(x[0].toLowerCase()) };
+
+async function load(k, f) {
+  const media = isMedia(f);
+  /* A recording goes to its row, wherever it comes in */
+  if (media || k === 'recording') { if (media || !f.type) record([f]); return }
+  /* What was there already stays */
+  const no = m => tell(k === 'summary' ? 'mnote' : 'tnote', m, true), odd = k !== 'claims' && misfit(k, f), x = f.name.split('.').pop().toLowerCase(); let text = '';
+  try { text = decode(await f.arrayBuffer()) } catch (e) { if (!odd) { no('This file could not be read.'); return } }
+  if (linked(text)) { tell('mnote', ''); claimsFrom = f.name; readClaims(text, true); if (have.claims) { BOX.summary.value = ''; keepLast(); ready() } return }
+  if (k === 'summary' && (odd || x === 'json')) { no(`${/^docx?$/.test(x) ? 'Word' : x.toUpperCase()} files don’t work here. Paste the text.`); return }
+  if (odd) { no(`${f.name} can’t be used here. Use ${TAKES}, or paste the text.`); return }
+  if (text.includes('\0')) { no(`${f.name} is not a plain text file. Copy the text out of it and paste it here.`); return }
+  if (k === 'transcript') { heard = null; origin = f.name } BOX[k].value = text; BOX[k].scrollTop = 0; BOX[k].oninput();
+}
+for (const k of ['transcript', 'summary']) slot(k).querySelector('input[type=file]').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) load(k, f) };
+/* Choosing replaces the tracks there were, Add Track keeps them. A file that is already there isn't added twice */
+const tapes = e => { const L = [...e.target.files].filter(f => isMedia(f) || !f.type); e.target.value = ''; return L };
+$('pickrec').onchange = e => { const L = tapes(e); if (L.length) record(L) };
+$('addrec').onchange = e => { const have = tracks().map(idOf), L = tapes(e).filter(f => !have.includes(idOf(f))); if (L.length) record([...tracks(), ...L], true) };
+$('drop').onclick = () => record([]);
+
+/* A transcript kept as a list: its times only show without the bullets. core.js reads what the skill reads, so this is done here */
+function reads(text) {
+  const J = parseTranscript(text), bare = text.replace(/^[ \t]*[-*•+][ \t]+/gm, ''); if (J.timed || bare === text) return J;
+  const B = parseTranscript(bare); return B.timed ? B : J;
+}
+/* What a file looks like: subtitles and segments.json surely are a transcript ('sure'). Times with speakers, or speakers who take turns, look like one, and a list or headings like a summary. '' when it could be either */
+async function sort(f) {
+  if (isMedia(f)) return 'recording';
+  if (/\.(srt|vtt)$/i.test(f.name)) return 'sure';
+  let text, J; try { text = decode(await f.arrayBuffer()); if (linked(text)) return 'claims'; if (isSegments(json(text))) return 'sure'; J = reads(text) } catch (e) { return '' }
+  const l = text.split(/\r?\n/).filter(s => s.trim()), S = J.segments, often = J.timed && new Set(S.map(s => s.turn)).size > l.length / 5;
+  const who = S.filter((s, i) => s.who !== '?' && s.turn !== S[i - 1]?.turn).map(s => s.who), names = new Set(who).size;
+  if (often && who.length > l.length / 5) return 'transcript';
+  if (l.filter(s => /^\s*(?:[-*•+]|#{1,6}|\d+[.)])\s/.test(s)).length > l.length / 2) return 'summary';
+  return often || names > 1 && who.length >= names * 2 ? 'transcript' : '';
+}
+/* Files dropped beside the boxes. Several that belong together are the next meeting, and its transcript replaces the old one. A single text only does so when it surely is a transcript. Otherwise it is a summary, or, when that would replace one, the reader has to say which ('ask') */
+function assign(L) {
+  const texts = L.filter(([k]) => k !== 'claims' && k !== 'recording'), find = x => texts.find(([k]) => k === x), own = L.some(([k]) => k === 'claims'), blank = !BOX.transcript.value.trim(), tape = have.recording || L.some(([k]) => k === 'recording');
+  const main = find('sure') ?? (blank || L.length > 1 ? find('transcript') : null) ?? (own || blank && !tape ? find('') : null) ?? (blank && !tape && texts.length > 1 ? texts[0] : null);
+  if (!main && L.length === 1 && find('transcript') && (BOX.summary.value.trim() || given)) { L[0][0] = 'ask'; return }
+  for (const x of texts) x[0] = x === main ? 'transcript' : main && (x[0] === 'sure' || x[0] === 'transcript') ? 'extra' : 'summary';
+}
+let inside = 0; const over = on => { inside = on ? inside : 0; $('input').classList.toggle('over', on) }, carries = e => [...e.dataTransfer?.types || []].includes('Files');
+addEventListener('dragenter', e => { if (carries(e)) { inside++; over(true) } });
+addEventListener('dragleave', e => { if (carries(e) && --inside <= 0) over(false) });
+addEventListener('dragover', e => { if (carries(e)) { e.preventDefault(); if (!$('result').hidden) e.dataTransfer.dropEffect = 'none' } });
+addEventListener('drop', async e => {
+  if (!carries(e)) return;
+  e.preventDefault(); over(false);
+  if (!$('result').hidden || job) return;
+  const l = [...e.dataTransfer.files], to = e.target.closest?.('[data-slot]')?.dataset.slot;
+  /* On a box it goes there */
+  if (l.length === 1 && BOX[to]) { load(to, l[0]); return }
+  /* Elsewhere, files find their own place, the longest first */
+  const L = (await Promise.all(l.map(async f => [await sort(f), f]))).sort((a, b) => b[1].size - a[1].size); assign(L);
+  /* The recording last: with a transcript beside it, it is only for playback */
+  for (const k of ['transcript', 'summary', 'claims']) for (const [to, f] of L) if (to === k) await load(k, f);
+  const rec = L.filter(([k]) => k === 'recording').map(([, f]) => f); if (rec.length) record(rec);
+  const extra = L.find(([k]) => k === 'extra'); if (extra) tell('tnote', `Only one transcript fits. Left out: ${extra[1].name}`, 'warn');
+  if (L[0]?.[0] === 'ask') tell('mnote', `Drop it on Transcript or on Summary: ${L[0][1].name}`, true);
+});
+
+/* ---------- Services: a recording becomes the transcript, and the prompt is answered ---------- */
+/* Any service that takes the usual requests: POST …/audio/transcriptions with file, model and response_format=verbose_json, and POST …/chat/completions with model and messages */
+const EAR = ['url', 'key', 'model'], MIND = ['aiurl', 'aikey', 'aimodel'], SERVICES = { 'saidwhere:service': EAR, 'saidwhere:ai': MIND };
+const service = k => { const v = kept(k), s = x => typeof v?.[x] === 'string' ? v[x] : ''; return { url: s('url'), key: s('key'), model: s('model') } }, ear = () => service('saidwhere:service'), mind = () => service('saidwhere:ai');
+const host = v => { try { return new URL(endpoint(v)).host } catch (e) { return '' } };
+/* The settings. then: what the reader was about to do when something was still missing here */
+let then = null;
+function settings(why = '', id = 'h4', next = null) {
+  then = next && { go: next, why, id }; for (const [k, ids] of Object.entries(SERVICES)) { const v = service(k); ids.forEach((id, i) => { $(id).value = [v.url, v.key, v.model][i] }) }
+  tell('snote', why || 'Kept in this browser, unencrypted. Your services have to allow requests from web pages.');
+  for (const b of $('set').querySelectorAll('.eye')) reveal(b, false);
+  $('set').showModal(); $(id).focus();
+}
+$('saveset').onclick = () => {
+  const val = id => $(id).value.trim(), no = (m, id) => { tell('snote', m, true); $(id).focus() };
+  for (const [id, path] of [['url'], ['aiurl', TO_ANSWER]]) if (val(id)) try { endpoint(val(id), path) } catch (e) { no(e.message, id); return }
+  if (then && !val(then.id)) { no(then.why, then.id); return }
+  if (val('aiurl') && !val('aimodel')) { no('Write the name of the AI model.', 'aimodel'); return }
+  for (const [k, [url, key, model]] of Object.entries(SERVICES)) keep(k, { url: val(url), key: val(key), model: val(model) });
+  const next = then; $('set').close(); if ($('ask').open) hint(); next?.go();
+};
+/* The gear opens the menu of the screen it is on */
+const menu = on => { $('menu').hidden = !on; if (!data) $('gear').setAttribute('aria-expanded', on) };
+$('svc').onclick = () => { menu(false); settings() };
+$('intro').onclick = () => menu(false);
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('menu').hidden) { menu(false); $('gear').focus() } });
+$('unset').onclick = () => $('set').close();
+for (const b of document.querySelectorAll('dialog .x')) b.onclick = () => b.closest('dialog').close();
+/* The key is hidden until the eye is pressed. The eye is only there when there is something to see */
+function reveal(b, on) { const i = $(b.dataset.eye), l = on ? 'Hide API Key' : 'Show API Key'; i.type = on ? 'text' : 'password'; b.hidden = !i.value; b.innerHTML = `<svg class="i" aria-hidden="true"><use href="#i-${on ? 'eye' : 'hid'}"/></svg>`; b.setAttribute('aria-label', l); b.dataset.tip = l }
+for (const b of document.querySelectorAll('.eye')) { const i = $(b.dataset.eye); b.onclick = () => reveal(b, i.type === 'password'); i.addEventListener('input', () => { b.hidden = !i.value }) }
+
+/* The models a service has. It is only asked when the list is opened, and any other name can still be typed */
+const LIST = $('models'), SPEECH = /whisper|transcri|speech|asr|stt|voice|audio|paraformer/i, NOTCHAT = /embed|rerank|tts|image|diffusion|moderation/i;
+/* Well-known services that take these requests from web pages. For speech, only those whose model gives times, with that model. Any other address can still be typed */
+const KNOWN = {
+  url: [['OpenAI', 'https://api.openai.com/v1', 'whisper-1'], ['Groq', 'https://api.groq.com/openai/v1', 'whisper-large-v3']],
+  aiurl: [['OpenAI', 'https://api.openai.com/v1'], ['Anthropic', 'https://api.anthropic.com/v1'], ['Google Gemini', 'https://generativelanguage.googleapis.com/v1beta/openai'], ['Groq', 'https://api.groq.com/openai/v1'], ['OpenRouter', 'https://openrouter.ai/api/v1']],
+};
+let lists = null, asking = null;
+function unlist() { asking?.abort(); asking = null; lists?.setAttribute('aria-expanded', false); lists?.removeAttribute('aria-activedescendant'); lists = null; LIST.hidden = true }
+/* Below the box, or above it when there is more room */
+function place() { const r = lists.getBoundingClientRect(), v = visualViewport, end = v ? v.offsetTop + v.height : innerHeight, low = end - r.bottom - 12, up = low < 180 && r.top > low; LIST.style.cssText = `left:${r.left}px;width:${r.width}px;max-height:${Math.min(260, up ? r.top - 12 : low)}px;${up ? `bottom:${innerHeight - r.top + 4}px` : `top:${r.bottom + 4}px`}` }
+const point = o => { for (const x of LIST.children) x.classList.toggle('at', x === o); if (o) { lists.setAttribute('aria-activedescendant', o.id); o.scrollIntoView({ block: 'nearest' }) } };
+const options = l => { LIST.replaceChildren(...l.map(([v, name], i) => { const o = el('div', name ?? v); if (name) o.append(el('small', v)); o.dataset.v = v; o.id = 'm' + i; o.setAttribute('role', 'option'); o.setAttribute('aria-selected', v === lists.value.trim()); return o })); place(); point(LIST.querySelector('[aria-selected=true]')) };
+async function list(id) {
+  unlist(); LIST.setAttribute('aria-label', KNOWN[id] ? 'Services' : 'Models');
+  if (KNOWN[id]) { lists = $(id); LIST.hidden = false; lists.setAttribute('aria-expanded', true); lists.focus({ preventScroll: true }); options(KNOWN[id].map(([name, at]) => [at, name])); return }
+  const box = lists = $(id), ai = id === 'aimodel', [url, key] = (ai ? MIND : EAR).map(k => $(k).value.trim()), say = (m, bad) => LIST.replaceChildren(el('p', m, bad ? 'bad' : ''));
+  say(url ? 'Asking the service…' : 'Fill in the service address first.'); LIST.hidden = false; box.setAttribute('aria-expanded', true); box.focus({ preventScroll: true }); place(); if (!url) return;
+  const me = asking = new AbortController();
+  try {
+    const j = json(await (await send(endpoint(url.replace(/\/(audio\/transcriptions|chat\/completions)\/*$/, ''), TO_MODELS), key, undefined, {}, me.signal)).text()), last = m => ai ? SPEECH.test(m) || NOTCHAT.test(m) : !SPEECH.test(m);
+    if (me.signal.aborted) return;
+    const l = [...new Set((Array.isArray(j?.data) ? j.data : []).map(m => m?.id).filter(m => typeof m === 'string' && m))].sort((a, b) => last(a) - last(b) || a.localeCompare(b));
+    if (!l.length) { say('This service gave no list. Type the name of the model.'); return }
+    options(l.map(m => [m]));
+  } catch (e) { if (!me.signal.aborted) say(e instanceof TraceError ? e.message : 'This service gave no list. Type the name of the model.', true) }
+}
+function pick(o) {
+  const box = lists, v = o.dataset.v, known = KNOWN[box.id], moved = known && host(box.value) !== host(v); box.value = v; unlist(); box.focus();
+  /* The key and the model belong to the service before, and a key must not go to another one */
+  if (moved) { const [, key, model] = box.id === 'url' ? EAR : MIND; $(key).value = ''; $(key).dispatchEvent(new Event('input')); $(model).value = known.find(k => k[1] === v)[2] ?? ''; $(key).focus() }
+}
+/* The focus stays in the box */
+LIST.onmousedown = e => e.preventDefault(); LIST.onclick = e => { const o = e.target.closest('[role=option]'); if (o) pick(o) }; LIST.onmousemove = e => { const o = e.target.closest('[role=option]'); if (o && !o.classList.contains('at')) point(o) };
+for (const b of document.querySelectorAll('[data-models]')) {
+  const id = b.dataset.models, i = $(id); b.onmousedown = e => e.preventDefault(); b.onclick = () => { if (lists === i) unlist(); else list(id) };
+  i.oninput = unlist; /* Going from one box to the list of the other must not close it */ i.onblur = () => { if (lists === i) unlist() };
+  i.onkeydown = e => {
+    if (e.isComposing) return; const all = [...LIST.querySelectorAll('[role=option]')], at = all.findIndex(o => o.classList.contains('at')), open = lists === i, d = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+    if (d) { e.preventDefault(); if (!open) list(id); else if (all.length) point(all[at < 0 ? d > 0 ? 0 : all.length - 1 : (at + d + all.length) % all.length]) }
+    else if (open && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); unlist() }
+    else if (open && e.key === 'Enter' && at >= 0) { e.preventDefault(); e.stopPropagation(); pick(all[at]) }
+  };
+}
+$('set').onclose = () => { unlist(); for (const b of $('set').querySelectorAll('.eye')) reveal(b, false) }; 
+/* The list goes along with its box, until the box is out of sight */
+function follow() { if (!lists) return; const r = lists.getBoundingClientRect(), b = $('set').querySelector('.body').getBoundingClientRect(); if (r.top > b.bottom - 9 || r.bottom < b.top + 9) unlist(); else place() }
+$('set').querySelector('.body').onscroll = follow; addEventListener('resize', follow); visualViewport?.addEventListener('resize', follow);
+$('set').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing && e.target.matches('input')) $('saveset').click() };
+/* mode: 'hear' for a recording, 'mind' for the prompt alone. onward: the reader pressed Find Sources, so a transcript alone is not the end */
+let job = null, mode = 'hear', onward = false;
+/* Once the transcript is there, only the summary is left to do, also when that has to be tried again */
+const hears = () => mode === 'hear' && !have.transcript;
+/* Where things go is said before they go */
+const mine = () => mode === 'hear' && given && !!have.claims;
+const hint = () => tell('hnote', hears() ? !ear().url ? 'Speech to Text has no service address. Add it under Settings.' : `The recording goes to ${host(ear().url)}${mind().url && !mine() ? `, then its transcript to ${host(mind().url)} for the summary` : ''}.` : mind().url ? `The transcript goes to ${host(mind().url)}.` : '');
+function show(m) { mode = m; $('ask').classList.toggle('mind', m === 'mind'); $('h3').textContent = m === 'mind' ? 'Find Sources' : 'Transcribe'; $('start').textContent = 'Start'; hint(); if (!$('ask').open) $('ask').showModal() }
+/* The last few transcripts stay in this browser. Transcribing again takes time and money, and words that come out differently would lose the ticks. Another service or model starts anew */
+const HEARD = 'saidwhere:heard', mark = f => [idOf(f), ear().url, ear().model].join('|'), past = () => { const l = kept(HEARD); return Array.isArray(l) ? l.filter(x => Array.isArray(x) && x.length === 2) : [] };
+function remember(f, S) { anew.delete(mark(f)); for (const l = [[mark(f), S], ...past().filter(([k]) => k !== mark(f))].slice(0, 5); l.length; l.pop()) if (keep(HEARD, l)) return }
+/* Clearing a transcript made from a recording is how to have it made anew, so then the one that was kept isn't used */
+const anew = new Set(); function again() { const h = heard && JSON.stringify(heard), old = h && past().find(([, S]) => JSON.stringify(S) === h); if (old) anew.add(old[0]) }
+/* The recording comes along for playback, but only together with its transcript */
+function take(f, S) {
+  asSubtitles({ segments: S }); heard = S; origin = f.name;
+  BOX.transcript.value = S.map(s => asLine(s) + s.text).join('\n'); BOX.transcript.scrollTop = 0; readTranscript(true); have.recording = f; ready();
+}
+function hear(go = false) {
+  onward = go;
+  const f = have.recording, old = !anew.has(mark(f)) && past().find(([k]) => k === mark(f));
+  if (old) try { take(f, old[1]); $('ask').close(); if (go && !given) askAI(); else $(given && have.claims ? 'go' : 'mind').focus(); return } catch (e) { heard = null }
+  if (!ear().url) { settings('Speech to Text makes the transcript. The AI then writes the summary.', 'url', () => hear(go)); return }
+  show('hear'); $('which').textContent = $('which').title = f.name; $('start').focus();
+}
+const WHY = { 401: 'The service did not accept the API key.', 403: 'The service did not accept the API key.', 413: 'This is too large for the service.', 429: 'The service is busy or its limit is used up. Try again later.' };
+async function send(to, key, body, headers, signal) {
+  /* Anthropic answers web pages only when they say that the reader's key is in the browser on purpose */
+  const list = body === undefined, own = new URL(to).hostname === 'api.anthropic.com'; if (own) headers['anthropic-dangerous-direct-browser-access'] = 'true';
+  /* Its list of models is not part of what it offers in the common format, so it takes the key its own way */
+  if (key) { if (own && list) Object.assign(headers, { 'x-api-key': key, 'anthropic-version': '2023-06-01' }); else headers.Authorization = `Bearer ${key}` }
+  let r; try { r = await fetch(to, { method: list ? 'GET' : 'POST', body, headers, signal, credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer' }) }
+  catch (e) { throw new TraceError('Could not reach the service. Check the address. The service also has to allow requests from web pages.') }
+  if (r.ok) return r;
+  const said = reason(json(await r.text()));
+  throw new TraceError(WHY[r.status] ?? (said ? `The service answered with an error (${r.status}): ${said}` : r.status === 404 ? 'There is no such service at this address.' : `The service answered with an error (${r.status}).`));
+}
+const line = x => x.replace(/\s+/g, ' ').trim();
+async function heardIn(to, key, model, f, signal) {
+  const body = new FormData(); body.append('file', f, f.name); body.append('model', model || 'whisper-1'); body.append('response_format', 'verbose_json'); body.append('timestamp_granularities[]', 'segment');
+  const j = json(await (await send(to, key, body, {}, signal)).text());
+  if (!Array.isArray(j?.segments) && reason(j)) throw new TraceError(`The service answered: ${reason(j)}`);
+  return j;
+}
+/* Most services take only so much at once, so a long recording goes in pieces. 16000 samples a second is what speech models work with, and five minutes of it are 10 MB */
+const WHOLE = 600, BIG = 24e6, RATE = 16000;
+/* The recording cut at quiet places, or null when it can go as it is or the browser can't read it */
+async function pieces(f) {
+  if (!(lasts > WHOLE) && f.size <= BIG) return null;
+  let a; try { a = await new OfflineAudioContext(1, 1, RATE).decodeAudioData(await f.arrayBuffer()) } catch (e) { return null }
+  if (a.duration <= WHOLE && f.size <= BIG) return null;
+  const C = Array.from({ length: a.numberOfChannels }, (_, i) => a.getChannelData(i)), mix = (from, to) => { const x = new Float32Array(Math.max(0, Math.min(a.length, to) - from)); for (const c of C) for (let i = 0; i < x.length; i++) x[i] += c[from + i] / C.length; return x };
+  const loud = t => mix(Math.round(t * RATE), Math.round((t + .5) * RATE)).reduce((n, v) => n + v * v, 0), at = [0, ...cuts(a.duration, loud), a.duration], name = f.name.replace(/\.[^.]*$/, '');
+  return at.slice(1).map((end, i) => ({ start: at[i], end, file: () => new File([wav(mix(Math.round(at[i] * RATE), Math.round(end * RATE)), RATE)], `${name}-${i + 1}.wav`, { type: 'audio/wav' }) }));
+}
+/* What came back of a recording that is not done yet, so that trying again goes on where it stopped */
+let partly = null;
+async function transcribe(to, key, model, f, signal, say) {
+  const own = mark(f), P = lasts > WHOLE || f.size > BIG ? (say('Preparing the recording'), await pieces(f)) : null; if (signal.aborted) return;
+  let S;
+  if (!P) {
+    say('Transcribing'); const j = await heardIn(to, key, model, f, signal); asSubtitles(j); if (signal.aborted) return;
+    S = j.segments.filter(s => typeof s?.text === 'string' && line(s.text)).map(s => ({ start: s.start, end: s.end, text: line(s.text), ...typeof s.speaker === 'string' && line(s.speaker) ? { speaker: line(s.speaker) } : {} }));
+  } else {
+    if (partly?.own !== own) partly = { own, got: [] };
+    const got = partly.got;
+    for (let i = got.length; i < P.length; i++) {
+      say(`Transcribing part ${i + 1} of ${P.length}`, i / P.length); const { start, end, file } = P[i], j = await heardIn(to, key, model, file(), signal); if (signal.aborted) return;
+      /* A piece can be silent. Speakers are left out: each piece names them anew, so Speaker 1 here can be somebody else there */
+      const said = Array.isArray(j?.segments) ? j.segments.filter(s => typeof s?.text === 'string' && line(s.text)) : null; if (!said || said.length) asSubtitles(j);
+      const at = t => Math.min(end, start + Math.max(0, t)); got.push(said.map(s => ({ start: at(s.start), end: at(s.end), text: line(s.text) })));
+    }
+    S = got.flat(); partly = null; asSubtitles({ segments: S });
+  }
+  S.sort((a, b) => a.start - b.start); remember(f, S); take(f, S);
+}
+/* An answer that can't be used gets one more try, with a request that says what was wrong. What was there before stays when that fails too */
+async function consult(to, key, model, signal, at) {
+  const messages = [{ role: 'user', content: prompt() }], before = [answer, given, asked];
+  for (let n = 0; ; n++) {
+    Object.assign(at, { stage: 'sent', text: '', thought: '', heard: Date.now(), again: n > 0, summary: BOX.summary.value });
+    const r = await send(to, key, JSON.stringify({ model, messages, stream: true }), { 'Content-Type': 'application/json' }, signal); let text = '';
+    if (/event-stream/i.test(r.headers.get('Content-Type') || '')) { const next = deltas(t => { at.thought += t; if (at.stage === 'sent') at.stage = 'thinking' }), bytes = r.body.getReader(), dec = new TextDecoder(); for (let x; !(x = await bytes.read()).done;) { at.heard = Date.now(); text += next(dec.decode(x.value, { stream: true })); /* Some models think inside the answer */ if (/^\s*<think>(?![^]*<\/think>)/.test(text)) { at.stage = 'thinking'; at.thought = text.replace(/^\s*<think>/, '') } else if (text.trim()) { at.stage = 'writing'; at.text = text } } text += next(dec.decode() + '\n') }
+    else { const j = json(await r.text()); if (!j?.choices && reason(j)) throw new TraceError(`The service answered: ${reason(j)}`); text = String(j?.choices?.[0]?.message?.content ?? '') }
+    if (signal.aborted) return;
+    if (!text.trim()) throw new TraceError('The AI sent an empty answer. Another model may do better.');
+    readClaims(text); if (have.claims) return;
+    const why = fault, more = retry; readClaims(...before);
+    if (n || !more) throw new TraceError(`The AI’s answer can’t be used. ${why}`);
+    messages.push({ role: 'assistant', content: text }, { role: 'user', content: more });
+  }
+}
+/* What the AI is doing, as far as its reply shows it. A reply that goes quiet says so, so waiting never looks the same as being stuck */
+const QUIET = 45e3;
+function progress(at, time) {
+  const still = Date.now() - at.heard, n = (at.text.match(/"text"\s*:/g) || []).length, first = at.again ? 'The first answer could not be used. Second try: ' : '';
+  if (at.stage !== 'sent' && still > QUIET) return [`Nothing new from the AI for ${clock(Math.floor(still / 1000))}. It may have stopped. Keep waiting, or cancel and try again.`, 'warn'];
+  if (at.stage === 'writing') return [`${first}${first ? 'the' : 'The'} AI is writing${n ? `, ${some(n, 'point')} so far` : ''}… ${time}`];
+  if (at.stage === 'thinking') return [`${first}${first ? 'the' : 'The'} AI is thinking… ${time}${first ? '' : '\n' + lastThought(at.thought)}`];
+  return [`${first}${first ? 'waiting' : 'Waiting'} for the AI to start… ${time}${still > QUIET ? '. Reading a long meeting can take minutes.' : ''}`];
+}
+/* Without a number the bar runs along. It stops short of the end, which only a finished answer reaches */
+function fill(part) { const d = $('done'); if (part) { const p = Math.round(Math.min(part, .96) * 100); d.setAttribute('aria-valuenow', p); d.firstChild.style.width = p + '%' } else { d.removeAttribute('aria-valuenow'); d.firstChild.style.width = '' } }
+async function start() {
+  const no = m => tell('hnote', m, true), f = have.recording, listen = hears(), a = ear(), b = mind(), own = mine(), asks = !!b.url && !own;
+  if (job) return;
+  /* The service was taken out of the settings meanwhile */
+  if (listen ? !a.url : !b.url) { $('ask').close(); if (listen) hear(onward); else askAI(); return }
+  let toEar, toMind; try { if (listen) toEar = endpoint(a.url); if (asks) toMind = endpoint(b.url, TO_ANSWER) } catch (e) { no(e.message); return }
+  const me = job = new AbortController(); let doing, from, part = 0; const at = { stage: '' }, tick = () => { const time = clock(Math.floor((Date.now() - from) / 1000)); tell('hnote', ...at.stage ? progress(at, time) : [`${doing}… ${time}`]); fill(at.stage ? at.stage === 'writing' && at.summary.trim() && covered(at.text, at.summary) : part) }, now = s => { doing = s; part = 0; from = Date.now(); tick() };
+  $('ask').classList.add('busy'); now(listen ? 'Transcribing' : 'Asking the AI'); const timer = setInterval(tick, 1000);
+  try {
+    if (listen) { await transcribe(toEar, a.key, a.model, f, me.signal, (s, p = 0) => { doing = s; part = p; tick() }); if (me.signal.aborted) return; if (asks) now('Transcript done. Asking the AI') }
+    if (asks) await consult(toMind, b.key, b.model, me.signal, at);
+    if (me.signal.aborted) return;
+    $('ask').close(); if (asks || own) open(); else if (onward) askAI(); else $('mind').focus();
+  } catch (e) { if (!me.signal.aborted) { no((mode === 'hear' && have.transcript ? 'The transcript is done. ' : '') + (e instanceof TraceError ? e.message : 'The connection broke off.')); $('start').textContent = 'Try Again' } }
+  finally { clearInterval(timer); if (job === me) { job = null; $('ask').classList.remove('busy') } }
+}
+/* The click on Find Sources is all it takes, unless the service is still missing */
+function askAI() { if (!mind().url) { settings('To ask the AI, fill in its service first.', 'aiurl', askAI); return } show('mind'); start() }
+$('mind').onclick = () => { if (have.transcript) askAI(); else hear(true) }; $('toset').onclick = () => settings('', hears() ? 'url' : 'aiurl');
+$('start').onclick = start; $('stop').onclick = () => $('ask').close();
+$('ask').onclose = () => { job?.abort(); job = null; $('ask').classList.remove('busy') };
+
+/* ---------- The prompt ---------- */
+const prompt = () => { const s = BOX.summary.value; return fillPrompt(PROMPTS[s.trim() ? 'add-sources' : 'new-summary'], numbered(have.transcript.J), s) };
+
+/* ---------- Meeting details ---------- */
+/* What was typed for a transcript comes back with it, together with the name its ticks are stored under. So the ticks survive a reload, and also another title */
+const slotOf = t => 'saidwhere:file:' + t.id;
+const memory = t => { const m = kept(slotOf(t)); return m && typeof m === 'object' ? m : {} };
+/* The closed row shows what is filled in, so nothing is used without being seen */
+const brief = () => { $('short').textContent = $('short').title = FIELDS.map(k => $(k).value.trim()).filter(Boolean).join(' · ') };
+const WHEN = $('whenhelp').textContent, dated = () => { const v = $('when').value.trim(), ok = !v || validWhen(v); $('when').setAttribute('aria-invalid', !ok); $('whenhelp').textContent = ok ? WHEN : 'Write 2026-01-05 or 2026-01-05 09:30'; return ok };
+function recall() {
+  const m = memory(have.transcript); for (const k of FIELDS) if (!typed.has(k)) $(k).value = typeof m[k] === 'string' ? m[k] : ''; dated(); brief();
+  /* The answer opened with this transcript the last time, unless another one is waiting */
+  if (typeof m.answer === 'string' && (!have.claims || !given && opened && opened.id !== have.transcript.id)) { readClaims(m.answer, false, BOX.summary.value.trim() && typeof m.asked === 'string' ? m.asked : undefined); if (have.claims) settle() }
+}
+for (const k of FIELDS) { $(k).oninput = () => { typed.add(k); stale.delete(k); brief(); if (k === 'when' && $(k).getAttribute('aria-invalid') === 'true') dated() }; $(k).onkeydown = e => { if (e.key === 'Enter' && !e.isComposing && !$('go').disabled) open() } }
+$('when').onblur = dated;
+
+/* ---------- Check, then the viewer ---------- */
+/* The viewer shows text from others, so there the browser keeps blocking every request */
+const ALONE = '<meta http-equiv="Content-Security-Policy" content="connect-src \'none\'">';
+let data = null;
+/* The bar shows the parts that belong to the screen */
+const screen = res => { document.body.classList.toggle('opened', res); $('input').hidden = res; $('result').hidden = !res };
+const tally = (long, short) => $('sum').replaceChildren(el('span', long, 'long'), el('span', short, 'short'));
+function open() {
+  const { transcript: t, claims: c, recording: r } = have;
+  if (!t || !c) return;
+  if (!dated()) { $('details').open = true; $('when').focus(); return }
+  const [title, when, people] = FIELDS.map(k => $(k).value.trim()), m = memory(t);
+  /* A file name can be the meeting's title, unless it only says what kind of file it is */
+  const from = t.name.replace(/\.[^.]+$/, ''), named = /^(transcript|transcription|segments|subtitles?|captions?|meeting|recording|audio|untitled|text|output)([ _-]*\(?\d+\)?)?$/i.test(from) ? '' : from;
+  let res; try { res = review(t.J, c, { title: title || named || 'Untitled meeting', when, people: people || undefined, key: typeof m.key === 'string' ? m.key : undefined }) } catch (e) { res = { ok: false, errors: ['This answer could not be read.'] } }
+  if (!res.ok) { tell('anote', res.errors[0], true); return }
+  keep(slotOf(t), { title, when, people, key: res.data.key, answer, asked }); settle(); typed.clear();
+  if (!picked) { picked = look(); store.set(LOOK, picked) }
+  const s = res.stats, odd = stranger(s, res.lost); data = res.data; hook = null;
+  $('sum').classList.toggle('bad', odd);
+  const lost = s.quotes - s.found, n = `${s.found} of ${some(s.quotes, 'quote')} found${lost && !odd ? `, the other${lost > 1 ? ` ${lost} are` : ' is'} flagged` : ''}. `, long = n + (odd ? 'This answer was probably made from a different transcript.' : 'Whether they support the points is for you to judge.');
+  tally(long, n + (odd ? 'Probably a different transcript.' : 'You judge whether they fit.'));
+  $('sum').title = `${long} ${some(s.points, 'point')}, ${s.flagged} flagged, ${s.cover}% of the transcript cited${s.moved ? `. ${some(s.moved, 'quote')} had the wrong sentence number, which was corrected` : ''}`;
+  cited = new Set(data.top.flatMap(t => t.claims.flatMap(c => c.c.map(([i]) => i)))); wave();
+  menu(false); screen(true);
+  const f = el('iframe'); f.setAttribute('aria-label', data.title); f.allow = 'clipboard-write *'; // on file:// no origin counts as the same, so * is needed
+  f.onload = () => {
+    const w = f.contentWindow, d = f.contentDocument, a = d.getElementById('aud');
+    hook = w.saidwhere; hook.look(look());
+    hook.save = saveHTML; hook.services = () => settings(); mirror(d); new w.MutationObserver(() => mirror(d)).observe(d.querySelector('.tools'), { attributes: true, subtree: true, attributeFilter: ['aria-expanded', 'class'] });
+    /* The viewer gives the focus back to its own button, which is hidden here. Only after Esc: copying needs the focus to stay in the viewer */
+    for (const k in MENU) d.getElementById(MENU[k]).focus = () => { if (w.event?.key === 'Escape') $(k).focus() };
+    hook.looked = v => { if (v !== look()) { picked = v; paint() } };
+    /* A file dropped on the viewer would replace it */
+    for (const k of ['dragover', 'drop']) w.addEventListener(k, e => { if (carries(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'none' } });
+    /* The viewer's own recording button, pressed for the reader */
+    if (r && res.data.timed && a) { const x = new w.DataTransfer(); for (const g of tracks()) x.items.add(g); a.files = x.files; a.dispatchEvent(new w.Event('change')) }
+    const place = () => { for (const k in MENU) d.documentElement.style.setProperty('--' + k, `${innerWidth - $(k).getBoundingClientRect().right}px`) }; place(); w.addEventListener('resize', place);
+    w.focus();
+  };
+  /* The saved file has the logo in its own header. Here the bar has it */
+  f.srcdoc = page(TEMPLATE, data).replace('<html ', '<html data-in-app ').replace('<head>', '<head>' + ALONE); $('view').replaceChildren(f);
+}
+function back() { $('view').replaceChildren(); data = hook = null; for (const k in MENU) { $(k).setAttribute('aria-expanded', false); $(k).classList.remove('said') } $('out').dataset.tip = 'Export'; $('out').innerHTML = ICON; screen(false); $('go').focus() }
+$('go').onclick = open; $('back').onclick = back;
+
+/* ---------- Export and settings: the buttons are in the bar, the menus are the viewer's ---------- */
+const MENU = { out: 'down', gear: 'gb' }, ICON = $('out').innerHTML;
+/* The page as it is now. It gets a key of its own, so that what is ticked in the file and what is ticked here stay apart, also when both are opened in one browser */
+/* The tracks that play go along, each in base64 at the end of the page, so whoever opens the file can listen too */
+async function saveHTML(only) {
+  const { title, top, ticks } = hook.snap(only), key = `${data.key}-${sha1(JSON.stringify([title, top, ticks])).slice(0, 8)}`, R = hook.recs || [], off = hook.offs?.() || [];
+  let h = page(TEMPLATE, { ...data, title, top, key, now: [{ top, v: 3 }, ticks] });
+  const B = await Promise.all(R.map(async r => base64(new Uint8Array(await r.arrayBuffer()))));
+  if (R.length && data.timed) { const at = h.lastIndexOf('</body>'), attr = v => String(v).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`), parts = [h.slice(0, at)];
+    R.forEach((r, i) => parts.push(`<script type="application/octet-stream" class="rec" data-name="${attr(r.name || 'recording')}" data-type="${attr(r.type)}" data-off="${+off[i] || 0}">`, ...B[i], '<\/script>'));
+    h = [...parts, h.slice(at)] }
+  save(h, 'text/html;charset=utf-8', (title.replace(/[\\/:*?"<>|\x00-\x1f]+/g, '-').trim() || 'meeting') + '.html');
+}
+/* In pieces whose length is a multiple of 3, so they join into one base64 text. One string of a long recording could be too big */
+function base64(b) { const n = 3 << 14, out = []; for (let i = 0; i < b.length; i += n) { const x = b.subarray(i, i + n); out.push(x.toBase64 ? x.toBase64() : btoa(String.fromCharCode.apply(null, x))) } return out }
+/* The buttons show what the viewer's own would: open or not, and for a moment how the export went */
+function mirror(d) {
+  for (const k in MENU) $(k).setAttribute('aria-expanded', d.getElementById(MENU[k]).getAttribute('aria-expanded'));
+  const b = d.getElementById('down'), said = b.classList.contains('said'), o = $('out'); o.innerHTML = b.querySelector('svg').outerHTML; o.classList.toggle('said', said); o.dataset.tip = said ? b.dataset.tip : 'Export'; o.setAttribute('aria-label', said ? b.dataset.tip : 'Export');
+}
+for (const k in MENU) $(k).onclick = e => { if (!hook) { if (k === 'gear' && !data) { menu($('menu').hidden); if (!e.detail && !$('menu').hidden) $('svc').focus() } return } $('view').firstChild.contentWindow.focus(); hook.menu(MENU[k], !e.detail) };
+/* A click in the bar is outside the viewer, which can't notice it. Light and dark leave the settings open, to see the colors change */
+addEventListener('pointerdown', e => { if (!e.target.closest?.('#menu,#out,#gear,#look')) { menu(false); hook?.menu(null) } });
+
+readClaims('');
+/* The meeting from the last time is back. Only the recording has to be chosen again: a page can't open files by itself */
+{ const l = kept(LAST); if (typeof l?.text === 'string') { heard = Array.isArray(l.heard) ? l.heard : null; origin = String(l.name || ''); BOX.transcript.value = l.text; BOX.summary.value = String(l.summary || '') } }
+readTranscript(); brief();

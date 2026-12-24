@@ -1,0 +1,17 @@
+[
+ {
+  "topic": "Survey",
+  "claims": [
+   {
+    "text": "The survey had 400 answers.",
+    "cites": [
+     [
+      17,
+      "four hundred answers"
+     ]
+    ],
+    "flag": "The other track says five hundred."
+   }
+  ]
+ }
+]

@@ -1,0 +1,42 @@
+{
+ "segments": {
+  "timed": true,
+  "end": 3603,
+  "dual": false,
+  "estimated": [],
+  "segments": [
+   {
+    "id": 1,
+    "who": "Ann Lee",
+    "t": 1,
+    "play": 1,
+    "approx": false,
+    "turn": 0,
+    "text": "Welcome, everyone.",
+    "twin": null
+   },
+   {
+    "id": 2,
+    "who": "Bob",
+    "t": 4,
+    "play": 4.375,
+    "approx": false,
+    "turn": 1,
+    "text": "We ship on Friday, not Thursday.",
+    "twin": null
+   },
+   {
+    "id": 3,
+    "who": "No voice tag here",
+    "t": 3600,
+    "play": 3600,
+    "approx": false,
+    "turn": 2,
+    "text": "only text",
+    "twin": null
+   }
+  ]
+ },
+ "numbered": "1|0:01 Ann Lee: Welcome, everyone.\n2|0:04 Bob: We ship on Friday, not Thursday.\n3|1:00:00 No voice tag here: only text\n",
+ "data": "{\"title\":\"Voices\",\"when\":\"2026-01-05\",\"made\":false,\"people\":\"Ann Lee, Bob\",\"key\":\"trace-247c57f4dcf0\",\"timed\":true,\"end\":3603,\"est\":[],\"names\":true,\"seg\":[[1,1,0,\"Ann Lee\",\"Welcome, everyone.\",null,0,1.0],[2,4,0,\"Bob\",\"We ship on Friday, not Thursday.\",null,1,4.375],[3,3600,0,\"No voice tag here\",\"only text\",null,0,3600.0]],\"top\":[{\"topic\":\"Release\",\"claims\":[{\"id\":\"ship\",\"x\":\"It ships on Friday.\",\"c\":[[2,\"We ship on Friday\"]]}]}],\"nq\":1,\"blk\":false}"
+}

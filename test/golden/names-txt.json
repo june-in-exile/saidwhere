@@ -1,0 +1,42 @@
+{
+ "segments": {
+  "timed": true,
+  "end": 74,
+  "dual": false,
+  "estimated": [],
+  "segments": [
+   {
+    "id": 1,
+    "who": "Ann Lee",
+    "t": 3,
+    "play": 3.5,
+    "approx": false,
+    "turn": 0,
+    "text": "We should decide the venue today. The small room is gone.",
+    "twin": null
+   },
+   {
+    "id": 2,
+    "who": "Bob",
+    "t": 21,
+    "play": 21.5,
+    "approx": false,
+    "turn": 1,
+    "text": "I prefer the library.",
+    "twin": null
+   },
+   {
+    "id": 3,
+    "who": "Carol",
+    "t": 65,
+    "play": 65.5,
+    "approx": false,
+    "turn": 2,
+    "text": "The library works, but it has to be booked ahead.",
+    "twin": null
+   }
+  ]
+ },
+ "numbered": "1|0:03 Ann Lee: We should decide the venue today. The small room is gone.\n2|0:21 Bob: I prefer the library.\n3|1:05 Carol: The library works, but it has to be booked ahead.\n",
+ "data": "{\"title\":\"Venue\",\"when\":\"2026-01-05 09:30\",\"made\":false,\"people\":\"Ann Lee, Bob, Carol\",\"key\":\"my-key\",\"timed\":true,\"end\":74,\"est\":[],\"names\":true,\"seg\":[[1,3,0,\"Ann Lee\",\"We should decide the venue today. The small room is gone.\",null,0,3.5],[2,21,0,\"Bob\",\"I prefer the library.\",null,1,21.5],[3,65,0,\"Carol\",\"The library works, but it has to be booked ahead.\",null,1,65.5]],\"top\":[{\"topic\":\"\",\"claims\":[],\"b\":\"c\"},{\"topic\":\"Venue\",\"claims\":[{\"id\":\"099c351d\",\"x\":\"The library is preferred but has to be booked.\",\"c\":[[2,\"I prefer the library\"],[3,\"has to be booked ahead\"]]}]}],\"nq\":2,\"blk\":true}"
+}

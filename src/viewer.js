@@ -1,0 +1,160 @@
+/* What the build changes in the viewer's base, template/template.html. The result is both the summary screen here and, in skills/saidwhere/assets/template.html, the page of the skill.
+   A quote that isn't in the transcript is one more reason for the viewer's own flag, see trace() in core.js. There is no second mark for it */
+import { NAME, all, brand, part } from './brand.js';
+import { tips } from './tips.js';
+
+const CSS = `
+.s.cov:not(.on) p{color:var(--mut);opacity:.85}
+.why{grid-column:1/-1;margin:2px 0 0;height:22px;line-height:22px;font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.alt{justify-self:start;min-width:160px;font-size:14px}
+/* Title, time and attendees share one row when there is room, and on a phone the buttons stand beside the title. The attendees start at a fixed place, so editing the title moves nothing */
+header{padding:5px 20px 5px 34px}
+@media(min-width:901px){.hd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:16px;align-items:center}#pe{margin-top:0}}
+@media(max-width:1000px){header{padding:6px 14px 6px 34px}}@media(max-width:900px){#pe{margin-top:4px}}
+@media(max-width:640px){header{padding:6px 14px;gap:4px 12px}.hd{display:contents}h1{flex:1 1 0}.tools{order:1}#pe{order:2;flex:0 0 100%;margin-top:0}#dm{left:auto;right:0}.tabs{padding:6px 14px}.tabs button{min-height:40px}}
+#sw{display:flex;align-items:center;gap:6px;margin-right:6px;color:var(--mut);font-size:14px;font-weight:650}#sw svg{width:20px;height:20px;color:var(--ink)}[data-in-app] #sw,[data-in-app] :is(#down,#gb){display:none}@media(max-width:640px){#sw{margin:0}#sw span{display:none}}
+/* Around the viewer the bar has the two buttons, so here only their menus are left, right below them */
+[data-in-app] .tools{position:absolute;right:0;top:0;margin:0}[data-in-app] :is(#dm,#gl,#kl){position:fixed!important;inset:6px var(--gear) auto auto!important;margin:0}[data-in-app] #dm{right:var(--out)!important}
+#dm{width:240px}
+#sv,#kb{display:flex;justify-content:space-between;align-items:center;width:100%;margin:0 0 12px;padding:5px 11px;border:1px solid var(--line);border-radius:8px}#kb{margin:4px 0 6px}:is(#sv,#kb):hover{border-color:var(--g)}#sv::after{content:"›";font-size:18px;line-height:1;color:var(--mut)}@media(hover:none){#kb{display:none}}
+#list .act button{min-height:32px;padding:3px 11px}
+@media(min-width:641px){#fF>span::after{content:' flagged'}}
+/* The same cards, boxes and corners as on the input screen, src/app.css */
+button,.file{background:var(--field)}#pb .file,:where(#dm,#sm,#gm) button{background:none}#sv,#kb{background:var(--field)}:is(#gl,#dm,#gm,#kl,#sm){border-radius:12px;box-shadow:0 12px 32px #0003}#gl{padding:14px 14px 8px}
+.cl.on{border-radius:10px;border-bottom-color:transparent;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gfill) 45%,transparent)}
+.q{border:1px solid var(--line)}.q.cur{border-color:var(--gfill);box-shadow:inset 0 0 0 1px var(--gfill)}
+.warn{display:flex;gap:9px;border-radius:9px;padding:9px 11px}.warn::before{content:'';flex:none;width:18px;height:18px;margin-top:2px;background:currentColor;-webkit-mask:var(--info) center/contain no-repeat;mask:var(--info) center/contain no-repeat}
+:root{--info:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='8.8'/%3E%3Cpath d='M12 11v5M12 7.8v.1'/%3E%3C/svg%3E")}
+#ask{border:1px solid var(--line);background:color-mix(in srgb,var(--card) 45%,var(--bg))}
+/* An open menu is above the player, and scrolls in a low window */
+header:has(:is(#gl,#dm,#kl):not([hidden])){z-index:19}:is(#gl,#kl){max-height:calc(100dvh - 80px);overflow-y:auto}
+/* Tooltips come from tips.js. Only the short message after an export is still drawn here */
+[data-tip]:not(.said)::after{display:none!important}.said::after{font-size:13px;color:var(--bg)}
+#dm small{min-height:68px}
+#tp{position:relative;flex:none;z-index:20}#tp[hidden]{display:none}#trk{padding:5px 10px;white-space:nowrap}#trm{position:absolute;bottom:calc(100% + 12px);right:0;width:300px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:5px;box-shadow:0 8px 24px #343a3e26;display:grid}#trm[hidden]{display:none}#trm p{margin:2px 6px 6px;font-size:13px;line-height:1.4;color:var(--mut)}#trm .tr{display:flex;align-items:center;gap:6px}#trm button{flex:1;min-width:0;border:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#trm label{display:flex;align-items:center;gap:3px;color:var(--mut);font-size:13px}#trm input{width:64px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);font:inherit;font-size:13px}#trm .tr>span{width:79px;font-size:13px;color:var(--mut);text-align:right;padding-right:6px}#trm button:hover{background:var(--soft)}#trm button[aria-pressed=false]{color:var(--mut);text-decoration:line-through}
+#pb.bare{left:auto;right:20px;transform:none;width:auto;padding:5px;gap:6px}#pb.bare>:not(#fl,#rb){display:none}#rb{min-height:40px;align-items:center;gap:8px;padding:0 14px 0 10px;white-space:nowrap}#rb:not([hidden]){display:flex}#pb:not(.bare) #rb,#rb[hidden]{display:none}#rb svg{width:19px;height:19px}#pb:not(.bare) #fl span{display:none}#pb.bare #fl{width:auto;display:flex;align-items:center;gap:8px;padding:0 14px 0 10px;white-space:nowrap}
+`;
+
+/* Runs inside the viewer's own script, right after say() */
+const TIPS = tips.toString(), CODE = String.raw`
+/* Added by Saidwhere, see src/viewer.js.
+   c.alt: [sentence, quote] for each quote that is in another sentence than the AI said */
+const used=(c,k)=>c.c.findIndex(([i,q])=>i===c.alt[k][0]&&q===c.alt[k][1]);
+const why=c=>V[c.id]?.u?'Unticked: the text changed':ed&&done(c)?'Changing the text clears the tick':'';
+const under=(c,on)=>on&&why(c)?'<p class="why" role="status">'+why(c)+'</p>':'';
+const notes=(n,c)=>{const b=n.querySelector('.why');if(b&&b.textContent!==why(c))b.textContent=why(c)};
+const offers=c=>(c.alt||[]).map(([i],k)=>'<button class="alt" data-use="'+k+'">'+(used(c,k)<0?'Use '+(D.timed?tl(by[i]):'Sentence '+i)+' Instead':'Undo')+'</button>').join('');
+/* Takes the offered sentence as a source, and a second time gives it back */
+function use(c,k){if(!c?.alt?.[k])return;const at=used(c,k);if(at<0)c.c.push([...c.alt[k]]);else c.c.splice(at,1);keep();const n=used(c,k);pick(c,Math.max(0,n),n>=0);undo(at<0?'Added the source':'Removed the source')}
+/* An opened point is not left under the player. When it is too tall for that, its first line stays in sight below the heading, which doesn't scroll away */
+function above(c){const e=c&&$('c'+c.id),l=$('list'),p=$('pb').getBoundingClientRect();if(!e||!p.height)return;const b=e.getBoundingClientRect(),over=b.bottom+10-p.top;if(over>0)l.scrollTop+=Math.min(over,Math.max(0,b.top-l.getBoundingClientRect().top-($('top'+c.ti)?.offsetHeight||0)))}
+/* An edit clears the tick, because the tick was for the old text. Typing the old text again, or Esc, brings it back */
+function retext(value){const v=value.trim(),[x0,v0]=JSON.parse(e0),same=(sel.me?v:v||sel.x)===(v0?.fix??x0).trim(),u=v0==='ok'||v0?.k||v0?.u?{u:1}:{},put=o=>{if(Object.keys(o).length)V[sel.id]=o;else delete V[sel.id]};
+  if(sel.me)sel.x=value;if(same){if(v0)V[sel.id]=v0;else delete V[sel.id]}else put(!sel.me&&v&&v!==sel.x?{fix:v,k:0,...u}:u);if(sel.me)store()}
+/* A saved file has no bar, so its settings switch between light and dark. Around the viewer the bar does that, and saves the page */
+for(const x of document.querySelectorAll('inApp' in document.documentElement.dataset?'.alone':'.web'))x.remove();
+(${TIPS})(document);
+/* Escape closes an open menu, also one opened with the mouse from the bar outside, when nothing in it has the focus */
+document.addEventListener('keydown',e=>{const d=!$('dm').hidden;if(e.key!=='Escape'||!d&&$('gl').hidden||e.target.closest?.('#dw,#gp'))return;e.preventDefault();e.stopPropagation();if(d)$('down').onclick({detail:0});else settings(false,true)},true);
+window.saidwhere={
+  /* The summary as it is now, for a file of its own: the points that the settings let through, with the edits as their text and the ticks. What was deleted or reworded isn't in it */
+  snap(only){const v={},top=D.top.map(t=>({...t,claims:chosen(t.claims,only)})).filter((t,i,a)=>!only||t.claims.length||a.slice(i+1,i+1+kids(i)).some(t=>t.claims.length));
+    for(const k in V)if(k[0]==='@'&&k!=='@title')v[k]=V[k];
+    for(const t of top){for(const c of t.claims){c.x=say(c);if(done(c))v[c.id]='ok';delete c.f0;delete c.alt0}if(t.o?.c&&V[t.o.c.id])v[t.o.c.id]=V[t.o.c.id]}
+    return JSON.parse(JSON.stringify({title:val('t'),top,ticks:v}))},looked:null,save:null,
+  /* Opens or closes the menu of 'down' or 'gb', and closes the other one; null closes both */
+  menu(k,key){if(k!=='down'&&!$('dm').hidden)$('down').onclick({detail:1});if(k!=='gb'){settings(false);$('kl').hidden=true}if(k)$(k).onclick({detail:key?0:1})}};
+`;
+
+/* Reads the recording that saveHTML put at the end of the page. Uint8Array.fromBase64 is newer than the rest, so atob stands in for it */
+const REC = "addEventListener('DOMContentLoaded',()=>{const R=[...document.querySelectorAll('script.rec')];if(!R.length||!D.timed)return;const L=R.map(r=>{const s=r.textContent;r.remove();let b;if(Uint8Array.fromBase64)b=Uint8Array.fromBase64(s);else{const t=atob(s);b=new Uint8Array(t.length);for(let i=0;i<t.length;i++)b[i]=t.charCodeAt(i)}const f=new File([b],r.dataset.name||'recording',{type:r.dataset.type||''});f.off=+r.dataset.off||0;return f});$('aud').onchange({target:{files:L}})});\n";
+/* Several tracks of one meeting (a microphone and the computer's sound, or one per person) play as one recording. The longest is the player itself, which the rest follow: play, pause, seek and speed. Each can be muted.
+   off: how many seconds after the player a track starts, negative if it started before. A track is quiet before its start and after its end */
+const TRACKS = "const TRK=[];async function tracks(L,p){const len=f=>new Promise(r=>{const a=new Audio(),u=URL.createObjectURL(f);a.preload='metadata';a.onloadedmetadata=a.onerror=()=>{const d=a.duration;a.removeAttribute('src');a.load();URL.revokeObjectURL(u);r(isFinite(d)?d:0)};a.src=u});const d=L.length>1?await Promise.all(L.map(len)):[0],o=L.map((f,i)=>[f,d[i]]).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);for(const a of TRK.splice(0)){URL.revokeObjectURL(a.src);a.remove()}if(p.src)URL.revokeObjectURL(p.src);p.muted=false;p.src=URL.createObjectURL(o[0]);p.dataset.name=o[0].name;for(const f of o.slice(1)){const a=document.createElement('audio');a.preload='auto';a.src=URL.createObjectURL(f);a.dataset.name=f.name;a.off=+f.off||0;a.defaultPlaybackRate=a.playbackRate=p.playbackRate;(TRK.at(-1)||p).after(a);TRK.push(a)}window.saidwhere.recs=o;window.saidwhere.offs=()=>[0,...TRK.map(a=>a.off)];listed();return o[0]}\nconst align=(hard)=>{const p=$('player');for(const a of TRK){const t=p.currentTime-a.off,on=t>=0&&(!isFinite(a.duration)||t<a.duration);a.playbackRate=p.playbackRate;if(!on){if(!a.paused)a.pause();if(hard)a.currentTime=Math.max(0,Math.min(t,a.duration||0));continue}if(hard||a.paused||Math.abs(a.currentTime-t)>.3)a.currentTime=t;if(!p.paused&&a.paused)a.play().catch(()=>{})}};\n{const p=$('player');p.addEventListener('play',()=>align(true));p.addEventListener('seeked',()=>align(true));p.addEventListener('pause',()=>TRK.forEach(a=>a.pause()));p.addEventListener('ratechange',()=>TRK.forEach(a=>a.playbackRate=p.playbackRate));p.addEventListener('timeupdate',()=>{if(!p.paused)align(false)})}\nfunction listed(){const b=$('trk'),m=$('trm'),A=[$('player'),...TRK];$('tp').hidden=b.hidden=!TRK.length;m.hidden=true;b.setAttribute('aria-expanded','false');b.textContent=A.length+' tracks';m.innerHTML='<p>Click a track to mute it. Seconds: when it starts after the first one</p>'+A.map((a,i)=>{const n=E(a.dataset.name||'Track '+(i+1));return `<div class=\"tr\"><button data-i=\"${i}\" aria-pressed=\"${!a.muted}\" title=\"Click to mute or unmute\">${n}</button>`+(i?`<label><input type=\"number\" step=\"0.1\" data-i=\"${i}\" value=\"${a.off}\" aria-label=\"Start of ${n}, in seconds after the first track\">s</label>`:'<span>leads</span>')+'</div>'}).join('')}\n$('trk').onclick=()=>{const m=$('trm'),o=m.hidden;m.hidden=!o;$('trk').setAttribute('aria-expanded',o)};$('trm').onclick=e=>{const x=e.target.closest('button');if(!x)return;const a=[$('player'),...TRK][+x.dataset.i];a.muted=!a.muted;x.setAttribute('aria-pressed',!a.muted)};$('trm').oninput=e=>{const x=e.target.closest('input');if(!x)return;const v=parseFloat(x.value);TRK[+x.dataset.i-1].off=isFinite(v)?v:0;align(true)};document.addEventListener('pointerdown',e=>{if(!e.target.closest('#tp')){$('trm').hidden=true;$('trk').setAttribute('aria-expanded','false')}});\n";
+
+/* logo: an SVG, icon: a <link> for the tab, both '' when there is no logo */
+export function viewer(template, { logo = '', icon = '' } = {}) {
+  let h = brand(template);
+  const sub = (from, to, n = 1) => { h = all(h, from, to, n) };
+  /* Settings under the app's own name, so the input screen and the viewer share light and dark */
+  sub("'meeting-trace:", "'saidwhere:", 5);
+  sub('</style></head>', CSS + '</style></head>');
+
+  /* The tab icon, and a small logo with the name beside the header's buttons, where it takes no row of its own. The page around the viewer has both already */
+  sub('<title>__TITLE__</title>', `<title>__TITLE__</title>\n${icon}`);
+  sub('<div class="tools">', `<div class="tools"><span id="sw">${logo}<span>${NAME}</span></span>`);
+  /* The bar's light/dark button and the colors in the settings are one choice */
+  sub("x.setAttribute('aria-pressed',x.dataset.look===at)};put();", "x.setAttribute('aria-pressed',x.dataset.look===at);window.saidwhere.looked?.(at)};put();window.saidwhere.look=k=>{if(k!==at&&Object.hasOwn(N,k)){at=k;put()}};if(ld){ld.onclick=e=>{const x=e.target.closest('button');if(!x||x.getAttribute('aria-pressed')==='true')return;const a=Object.keys(LIGHT),b=Object.keys(DARK);at=a.includes(at)?b[a.indexOf(at)]:a[b.indexOf(at)];put();try{localStorage.setItem(LK,at)}catch(e){}};ld.onkeydown=$('so').onkeydown}");
+  /* The settings only choose the color: ten of them, shown as they look in the current light or dark */
+  sub('  m.innerHTML=Object.entries(N).map(([k,n])=>`<button data-look="${k}" aria-label="${n}"></button>`).join(\'\');\n', "  const ld=$('ld');let G;\n");
+  sub('const put=()=>{R.dataset.look=at;', "const put=()=>{R.dataset.look=at;const g=Object.hasOwn(DARK,at)?DARK:LIGHT;if(g!==G){G=g;m.innerHTML=Object.entries(G).map(([k,n])=>`<button data-look=\"${k}\" aria-label=\"${n}\" data-tip=\"${n}\"></button>`).join('')}if(ld)for(const x of ld.children)x.setAttribute('aria-pressed',(x.dataset.ld==='dark')===(G===DARK));");
+  sub('aria-label="Settings" hidden><b>Colors</b>', 'aria-label="Settings" hidden><button id="sv" class="web">AI Services</button><b class="alone">Appearance</b><div id="ld" class="sg alone" role="group" aria-label="Appearance"><button data-ld="light">Light</button><button data-ld="dark">Dark</button></div><b>Colors</b>');
+
+  /* Every heading starts open, so that no flagged point is out of sight */
+  sub('open=new Set(OPEN)', 'open=new Set(D.top.map(t=>t.id))');
+  sub('if(go){goto(c.c[n][0]);nearby()}draw()}', 'if(go){goto(c.c[n][0]);nearby()}above(c);draw()}');
+  sub('<span class="dot" role="img" aria-label="Flagged"></span>', '<span class="dot" role="img" aria-label="Flagged" title="Flagged: open to see why"></span>');
+  /* Reading a quote is not asking to hear it. Only its time asks for a recording. In the transcript the text asks as well, until the window was closed once */
+  sub("play(by[c.c[qi][0]],e.target.closest('.t'));", "{const t=e.target.closest('.t');if(t||aloud||$('player').src)play(by[c.c[qi][0]],t)}");
+  /* Going on without audio is only for now. Kept, it would leave the times dead for good, with nothing to say why */
+  sub("try{mute=!!localStorage.getItem(KEY+'-norec')}catch(e){}", '');
+  sub("$('nr').onclick=()=>{$('ask').close();hush2(true);point(true)};", "$('nr').onclick=()=>{$('ask').close();point(true)};");
+  /* A saved file starts with the summary as it was then (now), until the reader changes something in it. Without storage it still has that */
+  sub("const KEY=D.key,", "const got=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},KEY=D.key,");
+  sub('const o=JSON.parse(localStorage.getItem(DOC));', 'const o=got(DOC)||D.now?.[0];');
+  sub('let V={};try{V=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}', 'let V=got(KEY)||D.now?.[1]||{};');
+
+  /* The transcript is always shown in full. The filter doesn't take out what the summary has, it dims it */
+  sub("if(unc&&s.cov){cut++;continue}gap();", '');
+  sub('<div class="s${b?', '<div class="s${unc&&s.cov?\' cov\':\'\'}${b?');
+  sub("if(unc||find)filter(false,'')", "if(find)filter(unc,'')");
+  sub('`Not in the summary: ${S.filter(s=>!s.cov).length} / ${S.length}`', '`Not in the summary: ${S.filter(s=>!s.cov).length} / ${S.length}. The rest is dimmed`');
+  sub("unc?'Showing only what the summary left out. Click to show all':'Only what the summary left out'", "unc?'Stop dimming what is in the summary':'Dim what is in the summary'");
+  sub('aria-label="Only what the summary left out" data-tip="Only what the summary left out"', 'aria-label="Dim what is in the summary" data-tip="Dim what is in the summary"');
+
+  /* The marks */
+  sub(',say=c=>fix(c)||c.x;', ',say=c=>fix(c)||c.x;' + CODE);
+  sub('${badge(c)}</span>`+', '${badge(c)}</span>`+under(c,on)+');
+  sub('<p class="warn">${E(c.f)}</p>`:\'\'}', '<p class="warn">${E(c.f)}</p>`:\'\'}${offers(c)}');
+  sub('${E(say(c).trim()?say(c):BLANK)}', "${E(say(c).trim()?say(c):c.me?BLANK:'(no text)')}");
+  sub('y.textContent=v||BLANK;', "y.textContent=v||(c.me?BLANK:'(no text)');");
+  sub("const mark=(c=sel)=>{const n=$('c'+c.id);save();commit();prog();if(!n)return;", "const mark=(c=sel)=>{const n=$('c'+c.id);save();commit();prog();if(!n)return;notes(n,c);");
+  sub("if((i=g('x'))!==undefined)", "if((i=g('use'))!==undefined){use(c,+i);return true}\n  if((i=g('x'))!==undefined)");
+
+  /* Merging keeps the offers of both points; Restore Original brings back what the point came with */
+  sub("k2=done(t)&&done(c);if(c.f", "k2=done(t)&&done(c);if(c.alt){t.alt0??=t.alt||0;t.alt=[...t.alt||[],...c.alt]}if(c.f");
+  sub('delete V[c.id];if(c.f0!==undefined)', 'delete V[c.id];if(c.alt0!==undefined){if(c.alt0)c.alt=c.alt0;else delete c.alt;delete c.alt0}if(c.f0!==undefined)');
+  sub('delete n.f0;', 'delete n.f0;delete n.alt0;');
+
+  /* The tick is cleared when the text changes, and the point says why */
+  const typing = part(h, /if\(sel\.me\)\{sel\.x=e\.target\.value;.*?;mark\(\)\};$/m, 'the handler for typing in a point');
+  sub(typing, 'retext(e.target.value);mark()};');
+  sub('if(v?.fix)v.k=v.k?0:1;', 'if(v?.fix){v.k=v.k?0:1;delete v.u}');
+  sub('if(c.me)c.x=t.topic;else', 'if(c.me){c.x=t.topic;delete V[c.id]}else');
+
+  /* Export */
+  sub('print window">PDF</button>', 'print window">PDF</button><button data-f="html" class="web" data-n="With Transcript" title="A page like this one, in a single file">HTML Page</button>');
+  sub("$('gb').onclick=", "if($('sv'))$('sv').onclick=()=>{settings(false);window.saidwhere.services?.()};$('gb').onclick=");
+  sub("(only,f)=>f==='copy'?copy(only):", "(only,f)=>f==='html'?window.saidwhere.save?.(only):f==='copy'?copy(only):");
+  const note = part(h, /none=xo==='ok'&&!k;\$\('dn'\)\.textContent=none\?.*?;if\(none\)/, 'the note in the export menu');
+  sub(note, "z=C.filter(c=>c.f&&!done(c)&&say(c).trim()).length,none=xo==='ok'&&!k;$('dn').textContent=none?'Nothing is checked yet. Settings has the option to export all points.':xo==='ok'?`${k} checked of ${n} points. To export all, change it in Settings.`:`All ${n} points${z?`, ${z} still flagged`:''}. To export only checked ones, change it in Settings.`;if(none)");
+  /* What the template keeps in a tooltip is written out above */
+  sub("if(none)delete $('dn').dataset.tip;else $('dn').dataset.tip=xo==='ok'?'To export all points, change it in Settings':'To export only checked points, change it in Settings';", '');
+
+  /* Without a recording the player has nothing to play, so only the buttons to load one and to read the transcript aloud are left, in the corner. Reading aloud brings the whole bar back.
+     Without times there can be no recording, and the bar is how to read aloud, so it stays */
+  sub('id="fl" data-tip="Load Recording">', 'id="fl">'); sub('<input type="file" id="aud"', '<span aria-hidden="true">Load Recording</span><input type="file" multiple id="aud"'); sub('<input type="file" id="aud2"', '<input type="file" multiple id="aud2"');
+  /* The tracks button stands before the speed, and only shows when there are several */
+  sub("e.target.closest?.('#fx,#find,#tn,#hd input')", "e.target.closest?.('#fx,#find,#tn,#hd input,#trm input')");
+  sub('<div id="sp">', '<div id="tp" hidden><button id="trk" hidden aria-expanded="false" aria-controls="trm"></button><div id="trm" hidden></div></div><div id="sp">');
+  sub("const B=$('pb');if(rk||", "const B=$('pb');B.classList.toggle('bare',D.timed&&!rk&&!$('player').src);if(rk||");
+  /* The recording that plays is the one an exported page takes along */
+  sub("e=>{const f=e.target.files[0];if(!f)return;const p=$('player');if(p.src)URL.revokeObjectURL(p.src);p.src=URL.createObjectURL(f);", "async e=>{const L=[...e.target.files];if(!L.length)return;const p=$('player'),f=await tracks(L,p);$('pb').classList.remove('bare');const hb=document.querySelector('#dm [data-f=html]');if(hb)hb.dataset.n='With Recording';");
+  /* A page exported with its recording has it at the end, in base64. It plays as if it had been loaded by hand */
+  sub('\npick(null);\n}</script>', "\n$('pb').classList.toggle('bare',D.timed&&!$('player').src);pick(null);\n" + TRACKS + REC + "}</script>");
+  /* The timeline counts minutes, and says so */
+  sub('fill="var(--mut)">${m}</text>', 'fill="var(--mut)">${m}${D.timed?\'m\':\'\'}</text>');
+  /* The times in the accent's color are of sentences the summary cites */
+  sub(' title="\'+(dry()', ' title="\'+(b?\'Cited by the summary. \':\'\')+(dry()');
+  return h;
+}

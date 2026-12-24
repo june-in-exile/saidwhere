@@ -1,0 +1,72 @@
+{
+ "segments": {
+  "timed": false,
+  "end": 6,
+  "dual": false,
+  "estimated": [],
+  "segments": [
+   {
+    "id": 1,
+    "who": "Mia",
+    "t": 1,
+    "play": 0,
+    "approx": false,
+    "turn": 0,
+    "text": "Let's look at last week's numbers first",
+    "twin": null
+   },
+   {
+    "id": 2,
+    "who": "Leo",
+    "t": 2,
+    "play": 0,
+    "approx": false,
+    "turn": 1,
+    "text": "Orders are up by a fifth",
+    "twin": null
+   },
+   {
+    "id": 3,
+    "who": "Mia",
+    "t": 3,
+    "play": 0,
+    "approx": false,
+    "turn": 2,
+    "text": "Do we have enough in stock",
+    "twin": null
+   },
+   {
+    "id": 4,
+    "who": "Leo",
+    "t": 4,
+    "play": 0,
+    "approx": false,
+    "turn": 3,
+    "text": "Enough for two weeks",
+    "twin": null
+   },
+   {
+    "id": 5,
+    "who": "Mia",
+    "t": 5,
+    "play": 0,
+    "approx": false,
+    "turn": 4,
+    "text": "Then we look again next week",
+    "twin": null
+   },
+   {
+    "id": 6,
+    "who": "Leo",
+    "t": 6,
+    "play": 0,
+    "approx": false,
+    "turn": 5,
+    "text": "No problem",
+    "twin": null
+   }
+  ]
+ },
+ "numbered": "1|Mia: Let's look at last week's numbers first\n2|Leo: Orders are up by a fifth\n3|Mia: Do we have enough in stock\n4|Leo: Enough for two weeks\n5|Mia: Then we look again next week\n6|Leo: No problem\n",
+ "data": "{\"title\":\"Weekly meeting\",\"when\":\"2026-01-05 09:30\",\"made\":false,\"people\":\"Mia, Leo\",\"key\":\"trace-24e495539da2\",\"timed\":false,\"end\":6,\"est\":[],\"names\":true,\"seg\":[[1,1,0,\"Mia\",\"Let's look at last week's numbers first\",null,0,0],[2,2,0,\"Leo\",\"Orders are up by a fifth\",null,1,0],[3,3,0,\"Mia\",\"Do we have enough in stock\",null,0,0],[4,4,0,\"Leo\",\"Enough for two weeks\",null,0,0],[5,5,0,\"Mia\",\"Then we look again next week\",null,0,0],[6,6,0,\"Leo\",\"No problem\",null,0,0]],\"top\":[{\"topic\":\"Numbers\",\"claims\":[{\"id\":\"77a65a59\",\"x\":\"Orders are up by a fifth\",\"c\":[[2,\"up by a fifth\"]]}]}],\"nq\":1,\"blk\":false}"
+}

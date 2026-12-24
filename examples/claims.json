@@ -1,0 +1,21 @@
+[
+  {"topic": "Decisions", "claims": [
+    {"text": "The garden opens on Saturday, May 16, because the water connection is late.", "cites": [[2, "the water connection is late"], [4, "May 9 is out"], [6, "we open on Saturday the sixteenth"]]},
+    {"text": "Ten raised beds will be built at first.", "cites": [[10, "We have wood for eight beds"], [13, "Let's start with eight"]], "flag": "The transcript says eight beds at first; ten was only Theo's wish."},
+    {"text": "Dogs will not be allowed in the garden.", "cites": [[22, "Let's not decide that today"], [22, "We'll put it to the members in June"]], "flag": "Nothing was decided about dogs; the members are to be asked in June."}
+  ]},
+  {"topic": "Tasks", "claims": [
+    {"text": "Priya", "children": [
+      {"text": "Call the city every Monday about the pipe", "cites": [[7, "someone to call the city every week, or the pipe slips again"], [8, "I'll call them every Monday"]]}
+    ]},
+    {"text": "Mara", "children": [
+      {"text": "Ask the hardware store to lend drills", "cites": [[17, "I have two drills. We need at least two more"], [18, "I'll ask the hardware store if they lend us some"]]},
+      {"text": "Order drinks and snacks for the opening", "cites": [], "flag": "Nothing in the transcript is about drinks or snacks."}
+    ]},
+    {"text": "The beds are built on May 9 and 10.", "cites": [[15, "Beds will be built the weekend before, so the ninth and tenth"]]}
+  ]},
+  {"topic": "Open", "claims": [
+    {"text": "The sign has to be repainted.", "cites": [[19, "What about the sign?"], [20, "that has to be repainted"]]},
+    {"text": "The art class has agreed to repaint the sign.", "cites": [[20, "Let's ask the art class, but I haven't talked to them yet"]], "flag": "The art class has not been asked yet."}
+  ]}
+]

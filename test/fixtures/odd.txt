@@ -1,0 +1,3 @@
+[00:01] Ann: tab	and no-break, anext line, zero﻿width & <b>tags</b> $& $1 \ "quotes"
+[٠٠:٠٤] Bob: Arabic digits in the time
+[00:08] 𝐙ed: 𝐙 is outside the BMP, so is 😀 </script><script>alert(1)</script>

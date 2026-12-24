@@ -1,0 +1,112 @@
+{
+ "segments": {
+  "timed": false,
+  "end": 10,
+  "dual": false,
+  "estimated": [],
+  "segments": [
+   {
+    "id": 1,
+    "who": "?",
+    "t": 1,
+    "play": 0,
+    "approx": false,
+    "turn": 0,
+    "text": "Notes from the call",
+    "twin": null
+   },
+   {
+    "id": 2,
+    "who": "Ann",
+    "t": 2,
+    "play": 0,
+    "approx": false,
+    "turn": 1,
+    "text": "The office moves in June.",
+    "twin": null
+   },
+   {
+    "id": 3,
+    "who": "Bob",
+    "t": 3,
+    "play": 0,
+    "approx": false,
+    "turn": 2,
+    "text": "Who tells the landlord?",
+    "twin": null
+   },
+   {
+    "id": 4,
+    "who": "Ann",
+    "t": 4,
+    "play": 0,
+    "approx": false,
+    "turn": 3,
+    "text": "I will, before Friday. And then we also need new",
+    "twin": null
+   },
+   {
+    "id": 5,
+    "who": "Ann",
+    "t": 5,
+    "play": 0,
+    "approx": false,
+    "turn": 3,
+    "text": "chairs, desks and lamps, And then we also need new",
+    "twin": null
+   },
+   {
+    "id": 6,
+    "who": "Ann",
+    "t": 6,
+    "play": 0,
+    "approx": false,
+    "turn": 3,
+    "text": "chairs, desks and lamps, And then we also need new",
+    "twin": null
+   },
+   {
+    "id": 7,
+    "who": "Ann",
+    "t": 7,
+    "play": 0,
+    "approx": false,
+    "turn": 3,
+    "text": "chairs, desks and lamps, And then we also need new",
+    "twin": null
+   },
+   {
+    "id": 8,
+    "who": "Ann",
+    "t": 8,
+    "play": 0,
+    "approx": false,
+    "turn": 3,
+    "text": "chairs, desks and lamps,",
+    "twin": null
+   },
+   {
+    "id": 9,
+    "who": "Ann",
+    "t": 9,
+    "play": 0,
+    "approx": false,
+    "turn": 4,
+    "text": "Reminder: bring the keys",
+    "twin": null
+   },
+   {
+    "id": 10,
+    "who": "Bob",
+    "t": 10,
+    "play": 0,
+    "approx": false,
+    "turn": 5,
+    "text": "Fine by me.",
+    "twin": null
+   }
+  ]
+ },
+ "numbered": "1|?: Notes from the call\n2|Ann: The office moves in June.\n3|Bob: Who tells the landlord?\n4|Ann: I will, before Friday. And then we also need new\n5|Ann: chairs, desks and lamps, And then we also need new\n6|Ann: chairs, desks and lamps, And then we also need new\n7|Ann: chairs, desks and lamps, And then we also need new\n8|Ann: chairs, desks and lamps,\n9|Ann: Reminder: bring the keys\n10|Bob: Fine by me.\n",
+ "data": "{\"title\":\"Office\",\"when\":\"2026-01-05 09:30\",\"made\":false,\"people\":\"Ann, Bob\",\"key\":\"trace-de8165e01361\",\"timed\":false,\"end\":10,\"est\":[],\"names\":true,\"seg\":[[1,1,0,\"?\",\"Notes from the call\",null,0,0],[2,2,0,\"Ann\",\"The office moves in June.\",null,1,0],[3,3,0,\"Bob\",\"Who tells the landlord?\",null,0,0],[4,4,0,\"Ann\",\"I will, before Friday. And then we also need new\",null,0,0],[5,5,0,\"Ann\",\"chairs, desks and lamps, And then we also need new\",null,0,0],[6,6,0,\"Ann\",\"chairs, desks and lamps, And then we also need new\",null,0,0],[7,7,0,\"Ann\",\"chairs, desks and lamps, And then we also need new\",null,0,0],[8,8,0,\"Ann\",\"chairs, desks and lamps,\",null,0,0],[9,9,0,\"Ann\",\"Reminder: bring the keys\",null,0,0],[10,10,0,\"Bob\",\"Fine by me.\",null,0,0]],\"top\":[{\"topic\":\"Office\",\"claims\":[{\"id\":\"6bad1906\",\"x\":\"The office moves in June.\",\"c\":[[2,\"moves in June\"]]}]}],\"nq\":1,\"blk\":false}"
+}

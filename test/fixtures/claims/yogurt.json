@@ -1,0 +1,29 @@
+{
+ "conclusion": [],
+ "actions": [],
+ "summary": [
+  {
+   "topic": "Budget",
+   "claims": [
+    {
+     "text": "The budget stays at 40,000.",
+     "cites": [
+      [
+       1,
+       "The budget is 40,000"
+      ]
+     ]
+    },
+    {
+     "text": "The price is watched first.",
+     "cites": [
+      [
+       15,
+       "𝐙ed price"
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}
