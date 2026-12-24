@@ -34,7 +34,7 @@
 @media(prefers-reduced-motion:reduce){#tour-cur{display:none}}
 </style>
 <div id="tour" role="dialog" aria-label="Quick tour" hidden></div>
-<button id="tour-again" hidden>Show the tour</button>
+<button id="tour-again" hidden>Take the tour</button>
 <div id="tour-cur" aria-hidden="true" hidden><svg viewBox="0 0 24 24"><path d="M3 2l15 8.5-6.6 1.6 3.9 7.4-2.8 1.5-3.9-7.4L3 18.5z" fill="#111" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></div>
 <script>
 addEventListener('load',()=>{
@@ -44,15 +44,22 @@ addEventListener('load',()=>{
   addEventListener('keydown',e=>{if((e.key==='ArrowDown'||e.key==='ArrowUp')&&!e.target.closest?.('input,textarea,[contenteditable=true]'))moved=true},true);
   let asked=0;addEventListener('click',e=>{if(e.target.closest?.('.q'))asked=Date.now()},true);
   q('#player')?.addEventListener('play',()=>{if(Date.now()-asked<3000)heard=true});
+  /* Rearranging counts only when a drag of a handle, or Tab and Shift Tab, changed the order; a heading folding up or a filter changes what is drawn, not the order */
+  let moves=0;const watch=()=>{const was=order();setTimeout(()=>{if(order()!==was)moves++},150)};let held=null;
+  addEventListener('pointerdown',e=>{if(e.target.closest?.('.grip'))held=order()},true);
+  addEventListener('pointercancel',()=>{held=null},true);
+  addEventListener('pointerup',()=>{if(held===null)return;const was=held;held=null;setTimeout(()=>{if(order()!==was)moves++},150)},true);
+  /* A focused handle also moves its point with the arrow keys */
+  addEventListener('keydown',e=>{if(e.key==='Tab'&&!e.target.closest?.('#tour')||(e.key==='ArrowUp'||e.key==='ArrowDown')&&e.target.closest?.('.grip'))watch()},true);
   /* Each step: what to light up, and when it counts as done. A step with no ok is only to read, and Next ticks it off */
   const S=[
     {h:'Move between points',p:'Click a point, then use <kbd>↓</kbd> <kbd>↑</kbd> to go to the next or previous one.',at:()=>q('.cl.on')||q('.cl'),ok:()=>moved},
     {h:'See where it came from',p:'The selected point lists the sentences it was based on. Click one to hear that moment.',at:()=>q('.cl.on .q'),ok:()=>heard},
-    {h:'Show only flagged points',p:'Points the AI isn\u2019t sure about have a dot. Click the dot count at the top to see just those.',at:()=>q('#fF'),ok:()=>q('#fF')?.getAttribute('aria-pressed')==='true'},
+    {h:'Show only flagged points',p:'Points the AI isn\u2019t sure about are flagged with a dot. Click the dot count at the top to show only those.',at:()=>q('#fF'),ok:()=>q('#fF')?.getAttribute('aria-pressed')==='true'},
     {h:'Tick what\u2019s right',p:'If a point checks out, tick its box. The counter at the top shows your progress.',at:()=>q('.cl.on .ck')||[...document.querySelectorAll('.cl .ck')].find(n=>n.offsetParent),start:()=>{ticks0=ticks()},ok:()=>ticks()>ticks0},
-    {h:'Edit anything',p:'Press <kbd>Enter</kbd> or double-click a point to change its text. The title and names work the same way.',at:()=>q('.cl.on .h')||q('.cl .h'),ok:()=>!!q('.cl textarea,.cl input:not([type]),.cl input[type=text],.cl [contenteditable=true]')},
-    {h:'Drag to rearrange',p:'Drag the handle on a point\u2019s left to move it, to the right to nest it, or onto another point to merge.',at:()=>q('.cl.on .grip')||q('.cl .grip'),start:()=>{order0=order()},ok:()=>order()!==order0,drag:true}];
-  let i=0,done=S.map(()=>false),lit=null,timer=0,order0='',ticks0=0;
+    {h:'Edit anything',p:'Click a point or heading and press <kbd>Enter</kbd> to edit it, or just double-click it. The title and attendee names work the same way.',at:()=>q('.cl.on .h')||q('.cl .h'),start:()=>{/* The last step leaves focus on a tick box, where Enter would untick it */const f=document.activeElement;if(f?.closest?.('#list button'))f.blur()},ok:()=>!!q('.cl textarea,.cl input:not([type]),.cl input[type=text],.cl [contenteditable=true]')},
+    {h:'Drag to rearrange',p:'Drag the handle to the left of a point: up or down to move it, right to nest it, or onto another point to merge the two.',at:()=>q('.cl.on .grip')||q('.cl .grip'),start:()=>{moves0=moves},ok:()=>moves>moves0,drag:true}];
+  let i=0,done=S.map(()=>false),lit=null,timer=0,moves0=0,ticks0=0;
   const ticks=()=>document.querySelectorAll('.ck[aria-checked=true]').length;
   const order=()=>[...document.querySelectorAll('.cl')].map(n=>n.dataset.c+'<'+(n.parentElement.closest('.cl')?.dataset.c||'')).join();
   /* The pointer glides in toward the step's target and clicks, again every few seconds until the step is done */
@@ -63,7 +70,7 @@ addEventListener('load',()=>{
     if(S[i].drag)setTimeout(()=>{cur.classList.add('tap');cur.style.transform=`translate(${x}px,${y+70}px)`;setTimeout(()=>cur.classList.remove('tap'),900)},1000);else if(S[i].tap!==false)setTimeout(()=>{cur.classList.remove('tap');cur.getBoundingClientRect();cur.classList.add('tap')},1000)}
   const light=n=>{if(lit===n)return;lit?.classList.remove('tour-hi');lit=n;n?.classList.add('tour-hi')};
   function draw(){const s=S[i],last=i===S.length-1;
-    box.innerHTML=`<div class="tk">Quick tour<ol>${S.map((_,k)=>`<li class="${done[k]?'ok':k===i?'now':''}">${done[k]?'✓':k+1}</li>`).join('')}</ol><button class="x" aria-label="Close the tour">×</button></div><h3>${s.h}</h3><p>${s.p}</p>${done[i]?'<p class="done">✓ Done</p>':''}<div class="nav">${i?'<button data-go="-1">Back</button>':''}${last&&done[i]?'<a class="go" href="/">Try it on your meeting</a>':`<button class="go" data-go="1">${last?'Finish':done[i]||!s.ok?'Next':'Skip'}</button>`}</div>`}
+    box.innerHTML=`<div class="tk">Quick tour<ol>${S.map((_,k)=>`<li class="${done[k]?'ok':k===i?'now':''}">${done[k]?'✓':k+1}</li>`).join('')}</ol><button class="x" aria-label="Close the tour">×</button></div><h3>${s.h}</h3><p>${s.p}</p>${done[i]?'<p class="done">✓ Done</p>':''}<div class="nav">${i?'<button data-go="-1">Back</button>':''}${last&&done[i]?'<a class="go" href="/">Try it on your own meeting</a>':`<button class="go" data-go="1">${last?'Finish':done[i]||!s.ok?'Next':'Skip'}</button>`}</div>`}
   function go(k){i=k;if(i>=S.length){close();return}S[i].start?.();draw();/* After the page has redrawn, as it does when a filter turns on */setTimeout(()=>S[i]?.at()?.scrollIntoView({block:'center',behavior:'smooth'}),300);shown=Date.now()-2200}
   function tick(){const n=S[i].at();light(n);if(Date.now()-shown>3000){shown=Date.now();show()}if(done[i])cur.hidden=true;if(!done[i]&&S[i].ok?.()){done[i]=true;draw();if(i<S.length-1)setTimeout(()=>{if(done[i]&&i<S.length-1)go(i+1)},1200)}}
   function open(){box.hidden=false;again.hidden=true;moved=heard=false;done=S.map(()=>false);go(0);clearInterval(timer);timer=setInterval(tick,250)}
