@@ -1,6 +1,6 @@
 {
   "name": "saidwhere",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "/saidwhere:saidwhere turns a meeting transcript into a summary page where every point links back to the sentence it came from, so the summary can be checked in seconds.",
   "author": {
     "name": "june-in-exile",

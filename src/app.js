@@ -3,7 +3,7 @@ import { AnswerError, TO_ANSWER, TO_MODELS, TraceError, apart, asSubtitles, askA
 const $ = id => document.getElementById(id), slot = k => document.querySelector(`[data-slot=${k}]`);
 /* File contents only ever go through textContent and value, never through innerHTML */
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e };
-const store = { get(k) { try { return localStorage.getItem(k) } catch (e) { return null } }, set(k, v) { try { localStorage.setItem(k, v); return true } catch (e) { return false } } };
+const store = { get(k) { try { return localStorage.getItem(k) } catch (e) { return null } }, set(k, v) { try { localStorage.setItem(k, v); return true } catch (e) { return false } }, drop(k) { try { localStorage.removeItem(k) } catch (e) { } }, keys() { try { return Object.keys(localStorage) } catch (e) { return [] } } };
 const some = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
 tips(document);
@@ -64,7 +64,7 @@ const settle = () => { given = false; opened = { ...have.transcript, summary: BO
 /* made: the transcript came from the recording here. Then the summary that was in sight stays, because it is what the reader wants checked */
 function leave(made, was) { const o = opened; opened = null; for (const k of was ? FIELDS : stale) typed.delete(k); if (have.recording === o.recording) { have.recording = null; more = [] } if (!made && BOX.summary.value === o.summary) BOX.summary.value = ''; if (!given) readClaims('') }
 /* When it can't be kept, the one before it must not come back in its place */
-const keepLast = () => { if (have.transcript && !keep(LAST, { name: origin, text: BOX.transcript.value, heard, summary: BOX.summary.value })) store.set(LAST, '') };
+const keepLast = () => { if (have.transcript && !keep(LAST, { name: origin, text: BOX.transcript.value, heard, summary: BOX.summary.value })) { store.set(LAST, ''); room(false) } };
 function readTranscript(made = false) {
   const text = BOX.transcript.value, name = origin, was = have.transcript?.id;
   have.transcript = null; tell('mnote', '');
@@ -441,7 +441,7 @@ const prompt = () => { const s = BOX.summary.value; return fillPrompt(PROMPTS[s.
 
 /* ---------- Meeting details ---------- */
 /* What was typed for a transcript comes back with it, together with the name its ticks are stored under. So the ticks survive a reload, and also another title */
-const slotOf = t => 'saidwhere:file:' + t.id;
+const slotOf = t => SLOT + t.id;
 const memory = t => { const m = kept(slotOf(t)); return m && typeof m === 'object' ? m : {} };
 /* The closed row shows what is filled in, so nothing is used without being seen */
 const brief = () => { $('short').textContent = $('short').title = FIELDS.map(k => $(k).value.trim()).filter(Boolean).join(' · ') };
@@ -464,29 +464,27 @@ let data = null;
 /* The bar shows the parts that belong to the screen */
 const screen = res => { document.body.classList.toggle('opened', res); $('input').hidden = res; $('result').hidden = !res };
 const tally = (long, short) => $('sum').replaceChildren(el('span', long, 'long'), el('span', short, 'short'));
+/* A file name can be the meeting's title, unless it only says what kind of file it is */
+const named = t => { const from = t.name.replace(/\.[^.]+$/, ''), generic = /^(transcript|transcription|segments|subtitles?|captions?|meeting|recording|audio|untitled|text|output)([ _-]*\(?\d+\)?)?$/i.test(from); return generic ? '' : from };
 function open() {
   const { transcript: t, claims: c, recording: r } = have;
   if (!t || !c) return;
   if (!dated()) { $('details').open = true; $('wday').focus(); return }
   const [title, when, people] = FIELDS.map(k => $(k).value.trim()), m = memory(t);
-  /* A file name can be the meeting's title, unless it only says what kind of file it is */
-  const from = t.name.replace(/\.[^.]+$/, ''), named = /^(transcript|transcription|segments|subtitles?|captions?|meeting|recording|audio|untitled|text|output)([ _-]*\(?\d+\)?)?$/i.test(from) ? '' : from;
-  let res; try { res = review(t.J, c, { title: title || named || 'Untitled meeting', when, people: people || undefined, key: typeof m.key === 'string' ? m.key : undefined }) } catch (e) { res = { ok: false, errors: ['This answer could not be read.'] } }
+  let res; try { res = review(t.J, c, { title: title || named(t) || 'Untitled meeting', when, people: people || undefined, key: typeof m.key === 'string' ? m.key : undefined }) } catch (e) { res = { ok: false, errors: ['This answer could not be read.'] } }
   if (!res.ok) { tell('anote', res.errors[0], true); return }
-  keep(slotOf(t), { title, when, people, key: res.data.key, answer, asked }); settle(); typed.clear();
+  const ok = enter(t, { ...m, title, when, people, key: res.data.key, answer, asked, ...boxes(), shown: res.data.title, points: res.stats.points, at: Date.now() }); settle(); typed.clear();
   if (!picked) { picked = look(); store.set(LOOK, picked) }
   const s = res.stats, odd = stranger(s, res.lost); data = res.data; hook = null;
-  $('sum').classList.toggle('bad', odd);
   const lost = s.quotes - s.found, n = `${s.found} of ${some(s.quotes, 'quote')} found${lost && !odd ? `, the other${lost > 1 ? ` ${lost} are` : ' is'} flagged` : ''}. `, long = n + (odd ? 'This answer was probably made from a different transcript.' : 'Whether they support the points is for you to judge.');
-  tally(long, n + (odd ? 'Probably a different transcript.' : 'You judge whether they fit.'));
-  $('sum').title = `${long} ${some(s.points, 'point')}, ${s.flagged} flagged, ${s.cover}% of the transcript cited${s.moved ? `. ${some(s.moved, 'quote')} had the wrong sentence number, which was corrected` : ''}`;
+  headline = () => { $('sum').classList.toggle('bad', odd); tally(long, n + (odd ? 'Probably a different transcript.' : 'You judge whether they fit.')); $('sum').title = facts }; const facts = `${long} ${some(s.points, 'point')}, ${s.flagged} flagged, ${s.cover}% of the transcript cited${s.moved ? `. ${some(s.moved, 'quote')} had the wrong sentence number, which was corrected` : ''}`; room(ok);
   cited = new Set(data.top.flatMap(t => t.claims.flatMap(c => c.c.map(([i]) => i)))); wave();
   menu(false); screen(true);
   const f = el('iframe'); f.setAttribute('aria-label', data.title); f.allow = 'clipboard-write *'; // on file:// no origin counts as the same, so * is needed
   f.onload = () => {
     const w = f.contentWindow, d = f.contentDocument, a = d.getElementById('aud');
     hook = w.saidwhere; hook.look(look());
-    hook.save = saveHTML; hook.services = () => settings(); mirror(d); new w.MutationObserver(() => mirror(d)).observe(d.querySelector('.tools'), { attributes: true, subtree: true, attributeFilter: ['aria-expanded', 'class'] });
+    hook.save = saveHTML; hook.full = () => room(false); hook.services = () => settings(); mirror(d); new w.MutationObserver(() => mirror(d)).observe(d.querySelector('.tools'), { attributes: true, subtree: true, attributeFilter: ['aria-expanded', 'class'] });
     /* The viewer gives the focus back to its own button, which is hidden here. Only after Esc: copying needs the focus to stay in the viewer */
     for (const k in MENU) d.getElementById(MENU[k]).focus = () => { if (w.event?.key === 'Escape') $(k).focus() };
     hook.looked = v => { if (v !== look()) { picked = v; paint() } };
@@ -526,6 +524,75 @@ function mirror(d) {
 for (const k in MENU) $(k).onclick = e => { if (!hook) { if (k === 'gear' && !data) { menu($('menu').hidden); if (!e.detail && !$('menu').hidden) $('svc').focus() } return } $('view').firstChild.contentWindow.focus(); hook.menu(MENU[k], !e.detail) };
 /* A click in the bar is outside the viewer, which can't notice it. Light and dark leave the settings open, to see the colors change */
 addEventListener('pointerdown', e => { if (!e.target.closest?.('#menu,#out,#gear,#look')) { menu(false); hook?.menu(null) } });
+
+/* ---------- The meetings kept in this browser ---------- */
+/* Each has a record of its own under slotOf: what was in the boxes, the AI's answer, the details, and the name its ticks and edits are stored under. shown, points and at are for the list */
+const SLOT = 'saidwhere:file:', boxes = () => ({ name: origin, text: BOX.transcript.value, heard, summary: BOX.summary.value });
+const meetings = () => store.keys().filter(k => k.startsWith(SLOT)).map(k => [k.slice(SLOT.length), kept(k)]).filter(([, m]) => m && typeof m === 'object').sort(([, a], [, b]) => (b.at || 0) - (a.at || 0));
+/* What was written last, to try again once there is room */
+let entry = null;
+/* Half of the lines are the same. A record from before the text was kept has none to compare */
+const alike = (a, b) => { if (!a) return true; const l = a.split('\n'), have = new Set(b.split('\n')); return l.filter(x => have.has(x)).length >= l.length / 2 };
+function enter(t, m) {
+  entry = [t, m]; const ok = keep(slotOf(t), m);
+  /* Without room for the transcript, at least what was always kept */
+  if (!ok) { const { text, heard, summary, ...rest } = m; keep(slotOf(t), rest) }
+  /* A transcript with some words corrected is the same meeting, and has the same name for its ticks: only the new one stays */
+  else for (const [id, o] of meetings()) if (id !== t.id && o.key && o.key === m.key && alike(o.text, m.text)) store.drop(SLOT + id);
+  return ok;
+}
+/* The browser gives a site only so much room, and then keeps nothing more. That must not go unseen: the ticks would be gone after a reload */
+let tight = false, headline = null;
+function room(ok) {
+  tight = !ok; $('old').classList.toggle('full', tight); $('old').dataset.tip = tight ? 'Browser storage is full. Delete old meetings to make room' : 'Meetings kept in this browser';
+  if (!data) return; if (!tight) { headline?.(); return }
+  $('sum').classList.add('bad'); $('sum').title = ''; tally('Browser storage is full, so changes are no longer kept. Delete old meetings under Meetings, or export this one now.', 'Storage is full, changes are not kept. Delete old meetings.');
+}
+/* The meeting in the boxes, also when it was never opened. false when leaving it would lose something */
+function stash() {
+  const t = have.transcript; if (!t) return !BOX.transcript.value.trim() && !BOX.summary.value.trim() && !given;
+  const m = memory(t), [title, when, people] = FIELDS.map(k => $(k).value.trim()), c = have.claims ? { answer, asked } : {};
+  const ok = keep(slotOf(t), { ...m, ...c, title, when, people, ...boxes(), shown: m.key && m.shown || title || named(t) || 'Untitled meeting', at: m.at || Date.now() }); if (!ok) room(false); return ok;
+}
+/* Nothing is lost with one press: the first one only asks */
+const sure = (b, ask, f) => { const was = b.textContent; b.onclick = () => { if (b.classList.contains('sure')) { f(); return } b.classList.add('sure'); b.textContent = ask }; b.onblur = () => { b.classList.remove('sure'); b.textContent = was } };
+const day = t => { const d = new Date(t), p = x => String(x).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}` };
+let loose = false;
+function listMeetings() {
+  const L = meetings(), at = have.transcript?.id;
+  $('kept').replaceChildren(...L.map(([id, m]) => {
+    /* The title and the time may have been changed in the viewer */
+    const v = m.key && kept(m.key) || {}, title = v['@title'] || m.shown || m.title || 'Untitled meeting', when = v['@when'] ?? m.when, can = typeof m.text === 'string' && !!m.text.trim();
+    const li = el('li'), to = el('button', undefined, 'to'), rid = el('button', 'Delete', 'rid');
+    to.append(el('b', title), el('small', [when, m.answer ? m.points && some(m.points, 'point') : 'no summary yet', m.at && `last opened ${day(m.at)}`, !can && 'add its transcript again to open it'].filter(Boolean).join(' · ')));
+    to.disabled = !can; to.title = title; if (id === at) { li.className = 'at'; to.setAttribute('aria-current', 'true') }
+    to.onclick = () => {
+      if (id === at) { $('meets').close(); if (!data && have.claims && about() === asked) open(); return }
+      if (loose) { loose = false; tell('knote', tight ? 'There is no room to keep the meeting you have now, so it would be lost. Delete an old one, or press again to go on without it.' : 'What is in the boxes now is not a meeting yet and would be lost. Press again to go on without it.', 'warn'); return }
+      change(m);
+    };
+    rid.setAttribute('aria-label', `Delete ${title}`); sure(rid, 'Delete?', () => { forget(id, m); settled() }); li.append(to, rid); return li;
+  }));
+  if (!L.length) $('kept').append(el('li', 'No meetings yet. Each one you open is kept here.', 'none')); $('wipe').hidden = !L.length;
+  tell('knote', tight ? 'Browser storage is full, so nothing new is kept. Delete meetings you no longer need.' : 'Kept in this browser only, unencrypted. An exported page has only the meeting it is made from.', tight);
+}
+function change(m) {
+  $('meets').close(); if (data) back();
+  have.recording = have.transcript = opened = null; more = []; typed.clear(); stale = new Set(); claimsFrom = ''; readClaims('');
+  heard = Array.isArray(m.heard) ? m.heard : null; origin = String(m.name || ''); BOX.transcript.value = m.text; BOX.summary.value = String(m.summary || ''); readTranscript();
+  if (have.transcript && have.claims && about() === asked) open();
+}
+/* Its ticks and edits go too, but not those of a page exported from it, which has a name of its own (key-…). Nor what the last recordings became, if it is this meeting */
+function forget(id, m) {
+  store.drop(SLOT + id); if (m.key && !meetings().some(([, o]) => o.key === m.key)) for (const k of store.keys()) if (k === m.key || k.startsWith(m.key + ':doc:')) store.drop(k);
+  if (m.heard) { const h = JSON.stringify(m.heard); keep(HEARD, past().filter(([, S]) => JSON.stringify(S) !== h)) }
+  if (id === have.transcript?.id) clear();
+}
+function clear() { entry = null; if (data) back(); have.recording = opened = null; more = []; for (const k in BOX) BOX[k].value = ''; readClaims(''); typed.clear(); for (const k of FIELDS) $(k).value = ''; showWhen(); dated(); brief(); heard = null; readTranscript() }
+/* After deleting there may be room again for what could not be kept */
+function settled() { if (tight) { const ok = !entry || enter(...entry); room(ok); if (ok) hook?.again() } loose = !stash(); listMeetings(); $('h8').focus() }
+$('old').onclick = () => { menu(false); loose = !stash(); listMeetings(); $('meets').showModal(); $('h8').focus() };
+sure($('wipe'), 'Delete All?', () => { for (const [id, m] of meetings()) forget(id, m); store.drop(HEARD); clear(); $('wipe').blur(); settled() });
 
 readClaims('');
 /* The meeting from the last time is back. Only the recording has to be chosen again: a page can't open files by itself */

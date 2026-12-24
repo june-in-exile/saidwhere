@@ -199,7 +199,7 @@ async function flow(url, browser, tmp) {
 
   /* One kind of tooltip everywhere, also on a disabled button, and none of the browser's own beside it */
   const tip = async (at, sel) => { await p.mouse.move(640, 890); await at.locator(sel).first().hover({ force: true }); await at.locator('#tip').waitFor(); const e = at.locator('#tip'), s = await e.evaluate(e => { const c = getComputedStyle(e), r = e.getBoundingClientRect(); return [c.fontSize, c.backgroundColor, c.color, c.borderRadius, r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight] }); assert.equal(await at.locator(sel).first().evaluate(e => e.title), ''); return [await e.innerText(), JSON.stringify(s)] };
-  const all = []; for (const [at, sel, re] of [[p, '#gear', /^Settings$/], [p, '#out', /^Export$/], [p, '#look', /^Use Dark Colors$/], [p, '#back', /^Everything you entered is still there$/], [p, '#sum', /points/], [v, '#fU', /^Dim what/], [v, '#fl', /Recording/], [v, '.ck', /^Looks Right/], [v, '.grip', /^Drag to move/]]) { const [t, s] = await tip(at, sel); assert.match(t, re); all.push(s) }
+  const all = []; for (const [at, sel, re] of [[p, '#gear', /^Settings$/], [p, '#out', /^Export$/], [p, '#look', /^Use Dark Colors$/], [p, '#back', /^Everything you entered is still there$/], [p, '#sum', /points/], [v, '#fU', /^Dim what/], [v, '.ck', /^Looks Right/], [v, '.grip', /^Drag to move/]]) { const [t, s] = await tip(at, sel); assert.match(t, re); all.push(s) }
   assert.equal(new Set(all).size, 1, all.join('\n')); assert.ok(all[0].endsWith('true]')); await p.mouse.move(640, 890); await v.locator('#tip').waitFor({ state: 'hidden' }); assert.match(await v.locator('.ck').first().getAttribute('title'), /^Looks Right/);
 
   /* Light and dark are one setting */
@@ -422,9 +422,9 @@ async function firstTime(url, browser) {
     /* Every heading is open, so the flagged point shows, and the counter and the dot say what they are */
     assert.equal(await v.locator('.top[aria-expanded=false]').count(), 0); assert.equal(await v.locator('.cl').count(), 3); assert.equal(await v.locator('.cl .dot').count(), 1); assert.equal(await v.locator('.cl .dot').getAttribute('title'), 'Flagged: open to see why');
     assert.match(await v.locator('#fF>span').evaluate(e => e.innerText + getComputedStyle(e, '::after').content), /1" flagged"/); assert.ok((await v.locator('#fF').boundingBox()).width > 70);
-    /* An opened point offers its corrections with a mouse as well */
-    await v.locator('.cl .h').first().click(); assert.deepEqual(await v.locator('.cl.on .act button').evaluateAll(l => l.filter(e => e.offsetParent).map(e => e.textContent)), ['Edit', 'Change Sources', 'Delete']);
-    await v.locator('.cl.on [data-fix]').click(); assert.equal(await v.locator('.cl.on').evaluate(e => e.contains(document.activeElement) || !!e.querySelector('[contenteditable],textarea,input')), true); await p.keyboard.press('Escape');
+    /* With a mouse an opened point shows no buttons for its corrections: they are for touch and narrow screens. Enter edits it */
+    await v.locator('.cl .h').first().click(); assert.deepEqual(await v.locator('.cl.on .act button').evaluateAll(l => l.filter(e => e.offsetParent).map(e => e.textContent)), []);
+    await v.locator('.cl.on .h').press('Enter'); assert.equal(await v.locator('.cl.on').evaluate(e => e.contains(document.activeElement) || !!e.querySelector('[contenteditable],textarea,input')), true); await p.keyboard.press('Escape');
     /* Reading a quote doesn't ask for a recording. Its time and the play button do */
     if (!await v.locator('.cl.on .q').count()) await v.locator('.cl .h').first().click();
     await v.locator('.cl.on .q').first().click(); await p.waitForTimeout(150); assert.equal(await v.locator('dialog[open]').count(), 0); for (let k = 0; k < 2; k++) { await v.locator('.cl.on .q .t').first().click(); await v.locator('dialog[open]').waitFor(); await v.locator('#nr').click() } assert.equal(await v.locator('#fl>span').innerText(), 'Load Recording');
@@ -559,7 +559,52 @@ async function splitting(url, browser) {
   } finally { await ctx.close() }
   console.log('ok splitting', url.slice(0, 7));
 }
+/* The meetings kept in this browser: going from one to another, deleting them, and what an exported page has in it */
+async function meetings(url, browser) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true }), p = await ctx.newPage(), noise = [], { v, says } = helpers(p);
+  p.on('pageerror', e => noise.push(e.message)); p.setDefaultTimeout(8000); await p.goto(url);
+  const A = '[00:01] Ann: Apricots arrive on Monday.\n[00:09] Bob: We need forty crates.', B = '[00:01] Kim: Bicycles are moved in June.\n[00:09] Lee: The shed is painted first.';
+  const points = (text, quote) => JSON.stringify([{ topic: 'Plan', claims: [{ text, cites: [[1, quote]] }] }]), rows = () => p.locator('#kept .to b').allTextContents(), row = name => p.locator('#kept li', { hasText: name });
+  const enter = async (t, c, title) => { await p.fill('#ttext', t); await p.fill('#stext', c); if (!await p.isVisible('#title')) await p.click('#details summary'); await p.fill('#title', title); await p.click('#go'); await v.locator('.cl').first().waitFor() };
+  await p.click('#old'); assert.match(await p.textContent('#kept'), /^No meetings yet/); assert.equal(await p.isVisible('#wipe'), false); await p.keyboard.press('Escape');
+
+  await enter(A, points('Fruit comes on Monday', 'Apricots arrive'), 'Fruit'); await v.locator('.ck').click(); assert.match(await v.locator('#prog').innerText(), /1 \/ 1/); await p.click('#back');
+  await enter(B, points('The bicycles move', 'Bicycles are moved'), 'Shed');
+  /* Without a recording there are only two buttons, with no bar around them. They follow the bar's opacity and blur in the settings */
+  assert.equal(await v.locator('#pb').evaluate(e => { const c = getComputedStyle(e); return [e.className, c.borderTopWidth, c.boxShadow, c.backdropFilter].join() }), 'bare,0px,none,none');
+  const glass = () => v.locator('#pb :is(#fl,#rb)').evaluateAll(l => l.map(e => { const c = getComputedStyle(e); return [c.backgroundColor.match(/[\d.]+(?=\))/)[0], c.backdropFilter].join() })), slide = (id, x) => v.locator(id).evaluate((e, x) => { e.value = x; e.dispatchEvent(new Event('input')) }, x);
+  assert.deepEqual(await glass(), Array(2).fill('0.3,blur(3px)')); await slide('#oi', 70); await slide('#bi', 12); assert.deepEqual(await glass(), Array(2).fill('0.7,blur(12px)')); await slide('#oi', 30); await slide('#bi', 3);
+  /* From the open summary straight to the other one, with its tick, its transcript and its details */
+  await p.click('#old'); assert.deepEqual(await rows(), ['Shed', 'Fruit']); assert.equal(await p.locator('#kept [aria-current]').innerText().then(s => s.split('\n')[0]), 'Shed');
+  await row('Fruit').locator('.to').click(); await v.locator('.cl', { hasText: 'Fruit comes on Monday' }).waitFor(); assert.match(await v.locator('#prog').innerText(), /1 \/ 1/);
+
+  /* An exported page has the open meeting and nothing of the others */
+  await p.click('#out'); const [d] = await Promise.all([p.waitForEvent('download'), v.locator('#dm [data-f=html]').click()]), html = readFileSync(await d.path(), 'utf8');
+  assert.match(html, /Apricots arrive/); assert.doesNotMatch(html, /Bicycles|shed is painted|Shed|Kim/); assert.doesNotMatch(html, /id="kept"|id="old"/);
+
+  await p.click('#back'); assert.equal(await p.inputValue('#ttext'), A); assert.equal(await p.inputValue('#title'), 'Fruit');
+  /* A transcript that was never opened is kept on leaving it. It has no summary, so it comes back to the boxes */
+  const C = '[00:01] Zoe: Candles are sold out.\n[00:09] Max: Order more.'; await p.fill('#ttext', C); await p.click('#old'); assert.equal((await rows()).length, 3); await row('Shed').locator('.to').click(); await v.locator('.cl', { hasText: 'The bicycles move' }).waitFor();
+  await p.click('#old'); await row('no summary yet').locator('.to').click(); assert.equal(await p.inputValue('#ttext'), C); assert.equal(await p.isVisible('#input'), true); assert.equal(await p.isDisabled('#go'), true);
+  /* What can't be kept isn't dropped with one press */
+  await p.fill('#ttext', ''); await p.fill('#stext', '- Mine alone'); await p.click('#old'); await row('Fruit').locator('.to').click(); await says('knote', /would be lost/); assert.equal(await p.inputValue('#stext'), '- Mine alone'); await row('Fruit').locator('.to').click(); await v.locator('.cl').first().waitFor();
+
+  /* Deleting asks once, takes the ticks along and leaves the other meetings and the services alone */
+  await p.evaluate(() => localStorage.setItem('saidwhere:ai', '{"url":"https://a.example/v1","key":"k","model":"m"}')); const all = () => p.evaluate(() => JSON.stringify(localStorage));
+  await p.click('#old'); await row('Fruit').locator('.rid').click(); assert.equal(await row('Fruit').locator('.rid').innerText(), 'Delete?'); assert.match(await all(), /Apricots/); await row('Fruit').locator('.rid').click();
+  assert.equal((await rows()).includes('Fruit'), false); assert.doesNotMatch(await all(), /Apricots|Fruit/); assert.match(await all(), /Bicycles/); assert.equal(await p.inputValue('#ttext'), ''); assert.equal(await p.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('trace-')).length), 0);
+
+  /* When the browser has no room left, both screens say so. Deleting makes room, and what could not be kept is kept then */
+  await row('Shed').locator('.to').click(); await v.locator('.cl').first().waitFor();
+  await p.evaluate(() => { let n = 0; for (const k of [1e6, 1e5, 1e4, 1e3, 100, 10, 1]) for (; ;) try { localStorage.setItem('saidwhere:file:' + 'f'.repeat(40 - String(n).length) + n, JSON.stringify({ title: 'Filler ' + n, x: 'x'.repeat(k) })); n++ } catch (e) { break } let z = ''; for (; ;) try { localStorage.setItem('z', z); z += 'z' } catch (e) { break } });
+  await v.locator('.ck').click(); await says('sum', /storage is full/); await p.click('#old'); await says('knote', /storage is full/); assert.equal(await p.evaluate(() => document.getElementById('old').classList.contains('full')), true);
+  await p.evaluate(() => [...document.querySelectorAll('#kept li')].find(l => l.querySelector('b').textContent === 'Filler 0').querySelector('.rid').id = 'one'); await p.click('#one'); await p.click('#one'); await says('knote', /^Kept in this browser only/); assert.match(await p.textContent('#sum'), /1 of 1 quote found/);
+  assert.equal(await p.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('trace-') && localStorage[k].includes('ok')).length), 1);
+  await p.click('#wipe'); await p.click('#wipe'); assert.match(await p.textContent('#kept'), /^No meetings yet/); assert.doesNotMatch(await all(), /Bicycles|Candles|Filler/); assert.match(await all(), /a\.example/); await p.keyboard.press('Escape'); assert.equal(await p.isVisible('#input'), true);
+  await p.reload(); assert.equal(await p.inputValue('#ttext'), ''); assert.deepEqual(noise, []);
+  console.log('ok meetings', url.slice(0, 7));
+}
 /* At the same time, each in a browser of its own, because they use the clipboard */
 const disk = pathToFileURL(join(root, 'index.html')).href, alone = async (f, url) => { const c = await chromium.launch({ channel: 'chrome' }); try { await f(url, c, mkdtempSync(join(tmp, 'run-'))) } finally { await c.close() } };
-const done = await Promise.allSettled([alone(firstTime, disk), alone(transcribing, disk), alone(lengths, disk), alone(splitting, disk), alone(aloud, disk), alone(flow, disk), alone(flow, `http://127.0.0.1:${server.address().port}/`)]);
+const done = await Promise.allSettled([alone(firstTime, disk), alone(transcribing, disk), alone(lengths, disk), alone(splitting, disk), alone(aloud, disk), alone(meetings, disk), alone(flow, disk), alone(flow, `http://127.0.0.1:${server.address().port}/`)]);
 server.close(); rmSync(tmp, { recursive: true }); for (const r of done) if (r.reason) throw r.reason;

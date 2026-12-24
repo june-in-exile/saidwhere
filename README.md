@@ -57,7 +57,7 @@ To try it without an AI service, drop `transcript.txt` and `claims.json` from [`
 
 The page sends nothing by itself. There is no server behind it and no tracking. Only when you press **Find Sources**, or **Start** for a recording, or open the list of models in the settings, does something go out, with your API key: the recording to the speech-to-text address you entered, the prompt with the whole transcript to the AI address, only the key for the list of models (`GET …/v1/models`), and nothing anywhere else. The screen that shows the summary can't send anything: there the browser blocks every request.
 
-Your ticks, edits, the details you type, the last transcript and summary you entered, the last five transcripts made from recordings (each with the recording's name, size and date), the AI's answers and the addresses and API keys of the services are kept in this browser's local storage, unencrypted. The keys are never part of an exported file.
+Every meeting you open, with its transcript, its summary, your ticks and edits and the details you type, the last transcript and summary you entered, the last five transcripts made from recordings (each with the recording's name, size and date), the AI's answers and the addresses and API keys of the services are kept in this browser's local storage, unencrypted. The keys are never part of an exported file, and neither is any meeting but the one you export. **Meetings**, in the bar on top, lists what is kept and deletes it, one by one or all at once. The addresses and keys stay until you empty them in the settings.
 
 **Find Sources** sends the whole transcript to whoever runs the service, unless it is a machine of your own.
 
@@ -74,7 +74,7 @@ npm run build   # -> index.html
 npm test
 ```
 
-[Development](docs/development.md) describes the code, the optional tests, and and how the skill in [`skills/saidwhere`](skills/saidwhere) gets the summary screen.
+[Development](docs/development.md) describes the code, the optional tests, and how the skill in [`skills/saidwhere`](skills/saidwhere) gets the summary screen.
 
 ## Hosted copy
 

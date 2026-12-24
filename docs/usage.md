@@ -14,6 +14,14 @@ You need a transcript or a recording. The summary is optional.
 
 The last meeting, with its transcript and summary, comes back when you open the page again. Only the recording has to be chosen anew.
 
+## Earlier meetings
+
+**Meetings**, in the bar on top, lists the meetings kept in this browser, the last opened first. Click one to go to it, from the input screen or from an open summary. Its ticks, edits and details come along, and only its recording has to be chosen anew. A transcript you haven't made a summary of yet is kept too when you open the list. A meeting from before the list existed may say that its transcript has to be added again, because it wasn't kept then.
+
+**Delete** takes away the meeting with its ticks and edits, and **Delete All** takes away every one, with the transcripts made from recordings. Both ask once, and can't be undone. Your AI services, the colors and pages you have exported stay.
+
+A browser gives a page only so much room, about 5 million characters. An hour's meeting can take 80,000, most of it the transcript. When it is full, the page says that changes are no longer kept, until you delete a meeting.
+
 ## Listening
 
 Click a sentence, or its time, to play the recording from there. If none is loaded, the page asks for it. Once you have closed that window, clicking the text doesn't ask again until you reopen the page, but clicking a time still does. **Read Aloud**, beside **Load Recording** at the bottom right, starts at the top of what is in view, whenever you like. In the window you can also choose **Read Aloud Instead**: a voice on your device then reads the transcript from that sentence on, and clicking another one goes on from there without asking. It is a voice reading the text, not the recording, so it can't tell you whether the transcript is right. A note points to the button that loads the recording later. Once it is loaded, it plays instead.
@@ -28,7 +36,7 @@ A point is flagged when one of its quotes isn't in the transcript, or when the A
 
 Exports don't carry the flags. To export only what you have checked, choose **Checked Only** in Settings.
 
-**HTML Page**, in the export menu, saves a single file that works on its own. It has the summary as you see it, with your edits and ticks. The whole transcript is in it, so think before you share it. So is the recording, every track of it, when one is playing: the menu then says **With Recording**, the file is about a third larger than the recording, and whoever opens it can listen without loading anything.
+**HTML Page**, in the export menu, saves a single file that works on its own. It has the summary as you see it, with your edits and ticks. The whole transcript is in it, so think before you share it. The other meetings kept in this browser are not. So is the recording, every track of it, when one is playing: the menu then says **With Recording**, the file is about a third larger than the recording, and whoever opens it can listen without loading anything.
 
 ## Starting from a recording
 
