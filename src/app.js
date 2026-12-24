@@ -445,14 +445,17 @@ const slotOf = t => 'saidwhere:file:' + t.id;
 const memory = t => { const m = kept(slotOf(t)); return m && typeof m === 'object' ? m : {} };
 /* The closed row shows what is filled in, so nothing is used without being seen */
 const brief = () => { $('short').textContent = $('short').title = FIELDS.map(k => $(k).value.trim()).filter(Boolean).join(' · ') };
-const WHEN = $('whenhelp').textContent, dated = () => { const v = $('when').value.trim(), ok = !v || validWhen(v); $('when').setAttribute('aria-invalid', !ok); $('whenhelp').textContent = ok ? WHEN : 'Write 2026-01-05 or 2026-01-05 09:30'; return ok };
+/* The date and the time are picked apart; #when holds them together, as they are kept. A time without a date is the only way to get it wrong */
+const WHEN = $('whenhelp').textContent, dated = () => { const v = $('when').value.trim(), ok = !v || validWhen(v); $('wday').setAttribute('aria-invalid', !ok); $('whenhelp').textContent = ok ? WHEN : 'Pick a date too, or clear the time'; return ok };
+const joinWhen = () => { const d = $('wday').value, t = $('wtime').value; $('when').value = d || t ? [d, t].filter(Boolean).join(' ') : '' };
+const showWhen = () => { const m = /^(\d{4}-\d\d-\d\d)(?: (\d\d:\d\d))?$/.exec($('when').value.trim()); $('wday').value = m && validWhen(m[0]) ? m[1] : ''; $('wtime').value = m && validWhen(m[0]) ? m[2] ?? '' : ''; joinWhen() };
+for (const k of ['wday', 'wtime']) { $(k).oninput = () => { joinWhen(); $('when').oninput() }; $(k).onblur = dated; $(k).onkeydown = e => { if (e.key === 'Enter' && !$('go').disabled) open() } }
 function recall() {
-  const m = memory(have.transcript); for (const k of FIELDS) if (!typed.has(k)) $(k).value = typeof m[k] === 'string' ? m[k] : ''; dated(); brief();
+  const m = memory(have.transcript); for (const k of FIELDS) if (!typed.has(k)) $(k).value = typeof m[k] === 'string' ? m[k] : ''; showWhen(); dated(); brief();
   /* The answer opened with this transcript the last time, unless another one is waiting */
   if (typeof m.answer === 'string' && (!have.claims || !given && opened && opened.id !== have.transcript.id)) { readClaims(m.answer, false, BOX.summary.value.trim() && typeof m.asked === 'string' ? m.asked : undefined); if (have.claims) settle() }
 }
 for (const k of FIELDS) { $(k).oninput = () => { typed.add(k); stale.delete(k); brief(); if (k === 'when' && $(k).getAttribute('aria-invalid') === 'true') dated() }; $(k).onkeydown = e => { if (e.key === 'Enter' && !e.isComposing && !$('go').disabled) open() } }
-$('when').onblur = dated;
 
 /* ---------- Check, then the viewer ---------- */
 /* The viewer shows text from others, so there the browser keeps blocking every request */
@@ -464,7 +467,7 @@ const tally = (long, short) => $('sum').replaceChildren(el('span', long, 'long')
 function open() {
   const { transcript: t, claims: c, recording: r } = have;
   if (!t || !c) return;
-  if (!dated()) { $('details').open = true; $('when').focus(); return }
+  if (!dated()) { $('details').open = true; $('wday').focus(); return }
   const [title, when, people] = FIELDS.map(k => $(k).value.trim()), m = memory(t);
   /* A file name can be the meeting's title, unless it only says what kind of file it is */
   const from = t.name.replace(/\.[^.]+$/, ''), named = /^(transcript|transcription|segments|subtitles?|captions?|meeting|recording|audio|untitled|text|output)([ _-]*\(?\d+\)?)?$/i.test(from) ? '' : from;

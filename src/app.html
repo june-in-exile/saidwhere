@@ -56,7 +56,8 @@
       <summary><svg class="i" aria-hidden="true"><use href="#i-cal"/></svg><span>Meeting Details</span><span id="short"></span></summary>
       <div class="fields">
         <label class="wide">Title<input id="title" autocomplete="off"><span>Left blank: the transcript’s file name, or Untitled meeting</span></label>
-        <label>Date and time<input id="when" autocomplete="off" placeholder="YYYY-MM-DD HH:MM" aria-describedby="whenhelp"><span id="whenhelp">Optional. Time can be left out</span></label>
+        <!-- Picked as a date and an optional time. #when holds them as one value, 2026-01-05 or 2026-01-05 09:30, which is what is kept and checked -->
+        <label>Date and time<input id="when" type="hidden"><span class="pair"><input id="wday" type="date" aria-label="Date" aria-describedby="whenhelp"><input id="wtime" type="time" aria-label="Time" aria-describedby="whenhelp"></span><span id="whenhelp">Optional. Time can be left out</span></label>
         <label>Attendees<input id="people" autocomplete="off" placeholder="Ann, Bob"><span>Left blank: the transcript’s speakers</span></label>
       </div>
     </details>

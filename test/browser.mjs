@@ -104,10 +104,10 @@ async function flow(url, browser, tmp) {
   assert.match(await refused(JSON.stringify([{ topic: 'A', claims: [{ text: 'x', cites: 'none' }, { text: 'y', cites: [], flag: 'f', id: '"><img src=x onerror=top.hacked=1>' }] }]), /“cites” must be a list.* And 1 more/), /item 1: “cites”[^]*item 2: “id”/); assert.ok(await off('#go')); assert.equal(await boxes(), still);
 
   /* A bad date opens the details and points at the field */
-  await p.click('#details summary'); await p.fill('#when', '2026-13-05'); await p.click('#details summary'); assert.equal(await p.textContent('#short'), '2026-13-05');
-  await ask(reply(PARTLY)); await says('anote', /6 points with 5 quotes\. Ready to open/); await p.waitForFunction(() => document.activeElement.id === 'when');
-  assert.equal(await p.isVisible('#go'), true); assert.equal(await p.getAttribute('#when', 'aria-invalid'), 'true'); assert.equal(await boxes(), still);
-  await p.fill('#when', '2026-01-05'); await p.click('#details summary');
+  await p.click('#details summary'); await p.fill('#wtime', '09:30'); await p.click('#details summary'); assert.equal(await p.textContent('#short'), '09:30');
+  await ask(reply(PARTLY)); await says('anote', /6 points with 5 quotes\. Ready to open/); await p.waitForFunction(() => document.activeElement.id === 'wday');
+  assert.equal(await p.isVisible('#go'), true); assert.equal(await p.getAttribute('#wday', 'aria-invalid'), 'true'); assert.equal(await boxes(), still);
+  await p.fill('#wtime', ''); await p.fill('#wday', '2026-01-05'); await p.click('#details summary');
 
   /* Partly wrong quotes: the page opens with every point, and the wrong ones are marked */
   await p.click('#go'); await opened();
@@ -163,7 +163,7 @@ async function flow(url, browser, tmp) {
   assert.match(await p.innerText('#sum'), /0 of 2 quotes found\. This answer was probably made from a different transcript/);
 
   /* A clean answer: the same page as build.py's data in the adapted viewer. Files dropped anywhere find their place, the recording too */
-  await p.click('#back'); await p.click('#details summary'); await p.fill('#title', 'Launch <img src=x onerror=top.hacked=1> $&'); await p.fill('#when', '2026-01-05 09:30'); await p.click('#details summary');
+  await p.click('#back'); await p.click('#details summary'); await p.fill('#title', 'Launch <img src=x onerror=top.hacked=1> $&'); await p.fill('#wday', '2026-01-05'); await p.fill('#wtime', '09:30'); await p.click('#details summary');
   await p.evaluate(([c, w]) => { const d = new DataTransfer(); d.items.add(new File([c], 'claims.json')); d.items.add(new File([Uint8Array.from(atob(w), x => x.charCodeAt(0))], 'meeting.wav', { type: 'audio/wav' })); document.body.dispatchEvent(new DragEvent('drop', { dataTransfer: d, bubbles: true, cancelable: true })) }, [clean, b.toString('base64')]);
   await p.waitForFunction(() => document.querySelector('[data-slot=recording] .name').textContent === 'meeting.wav' && /3 points/.test(document.getElementById('anote').textContent)); assert.equal(await boxes(), still);
   await p.click('#go'); await opened(); assert.equal(await v.locator('.cl').count(), 4); assert.equal(await dots(), 1); assert.equal(await strip(), bar);
@@ -438,7 +438,7 @@ async function firstTime(url, browser) {
     const KIM = '[00:01] Kim: We move the office in June.\n[00:09] Lee: Boxes arrive on Monday.', title = async x => { await p.click('#details summary'); await p.fill('#title', x); await p.click('#details summary') }, again = async () => { await p.fill('#ttext', TALK); await p.click('#go'); await v.locator('.cl').first().waitFor(); await p.click('#back') };
     await again(); await title('Of the old one'); await p.fill('#ttext', KIM); assert.equal(await p.inputValue('#title'), ''); assert.equal(await p.inputValue('#stext'), ''); assert.equal(await p.isDisabled('#go'), true); assert.notEqual(await p.textContent('[data-slot=recording] .name'), 'meeting.wav'); assert.doesNotMatch(await p.textContent('#anote'), /points/);
     /* A recording and details that were added for the new one before its transcript stay as well */
-    await again(); await title('Old'); await pick('recording', wav); await p.fill('#ttext', ''); await p.click('#details summary'); await p.fill('#when', '2026-02-03'); await p.click('#details summary'); await p.fill('#ttext', KIM); assert.equal(await p.textContent('[data-slot=recording] .name'), 'meeting.wav'); assert.deepEqual([await p.inputValue('#title'), await p.inputValue('#when')], ['', '2026-02-03']); await p.click('#drop');
+    await again(); await title('Old'); await pick('recording', wav); await p.fill('#ttext', ''); await p.click('#details summary'); await p.fill('#wday', '2026-02-03'); await p.click('#details summary'); await p.fill('#ttext', KIM); assert.equal(await p.textContent('[data-slot=recording] .name'), 'meeting.wav'); assert.deepEqual([await p.inputValue('#title'), await p.inputValue('#when')], ['', '2026-02-03']); await p.click('#drop');
     await again(); await p.fill('#stext', '- Boxes'); await p.fill('#ttext', '[00:01] Kim: We move the office in June.\n[00:09] Lee: Boxes arrive on Monday.'); assert.equal(await p.inputValue('#stext'), '- Boxes'); await p.fill('#ttext', TALK); await p.click('#go'); await v.locator('.cl').first().waitFor(); await p.click('#back'); await dropped('next.json', JSON.stringify([{ topic: 'A', claims: [{ text: 'June', cites: [[1, 'in June']] }] }])); await p.fill('#ttext', '[00:01] Kim: We move the office in June.\n[00:09] Lee: Boxes arrive on Monday.'); await says('anote', /1 point with 1 quote\. Ready/); await p.fill('#stext', ''); await p.fill('#ttext', TALK); await p.fill('#stext', 'Mine');
     /* Once there is a summary for what is in the boxes, Open Summary stands out instead of Find Sources, and nothing moves. Another summary turns it back, and the older one can still be opened */
     const row = () => p.evaluate(() => ['mind', 'anote', 'go'].map(i => { const { x, y, width, height } = document.getElementById(i).getBoundingClientRect(); return [x, y + scrollY, width, height] })), looks = () => p.evaluate(() => ['mind', 'go'].map(i => getComputedStyle(document.getElementById(i)).backgroundColor)), size = p.viewportSize();
