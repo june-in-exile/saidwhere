@@ -33,7 +33,7 @@ button:disabled{opacity:.45;cursor:default}
 
 #input{max-width:1240px;margin:0 auto;padding:0 34px 28px}
 #claim{font-size:clamp(26px,3.1vw,38px);line-height:1.12;font-weight:750;letter-spacing:-.022em;text-wrap:balance;padding:34px 0 0}
-/* One rhythm on the input screen: 16 between things that belong together, 24 around the main action, 32 between parts */
+/* One rhythm on the input screen: 16 between the boxes, the recording, Find Sources and the details, 32 between parts */
 #claim{margin-bottom:16px}#intake{margin:32px 0 14px}#h9{font-size:19px;line-height:26px;font-weight:700}#need{margin-top:2px;font-size:15px;line-height:22px;color:var(--mut)}
 #drow{position:relative;display:flex;width:fit-content;max-width:100%;margin-bottom:24px}#demo{display:inline-flex;align-items:center;gap:10px;padding:7px 16px 7px 7px;border:1px solid var(--gfill);border-radius:22px;background:var(--gbg);color:var(--g);font-size:15px;font-weight:650;text-decoration:none;transition:border-color .2s,box-shadow .2s}#demo svg{flex:none;width:28px;height:28px;padding:7px 6px 7px 8px;box-sizing:border-box;border-radius:50%;background:var(--g);color:var(--on)}#demo em{font-style:normal}#demo b{font-weight:650;color:var(--ink)}#demo:hover,#demo:focus-visible{border-color:var(--g);box-shadow:0 0 0 3px var(--gbg)}
 /* Shown on a first visit only, beside the demo button (under it on a narrow screen), floating over the page so nothing moves when it goes. It goes away for good on Got it or once the demo is opened */
@@ -66,11 +66,11 @@ textarea::placeholder,.fields input::placeholder{color:var(--mut);opacity:1}
 /* Like Remove, Add Track keeps its place while there is nothing to add to, so a recording moves nothing */
 #addt.off{visibility:hidden}#tracks{grid-column:1/-1;list-style:none;margin:0 0 4px;padding:0;display:grid;gap:4px}#tracks[hidden]{display:none}#tracks li{display:flex;align-items:center;gap:12px;padding:2px 4px 2px 12px;border:1px solid var(--line);border-radius:8px}#tracks .tn{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#tracks .tl{color:var(--mut);font-variant-numeric:tabular-nums}#tracks button{background:none;border-color:transparent;min-width:36px;padding:2px 8px;color:var(--mut)}#tracks button:hover{background:var(--soft);color:var(--ink)}
 .over textarea{border-color:var(--gfill)}
-.go{display:flex;align-items:center;gap:10px}#input .go{gap:16px;margin-top:24px}
+.go{display:flex;align-items:center;gap:10px}#input .go{gap:16px;margin-top:16px}
 .go button{min-height:48px}.main{padding:0 20px;font-size:16px;font-weight:650;flex:none;width:176px;background:var(--g);border-color:var(--g);color:var(--on)}
 /* The same size in either style, so nothing moves when the two swap */
 #input .go button{flex:none;width:176px;padding:0 16px;font-size:16px;font-weight:650}@media(max-width:760px){#input .go button{width:148px}}
-#details{margin-top:24px;padding-block:0}#details .i{color:var(--mut)}
+#details{margin-top:16px;padding-block:0}#details .i{color:var(--mut)}
 #details summary{display:flex;gap:10px;align-items:center;height:48px;cursor:pointer;font-size:15px;list-style:none;border-radius:6px}
 #details summary::-webkit-details-marker{display:none}
 #details summary::after{content:'›';width:12px;flex:none;text-align:center;font-size:20px;line-height:1;color:var(--mut)}#details[open] summary::after{transform:rotate(90deg)}
