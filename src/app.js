@@ -499,9 +499,8 @@ function open() {
   const ok = enter(t, { ...m, title, when, people, key: res.data.key, answer, asked, ...boxes(), shown: res.data.title, points: res.stats.points, at: Date.now(), on: Date.now() }); settle(); typed.clear();
   if (!picked) { picked = look(); store.set(LOOK, picked) }
   const s = res.stats, odd = stranger(s, res.lost); data = res.data; hook = null; touched = +store.get(data.key + ':at') || 0;
-  const lost = s.quotes - s.found, n = `${s.found} of ${some(s.quotes, 'quote')} found${lost && !odd ? `, the other${lost > 1 ? ` ${lost} are` : ' is'} flagged` : ''}. `, long = n + (odd ? 'This answer was probably made from a different transcript.' : 'Whether they support the points is for you to judge.');
-  /* Only something to look into is said: every quote found needs no word */
-  headline = () => { $('sum').classList.toggle('bad', odd); if (!lost && !odd) { tally('', ''); $('sum').title = ''; return } tally(long, n + (odd ? 'Probably a different transcript.' : 'You judge whether they fit.')); $('sum').title = facts }; const facts = `${long} ${some(s.points, 'point')}, ${s.flagged} flagged, ${s.cover}% of the transcript cited${s.moved ? `. ${some(s.moved, 'quote')} had the wrong sentence number, which was corrected` : ''}`; room(ok);
+  /* The top says something only when the whole answer is in doubt. A quote that isn't in the transcript flags its point, which says why */
+  headline = () => { $('sum').classList.toggle('bad', odd); $('sum').title = ''; if (odd) tally(`Only ${s.found} of ${some(s.quotes, 'quote')} are in this transcript. The summary was probably made from another one.`, 'Probably made from another transcript.'); else tally('', '') }; room(ok);
   cited = new Set(data.top.flatMap(t => t.claims.flatMap(c => c.c.map(([i]) => i)))); wave();
   menu(false); screen(true);
   const f = el('iframe'); f.setAttribute('aria-label', data.title); f.allow = 'clipboard-write *'; // on file:// no origin counts as the same, so * is needed

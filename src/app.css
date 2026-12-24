@@ -24,7 +24,8 @@ button:disabled{opacity:.45;cursor:default}
 #bar{position:sticky;top:0;z-index:5;flex:none;display:flex;align-items:center;gap:10px;height:52px;padding:0 20px 0 34px;background:var(--card);border-bottom:2px solid var(--gfill)}
 #logo{flex:none;width:30px;height:30px}#logo:empty{display:none}#logo svg{display:block;width:100%;height:100%}
 #bar h1{flex:none;font-size:20px;line-height:1.2;font-weight:750;margin-right:8px}
-#bar p{flex:1;font-size:14px;line-height:18px;max-height:36px;overflow:hidden;color:var(--mut)}#bar p.bad{color:var(--err)}
+#bar p{flex:1;font-size:14px;line-height:18px;max-height:36px;overflow:hidden;color:var(--mut)}/* A warning on the bar, so it does not read like the grey details around it */
+#bar p.bad{color:var(--warn);font-weight:600}
 #bar button{flex:none}
 #by{flex:none;display:flex;align-items:center;gap:8px;color:var(--ink);text-decoration:none}#by svg{box-sizing:border-box;width:38px;height:36px;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink)}#by:hover svg{border-color:var(--g)}#by span{display:flex;flex-direction:column;line-height:1.15}#by small{font-size:11px;color:var(--mut)}#by b{font-size:13px;font-weight:650}#by:hover b{color:var(--g)}#bar [aria-expanded=true]{border-color:var(--g)}
 #out{position:relative}#out.said::after{content:attr(data-tip);position:absolute;top:calc(100% + 6px);right:0;background:var(--ink);color:var(--bg);border-radius:6px;padding:4px 9px;font-size:13px}.short{display:none}body:not(.opened) .res{display:none}body:not(.opened) #old{margin-left:auto}#old.full{color:var(--err);border-color:var(--err)}

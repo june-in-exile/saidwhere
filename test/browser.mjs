@@ -113,7 +113,7 @@ async function flow(url, browser, tmp) {
   await p.click('#go'); await opened();
   /* Each problem is a flag like those of the AI, with the reason inside, and nothing else marks it */
   const dots = () => v.locator('.cl .dot').count();
-  assert.equal(await v.locator('.cl').count(), 6); assert.equal(await dots(), 5); assert.match(await p.innerText('#sum'), /^3 of 5 quotes found, the other 2 are flagged\. Whether they support/);
+  assert.equal(await v.locator('.cl').count(), 6); assert.equal(await dots(), 5); assert.equal(await p.innerText('#sum'), '');
   assert.equal(await p.evaluate(() => window.hacked), undefined);
   await card(1).locator('.h').click(); assert.equal(await card(1).locator('.q').count(), 1); assert.match(await card(1).locator('.warn').innerText(), /The AI quoted “it” at 0:04, but these words are at 0:08\./);
 
@@ -160,7 +160,7 @@ async function flow(url, browser, tmp) {
 
   /* An answer about another meeting still opens, and says what is probably wrong */
   await p.click('#back'); await ask(JSON.stringify([{ topic: 'A', claims: [{ text: 'Budget', cites: [[1, 'the budget'], [2, 'two million']] }] }])); await opened();
-  assert.match(await p.innerText('#sum'), /0 of 2 quotes found\. This answer was probably made from a different transcript/);
+  assert.match(await p.innerText('#sum'), /Only 0 of 2 quotes are in this transcript\. The summary was probably made from another one/);
 
   /* A clean answer: the same page as build.py's data in the adapted viewer. Files dropped anywhere find their place, the recording too */
   await p.click('#back'); await p.click('#details summary'); await p.fill('#title', 'Launch <img src=x onerror=top.hacked=1> $&'); await p.fill('#wday', '2026-01-05'); await p.fill('#wtime', '09:30'); await p.click('#details summary');
