@@ -39,6 +39,10 @@ export function build() {
   const script = `"use strict";(()=>{\nconst TEMPLATE=${inScript(JSON.stringify(template))},LOOKS=${JSON.stringify([light, dark].map(o => Object.keys(o)))},COLORS=${JSON.stringify({ ...light, ...dark })},BASE=${JSON.stringify([LIGHT, DARK].map((o, k) => Object.entries(Object.values(LOOKS)[k]).find(e => e[1] === o)[0]))},PROMPTS=${inScript(JSON.stringify(prompts))};\n${tip}\n${core}\n${app}\n})();`;
   if (/<\/script|<!--/i.test(script)) throw new Error('The script would end early inside HTML');
 
+  /* A second function of the same name silently takes the place of the first, everywhere */
+  const names = [...script.matchAll(/^(?:async )?function (\w+)/gm)].map(m => m[1]), twice = names.find((n, i) => names.indexOf(n) !== i);
+  if (twice) throw new Error(`There are two functions called ${twice}`);
+
   /* The bar's buttons have the icons of the viewer's own */
   const glyph = id => template.match(new RegExp(`<button id="${id}"[^>]*>(<svg.*?</svg>)`))[1];
   new Script(script); // stops at a name that is there twice, which would leave the page dead

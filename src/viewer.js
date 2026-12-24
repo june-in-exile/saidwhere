@@ -32,7 +32,7 @@ header:has(:is(#gl,#dm,#kl):not([hidden])){z-index:19}:is(#gl,#kl){max-height:ca
 [data-tip]:not(.said)::after{display:none!important}.said::after{font-size:13px;color:var(--bg)}
 #dm small{min-height:68px}
 #tp{position:relative;flex:none;z-index:20}#tp[hidden]{display:none}#trk{padding:5px 10px;white-space:nowrap}#trm{position:absolute;bottom:calc(100% + 12px);right:0;width:300px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:5px;box-shadow:0 8px 24px #343a3e26;display:grid}#trm[hidden]{display:none}#trm p{margin:2px 6px 6px;font-size:13px;line-height:1.4;color:var(--mut)}#trm .tr{display:flex;align-items:center;gap:6px}#trm button{flex:1;min-width:0;border:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#trm label{display:flex;align-items:center;gap:3px;color:var(--mut);font-size:13px}#trm input{width:64px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);font:inherit;font-size:13px}#trm .tr>span{width:79px;font-size:13px;color:var(--mut);text-align:right;padding-right:6px}#trm button:hover{background:var(--soft)}#trm button[aria-pressed=false]{color:var(--mut);text-decoration:line-through}
-#pb.bare{left:auto;right:20px;transform:none;width:auto;padding:5px;gap:6px}#pb.bare>:not(#fl,#rb){display:none}#rb{min-height:40px;align-items:center;gap:8px;padding:0 14px 0 10px;white-space:nowrap}#rb:not([hidden]){display:flex}#pb:not(.bare) #rb,#rb[hidden]{display:none}#rb svg{width:19px;height:19px}#pb:not(.bare) #fl span{display:none}#pb.bare #fl{width:auto;display:flex;align-items:center;gap:8px;padding:0 14px 0 10px;white-space:nowrap}
+#pb.bare{left:auto;right:20px;transform:none;width:auto;padding:0;gap:8px;border:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}#pb.bare :is(#fl,#rb){background:color-mix(in srgb,var(--card) var(--pa,30%),transparent);-webkit-backdrop-filter:blur(var(--pf,3px));backdrop-filter:blur(var(--pf,3px));box-shadow:0 4px 14px color-mix(in srgb,#343a3e33 var(--pa,30%),transparent)}#pb.bare>:not(#fl,#rb){display:none}#rb{min-height:40px;align-items:center;gap:8px;padding:0 14px 0 10px;white-space:nowrap}#rb:not([hidden]){display:flex}#pb:not(.bare) #rb,#rb[hidden]{display:none}#rb svg{width:19px;height:19px}#pb:not(.bare) #fl span{display:none}#pb.bare #fl{width:auto;display:flex;align-items:center;gap:8px;padding:0 14px 0 10px;white-space:nowrap}
 `;
 
 /* Runs inside the viewer's own script, right after say() */
@@ -61,7 +61,7 @@ window.saidwhere={
   snap(only){const v={},top=D.top.map(t=>({...t,claims:chosen(t.claims,only)})).filter((t,i,a)=>!only||t.claims.length||a.slice(i+1,i+1+kids(i)).some(t=>t.claims.length));
     for(const k in V)if(k[0]==='@'&&k!=='@title')v[k]=V[k];
     for(const t of top){for(const c of t.claims){c.x=say(c);if(done(c))v[c.id]='ok';delete c.f0;delete c.alt0}if(t.o?.c&&V[t.o.c.id])v[t.o.c.id]=V[t.o.c.id]}
-    return JSON.parse(JSON.stringify({title:val('t'),top,ticks:v}))},looked:null,save:null,
+    return JSON.parse(JSON.stringify({title:val('t'),top,ticks:v}))},looked:null,save:null,full:null,changed:null,again(){store();save()},
   /* Opens or closes the menu of 'down' or 'gb', and closes the other one; null closes both */
   menu(k,key){if(k!=='down'&&!$('dm').hidden)$('down').onclick({detail:1});if(k!=='gb'){settings(false);$('kl').hidden=true}if(k)$(k).onclick({detail:key?0:1})}};
 `;
@@ -99,8 +99,9 @@ export function viewer(template, { logo = '', icon = '' } = {}) {
   /* Going on without audio is only for now. Kept, it would leave the times dead for good, with nothing to say why */
   sub("try{mute=!!localStorage.getItem(KEY+'-norec')}catch(e){}", '');
   sub("$('nr').onclick=()=>{$('ask').close();hush2(true);point(true)};", "$('nr').onclick=()=>{$('ask').close();point(true)};");
+  /* The page around the viewer says where the ticks and edits are kept (bin). */
   /* A saved file starts with the summary as it was then (now), until the reader changes something in it. Without storage it still has that */
-  sub("const KEY=D.key,", "const got=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},KEY=D.key,");
+  sub("const KEY=D.key,", "const bin=()=>window.frameElement?.bin?.()||localStorage,got=k=>{try{return JSON.parse(bin().getItem(k))}catch(e){return null}},KEY=D.key,");
   sub('const o=JSON.parse(localStorage.getItem(DOC));', 'const o=got(DOC)||D.now?.[0];');
   sub('let V={};try{V=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}', 'let V=got(KEY)||D.now?.[1]||{};');
 
@@ -111,6 +112,10 @@ export function viewer(template, { logo = '', icon = '' } = {}) {
   sub('`Not in the summary: ${S.filter(s=>!s.cov).length} / ${S.length}`', '`Not in the summary: ${S.filter(s=>!s.cov).length} / ${S.length}. The rest is dimmed`');
   sub("unc?'Showing only what the summary left out. Click to show all':'Only what the summary left out'", "unc?'Stop dimming what is in the summary':'Dim what is in the summary'");
   sub('aria-label="Only what the summary left out" data-tip="Only what the summary left out"', 'aria-label="Dim what is in the summary" data-tip="Dim what is in the summary"');
+
+  /* When the browser has no more room, the page around the viewer says so. It also notes when something was changed, not merely written once more */
+  sub("const store=()=>{try{localStorage.setItem(DOC,JSON.stringify({top:D.top,v:3}))}catch(e){}}", "let sd=JSON.stringify(D.top);const store=()=>{const t=JSON.stringify(D.top);try{bin().setItem(DOC,JSON.stringify({top:D.top,v:3}));if(t!==sd){sd=t;window.saidwhere.changed?.()}}catch(e){window.saidwhere.full?.()}}");
+  sub("const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(V))}catch(e){}};", "let sv=JSON.stringify(V);const save=()=>{const t=JSON.stringify(V);try{bin().setItem(KEY,t);if(t!==sv){sv=t;window.saidwhere.changed?.()}}catch(e){window.saidwhere.full?.()}};");
 
   /* The marks */
   sub(',say=c=>fix(c)||c.x;', ',say=c=>fix(c)||c.x;' + CODE);

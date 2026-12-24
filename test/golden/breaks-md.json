@@ -1,0 +1,42 @@
+{
+ "segments": {
+  "timed": true,
+  "end": 25,
+  "dual": false,
+  "estimated": [],
+  "segments": [
+   {
+    "id": 1,
+    "who": "Ann",
+    "t": 0,
+    "play": 0.5,
+    "approx": false,
+    "turn": 0,
+    "text": "We move the picnic\nto the harbour  on Friday.\n\nThe boat leaves\tat nine.",
+    "twin": null
+   },
+   {
+    "id": 2,
+    "who": "Bob",
+    "t": 12,
+    "play": 12.5,
+    "approx": false,
+    "turn": 1,
+    "text": "Fine by me. I bring\nthe blankets.",
+    "twin": null
+   },
+   {
+    "id": 3,
+    "who": "Ann",
+    "t": 20,
+    "play": 20.5,
+    "approx": false,
+    "turn": 2,
+    "text": "Then that is settled.",
+    "twin": null
+   }
+  ]
+ },
+ "numbered": "1|0:00 Ann: We move the picnic to the harbour on Friday. The boat leaves at nine.\n2|0:12 Bob: Fine by me. I bring the blankets.\n3|0:20 Ann: Then that is settled.\n",
+ "data": "{\"title\":\"Picnic\",\"when\":\"2026-01-05 09:30\",\"made\":false,\"people\":\"Ann, Bob\",\"key\":\"trace-51ccd1f578d5\",\"timed\":true,\"end\":25,\"est\":[],\"names\":true,\"seg\":[[1,0,0,\"Ann\",\"We move the picnic to the harbour on Friday. The boat leaves at nine.\",null,1,0.5],[2,12,0,\"Bob\",\"Fine by me. I bring the blankets.\",null,1,12.5],[3,20,0,\"Ann\",\"Then that is settled.\",null,0,20.5]],\"top\":[{\"topic\":\"Picnic\",\"claims\":[{\"id\":\"cea7825b\",\"x\":\"The picnic moves to the harbour on Friday.\",\"c\":[[1,\"the picnic to the harbour on Friday\"]]},{\"id\":\"aade87fc\",\"x\":\"The boat leaves at nine.\",\"c\":[[1,\"on Friday. The boat leaves at nine\"]]},{\"id\":\"8546755e\",\"x\":\"Bob brings blankets.\",\"c\":[[2,\"Fine by me. I bring the blankets.\"],[2,\"I bring the blankets\"]]}]}],\"nq\":4,\"blk\":false}"
+}

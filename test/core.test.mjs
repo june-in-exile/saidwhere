@@ -6,7 +6,7 @@ import { valid } from './schema.mjs';
 import { build } from '../build.mjs';
 import { LOOKS } from '../src/brand.js';
 import { viewer } from '../src/viewer.js';
-import { TO_ANSWER, apart, asSubtitles, askAgain, check, checkSegments, clock, covered, cuts, decode, deltas, endpoint, fillPrompt, lastStart, lastThought, numbered, outline, page, parseTranscript, promptBody, readAnswer, review, sha1, stranger, validWhen, wav } from '../src/core.js';
+import { FILE, HEARD, LAST, TO_ANSWER, apart, asSubtitles, askAgain, carry, check, checkSegments, clock, covered, cuts, decode, deltas, endpoint, fillPrompt, lastStart, lastThought, numbered, outline, page, parseTranscript, promptBody, readAnswer, review, sha1, stranger, validWhen, wav } from '../src/core.js';
 
 const text = p => file(p).toString(), claims = JSON.parse(text('docs/claims.schema.json')), segments = JSON.parse(text('docs/segments.schema.json'));
 const J = parseTranscript('[00:01] Ann: Hello there.\n[00:05] Bob: Bye 😀 now.\n'), o = { title: 'T', when: '2026-01-05' };
@@ -147,6 +147,51 @@ test('review shows every point and never takes a near match', () => {
   assert.equal(stranger({ quotes: 5 }, 3), true); assert.equal(stranger({ quotes: 5 }, 2), false); assert.equal(stranger({ quotes: 1 }, 1), false);
   assert.equal(r.lost, 1, 'a quote that only has the wrong sentence number is not lost');
   for (const bad of [{}, [], 'x', { extra: [] }]) assert.equal(review(J, bad, o).ok, false);
+});
+/* numbered.txt shows each run of spaces and line breaks as one space, so that is how a model copies them */
+test('line breaks and repeated spaces inside a sentence make no difference to a quote, anything else does', () => {
+  const J = parseTranscript('**Ann** (0:01)\nwe move the launch\nto  the\tfourteenth\n\n**Bob** (0:09)\nok fine\n'), ask = (q, no = 1) => review(J, [{ topic: 'A', claims: [{ text: 'p', cites: [[no, q]] }] }], o);
+  for (const q of ['the launch to the fourteenth', 'the launch\nto  the', ' launch to ']) { const r = ask(q); assert.deepEqual([r.stats.found, r.stats.flagged, r.lost], [1, 0, 0], q); const [i, x] = r.data.top[0].claims[0].c[0]; assert.ok(r.data.seg.find(s => s[0] === i)[4].includes(x), 'the viewer finds it to highlight') }
+  assert.deepEqual(ask('the launch to the fourteenth', 2).data.top[0].claims[0].c, [[1, 'the launch to the fourteenth']]);
+  for (const q of ['the launchto the', 'The launch to', 'the launch, to the', 'fourteenth ok fine', ' \n ']) assert.equal(ask(q).stats.found, 0, q);
+  /* The page's name, and with it the ticks, stays what it was */
+  assert.equal(ask('ok').data.key, 'trace-' + sha1(o.title + J.segments.length + J.segments[0].text).slice(0, 12));
+});
+/* A storage like the browser's, with room for so many characters */
+function shelf(o = {}, room = Infinity) {
+  const m = new Map(Object.entries(o)), size = () => [...m].reduce((n, [k, v]) => n + k.length + v.length, 0);
+  return { get length() { return m.size }, key: i => [...m.keys()][i], getItem: k => m.get(k) ?? null, removeItem: k => { m.delete(k) }, setItem(k, v) { const was = m.get(k); m.set(k, String(v)); if (size() > room) { if (was === undefined) m.delete(k); else m.set(k, was); throw new Error('full') } }, all: () => Object.fromEntries([...m].sort()), size };
+}
+test('meetings go from one storage to the other, and the newer ticks win', () => {
+  const rec = (o = {}) => JSON.stringify({ key: 'trace-a', text: 'x', answer: 'y', on: 5, ...o }), F = FILE + '1', side = (r, ticks, at, more) => ({ [F]: r, 'trace-a': ticks, ...(at ? { 'trace-a:at': String(at) } : {}), ...more });
+  const go = (a, b, room) => { const from = shelf(a), to = shelf(b, room), r = carry(from, to); return [r && [...r], from.all(), to.all()] };
+  assert.deepEqual(go(side(rec(), 'A', 0, { [LAST]: 'l', other: 'o' }), { z: '1' }), [[], { other: 'o' }, { ...side(rec(), 'A'), [LAST]: 'l', z: '1' }]);
+  /* Ticked later beats opened later, on either side */
+  assert.equal(go(side(rec({ on: 1 }), 'A', 9), side(rec({ on: 8 }), 'B', 2))[2]['trace-a'], 'A');
+  let r = go(side(rec({ on: 8 }), 'A', 2, { 'trace-a:doc:1': 'd' }), side(rec({ on: 1 }), 'B', 9)); assert.deepEqual([r[0], r[2]['trace-a'], r[2]['trace-a:at'], r[2]['trace-a:doc:1']], [['trace-a'], 'B', '9', 'd']); assert.deepEqual(r[1], {});
+  /* A record that was never opened adds nothing over one that was, however new */
+  for (const [a, b] of [[rec({ key: undefined, answer: undefined, on: 99, title: '' }), rec({ title: 'T' })], [rec({ title: 'T' }), rec({ key: undefined, answer: undefined, on: 99, title: '' })]]) { const m = JSON.parse(go({ [F]: a }, { [F]: b })[2][F]); assert.deepEqual([m.key, m.answer, m.title], ['trace-a', 'y', 'T']) }
+  /* Two names for one meeting: one stays, and nothing is left under the other */
+  r = go(side(rec(), 'A', 9), { [F]: rec({ key: 'trace-b' }), 'trace-b': 'B', 'trace-b:at': '3', 'trace-b:doc:1': 'd' }); assert.deepEqual(Object.keys(r[2]), [F, 'trace-a', 'trace-a:at']);
+  /* Ticks win over a meeting opened later without any, and what another meeting still uses stays */
+  for (const at of [3, 0]) { r = go({ [F]: rec({ key: 'trace-b', on: 99 }) }, side(rec(), 'A', at)); assert.deepEqual([JSON.parse(r[2][F]).key, r[2]['trace-a']], ['trace-a', 'A']) }
+  r = go(side(rec({ key: 'trace-b' }), 'x', 0, { 'trace-b': 'B', 'trace-b:at': '9' }), { ...side(rec(), 'A', 2), [FILE + '2']: rec() }); assert.deepEqual([JSON.parse(r[2][F]).key, r[2]['trace-a'], r[2]['trace-b']], ['trace-b', 'A', 'B']);
+  const heard = (...l) => ({ [HEARD]: JSON.stringify(l.map(x => [x, []])) }); assert.deepEqual(JSON.parse(go(heard('a', 'b', 'c'), heard('b', 'd', 'e', 'f'))[2][HEARD]).map(x => x[0]), ['a', 'b', 'c', 'd', 'e']);
+});
+test('moving the meetings changes everything or nothing', () => {
+  let seed = 7, full = 0, moved = 0; const rnd = n => (seed = seed * 1103515245 + 12345 & 0x7fffffff) % n;
+  const some = () => { const o = {}; for (let i = 0; i < 4; i++) if (rnd(3)) { const key = rnd(4) ? rnd(5) ? 'trace-' + i + (rnd(4) ? '' : 'x') : 'trace-s' : undefined; o[FILE + i] = JSON.stringify({ key, on: rnd(20), text: 't'.repeat(rnd(60)) }); if (key && rnd(3)) { o[key] = 'v' + rnd(1e6); if (rnd(4)) o[key + ':at'] = String(rnd(40)); if (rnd(2)) o[key + ':doc:' + rnd(3)] = 'd' + rnd(1e6) } } if (rnd(2)) o[LAST] = 'l' + rnd(99); if (rnd(2)) o[HEARD] = JSON.stringify([['h' + rnd(4), 1]]); return o };
+  for (let n = 0; n < 3000; n++) {
+    const a = some(), b = { mine: 'm', ...some() }, from = shelf(a), to = shelf(b), max = to.size() + rnd(500), tight = shelf(b, max), before = [from.all(), tight.all()], r = carry(from, tight);
+    if (!r) { full++; assert.deepEqual([from.all(), tight.all()], before); continue }
+    moved++; assert.deepEqual(from.all(), {}); const t = tight.all(); assert.equal(t.mine, 'm');
+    for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) if (k.startsWith(FILE)) assert.ok(t[k]);
+    /* Whatever a record names has ticks if it had any, and nothing is left that no record names */
+    const names = Object.keys(t).filter(k => k.startsWith(FILE)).map(k => JSON.parse(t[k]).key); for (const key of names) if (key && (a[key] || b[key])) assert.ok(t[key], key);
+    /* Every ticked meeting has the ticks that were changed last */
+    for (let i = 0; i < 4; i++) { const key = JSON.parse(t[FILE + i] ?? '{}').key, at = o => +(o[key + ':at'] ?? 0); if (!key || !a[key] && !b[key]) continue; const own = o => JSON.parse(o[FILE + i] ?? '{}').key === key && o[key] !== undefined; if (own(a) && own(b)) assert.equal(t[key], at(a) > at(b) ? a[key] : b[key]); else if (own(a) || own(b)) assert.equal(t[key], own(a) && b[key] === undefined ? a[key] : t[key]) }
+  }
+  assert.ok(full > 300 && moved > 300, `${full} without room, ${moved} moved`);
 });
 test('without problems, review gives what build.py gives', () => {
   for (const l of CASES) if (l[1] !== 'failing') { const [T, C] = load(l), opt = l[2]; assert.deepEqual(review(T, C, opt), { ...check(T, C, opt), lost: 0 }) }

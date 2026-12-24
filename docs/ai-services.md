@@ -14,6 +14,8 @@ The arrow in **Service Address** lists well-known services that take requests fr
 
 Picking another service empties its key and model, so that a key is never sent to a service it isn't for.
 
+When the page is opened from disk, the API keys are kept only until its tab is closed, because other HTML files opened from your computer could read them otherwise. The addresses and models stay.
+
 ## AI Summary & Insights
 
 **Find Sources** sends the whole transcript, and your summary if there is one, to this service. It has to:

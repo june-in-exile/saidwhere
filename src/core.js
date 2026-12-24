@@ -521,10 +521,12 @@ function refuse(C, when) {
 /* One pass gives both: err, what build.py says about each problem, and data, the page with every point.
    In data, a source whose exact words are in one other sentence only is moved there. Any other source that isn't in its sentence is taken out of the point's sources (c), and the point is flagged like one the AI had doubts about, with the reason as text. alt lists [sentence, excerpt] for each quote that is elsewhere, so the reader can take that sentence instead.
    Without problems, lost is 0, no point has an alt, and data is exactly what build.py makes */
-function trace(J, C, { title, when = '', people, key } = {}) {
+function trace(J, C, { title, when = '', people, key, raw = false } = {}) {
   const no = refuse(C, when);
   if (no.length) return { refused: no };
-  const S = J.segments, by = new Map(S.map(s => [s.id, s])), err = [], cited = new Set(), top = [], ids = new Map(), blk = !Array.isArray(C);
+  /* A model reads numbered(), where each run of spaces and line breaks is one space, and copies its quotes from there. So the sentences and the quotes are compared, and shown, in that form.
+     raw: as they were compared before that, only to find what was kept then */
+  const even = raw ? x => x : squeeze, S = J.segments.map(s => ({ ...s, text: even(s.text) })), by = new Map(S.map(s => [s.id, s])), err = [], cited = new Set(), top = [], ids = new Map(), blk = !Array.isArray(C);
   let lost = 0, n = 0, nq = 0, nf = 0, found = 0, moved = 0;
   for (const t of topicsOf(C)) {
     const out = [];
@@ -535,8 +537,8 @@ function trace(J, C, { title, when = '', people, key } = {}) {
       const group = groups(c), bare = !group && !cites.length && empty(c.flag);
       if (group) n--;
       if (bare) add('no source, so a flag must say why');
-      for (const [no, q] of cites) {
-        nq++;
+      for (const [no, quote] of cites) {
+        nq++; const q = even(quote);
         /* "12" for 12 is not a guess: build.py refuses it, the page takes it as the number it is */
         const i = typeof no === 'string' && /^\d{1,9}$/.test(no) ? +no : no, s = by.get(i), inside = s => strip(q) && s.text.includes(q);
         if (typeof no === 'string') add(`there is no sentence "${no}"; a sentence number is written without quotation marks`);
@@ -568,7 +570,7 @@ function trace(J, C, { title, when = '', people, key } = {}) {
   for (const i of cited) if (by.get(i).twin) cov.add(by.get(i).twin);
   for (const s of S) if (cited.has(s.twin)) cov.add(s.id);
   const data = {
-    title, when, made: false, people: strip(people ?? speakers(J)), key: key || 'trace-' + sha1(title + S.length + S[0].text).slice(0, 12),
+    title, when, made: false, people: strip(people ?? speakers(J)), key: key || 'trace-' + sha1(title + S.length + J.segments[0].text).slice(0, 12),
     timed: J.timed, end: Math.max(1, J.end), est: J.estimated, names: !J.dual,
     seg: S.map(s => [s.id, s.t, +s.approx, s.who, s.text, s.twin, +cov.has(s.id), s.play]), top, nq, blk,
   };
@@ -588,6 +590,43 @@ export function check(J, C, o) {
 export function review(J, C, o) {
   const { refused, data, stats, lost } = trace(J, C, o);
   return refused ? { ok: false, errors: refused } : { ok: true, data, stats, lost };
+}
+/* The viewer keeps the reader's changes under a name made from the points as the page was built (its SIG and DOC) */
+export function docName(key, top) { const s = JSON.stringify(top, (k, v) => k === 'l' ? undefined : v); let h = 0; for (let i = 0; i < s.length; i++) h = h * 31 + s.charCodeAt(i) | 0; return `${key}:doc:${s.length}.${h}` }
+/* Changes kept before line breaks were evened out have another name when a quote ran over one, and still hold the wrong flag. Gives [old name, new name, a function that puts the old changes right], or null when nothing differs. What the reader changed stays, sources and flags are taken anew where they are still what the page had put there */
+export function renamed(J, C, o, data) {
+  const was = trace(J, C, { ...o, key: data.key, raw: true }).data?.top, from = was && docName(data.key, was), to = docName(data.key, data.top); if (!was || from === to) return null;
+  const at = top => new Map(top.flatMap(t => t.claims).map(c => [c.id, c])), before = at(was), after = at(data.top), same = (a, b) => JSON.stringify([...(a ?? [])].sort()) === JSON.stringify([...(b ?? [])].sort());
+  return [from, to, top => top.map(t => ({ ...t, claims: t.claims.map(c => {
+    const b = before.get(c.id), a = after.get(c.id), { c: cites, f, alt, ...rest } = c;
+    if (a && same(cites, b.c) && f === b.f) return { ...rest, c: a.c, ...(a.alt ? { alt: a.alt } : {}), ...(a.f ? { f: a.f } : {}) };
+    return { ...c, c: cites.map(([i, q]) => [i, squeeze(q)]), ...(alt ? { alt: alt.map(([i, q]) => [i, squeeze(q)]) } : {}) };
+  }) }))];
+}
+/* What the page keeps of its meetings: a record each (FILE and the transcript's id) with a key, and under that key the ticks, the changed points (key:doc:…) and when either was last changed (key:at). LAST is what is in the boxes, HEARD what the last recordings became */
+export const FILE = 'saidwhere:file:', LAST = 'saidwhere:last', HEARD = 'saidwhere:heard';
+/* All of that goes from one storage to the other, or, without room, none of it: then this gives null. When the other one has the same meeting, the ticks and points changed last win, whole, and a record that was opened wins over one that wasn't. Otherwise gives the keys for which the other one's were newer */
+export function carry(from, to) {
+  const keys = b => Array.from({ length: b.length }, (_, i) => b.key(i)), read = (b, k) => { try { return JSON.parse(b.getItem(k)) } catch (e) { return null } }, records = b => keys(b).filter(k => k.startsWith(FILE));
+  const group = (b, key) => key ? keys(b).filter(k => k === key || k === key + ':at' || k.startsWith(key + ':doc:')) : [], changed = (b, key) => key && (+b.getItem(key + ':at') || +!['{}', null].includes(b.getItem(key))) || 0, since = (b, m) => Math.max(m.on || m.at || 0, changed(b, m.key));
+  const put = new Map(), drop = new Set(), leave = new Set(), newer = new Set(), lost = new Set(), M = records(from);
+  const bring = key => { const there = group(to, key), wins = !there.length || changed(from, key) > changed(to, key); if (!wins) newer.add(key); for (const k of group(from, key)) if (wins || k.includes(':doc:') && !there.includes(k)) put.set(k, from.getItem(k)) };
+  for (const k of M) {
+    leave.add(k); const a = read(from, k) || {}, b = read(to, k); for (const x of group(from, a.key)) leave.add(x);
+    if (!b) { put.set(k, from.getItem(k)); bring(a.key); continue }
+    /* Under two names, ticks win over none. Kept before the times were (:at), they count as older than any */
+    const x = changed(from, a.key), y = changed(to, b.key), wins = !a.key !== !b.key ? !!a.key : a.key !== b.key && x !== y ? x > y : since(from, a) > since(to, b); put.set(k, JSON.stringify(wins ? { ...b, ...a } : { ...a, ...b }));
+    if (a.key === b.key) bring(a.key);
+    else if (!wins) newer.add(a.key);
+    else { bring(a.key); lost.add(b.key) }
+  }
+  /* What no record names any more could never be deleted */
+  const names = new Set([...new Set([...records(to), ...M])].map(k => (put.has(k) ? JSON.parse(put.get(k)) : read(to, k))?.key)); for (const key of lost) if (key && !names.has(key)) for (const k of group(to, key)) drop.add(k);
+  if (from.getItem(LAST) !== null) { leave.add(LAST); if (from.getItem(LAST)) put.set(LAST, from.getItem(LAST)) }
+  if (from.getItem(HEARD) !== null) { leave.add(HEARD); const all = [from, to].flatMap(b => { const l = read(b, HEARD); return Array.isArray(l) ? l.filter(Array.isArray) : [] }); put.set(HEARD, JSON.stringify(all.filter(([x], i) => all.findIndex(([y]) => x === y) === i).slice(0, 5))) }
+  const was = [...new Set([...put.keys(), ...drop])].map(k => [k, to.getItem(k)]);
+  try { for (const k of drop) to.removeItem(k); for (const [k, v] of put) to.setItem(k, v) } catch (e) { for (const [k] of was) to.removeItem(k); for (const [k, v] of was) if (v !== null) to.setItem(k, v); return null }
+  for (const k of leave) from.removeItem(k); return newer;
 }
 /* The same refusals before there is a transcript. Gives [] and the number of points and quotes when the answer can be used */
 export function outline(C) {
