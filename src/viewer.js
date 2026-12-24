@@ -50,8 +50,8 @@ function above(c){const e=c&&$('c'+c.id),l=$('list'),p=$('pb').getBoundingClient
 /* An edit clears the tick, because the tick was for the old text. Typing the old text again, or Esc, brings it back */
 function retext(value){const v=value.trim(),[x0,v0]=JSON.parse(e0),same=(sel.me?v:v||sel.x)===(v0?.fix??x0).trim(),u=v0==='ok'||v0?.k||v0?.u?{u:1}:{},put=o=>{if(Object.keys(o).length)V[sel.id]=o;else delete V[sel.id]};
   if(sel.me)sel.x=value;if(same){if(v0)V[sel.id]=v0;else delete V[sel.id]}else put(!sel.me&&v&&v!==sel.x?{fix:v,k:0,...u}:u);if(sel.me)store()}
-/* A saved file has no bar, so its settings switch between light and dark. Around the viewer the bar does that, and saves the page */
-for(const x of document.querySelectorAll('inApp' in document.documentElement.dataset?'.alone':'.web'))x.remove();
+/* What only makes sense around the viewer, such as the AI services, goes from a saved file */
+if(!('inApp' in document.documentElement.dataset))for(const x of document.querySelectorAll('.web'))x.remove();
 (${TIPS})(document);
 /* Escape closes an open menu, also one opened with the mouse from the bar outside, when nothing in it has the focus */
 document.addEventListener('keydown',e=>{const d=!$('dm').hidden;if(e.key!=='Escape'||!d&&$('gl').hidden||e.target.closest?.('#dw,#gp'))return;e.preventDefault();e.stopPropagation();if(d)$('down').onclick({detail:0});else settings(false,true)},true);
@@ -87,7 +87,7 @@ export function viewer(template, { logo = '', icon = '' } = {}) {
   /* The settings only choose the color: ten of them, shown as they look in the current light or dark */
   sub('  m.innerHTML=Object.entries(N).map(([k,n])=>`<button data-look="${k}" aria-label="${n}"></button>`).join(\'\');\n', "  const ld=$('ld');let G;\n");
   sub('const put=()=>{R.dataset.look=at;', "const put=()=>{R.dataset.look=at;const g=Object.hasOwn(DARK,at)?DARK:LIGHT;if(g!==G){G=g;m.innerHTML=Object.entries(G).map(([k,n])=>`<button data-look=\"${k}\" aria-label=\"${n}\" data-tip=\"${n}\"></button>`).join('')}if(ld)for(const x of ld.children)x.setAttribute('aria-pressed',(x.dataset.ld==='dark')===(G===DARK));");
-  sub('aria-label="Settings" hidden><b>Colors</b>', 'aria-label="Settings" hidden><button id="sv" class="web">AI Services</button><b class="alone">Appearance</b><div id="ld" class="sg alone" role="group" aria-label="Appearance"><button data-ld="light">Light</button><button data-ld="dark">Dark</button></div><b>Colors</b>');
+  sub('aria-label="Settings" hidden><b>Colors</b>', 'aria-label="Settings" hidden><button id="sv" class="web">AI Services</button><b>Appearance</b><div id="ld" class="sg" role="group" aria-label="Appearance"><button data-ld="light">Light</button><button data-ld="dark">Dark</button></div><b>Colors</b>');
 
   /* Every heading starts open, so that no flagged point is out of sight */
   sub('open=new Set(OPEN)', 'open=new Set(D.top.map(t=>t.id))');
