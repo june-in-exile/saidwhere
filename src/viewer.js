@@ -4,7 +4,6 @@ import { NAME, all, brand, part } from './brand.js';
 import { tips } from './tips.js';
 
 const CSS = `
-.s.cov:not(.on) p{color:var(--mut);opacity:.85}
 .why{grid-column:1/-1;margin:2px 0 0;height:22px;line-height:22px;font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .alt{justify-self:start;min-width:160px;font-size:14px}
 /* Title, time and attendees share one row when there is room, and on a phone the buttons stand beside the title. The attendees start at a fixed place, so editing the title moves nothing */
@@ -30,7 +29,7 @@ button,.file{background:var(--field)}#pb .file,:where(#dm,#sm,#gm) button{backgr
 header:has(:is(#gl,#dm,#kl):not([hidden])){z-index:19}:is(#gl,#kl){max-height:calc(100dvh - 80px);overflow-y:auto}
 /* Tooltips come from tips.js. Only the short message after an export is still drawn here */
 [data-tip]:not(.said)::after{display:none!important}.said::after{font-size:13px;color:var(--bg)}
-#dm small{min-height:68px}
+#dm small{min-height:44px}
 #tp{position:relative;flex:none;z-index:20}#tp[hidden]{display:none}#trk{padding:5px 10px;white-space:nowrap}#trm{position:absolute;bottom:calc(100% + 12px);right:0;width:300px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:5px;box-shadow:0 8px 24px #343a3e26;display:grid}#trm[hidden]{display:none}#trm p{margin:2px 6px 6px;font-size:13px;line-height:1.4;color:var(--mut)}#trm .tr{display:flex;align-items:center;gap:6px}#trm button{flex:1;min-width:0;border:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#trm label{display:flex;align-items:center;gap:3px;color:var(--mut);font-size:13px}#trm input{width:64px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);font:inherit;font-size:13px}#trm .tr>span{width:79px;font-size:13px;color:var(--mut);text-align:right;padding-right:6px}#trm button:hover{background:var(--soft)}#trm button[aria-pressed=false]{color:var(--mut);text-decoration:line-through}
 #pb.bare{left:auto;right:20px;transform:none;width:auto;padding:0;gap:8px;border:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}#pb.bare :is(#fl,#rb){background:color-mix(in srgb,var(--card) var(--pa,30%),transparent);-webkit-backdrop-filter:blur(var(--pf,3px));backdrop-filter:blur(var(--pf,3px));box-shadow:0 4px 14px color-mix(in srgb,#343a3e33 var(--pa,30%),transparent)}#pb.bare>:not(#fl,#rb){display:none}#rb{min-height:40px;align-items:center;gap:8px;padding:0 14px 0 10px;white-space:nowrap}#rb:not([hidden]){display:flex}#pb:not(.bare) #rb,#rb[hidden]{display:none}#rb svg{width:19px;height:19px}#pb:not(.bare) #fl span{display:none}#pb.bare #fl{width:auto;display:flex;align-items:center;gap:8px;padding:0 14px 0 10px;white-space:nowrap}
 `;
@@ -105,14 +104,6 @@ export function viewer(template, { logo = '', icon = '' } = {}) {
   sub('const o=JSON.parse(localStorage.getItem(DOC));', 'const o=got(DOC)||D.now?.[0];');
   sub('let V={};try{V=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}', 'let V=got(KEY)||D.now?.[1]||{};');
 
-  /* The transcript is always shown in full. The filter doesn't take out what the summary has, it dims it */
-  sub("if(unc&&s.cov){cut++;continue}gap();", '');
-  sub('<div class="s${b?', '<div class="s${unc&&s.cov?\' cov\':\'\'}${b?');
-  sub("if(unc||find)filter(false,'')", "if(find)filter(unc,'')");
-  sub('`Not in the summary: ${S.filter(s=>!s.cov).length} / ${S.length}`', '`Not in the summary: ${S.filter(s=>!s.cov).length} / ${S.length}. The rest is dimmed`');
-  sub("unc?'Showing only what the summary left out. Click to show all':'Only what the summary left out'", "unc?'Stop dimming what is in the summary':'Dim what is in the summary'");
-  sub('aria-label="Only what the summary left out" data-tip="Only what the summary left out"', 'aria-label="Dim what is in the summary" data-tip="Dim what is in the summary"');
-
   /* When the browser has no more room, the page around the viewer says so. It also notes when something was changed, not merely written once more */
   sub("const store=()=>{try{localStorage.setItem(DOC,JSON.stringify({top:D.top,v:3}))}catch(e){}}", "let sd=JSON.stringify(D.top);const store=()=>{const t=JSON.stringify(D.top);try{bin().setItem(DOC,JSON.stringify({top:D.top,v:3}));if(t!==sd){sd=t;window.saidwhere.changed?.()}}catch(e){window.saidwhere.full?.()}}");
   sub("const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(V))}catch(e){}};", "let sv=JSON.stringify(V);const save=()=>{const t=JSON.stringify(V);try{bin().setItem(KEY,t);if(t!==sv){sv=t;window.saidwhere.changed?.()}}catch(e){window.saidwhere.full?.()}};");
@@ -141,10 +132,8 @@ export function viewer(template, { logo = '', icon = '' } = {}) {
   sub('print window">PDF</button>', 'print window">PDF</button><button data-f="html" class="web" data-n="With Transcript" title="A page like this one, in a single file">HTML Page</button>');
   sub("$('gb').onclick=", "if($('sv'))$('sv').onclick=()=>{settings(false);window.saidwhere.services?.()};$('gb').onclick=");
   sub("(only,f)=>f==='copy'?copy(only):", "(only,f)=>f==='html'?window.saidwhere.save?.(only):f==='copy'?copy(only):");
-  const note = part(h, /none=xo==='ok'&&!k;\$\('dn'\)\.textContent=none\?.*?;if\(none\)/, 'the note in the export menu');
-  sub(note, "z=C.filter(c=>c.f&&!done(c)&&say(c).trim()).length,none=xo==='ok'&&!k;$('dn').textContent=none?'Nothing is checked yet. Settings has the option to export all points.':xo==='ok'?`${k} checked of ${n} points. To export all, change it in Settings.`:`All ${n} points${z?`, ${z} still flagged`:''}. To export only checked ones, change it in Settings.`;if(none)");
-  /* What the template keeps in a tooltip is written out above */
-  sub("if(none)delete $('dn').dataset.tip;else $('dn').dataset.tip=xo==='ok'?'To export all points, change it in Settings':'To export only checked points, change it in Settings';", '');
+  const note = part(h, /none=xo==='ok'&&!k;\$\('dn'\)\.textContent=none\?.*?;for\(/, 'the note in the export menu');
+  sub(note, "z=C.filter(c=>c.f&&!done(c)&&say(c).trim()).length,none=xo==='ok'&&!k;$('dn').textContent=none?'Nothing is checked yet. Choose All to export every point.':xo==='ok'?`${k} checked of ${n} points`:`All ${n} points${z?`, ${z} still flagged`:''}`;for(");
 
   /* Without a recording the player has nothing to play, so only the buttons to load one and to read the transcript aloud are left, in the corner. Reading aloud brings the whole bar back.
      Without times there can be no recording, and the bar is how to read aloud, so it stays */

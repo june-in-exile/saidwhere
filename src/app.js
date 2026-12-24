@@ -18,18 +18,16 @@ const LOOK = 'saidwhere:color', night = matchMedia('(prefers-color-scheme:dark)'
 /* picked: what the reader chose, here or in the viewer's settings; null follows the system */
 let picked = store.get(LOOK), hook = null; if (!LOOKS.flat().includes(picked)) picked = null;
 const look = () => picked || BASE[night.matches ? 1 : 0];
-const SUN = '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/>', MOON = '<path d="M20 14.2A8.3 8.3 0 0 1 9.8 4a8.3 8.3 0 1 0 10.2 10.2z"/>';
 function paint() {
-  const v = look(), dark = LOOKS[1].includes(v), l = dark ? 'Use Light Colors' : 'Use Dark Colors', b = $('look');
+  const v = look(), dark = LOOKS[1].includes(v);
   document.documentElement.dataset.look = v;
-  b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${dark ? SUN : MOON}</svg>`;
-  b.dataset.tip = l; b.setAttribute('aria-label', l); hook?.look(v);
+  for (const x of $('ld').children) x.setAttribute('aria-pressed', (x.dataset.ld === 'dark') === dark); hook?.look(v);
   $('lm').replaceChildren(...LOOKS[dark ? 1 : 0].map(k => { const c = el('button'); c.dataset.look = k; c.setAttribute('aria-label', COLORS[k]); c.setAttribute('aria-pressed', k === v); return c }));
 }
 $('lm').onclick = e => { const k = e.target.dataset?.look; if (k) { picked = k; store.set(LOOK, k); paint(); $('lm').querySelector(`[data-look=${k}]`).focus() } };
 paint(); night.addEventListener('change', paint);
-/* Light and dark looks come in pairs */
-$('look').onclick = () => { const v = look(), k = LOOKS[0].includes(v) ? 0 : 1; picked = LOOKS[1 - k][LOOKS[k].indexOf(v)]; store.set(LOOK, picked); paint() };
+/* Light and dark looks come in pairs: switching keeps the color */
+$('ld').onclick = e => { const x = e.target.closest('button'), v = look(), k = LOOKS[0].includes(v) ? 0 : 1; if (!x || (x.dataset.ld === 'dark') === !!k) return; picked = LOOKS[1 - k][LOOKS[k].indexOf(v)]; store.set(LOOK, picked); paint() };
 
 function save(text, type, file) { const a = el('a'), u = URL.createObjectURL(new Blob([].concat(text), { type })); a.href = u; a.download = file; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 10000) }
 
@@ -546,7 +544,7 @@ function mirror(d) {
 }
 for (const k in MENU) $(k).onclick = e => { if (!hook) { if (k === 'gear' && !data) { menu($('menu').hidden); if (!e.detail && !$('menu').hidden) $('svc').focus() } return } $('view').firstChild.contentWindow.focus(); hook.menu(MENU[k], !e.detail) };
 /* A click in the bar is outside the viewer, which can't notice it. Light and dark leave the settings open, to see the colors change */
-addEventListener('pointerdown', e => { if (!e.target.closest?.('#menu,#out,#gear,#look')) { menu(false); hook?.menu(null) } });
+addEventListener('pointerdown', e => { if (!e.target.closest?.('#menu,#out,#gear')) { menu(false); hook?.menu(null) } });
 
 /* ---------- The meetings kept in this browser ---------- */
 /* Each has a record of its own under slotOf: what was in the boxes, the AI's answer, the details, and the name its ticks and edits are stored under. shown, points and at are for the list */

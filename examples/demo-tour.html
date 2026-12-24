@@ -21,6 +21,9 @@
 .grip.tour-hi{opacity:1!important;visibility:visible!important}
 .tour-hi{outline:2px solid var(--g)!important;outline-offset:3px;border-radius:8px;animation:tour-pulse 1.6s ease-in-out infinite}
 @keyframes tour-pulse{50%{outline-offset:6px;outline-color:var(--gfill)}}
+/* The flagged button sits against the top of its bar, which clips anything drawn outside it, so its outline pulses inward */
+#fF.tour-hi{outline-offset:-2px;animation-name:tour-pulse-in}
+@keyframes tour-pulse-in{50%{outline-offset:-5px;outline-color:var(--gfill)}}
 @media(max-width:700px){#tour,#tour-again{left:8px;bottom:76px}#tour{width:calc(100vw - 16px)}}
 @media(prefers-reduced-motion:reduce){.tour-hi{animation:none}}
 /* A pretend mouse pointer that shows where to click */
@@ -55,10 +58,10 @@ addEventListener('load',()=>{
   const S=[
     {h:'Move between points',p:'Click a point, then use <kbd>↓</kbd> <kbd>↑</kbd> to go to the next or previous one.',at:()=>q('.cl.on')||q('.cl'),ok:()=>moved},
     {h:'See where it came from',p:'The selected point lists the sentences it was based on. Click one to hear that moment.',at:()=>q('.cl.on .q'),ok:()=>heard},
+    {h:'Edit anything',p:'Click a point or heading and press <kbd>Enter</kbd> to edit it, or just double-click it. The title and attendee names work the same way.',at:()=>q('.cl.on .h')||q('.cl .h'),start:()=>{/* Focus may be left on a button in the summary, such as a source, where Enter would press it */const f=document.activeElement;if(f?.closest?.('#list button'))f.blur()},ok:()=>!!q('.cl textarea,.cl input:not([type]),.cl input[type=text],.cl [contenteditable=true]')},
+    {h:'Drag to rearrange',p:'Drag the handle to the left of a point: up or down to move it, right to nest it, or onto another point to merge the two.',at:()=>q('.cl.on .grip')||q('.cl .grip'),start:()=>{moves0=moves},ok:()=>moves>moves0,drag:true},
     {h:'Show only flagged points',p:'Points the AI isn\u2019t sure about are flagged with a dot. Click the dot count at the top to show only those.',at:()=>q('#fF'),ok:()=>q('#fF')?.getAttribute('aria-pressed')==='true'},
-    {h:'Tick what\u2019s right',p:'If a point checks out, tick its box. The counter at the top shows your progress.',at:()=>q('.cl.on .ck')||[...document.querySelectorAll('.cl .ck')].find(n=>n.offsetParent),start:()=>{ticks0=ticks()},ok:()=>ticks()>ticks0},
-    {h:'Edit anything',p:'Click a point or heading and press <kbd>Enter</kbd> to edit it, or just double-click it. The title and attendee names work the same way.',at:()=>q('.cl.on .h')||q('.cl .h'),start:()=>{/* The last step leaves focus on a tick box, where Enter would untick it */const f=document.activeElement;if(f?.closest?.('#list button'))f.blur()},ok:()=>!!q('.cl textarea,.cl input:not([type]),.cl input[type=text],.cl [contenteditable=true]')},
-    {h:'Drag to rearrange',p:'Drag the handle to the left of a point: up or down to move it, right to nest it, or onto another point to merge the two.',at:()=>q('.cl.on .grip')||q('.cl .grip'),start:()=>{moves0=moves},ok:()=>moves>moves0,drag:true}];
+    {h:'Tick what\u2019s right',p:'If a point checks out, tick its box. The counter at the top shows your progress.',at:()=>q('.cl.on .ck')||[...document.querySelectorAll('.cl .ck')].find(n=>n.offsetParent),start:()=>{ticks0=ticks()},ok:()=>ticks()>ticks0}];
   let i=0,done=S.map(()=>false),lit=null,timer=0,moves0=0,ticks0=0;
   const ticks=()=>document.querySelectorAll('.ck[aria-checked=true]').length;
   const order=()=>[...document.querySelectorAll('.cl')].map(n=>n.dataset.c+'<'+(n.parentElement.closest('.cl')?.dataset.c||'')).join();
