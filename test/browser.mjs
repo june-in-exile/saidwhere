@@ -633,7 +633,82 @@ async function stored(url, browser, tmp) {
   await p.reload(); await p.click('#go'); await v.locator('.cl').first().waitFor(); assert.match(await v.locator('#prog').innerText(), /2 \/ 2/); assert.doesNotMatch(await seen(), /SECRET/); assert.deepEqual(noise, []);
   console.log('ok stored', url.slice(0, 7));
 }
+/* What is kept is only lost when the reader says so. Each case once lost something, or could. All of them at the same time, each in a context of its own */
+async function losses(url, browser) {
+  const A = '[00:01] Ann: Apricots arrive on Monday.\n[00:09] Bob: We need forty crates.', B = '[00:01] Kim: Bicycles are moved in June.\n[00:09] Lee: The shed is painted first.', C = '[00:01] Zoe: Candles are sold out.\n[00:09] Max: Order more.';
+  const points = (...l) => JSON.stringify([{ topic: 'Plan', claims: l.map(([text, no, quote]) => ({ text, cites: [[no, quote]] })) }]), FRUIT = points(['Fruit comes', 1, 'Apricots arrive']), SHED = points(['The bicycles move', 1, 'Bicycles are moved']);
+  const enter = async (p, t, c, title) => { await p.fill('#ttext', t); await p.fill('#stext', c); if (title) { if (!await p.isVisible('#title')) await p.click('#details summary'); await p.fill('#title', title) } await open(p) };
+  const open = async p => { await p.click('#go'); await helpers(p).v.locator('.cl').first().waitFor() }, rows = p => p.locator('#kept .to b').allTextContents(), row = (p, name) => p.locator('#kept li', { hasText: name });
+  const all = (p, s = 'localStorage') => p.evaluate(s => JSON.stringify(window[s]), s), record = (p, word) => p.evaluate(w => { const k = Object.keys(localStorage).find(k => k.startsWith('saidwhere:file:') && localStorage[k].includes(w)); return k ? JSON.parse(localStorage[k]) : null }, word);
+  const fill = (p, s = 'localStorage') => p.evaluate(s => { let n = 0; for (let z = 1e6; z >= 1; z = Math.floor(z / 10)) for (; ;) try { window[s].setItem('z' + n, 'x'.repeat(z)); n++ } catch (e) { break } }, s), away = async (p, name) => { await row(p, name).locator('.rid').click(); await row(p, name).locator('.rid').click() };
+  const settings = async p => { await p.click('#gear'); await p.click('#svc') }, texts = p => helpers(p).v.locator('.cl .h').allInnerTexts(), done = p => helpers(p).v.locator('#prog').innerText();
+  const cases = {
+    'a summary that waits for its transcript stays out of the meeting before it': [url, async p => {
+      await enter(p, A, FRUIT, 'Fruit'); await p.click('#back'); await p.fill('#stext', SHED); await p.click('#old'); assert.match((await record(p, 'Apricots')).answer, /Fruit comes/);
+      await row(p, 'Fruit').locator('.to').click(); await helpers(p).says('knote', /would be lost/); await row(p, 'Fruit').locator('.to').click(); await helpers(p).v.locator('.cl').first().waitFor(); assert.deepEqual(await texts(p), ['Fruit comes']);
+    }],
+    'a deleted meeting stays away when the storage was full': [url, async p => {
+      await enter(p, A, FRUIT, 'Fruit'); await p.click('#back'); await p.fill('#ttext', C); await fill(p); await p.click('#old'); await away(p, 'Fruit'); assert.equal((await rows(p)).includes('Fruit'), false); assert.doesNotMatch(await all(p), /Apricots/); assert.equal(await p.inputValue('#ttext'), C);
+    }],
+    'the warning is in sight, however long the list is': [url, async p => {
+      await p.evaluate(() => { for (let i = 0; i < 25; i++) localStorage.setItem('saidwhere:file:' + String(i).padStart(40, '0'), JSON.stringify({ text: `[00:01] Al: Number ${i} is here.`, shown: 'M' + i, at: i + 1 })) }); await p.fill('#stext', '- My typed summary');
+      for (const [width, height] of [[1280, 900], [390, 640]]) { await p.setViewportSize({ width, height }); await p.click('#old'); await p.locator('#kept .to').first().click(); await helpers(p).says('knote', /would be lost/); assert.equal(await p.evaluate(() => { const r = document.getElementById('knote').getBoundingClientRect(), e = document.elementFromPoint(r.x + 5, r.y + 8); return e?.id }), 'knote', `${width}px`); await p.keyboard.press('Escape') }
+      assert.equal(await p.inputValue('#stext'), '- My typed summary');
+    }],
+    /* Safari gives a button no focus when it is clicked, so there is no blur either */
+    'a delete button that was pressed once forgets it, also without focus': [url, async p => {
+      await enter(p, A, FRUIT, 'Fruit'); await p.evaluate(() => addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault() }, true)); const armed = () => p.locator('#meets .sure').count();
+      for (const close of [() => p.keyboard.press('Escape'), () => p.click('#meets .x')]) { await p.click('#old'); await p.click('#wipe'); assert.equal(await armed(), 1); await close(); await p.click('#old'); assert.equal(await armed(), 0); assert.equal(await p.innerText('#wipe'), 'Delete All'); await p.keyboard.press('Escape') }
+      await p.click('#old'); await p.click('#wipe'); await row(p, 'Fruit').locator('.rid').click(); assert.equal(await armed(), 1, 'only the last one'); await p.click('#h8'); assert.equal(await armed(), 0); assert.deepEqual(await rows(p), ['Fruit']);
+    }],
+    'a deleted transcript is not what the page starts with next time': [url, async p => {
+      await enter(p, A, FRUIT, 'Fruit'); await p.click('#back'); await p.fill('#ttext', SHED); await p.click('#old'); await away(p, 'Fruit'); assert.doesNotMatch(await all(p), /Apricots/); await p.reload(); assert.equal(await p.inputValue('#ttext'), '');
+      /* Another one that is in the box stays */
+      await enter(p, A, FRUIT, 'Fruit'); await p.click('#back'); await p.fill('#ttext', C); await p.click('#old'); await away(p, 'Fruit'); await p.reload(); assert.equal(await p.inputValue('#ttext'), C);
+    }],
+    'one API key filled in again does not hide that the other is missing': [disk, async (p, ctx) => {
+      await settings(p); for (const [k, x] of [['#url', 'https://ear.example/v1'], ['#key', 'E1'], ['#aiurl', 'https://ai.example/v1'], ['#aikey', 'A1'], ['#aimodel', 'm']]) await p.fill(k, x); await p.click('#saveset');
+      const q = await ctx.newPage(), sent = []; q.setDefaultTimeout(8000); await q.route(/example/, r => { sent.push(r.request().url()); r.abort() }); await q.goto(disk); await settings(q); await q.fill('#key', 'E2'); await q.click('#saveset'); await q.fill('#ttext', A); await q.click('#mind'); assert.match(await q.textContent('#snote'), /API key again/); assert.equal(await q.isVisible('#set'), true); assert.deepEqual(sent, []);
+      /* Also after a reload. A service at another address has its own say */
+      await q.reload(); await q.click('#mind'); assert.match(await q.textContent('#snote'), /API key again/); await q.click('#unset'); await settings(q); await q.fill('#aiurl', 'https://other.example/v1'); await q.fill('#aikey', ''); await q.fill('#aimodel', 'm'); await q.click('#saveset'); await q.click('#mind'); await q.waitForFunction(() => document.getElementById('ask').open); assert.equal(sent.length > 0, true);
+    }],
+    'a meeting that only starts alike is another one, a corrected transcript is not': [url, async p => {
+      const srt = (word, gap) => Array.from({ length: 30 }, (_, i) => `${i + 1}\n00:00:${String(i).padStart(2, '0')},${gap} --> 00:00:${String(i).padStart(2, '0')},900\n${i ? `${word} number ${i} was discussed.` : 'Good morning.'}\n`).join('\n'), C = points(['They greet', 1, 'Good morning']);
+      await enter(p, srt('Apple', 100), C); await p.click('#back'); await enter(p, srt('Train', 100), C); await p.click('#old'); assert.equal((await rows(p)).length, 2); assert.match(await all(p), /Apple number 7/); await p.keyboard.press('Escape'); await p.click('#back');
+      await enter(p, srt('Train', 100).replace('Train number 9', 'Trains number 9'), C); await p.click('#old'); assert.equal((await rows(p)).length, 2); assert.doesNotMatch(await all(p), /Train number 9 /);
+    }],
+    'without room, what was kept of a meeting before is not made smaller': [url, async p => {
+      const long = A + '\n' + Array.from({ length: 400 }, (_, i) => `[01:${String(i % 60).padStart(2, '0')}] Ann: Filler sentence number ${i} about crates.`).join('\n'); await enter(p, long, FRUIT, 'Fruit'); await p.click('#back'); await fill(p);
+      await p.fill('#stext', points(['Fruit comes', 1, 'Apricots arrive'], ['Crates '.repeat(60), 2, 'forty crates'])); await open(p); await helpers(p).says('sum', /storage is full/); assert.match((await record(p, 'Apricots'))?.text || '', /sentence number 399/); assert.match((await record(p, 'Apricots')).answer, /Fruit comes/);
+    }],
+    'the switch in one tab takes the other tabs along': [disk, async (p, ctx) => {
+      const three = points(['Fruit comes', 1, 'Apricots arrive'], ['Crates too', 2, 'forty crates'], ['On Monday', 1, 'Monday']), { v } = helpers(p), other = async on => { const q = await ctx.newPage(); q.setDefaultTimeout(8000); await q.goto(disk); await q.click('#old'); await q.setChecked('#stays', on); await q.close() };
+      await enter(p, A, three, 'Fruit'); await p.click('#old'); await p.uncheck('#stays'); await p.keyboard.press('Escape'); await v.locator('.ck').first().click(); await other(true);
+      await p.waitForFunction(() => /Apricots/.test(JSON.stringify(localStorage)) && !/Apricots/.test(JSON.stringify(sessionStorage))); await v.locator('.ck').nth(1).click(); await v.locator('.ck').nth(2).click(); assert.match(await done(p), /3 \/ 3/); await p.reload(); await open(p); assert.match(await done(p), /3 \/ 3/);
+      /* And back: what is open here goes on in this tab */
+      await other(false); await p.waitForFunction(() => /Apricots/.test(JSON.stringify(sessionStorage))); assert.doesNotMatch(await all(p), /Apricots|trace-/); await v.locator('.ck').first().click(); await p.reload(); await open(p); assert.match(await done(p), /2 \/ 3/);
+    }],
+    'what finds no room when the switch is turned on stays in its tab, in sight': [disk, async (p, ctx) => {
+      await enter(p, A, FRUIT, 'Fruit'); await p.click('#old'); await p.uncheck('#stays'); await p.keyboard.press('Escape'); const q = await ctx.newPage(); q.setDefaultTimeout(8000); await q.goto(disk); await fill(q); await q.evaluate(() => localStorage.removeItem('saidwhere:tab')); await fill(q);
+      for (const again of [false, true]) { if (again) await p.reload(); await p.click('#old'); assert.deepEqual(await rows(p), ['Fruit']); assert.equal(await p.isChecked('#stays'), false); await helpers(p).says('knote', /no room/); await p.keyboard.press('Escape') }
+      await q.evaluate(() => { for (const k of Object.keys(localStorage)) if (/^z\d/.test(k)) localStorage.removeItem(k) }); await p.click('#old'); await p.check('#stays'); await helpers(p).says('knote', /^Kept in this browser only/); assert.match(await all(p), /Apricots/); assert.doesNotMatch(await all(p, 'sessionStorage'), /Apricots/);
+    }],
+    /* test/fixtures/kept-before.json is what the page kept before that: a point was copied, and one was flagged for the line break in its sentence */
+    'changes made before line breaks were evened out are still there, without the wrong flag': [url, async p => {
+      const { transcript, storage } = JSON.parse(file('test/fixtures/kept-before.json')); await p.evaluate(s => Object.assign(localStorage, s), storage); await p.fill('#ttext', transcript); await open(p); assert.deepEqual(await texts(p), ['Fruit comes', 'Crates', 'Crates']); assert.equal(await helpers(p).v.locator('.cl .dot').count(), 0); assert.match(await done(p), /2 \/ 3/);
+      await helpers(p).v.locator('.cl .h').first().click(); assert.match(await helpers(p).v.locator('.cl').first().innerText(), /arrive on Monday/); await p.reload(); await open(p); assert.equal((await texts(p)).length, 3);
+    }],
+    'a key that could not be kept is not passed over': [disk, async p => {
+      await p.click('#old'); await p.uncheck('#stays'); await p.keyboard.press('Escape'); await fill(p, 'sessionStorage'); await settings(p); await p.fill('#aiurl', 'https://ai.example/v1'); await p.fill('#aikey', 'A1'); await p.fill('#aimodel', 'm'); await p.click('#saveset'); assert.equal(await p.isVisible('#set'), true); await helpers(p).says('snote', /no room/);
+    }],
+  };
+  const only = process.env.CASE, failed = (await Promise.all(Object.entries(cases).filter(([k]) => !only || k.includes(only)).map(async ([name, [at, f]]) => {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } }), p = await ctx.newPage(), noise = []; p.on('pageerror', e => noise.push(e.message)); p.setDefaultTimeout(8000);
+    try { await p.goto(at); await f(p, ctx); assert.deepEqual(noise, []) } catch (e) { return `${name}: ${String(e.message).split('\n').filter(Boolean).slice(0, 5).join(' ').slice(0, 330)}` } finally { await ctx.close() }
+  }))).filter(Boolean);
+  assert.equal(failed.length, 0, '\n' + failed.map(x => '- ' + x).join('\n')); console.log('ok losses', url.slice(0, 7));
+}
 /* At the same time, each in a browser of its own, because they use the clipboard */
 const disk = pathToFileURL(join(root, 'index.html')).href, alone = async (f, url) => { const c = await chromium.launch({ channel: 'chrome' }); try { await f(url, c, mkdtempSync(join(tmp, 'run-'))) } finally { await c.close() } };
-const done = await Promise.allSettled([alone(firstTime, disk), alone(transcribing, disk), alone(lengths, disk), alone(splitting, disk), alone(aloud, disk), alone(meetings, disk), alone(stored, disk), alone(stored, `http://127.0.0.1:${server.address().port}/`), alone(flow, disk), alone(flow, `http://127.0.0.1:${server.address().port}/`)]);
+const done = await Promise.allSettled([alone(firstTime, disk), alone(transcribing, disk), alone(lengths, disk), alone(splitting, disk), alone(aloud, disk), alone(meetings, disk), alone(stored, disk), alone(stored, `http://127.0.0.1:${server.address().port}/`), alone(losses, `http://127.0.0.1:${server.address().port}/`), alone(flow, disk), alone(flow, `http://127.0.0.1:${server.address().port}/`)]);
 server.close(); rmSync(tmp, { recursive: true }); for (const r of done) if (r.reason) throw r.reason;

@@ -521,11 +521,12 @@ function refuse(C, when) {
 /* One pass gives both: err, what build.py says about each problem, and data, the page with every point.
    In data, a source whose exact words are in one other sentence only is moved there. Any other source that isn't in its sentence is taken out of the point's sources (c), and the point is flagged like one the AI had doubts about, with the reason as text. alt lists [sentence, excerpt] for each quote that is elsewhere, so the reader can take that sentence instead.
    Without problems, lost is 0, no point has an alt, and data is exactly what build.py makes */
-function trace(J, C, { title, when = '', people, key } = {}) {
+function trace(J, C, { title, when = '', people, key, raw = false } = {}) {
   const no = refuse(C, when);
   if (no.length) return { refused: no };
-  /* A model reads numbered(), where each run of spaces and line breaks is one space, and copies its quotes from there. So the sentences and the quotes are compared, and shown, in that form */
-  const S = J.segments.map(s => ({ ...s, text: squeeze(s.text) })), by = new Map(S.map(s => [s.id, s])), err = [], cited = new Set(), top = [], ids = new Map(), blk = !Array.isArray(C);
+  /* A model reads numbered(), where each run of spaces and line breaks is one space, and copies its quotes from there. So the sentences and the quotes are compared, and shown, in that form.
+     raw: as they were compared before that, only to find what was kept then */
+  const even = raw ? x => x : squeeze, S = J.segments.map(s => ({ ...s, text: even(s.text) })), by = new Map(S.map(s => [s.id, s])), err = [], cited = new Set(), top = [], ids = new Map(), blk = !Array.isArray(C);
   let lost = 0, n = 0, nq = 0, nf = 0, found = 0, moved = 0;
   for (const t of topicsOf(C)) {
     const out = [];
@@ -536,17 +537,17 @@ function trace(J, C, { title, when = '', people, key } = {}) {
       const group = groups(c), bare = !group && !cites.length && empty(c.flag);
       if (group) n--;
       if (bare) add('no source, so a flag must say why');
-      for (const [no, raw] of cites) {
-        nq++; const q = squeeze(raw);
+      for (const [no, quote] of cites) {
+        nq++; const q = even(quote);
         /* "12" for 12 is not a guess: build.py refuses it, the page takes it as the number it is */
-        const i = typeof no === 'string' && /^\d{1,9}$/.test(no) ? +no : no, s = by.get(i), inside = s => q && s.text.includes(q);
+        const i = typeof no === 'string' && /^\d{1,9}$/.test(no) ? +no : no, s = by.get(i), inside = s => strip(q) && s.text.includes(q);
         if (typeof no === 'string') add(`there is no sentence "${no}"; a sentence number is written without quotation marks`);
         if (s && inside(s)) { cited.add(i); found++; good.push([i, q]); continue }
         const first = S.find(inside);
         if (typeof no !== 'string') add(s ? `sentence ${i} does not contain "${q}"${first ? `; it is in sentence ${first.id}` : ''}\n    Transcript: ${s.text}` : `there is no sentence ${i}`);
         /* The exact words are in one sentence only: the model just miscounted, and there is nothing for the reader to decide. A very short excerpt could be there by chance */
         const all = first ? S.filter(inside) : [];
-        if (all.length === 1 && len(q) >= 4) { cited.add(first.id); found++; moved++; if (!good.some(([a, b]) => a === first.id && b === q)) good.push([first.id, q]); continue }
+        if (all.length === 1 && len(strip(q)) >= 4) { cited.add(first.id); found++; moved++; if (!good.some(([a, b]) => a === first.id && b === q)) good.push([first.id, q]); continue }
         /* build.py names the first sentence that has the excerpt. The one nearest to the number given is the likelier slip */
         const far = s => Math.abs(s.id - i), at = first && isNum(i) ? all.reduce((a, s) => far(s) < far(a) ? s : a) : first;
         miss.push([i, q, at?.id ?? null]);
@@ -557,7 +558,7 @@ function trace(J, C, { title, when = '', people, key } = {}) {
       ids.set(k, point);
       const spot = i => J.timed ? clock(by.get(i).t) : `sentence ${i}`, alt = miss.filter(m => m[2] !== null).map(([, q, at]) => [at, q]);
       const f = [empty(c.flag) ? '' : c.flag, bare && 'The AI gave no source for this point.', blank && 'This point has no text, so exports leave it out.', twin && 'The same point is in the summary twice. Delete one of them.',
-        ...miss.map(([i, q, at]) => !q ? 'The AI gave an empty quote.' : `The AI quoted “${q}”${by.has(i) ? ` at ${spot(i)}` : ''}, but ${at === null ? 'nobody says exactly this in the transcript' : `these words are at ${spot(at)}`}.`)].filter(Boolean).join('\n');
+        ...miss.map(([i, q, at]) => !strip(q) ? 'The AI gave an empty quote.' : `The AI quoted “${q}”${by.has(i) ? ` at ${spot(i)}` : ''}, but ${at === null ? 'nobody says exactly this in the transcript' : `these words are at ${spot(at)}`}.`)].filter(Boolean).join('\n');
       if (f) nf++;
       out.push({ id: k, x: blank ? '' : x, c: good, ...(alt.length ? { alt } : {}), ...(f ? { f } : {}), ...(l ? { l } : {}) });
       lost += miss.filter(([, , at]) => !at).length;
@@ -589,6 +590,18 @@ export function check(J, C, o) {
 export function review(J, C, o) {
   const { refused, data, stats, lost } = trace(J, C, o);
   return refused ? { ok: false, errors: refused } : { ok: true, data, stats, lost };
+}
+/* The viewer keeps the reader's changes under a name made from the points as the page was built (its SIG and DOC) */
+export function docName(key, top) { const s = JSON.stringify(top, (k, v) => k === 'l' ? undefined : v); let h = 0; for (let i = 0; i < s.length; i++) h = h * 31 + s.charCodeAt(i) | 0; return `${key}:doc:${s.length}.${h}` }
+/* Changes kept before line breaks were evened out have another name when a quote ran over one, and still hold the wrong flag. Gives [old name, new name, a function that puts the old changes right], or null when nothing differs. What the reader changed stays, sources and flags are taken anew where they are still what the page had put there */
+export function renamed(J, C, o, data) {
+  const was = trace(J, C, { ...o, key: data.key, raw: true }).data?.top, from = was && docName(data.key, was), to = docName(data.key, data.top); if (!was || from === to) return null;
+  const at = top => new Map(top.flatMap(t => t.claims).map(c => [c.id, c])), before = at(was), after = at(data.top), same = (a, b) => JSON.stringify([...(a ?? [])].sort()) === JSON.stringify([...(b ?? [])].sort());
+  return [from, to, top => top.map(t => ({ ...t, claims: t.claims.map(c => {
+    const b = before.get(c.id), a = after.get(c.id), { c: cites, f, alt, ...rest } = c;
+    if (a && same(cites, b.c) && f === b.f) return { ...rest, c: a.c, ...(a.alt ? { alt: a.alt } : {}), ...(a.f ? { f: a.f } : {}) };
+    return { ...c, c: cites.map(([i, q]) => [i, squeeze(q)]), ...(alt ? { alt: alt.map(([i, q]) => [i, squeeze(q)]) } : {}) };
+  }) }))];
 }
 /* The same refusals before there is a transcript. Gives [] and the number of points and quotes when the answer can be used */
 export function outline(C) {
