@@ -141,3 +141,5 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
 }
 /* The smallest phones have no room for the badge as well */
 @media(max-width:350px){#by{display:none}}
+/* The demo opens its meeting at once: the input screen is not shown on the way */
+.demo #input{visibility:hidden}

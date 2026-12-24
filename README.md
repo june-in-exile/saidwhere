@@ -80,7 +80,7 @@ npm test
 
 ## Hosted copy
 
-Vercel deploys `main` after every push, once the tests pass there. [`vercel.mjs`](vercel.mjs) serves `index.html`, the introduction from [`slides/`](slides) at `/intro` and the demo at `/demo` (rebuilt with `examples/make-demo.sh`), and passes a few paths on to two services that don't take requests from other sites. Their addresses are not in this repository. They are environment variables of the Vercel project, for Production and Preview, and each ends in `/v1`:
+Vercel deploys `main` after every push, once the tests pass there. [`vercel.mjs`](vercel.mjs) serves `index.html`, the introduction from [`slides/`](slides) at `/intro` and the demo at `/demo`: the same page, which opens the meeting in [`examples/huang-hearing`](examples/huang-hearing) (see [`examples/demo-meeting.mjs`](examples/demo-meeting.mjs)) and shows a first-visit tour, and passes a few paths on to two services that don't take requests from other sites. Their addresses are not in this repository. They are environment variables of the Vercel project, for Production and Preview, and each ends in `/v1`:
 
 | Variable | Service | Address to fill in under **Settings**, **AI Services** | Paths |
 | --- | --- | --- | --- |

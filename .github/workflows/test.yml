@@ -23,7 +23,3 @@ jobs:
           npm run build
           git diff --quiet -- index.html skills/saidwhere/assets/template.html || { echo "::error::index.html or skills/saidwhere/assets/template.html is out of date. Run npm run build and commit both."; exit 1; }
 
-      - name: Check that the /demo page is built from the current viewer
-        run: |
-          ./examples/make-demo.sh
-          git diff --quiet -- slides/saidwhere-demo.html || { echo "::error::slides/saidwhere-demo.html is out of date. Run examples/make-demo.sh and commit it."; exit 1; }
