@@ -1,0 +1,54 @@
+<!-- The first-visit tour of the hosted demo. examples/make-demo.sh puts it at the end of slides/saidwhere-demo.html; no other page has it.
+     Each step lights up what to use and ticks itself off once the visitor has done it. It only watches the page, so it keeps working when the viewer changes how it draws a point -->
+<style>
+#tour{position:fixed;z-index:60;left:16px;bottom:84px;width:min(340px,calc(100vw - 32px));box-sizing:border-box;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.18);padding:14px 16px 12px;font-size:14px;line-height:1.5}
+#tour[hidden],#tour-again[hidden]{display:none}
+#tour .tk{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:var(--mut);margin-bottom:6px}
+#tour .tk ol{display:flex;gap:4px;margin:0;padding:0;list-style:none}
+#tour .tk li{width:18px;height:18px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-size:11px;color:var(--mut)}
+#tour .tk li.now{border-color:var(--g);color:var(--g)}
+#tour .tk li.ok{background:var(--g);border-color:var(--g);color:var(--on)}
+#tour .tk .x{margin-left:auto;border:0;background:none;color:var(--mut);font-size:18px;line-height:1;padding:2px 4px;cursor:pointer}
+#tour h3{margin:0 0 4px;font-size:16px;line-height:1.35}
+#tour p{margin:0;color:var(--mut)}
+#tour kbd{font:600 12px/1 ui-monospace,monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:2px 5px;color:var(--ink);background:var(--field)}
+#tour .done{margin-top:6px;color:var(--g);font-weight:600}
+#tour .nav{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+#tour .nav button,#tour .nav a{border:1px solid var(--line);background:var(--field);color:var(--ink);border-radius:8px;padding:5px 12px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;text-decoration:none}
+#tour .nav .go{background:var(--g);border-color:var(--g);color:var(--on)}
+#tour-again{position:fixed;z-index:60;left:16px;bottom:84px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:18px;padding:6px 14px;font-size:13px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.12);cursor:pointer}
+.tour-hi{outline:2px solid var(--g)!important;outline-offset:3px;border-radius:8px;animation:tour-pulse 1.6s ease-in-out infinite}
+@keyframes tour-pulse{50%{outline-offset:6px;outline-color:var(--gfill)}}
+@media(max-width:700px){#tour,#tour-again{left:8px;bottom:76px}#tour{width:calc(100vw - 16px)}}
+@media(prefers-reduced-motion:reduce){.tour-hi{animation:none}}
+</style>
+<div id="tour" role="dialog" aria-label="Quick tour" hidden></div>
+<button id="tour-again" hidden>Show the tour</button>
+<script>
+addEventListener('load',()=>{
+  const K='saidwhere-demo-tour',box=document.getElementById('tour'),again=document.getElementById('tour-again'),q=s=>document.querySelector(s);
+  let moved=false,heard=false;
+  addEventListener('keydown',e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp')moved=true},true);
+  q('#player')?.addEventListener('play',()=>{heard=true});
+  /* Each step: what to light up, and when it counts as done. A step with no ok is only to read, and Next ticks it off */
+  const S=[
+    {h:'Move through the summary',p:'Click a point, then press <kbd>↓</kbd> and <kbd>↑</kbd> to step from one point to the next.',at:()=>q('.cl.on')||q('.cl'),ok:()=>moved},
+    {h:'See where each point came from',p:'The selected point opens up to show the sentences it was written from, each with its time in the hearing. The lines on the right lead to the same sentences in the transcript.',at:()=>q('.cl.on .ev')},
+    {h:'Hear it said',p:'Click one of those sentences to play that moment of the recording.',at:()=>q('.cl.on .q'),ok:()=>heard},
+    {h:'Find what needs a second look',p:'Points the AI wasn\u2019t sure about carry a dot. Click the dot\u2019s count to show only those points.',at:()=>q('#fF'),ok:()=>q('#fF')?.getAttribute('aria-pressed')==='true'},
+    {h:'Tick what holds up',p:'Read a flagged point\u2019s note and sources. If it is right, tick its box on the right. The count at the top keeps track.',at:()=>q('.cl.on .ck')||[...document.querySelectorAll('.cl .ck')].find(n=>n.offsetParent),ok:()=>!!q('.ck[aria-checked=true]')}];
+  let i=0,done=S.map(()=>false),lit=null,timer=0;
+  const light=n=>{if(lit===n)return;lit?.classList.remove('tour-hi');lit=n;n?.classList.add('tour-hi')};
+  function draw(){const s=S[i],last=i===S.length-1;
+    box.innerHTML=`<div class="tk">Quick tour<ol>${S.map((_,k)=>`<li class="${done[k]?'ok':k===i?'now':''}">${done[k]?'✓':k+1}</li>`).join('')}</ol><button class="x" aria-label="Close the tour">×</button></div><h3>${s.h}</h3><p>${s.p}</p>${done[i]?'<p class="done">✓ Done</p>':''}<div class="nav">${i?'<button data-go="-1">Back</button>':''}${last&&done[i]?'<a class="go" href="https://saidwhere.vercel.app/">Try it on your meeting</a>':`<button class="go" data-go="1">${last?'Finish':done[i]||!s.ok?'Next':'Skip'}</button>`}</div>`}
+  function go(k){i=k;if(i>=S.length){close();return}draw();/* After the page has redrawn, as it does when a filter turns on */setTimeout(()=>S[i]?.at()?.scrollIntoView({block:'center',behavior:'smooth'}),300)}
+  function tick(){const n=S[i].at();light(n);if(!done[i]&&S[i].ok?.()){done[i]=true;draw();if(i<S.length-1)setTimeout(()=>{if(done[i]&&i<S.length-1)go(i+1)},1200)}}
+  function open(){box.hidden=false;again.hidden=true;moved=heard=false;done=S.map(()=>false);go(0);clearInterval(timer);timer=setInterval(tick,250)}
+  function close(){box.hidden=true;again.hidden=false;clearInterval(timer);light(null);try{localStorage.setItem(K,'1')}catch(e){}}
+  box.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.classList.contains('x'))close();else if(b.dataset.go){if(+b.dataset.go>0&&!S[i].ok)done[i]=true;go(i+ +b.dataset.go)}});
+  /* The tour's buttons should not take the arrow keys away from the summary */
+  box.addEventListener('mousedown',e=>{if(e.target.closest('button'))e.preventDefault()});
+  again.onclick=open;
+  let seen=false;try{seen=!!localStorage.getItem(K)}catch(e){}
+  if(seen)again.hidden=false;else open()});
+</script>

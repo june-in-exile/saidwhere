@@ -1,0 +1,639 @@
+{
+ "conclusion": [
+  {
+   "text": "The Senate Banking Committee questioned Nvidia CEO Jensen Huang about advanced chips reaching China through intermediaries such as Megaspeed, and about his relationship with Megaspeed's Alice Huang.",
+   "cites": [
+    [
+     22,
+     "third country intermediaries"
+    ],
+    [
+     143,
+     "questions about Megaspeed and possible diversion"
+    ],
+    [
+     147,
+     "With respect to Alice Huang"
+    ]
+   ]
+  },
+  {
+   "text": "Huang conceded that computers containing Nvidia chips are being smuggled, but maintained he did not believe Megaspeed was diverting chips and never gave Alice Huang confidential information.",
+   "cites": [
+    [
+     198,
+     "Regretfully, I do believe that computers are being smuggled"
+    ],
+    [
+     142,
+     "I did not believe Megaspeed was diverting chips to China."
+    ],
+    [
+     147,
+     "I never provided sensitive or confidential information to her"
+    ]
+   ]
+  },
+  {
+   "text": "Senators of both parties said they did not find his answers credible, and the chair and ranking member agreed to consider subpoenaing Nvidia's whole board in the coming weeks.",
+   "cites": [
+    [
+     1418,
+     "you don't have credibility here"
+    ],
+    [
+     1435,
+     "subpoenas for the entire board, which we don't disagree with"
+    ],
+    [
+     1436,
+     "figure out the path forward in the next few weeks"
+    ]
+   ]
+  }
+ ],
+ "actions": [
+  {
+   "topic": "Nvidia",
+   "claims": [
+    {
+     "text": "Jensen Huang",
+     "children": [
+      {
+       "text": "Answer senators' written follow-up questions within 30 days",
+       "cites": [
+        [
+         2087,
+         "Mr. Huang will respond in writing within 30 days."
+        ]
+       ]
+      },
+      {
+       "text": "Work with the committee on a full accounting of revenue and chips sold or shipped to Singapore, Malaysia and other Southeast Asian countries",
+       "cites": [
+        [
+         211,
+         "complete accounting of revenue"
+        ],
+        [
+         212,
+         "we'll provide the information"
+        ]
+       ]
+      },
+      {
+       "text": "Look into how Nvidia chips helped train the Chinese satellite AI reported by CNBC, and report back to Senator Banks",
+       "cites": [
+        [
+         1519,
+         "Nvidia's chips helped train a Chinese satellite's AI."
+        ],
+        [
+         1529,
+         "we'll look into it, and I'll come back to you"
+        ]
+       ]
+      },
+      {
+       "text": "Look into reports of Blackwell chips in China",
+       "cites": [
+        [
+         715,
+         "With respect to the Blackwell in China, we're going to look into it."
+        ]
+       ]
+      },
+      {
+       "text": "Discuss with his team whether the committee can examine his old phone and laptop",
+       "cites": [
+        [
+         1449,
+         "forensic investigation of what was on those devices"
+        ],
+        [
+         1450,
+         "I'd love to cooperate"
+        ],
+        [
+         1452,
+         "Discuss it with my team."
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "text": "Nvidia: Preserve all documents, records and correspondence on these matters",
+     "cites": [
+      [
+       47,
+       "demanding that Nvidia preserve all documents, records, and correspondence"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "topic": "Committee",
+   "claims": [
+    {
+     "text": "Senators: Submit follow-up questions for the record by Thursday, December 10, at noon",
+     "cites": [
+      [
+       2086,
+       "must be submitted by Thursday at noon, December 10th"
+      ]
+     ]
+    },
+    {
+     "text": "Chair Scott: Subpoena Secretary Lutnick if he does not appear on December 17",
+     "cites": [
+      [
+       2076,
+       "authorize the chairman to issue a subpoena for Secretary Lutnick"
+      ],
+      [
+       2076,
+       "in the event he does not appear on the 17th"
+      ]
+     ]
+    },
+    {
+     "text": "Chair Scott and Ranking Member Warren: Decide when to subpoena Nvidia's board members, as Senator Ricketts asked",
+     "cites": [
+      [
+       1375,
+       "subpoena the board members"
+      ],
+      [
+       1436,
+       "question of timing"
+      ]
+     ]
+    },
+    {
+     "text": "Senator Cramer: Check whether Huang still holds a security clearance",
+     "cites": [
+      [
+       1721,
+       "I'm not sure, sir."
+      ],
+      [
+       1722,
+       "we will check into that for sure"
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "summary": [
+  {
+   "topic": "Scott and Warren - Why the hearing was called",
+   "claims": [
+    {
+     "text": "Purpose: find out whether advanced American chips reached Chinese companies, and who knew what and when.",
+     "cites": [
+      [
+       23,
+       "advanced American chips are being diverted to Chinese owned companies"
+      ],
+      [
+       55,
+       "who knew what and when they knew it"
+      ]
+     ]
+    },
+    {
+     "text": "Why now: reports of smuggling, third-country intermediaries, and Chinese developers remotely using chips in Singapore, Malaysia and Thailand.",
+     "cites": [
+      [
+       22,
+       "chip smuggling, third country intermediaries, and remote access workarounds"
+      ],
+      [
+       24,
+       "Singapore, Malaysia, and Thailand"
+      ]
+     ]
+    },
+    {
+     "text": "Chair Scott called it a bipartisan fact-finding effort, not a witch hunt.",
+     "cites": [
+      [
+       27,
+       "you have found one"
+      ],
+      [
+       33,
+       "not a witch hunt, but for facts"
+      ]
+     ]
+    },
+    {
+     "text": "Ranking Member Warren said the real question is not the affair but whether Huang put national security at risk for profit, and accused him of lying about smuggling and about counting Megaspeed's chips.",
+     "cites": [
+      [
+       62,
+       "not about who Mr. Huang slept with"
+      ],
+      [
+       63,
+       "boosting the profits of his company by putting America's national security at risk"
+      ],
+      [
+       71,
+       "Mr. Huang lied about chip smuggling"
+      ],
+      [
+       72,
+       "counted every one of Megaspeed's chips"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "topic": "Huang - Opening statement",
+   "claims": [
+    {
+     "text": "Principles: the world's AI should be built on American technology, and America should get the most advanced chips first and in the largest numbers.",
+     "cites": [
+      [
+       123,
+       "the world's AI infrastructure is built on American technology"
+      ],
+      [
+       124,
+       "access to the most advanced chips first"
+      ]
+     ]
+    },
+    {
+     "text": "Changes at Nvidia: a new chief compliance officer, a vice president of global intelligence, and a board committee for national security and export control.",
+     "cites": [
+      [
+       133,
+       "new role of chief compliance officer and a vice president of global intelligence"
+      ],
+      [
+       134,
+       "national security and export control oversight committee"
+      ]
+     ]
+    },
+    {
+     "text": "Nvidia built \"fleet intelligence\" to detect smuggling, but Huang said no company can stop it alone and asked for a partnership with the government.",
+     "cites": [
+      [
+       135,
+       "fleet intelligence"
+      ],
+      [
+       135,
+       "no company alone can stop smuggling"
+      ],
+      [
+       137,
+       "industry and government working in partnership"
+      ]
+     ]
+    },
+    {
+     "text": "He apologized for his affairs and took full responsibility.",
+     "cites": [
+      [
+       150,
+       "I was unfaithful to my wife."
+      ],
+      [
+       159,
+       "I take full responsibility for these mistakes and I'm deeply sorry."
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "topic": "Megaspeed and chip diversion",
+   "claims": [
+    {
+     "text": "Huang's position: Nvidia never knowingly sold restricted chips to a customer that diverted them, and his \"counted every chip\" remark was not a lie.",
+     "cites": [
+      [
+       140,
+       "has not sold restricted chips to any customer it believed was diverting"
+      ],
+      [
+       275,
+       "I counted every one of those chips"
+      ],
+      [
+       267,
+       "It was not a lie."
+      ]
+     ]
+    },
+    {
+     "text": "Why it is hard to police: Megaspeed bought from computer makers, so it was a customer of a customer, and end users several layers down are nearly impossible for a chip company to know.",
+     "cites": [
+      [
+       1132,
+       "Megaspeed is a customer of a customer of ours"
+      ],
+      [
+       1155,
+       "nearly impossible for a chip company to understand the end users"
+      ]
+     ]
+    },
+    {
+     "text": "How sales stopped: Nvidia put Megaspeed on its no-sell list in June 2025, after Megaspeed seemed unwilling to let Nvidia inspect boxes; Huang learned of it later.",
+     "cites": [
+      [
+       438,
+       "in June of 2025, Nvidia placed Megaspeed on its no sell list"
+      ],
+      [
+       468,
+       "they did not want us to look at some of the boxes"
+      ],
+      [
+       470,
+       "And I learned about that later."
+      ]
+     ]
+    },
+    {
+     "text": "Huang said he learned of Commerce's Megaspeed investigation sometime in 2024; Senator Rounds put Commerce's records request in May 2025.",
+     "cites": [
+      [
+       440,
+       "it was sometime in 2024"
+      ],
+      [
+       437,
+       "in May of 2025, the Department of Commerce investigators requested records"
+      ]
+     ],
+     "flag": "The two dates disagree, and Huang said he didn't recall. Check which investigation each of them meant."
+    },
+    {
+     "text": "Megaspeed's customers included Alibaba, which Huang said Nvidia was delighted about; Senator Ricketts noted the Pentagon lists Alibaba as a Chinese military company.",
+     "cites": [
+      [
+       1140,
+       "they had Alibaba as a customer"
+      ],
+      [
+       1143,
+       "we were actually delighted"
+      ],
+      [
+       1381,
+       "the Pentagon has designated Alibaba a Chinese military company"
+      ]
+     ]
+    },
+    {
+     "text": "Still open: Nvidia says it is only now learning about Megaspeed's affiliates, and Bloomberg reported 72 Blackwell chips at a Shanghai data center linked to Alice Huang.",
+     "cites": [
+      [
+       320,
+       "We are learning about these affiliate companies"
+      ],
+      [
+       1850,
+       "72 of Nvidia's Blackwell chips at a Shanghai data center"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "topic": "Alice Huang and the security clearance",
+   "claims": [
+    {
+     "text": "Huang met Alice Huang at the end of 2023 at an Nvidia dinner in Southeast Asia for new cloud customers.",
+     "cites": [
+      [
+       1279,
+       "We met at the end of 2023 at a dinner event"
+      ]
+     ]
+    },
+    {
+     "text": "He said he first heard she might be tied to Chinese intelligence from a recent New York Times story.",
+     "cites": [
+      [
+       1288,
+       "A news story on New York Times."
+      ],
+      [
+       1290,
+       "It was recent."
+      ]
+     ]
+    },
+    {
+     "text": "He has held a security clearance, did not report the relationship, and said his attorneys advised him that was correct.",
+     "cites": [
+      [
+       822,
+       "Yes, I have received security clearance in the past."
+      ],
+      [
+       838,
+       "My attorneys gave me that advice"
+      ]
+     ]
+    },
+    {
+     "text": "He said his security training was a video long ago and that someone at Nvidia helped him prepare the clearance forms.",
+     "cites": [
+      [
+       1460,
+       "I recall watching a video a long time ago."
+      ],
+      [
+       1465,
+       "Someone in the company helped me prepare the money."
+      ]
+     ],
+     "flag": "The transcript says \"prepare the money\"; from the question just before, he most likely said \"the forms\". Listen at 2:22:15."
+    },
+    {
+     "text": "He has handed his old phone and laptop to Nvidia and now uses new devices.",
+     "cites": [
+      [
+       1448,
+       "I've given those devices to the company."
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "topic": "Board, resignation and return",
+   "claims": [
+    {
+     "text": "Huang resigned after violating Nvidia's code of conduct and came back, he said, because employees, partners and the industry urged him to.",
+     "cites": [
+      [
+       750,
+       "I violated the code of conduct."
+      ],
+      [
+       1043,
+       "the outpouring of employees, partners, the industry"
+      ]
+     ]
+    },
+    {
+     "text": "He did not volunteer his affairs to the board, and the board did not ask him directly until recently.",
+     "cites": [
+      [
+       1364,
+       "I did not volunteer my affairs to the board"
+      ],
+      [
+       1366,
+       "The board did not ask me directly until recently"
+      ]
+     ]
+    },
+    {
+     "text": "While he was out, President Trump called him twice and said he'd be delighted if Huang came back; Vice President Vance called once.",
+     "cites": [
+      [
+       534,
+       "he called me twice"
+      ],
+      [
+       536,
+       "he would be delighted if I would come back and the vice president had one call"
+      ]
+     ]
+    },
+    {
+     "text": "Senator Warnock urged him to resign for good, and Senator Ricketts said he didn't believe a word Huang said.",
+     "cites": [
+      [
+       1052,
+       "resigning for good"
+      ],
+      [
+       1419,
+       "I don't believe a single word that you say."
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "topic": "Export policy and the Singapore figures",
+   "claims": [
+    {
+     "text": "Huang's view: older-generation chips should compete worldwide, because cutting off China would concede 40 to 60 percent of the world to it.",
+     "cites": [
+      [
+       1201,
+       "previous generation technologies should be able to compete around the world"
+      ],
+      [
+       1247,
+       "we immediately concede 40, 50, 60 percent of the world to China"
+      ]
+     ]
+    },
+    {
+     "text": "His evidence: four years ago Nvidia had 95 percent of the China market; today it has practically none.",
+     "cites": [
+      [
+       1699,
+       "Nvidia had 95% of the market in China"
+      ],
+      [
+       1700,
+       "Today, we have practically zero."
+      ]
+     ]
+    },
+    {
+     "text": "Senator Banks said Nvidia spent $5 million lobbying against his bill to serve American buyers first; Huang said he didn't know the bill's details.",
+     "cites": [
+      [
+       1543,
+       "Nvidia spent $5 million"
+      ],
+      [
+       1545,
+       "I don't know the details of your bill."
+      ]
+     ]
+    },
+    {
+     "text": "Banks also raised a non-public agreement with China, made for the Mellanox acquisition, not to move that technology to the US.",
+     "cites": [
+      [
+       1505,
+       "not to onshore critical technology"
+      ],
+      [
+       1508,
+       "It's a non-public agreement."
+      ]
+     ]
+    },
+    {
+     "text": "Senator Alsobrooks noted Singapore was 22 percent of revenue in the July 2025 filing and was no longer reported from October; Huang said Singapore is a billing hub and the change gave investors better disclosure.",
+     "cites": [
+      [
+       1620,
+       "generating 22% of your revenue"
+      ],
+      [
+       1621,
+       "you stopped disclosing revenue from Singapore"
+      ],
+      [
+       1631,
+       "Singapore is a billing and procurement entities hub"
+      ],
+      [
+       1647,
+       "provide for better disclosure to investors"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "topic": "Warren - Closing questions",
+   "claims": [
+    {
+     "text": "Huang said he has not been personally questioned about chip smuggling by the DOJ, FBI or Homeland Security, though Nvidia is in talks with the DOJ and SEC.",
+     "cites": [
+      [
+       1959,
+       "Not that I recall."
+      ],
+      [
+       1982,
+       "We have conversations with the DOJ."
+      ]
+     ]
+    },
+    {
+     "text": "Warren contrasted this with President Trump's November 23 statement that Huang's return poses no national security risk.",
+     "cites": [
+      [
+       1988,
+       "no reason to believe that Jensen's return to Nvidia poses any risks to national security"
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}
