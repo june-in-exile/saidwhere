@@ -214,7 +214,8 @@ async function flow(url, browser, tmp) {
   await p.click('#gear'); await p.click('#bar', { position: { x: 500, y: 20 } }); assert.deepEqual(await menus(), ['false', 'false', false, false]);
   await p.focus('#gear'); await p.keyboard.press('Enter'); assert.deepEqual(await menus(), ['false', 'true', false, true]); await p.keyboard.press('Escape'); assert.deepEqual(await menus(), ['false', 'false', false, false]); assert.equal(await p.evaluate(() => document.activeElement.id), 'gear');
   await v.locator('#ld [aria-pressed=false]').evaluate(e => e.click()); await v.locator('#lm [data-look=dark]').evaluate(e => e.click()); await p.click('#back'); assert.equal(await p.getAttribute('html', 'data-look'), 'dark'); await p.click('#go'); await opened(); assert.deepEqual(await looks(), ['dark', 'dark', 'dark']);
-  assert.equal(await v.locator('#sw').isVisible(), false);
+  /* The bar has the name and the credit, so the summary in the page doesn't show them again */
+  assert.equal(await v.locator('#sw').isVisible(), false); assert.equal(await v.locator('#au').isVisible(), false);
   /* Every look really shows its own colors, here and around the viewer */
   for (const [scheme, l] of Object.entries(LOOKS)) for (const [name, c] of Object.entries(l)) {
     if (scheme !== await p.evaluate(() => getComputedStyle(document.documentElement).colorScheme)) await v.locator('#ld [aria-pressed=false]').evaluate(e => e.click());
@@ -229,7 +230,7 @@ async function flow(url, browser, tmp) {
 
   /* The saved file works on its own */
   const alone = await ctx.newPage(); writeFileSync(join(tmp, 'saved.html'), html); await alone.goto(pathToFileURL(join(tmp, 'saved.html')).href);
-  assert.equal(await alone.locator('.cl').count(), 4); /* its recording plays, with nothing to load */ await alone.waitForFunction(() => document.getElementById('player').duration > 69); assert.equal(await alone.locator('#rec').count(), 0); assert.equal(await alone.locator('#pb.bare').count(), 0); /* its headings are all open */ assert.equal(await alone.innerText('#sw'), 'Saidwhere'); assert.equal(await alone.locator('#sw svg').count(), 1); assert.equal(await alone.locator('#sw a').count(), 0); assert.match(await alone.locator('link[rel=icon]').getAttribute('href'), /^data:image\/svg/); assert.equal(await alone.evaluate(() => window.hacked), undefined);
+  assert.equal(await alone.locator('.cl').count(), 4); /* its recording plays, with nothing to load */ await alone.waitForFunction(() => document.getElementById('player').duration > 69); assert.equal(await alone.locator('#rec').count(), 0); assert.equal(await alone.locator('#pb.bare').count(), 0); /* its headings are all open */ assert.equal((await alone.innerText('#sw')).replace(/\s+/g, ' '), 'Saidwhere Built by june-in-exile'); assert.equal(await alone.locator('#sw svg').count(), 1); assert.equal(await alone.locator('#sw a').getAttribute('href'), 'https://github.com/june-in-exile'); assert.match(await alone.locator('link[rel=icon]').getAttribute('href'), /^data:image\/svg/); assert.equal(await alone.evaluate(() => window.hacked), undefined);
 
   assert.equal(await alone.locator('.cl .ck[aria-checked=true]').count(), 0);
   /* It has no bar, so its own settings switch between light and dark */
@@ -257,7 +258,10 @@ async function flow(url, browser, tmp) {
   /* On a phone: the bar is the same everywhere, nothing moves and nothing runs off the side */
   await p.setViewportSize({ width: 390, height: 800 }); await p.click('#back'); const small = await brand(), rest = await boxes();
   await refused(PARTLY.slice(0, 200), /incomplete/); assert.equal(await boxes(), rest); assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390);
-  await p.fill('#ttext', T); assert.equal(await boxes(), rest); await p.evaluate(() => scrollTo(0, 0)); await ask(PARTLY); await opened(); assert.equal(await brand(), small);
+  /* The credit stays inside the bar, clear of its buttons, however far the page is scrolled. Below the bar it would lie over the page and take its taps */
+  const credit = () => p.evaluate(() => { const box = s => document.querySelector(s).getBoundingClientRect(), a = box('#au'), b = box('#bar'); return a.width > 0 && a.top >= b.top && a.bottom <= b.bottom && ['#back', '#old', '#gear', '#by'].every(s => { const r = box(s); return !r.width || r.left >= a.right || r.top >= a.bottom }) });
+  for (const y of [0, 200, 440, 700]) { await p.evaluate(y => scrollTo(0, y), y); assert.equal(await credit(), true, `scrolled by ${y}`) }
+  await p.fill('#ttext', T); assert.equal(await boxes(), rest); await p.evaluate(() => scrollTo(0, 0)); await ask(PARTLY); await opened(); assert.equal(await brand(), small); assert.equal(await credit(), true);
   assert.deepEqual(noise, []); await ctx.close(); ai.stop(); console.log('ok', url.slice(0, 7));
 }
 /* A recording becomes the transcript, through a service that exists only here */

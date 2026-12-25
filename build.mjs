@@ -4,7 +4,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Script } from 'node:vm';
-import { DARK, LIGHT, LOOKS, NAME } from './src/brand.js';
+import { CREDIT, CREDIT_CSS, DARK, LIGHT, LOOKS, NAME } from './src/brand.js';
 import { promptBody } from './src/core.js';
 import { viewer } from './src/viewer.js';
 
@@ -48,7 +48,7 @@ export function build() {
   /* The bar's buttons have the icons of the viewer's own */
   const glyph = id => template.match(new RegExp(`<button id="${id}"[^>]*>(<svg.*?</svg>)`))[1];
   new Script(script); // stops at a name that is there twice, which would leave the page dead
-  const parts = { TOUR: read('src/tour.html').trim(), NAME, ICON, LOGO, EXPORT: glyph('down'), GEAR: glyph('gb'), CSS: [...looks, ...circles].join('\n') + '\n' + read('src/app.css'), SCRIPT: script };
+  const parts = { TOUR: read('src/tour.html').trim(), NAME, ICON, LOGO, CREDIT, EXPORT: glyph('down'), GEAR: glyph('gb'), CSS: [...looks, ...circles].join('\n') + '\n' + CREDIT_CSS + '\n' + read('src/app.css'), SCRIPT: script };
   return read('src/app.html').replace(/\{\{(\w+)\}\}/g, (_, k) => parts[k]);
 }
 
