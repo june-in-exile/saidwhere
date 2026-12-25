@@ -69,6 +69,22 @@ const cases = {
   'a reload before the transcript is back brings it all the same': () => fresh(async ({ p, opened, says, rec }) => {
     await rec(); await p.waitForSelector('#free[open]'); S.stage = null; const was = S.status; await p.route('**/free/v1/meeting', r => r.fulfill({ json: { stage: 'transcribing', part: 1, parts: 1 } })); await use(p); await says('hnote', /^Transcribing…/); await p.reload(); await says('hnote', /^Transcribing…/); await p.unroute('**/free/v1/meeting'); await opened(); assert.ok(was); assert.equal(did('POST /meetings'), 1); await p.click('#back'); assert.match(await p.inputValue('#ttext'), /forty crates/);
   }, { talk: '' }),
+  'after a reload Try Again sends the same code': () => fresh(async ({ p, opened, says }) => {
+    const sent = () => S.calls.filter(c => c.is === 'POST /meetings').map(c => JSON.parse(c.body).code);
+    await p.click('#mind'); await p.waitForSelector('#free[open]'); S.next = { stage: 'summarizing' }; await use(p); await says('hnote', /^Writing/); await p.reload(); await says('hnote', /^Writing/);
+    S.stage = { stage: 'failed', error: 'could_not_process' }; await says('hnote', /couldn’t process/); assert.equal(await p.textContent('#start'), 'Try Again'); S.next = null; await p.click('#start'); await opened(); assert.deepEqual(sent(), ['HELLO-1', 'HELLO-1']);
+  }),
+  'after a reload without a kept code a failed job leads back to the choice': () => fresh(async ({ p, says }) => {
+    await p.click('#mind'); await p.waitForSelector('#free[open]'); S.next = { stage: 'summarizing' }; await use(p); await says('hnote', /^Writing/); await p.evaluate(() => localStorage.removeItem('saidwhere:free')); await p.reload(); await says('hnote', /^Writing/);
+    S.stage = { stage: 'failed', error: 'could_not_process' }; await p.waitForSelector('#free[open]'); await says('fnote', /couldn’t process/); assert.equal(await p.isVisible('#ask'), false); assert.equal(did('POST /meetings'), 1);
+  }),
+  'a recording that is gone after a reload is asked for again': () => fresh(async ({ p, says, rec }) => {
+    await rec(); await p.waitForSelector('#free[open]'); await p.route('**/free/v1/meeting', r => r.fulfill({ json: { stage: 'transcribing', part: 1, parts: 1 } })); await use(p); await says('hnote', /^Transcribing…/); await p.reload(); await says('hnote', /^Transcribing…/);
+    await p.unroute('**/free/v1/meeting'); S.stage = { stage: 'failed', error: 'could_not_process' }; await says('anote', /couldn’t process.*Add the recording again/); assert.equal(await p.isVisible('#ask'), false); assert.equal(did('POST /meetings'), 1);
+  }, { talk: '' }),
+  'the reason for a refusal shows also when the free option is gone by then': () => fresh(async ({ p }) => {
+    await p.click('#mind'); await p.waitForSelector('#free[open]'); S.refuse = 'day_used_up'; S.status = null; await use(p); await p.waitForSelector('#set[open]'); assert.match(await p.textContent('#set'), /No free uses left today/);
+  }),
   'without room in the tab a cancel still deletes the job': () => fresh(async ({ p, says }) => {
     await p.evaluate(() => { const was = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'saidwhere:free-job') throw new DOMException('full', 'QuotaExceededError'); was.call(this, k, v) } });
     await p.click('#mind'); await p.waitForSelector('#free[open]'); S.next = { stage: 'summarizing' }; await use(p); await says('hnote', /^Writing/); await p.click('#stop'); await p.waitForTimeout(300); assert.equal(did('DELETE /meeting'), 1);
