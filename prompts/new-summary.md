@@ -1,6 +1,6 @@
 # Write a meeting summary with sources
 
-What **Find Sources** sends when there is no summary yet: everything below the line. The page fills in the placeholder at the end, the numbered transcript.
+What **Said Where?** sends when there is no summary yet: everything below the line. The page fills in the placeholder at the end, the numbered transcript.
 
 ---
 

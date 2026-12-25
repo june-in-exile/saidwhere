@@ -33,7 +33,7 @@ button:disabled{opacity:.45;cursor:default}
 
 #input{max-width:1240px;margin:0 auto;padding:0 34px 28px}
 #claim{font-size:clamp(26px,3.1vw,38px);line-height:1.12;font-weight:750;letter-spacing:-.022em;text-wrap:balance;padding:34px 0 0}
-/* One rhythm on the input screen: 16 between the boxes, the recording, Find Sources and the details, 32 between parts */
+/* One rhythm on the input screen: 16 between the boxes, the recording, Said Where? and the details, 32 between parts */
 #claim{margin-bottom:16px}#intake{margin:32px 0 16px}#h9{font-size:19px;line-height:26px;font-weight:700}#need{margin-top:2px;font-size:15px;line-height:22px;color:var(--mut)}
 #drow{position:relative;display:flex;width:fit-content;max-width:100%;margin-bottom:24px}#demo{display:inline-flex;align-items:center;gap:10px;padding:7px 16px 7px 7px;border:1px solid var(--gfill);border-radius:22px;background:var(--gbg);color:var(--g);font-size:15px;font-weight:650;text-decoration:none;transition:border-color .2s,box-shadow .2s}#demo svg{flex:none;width:28px;height:28px;padding:7px 6px 7px 8px;box-sizing:border-box;border-radius:50%;background:var(--g);color:var(--on)}#demo em{font-style:normal}#demo b{font-weight:650;color:var(--ink)}#demo:hover,#demo:focus-visible{border-color:var(--g);box-shadow:0 0 0 3px var(--gbg)}
 /* Shown on a first visit only, beside the demo button (under it on a narrow screen), floating over the page so nothing moves when it goes. It goes away for good on Got it or once the demo is opened */
