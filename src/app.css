@@ -28,7 +28,7 @@ button:disabled{opacity:.45;cursor:default}
 #bar p.bad{color:var(--warn);font-weight:600}
 #bar button{flex:none}
 #by{flex:none;color:var(--ink)}#by svg{display:block;box-sizing:border-box;width:38px;height:36px;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink)}#by:hover svg{border-color:var(--g)}#bar [aria-expanded=true]{border-color:var(--g)}
-#out{position:relative}#out.said::after{content:attr(data-tip);position:absolute;top:calc(100% + 6px);right:0;background:var(--ink);color:var(--bg);border-radius:6px;padding:4px 9px;font-size:13px}.short{display:none}body:not(.opened) .res{display:none}#au{margin-right:4px}body:not(.opened) #au{margin-left:auto}#old.full{color:var(--err);border-color:var(--err)}
+#out{position:relative}#out.said::after{content:attr(data-tip);position:absolute;top:calc(100% + 6px);right:0;background:var(--ink);color:var(--bg);border-radius:6px;padding:4px 9px;font-size:13px}.short{display:none}body:not(.opened) .res{display:none}body:not(.opened) #old{margin-left:auto}#old.full{color:var(--err);border-color:var(--err)}
 .opened{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
 
 #input{max-width:1240px;margin:0 auto;padding:0 34px 28px}
@@ -138,13 +138,14 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
 #result{flex:1;min-height:0;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);background:var(--bg)}
 #view{grid-area:1/1}#view iframe{display:block;width:100%;height:100%;border:0}
 
-@media(max-width:1000px){#bar{padding-right:14px}}
-@media(max-width:900px){.opened #au{display:none}.long{display:none}.short{display:inline}#bar p{font-size:13px;line-height:17px}}
+/* From here down the credit stands under the name, inside the bar, which doesn't scroll */
+@media(max-width:1000px){#bar{padding-right:14px}#bar h1{padding-bottom:12px}#bar #au{position:absolute;left:74px;top:30px;margin:0}}
+/* The credit is wider than the name above it, so what comes next in the bar starts after the credit */
+@media(min-width:641px) and (max-width:1000px){#bar h1{margin-right:28px}}
+@media(max-width:900px){.long{display:none}.short{display:inline}#bar p{font-size:13px;line-height:17px}}
 @media(max-width:640px){
   #bar{flex-wrap:wrap;height:auto;padding:0 14px;gap:0 8px}#bar>*{margin-block:5px}#bar h1{flex:1 0 auto;margin-right:0}
-  /* The credit has no place beside the buttons here, so it stands under the name. It stays inside the bar, which doesn't scroll: below it, it would float over the page */
-  body:not(.opened) #old{margin-left:auto}#bar h1{padding-bottom:12px}#bar #au{display:block;position:absolute;left:52px;top:28px;margin:0;font-size:12px;line-height:15px}
-  @media(max-width:360px){.opened #bar #au{display:none}}
+  #bar #au{left:52px;top:28px}
   /* Second row in the viewer: what was found, the meetings, export */
   #gear,#by{order:1}.opened #sum{order:2;flex:1 0 calc(100% - 114px);width:0;font-size:13px;line-height:17px;height:36px;max-height:none;display:flex;align-items:center;margin-top:0}#out,.opened #old{order:3;margin-top:0!important}
   #input{padding:0 16px 28px}#claim{padding:24px 0 0}#intake{margin-top:28px}#wave{height:60px}

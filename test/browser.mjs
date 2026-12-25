@@ -199,7 +199,7 @@ async function flow(url, browser, tmp) {
 
   /* One kind of tooltip everywhere, also on a disabled button, and none of the browser's own beside it */
   const tip = async (at, sel) => { await p.mouse.move(640, 890); await at.locator(sel).first().hover({ force: true }); await at.locator('#tip').waitFor(); const e = at.locator('#tip'), s = await e.evaluate(e => { const c = getComputedStyle(e), r = e.getBoundingClientRect(); return [c.fontSize, c.backgroundColor, c.color, c.borderRadius, r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight] }); assert.equal(await at.locator(sel).first().evaluate(e => e.title), ''); return [await e.innerText(), JSON.stringify(s)] };
-  const all = []; for (const [at, sel, re] of [[p, '#gear', /^Settings$/], [p, '#out', /^Export$/], [p, '#back', /^Everything you entered is still there$/], [v, '.ck', /^Looks Right/], [v, '.grip', /^Drag to move/]]) { const [t, s] = await tip(at, sel); assert.match(t, re); all.push(s) }
+  const all = []; for (const [at, sel, re] of [[p, '#gear', /^Settings$/], [p, '#out', /^Export$/], [p, '#back', /^Back\. Everything you entered is still there$/], [v, '.ck', /^Looks Right/], [v, '.grip', /^Drag to move/]]) { const [t, s] = await tip(at, sel); assert.match(t, re); all.push(s) }
   assert.equal(new Set(all).size, 1, all.join('\n')); assert.ok(all[0].endsWith('true]')); await p.mouse.move(640, 890); await v.locator('#tip').waitFor({ state: 'hidden' }); assert.match(await v.locator('.ck').first().getAttribute('title'), /^Looks Right/);
 
   /* Light and dark are one setting */
@@ -230,7 +230,7 @@ async function flow(url, browser, tmp) {
 
   /* The saved file works on its own */
   const alone = await ctx.newPage(); writeFileSync(join(tmp, 'saved.html'), html); await alone.goto(pathToFileURL(join(tmp, 'saved.html')).href);
-  assert.equal(await alone.locator('.cl').count(), 4); /* its recording plays, with nothing to load */ await alone.waitForFunction(() => document.getElementById('player').duration > 69); assert.equal(await alone.locator('#rec').count(), 0); assert.equal(await alone.locator('#pb.bare').count(), 0); /* its headings are all open */ assert.equal((await alone.innerText('#sw')).replace(/\s+/g, ' '), 'Saidwhere Built by june-in-exile'); assert.equal(await alone.locator('#sw svg').count(), 1); assert.equal(await alone.locator('#sw a').getAttribute('href'), 'https://github.com/june-in-exile'); assert.match(await alone.locator('link[rel=icon]').getAttribute('href'), /^data:image\/svg/); assert.equal(await alone.evaluate(() => window.hacked), undefined);
+  assert.equal(await alone.locator('.cl').count(), 4); /* its recording plays, with nothing to load */ await alone.waitForFunction(() => document.getElementById('player').duration > 69); assert.equal(await alone.locator('#rec').count(), 0); assert.equal(await alone.locator('#pb.bare').count(), 0); /* its headings are all open */ assert.equal((await alone.innerText('#sw')).replace(/\s+/g, ' '), 'Saidwhere built by june-in-exile'); assert.equal(await alone.locator('#sw>svg').count(), 1); assert.equal(await alone.locator('#sw a').getAttribute('href'), 'https://github.com/june-in-exile'); assert.match(await alone.locator('link[rel=icon]').getAttribute('href'), /^data:image\/svg/); assert.equal(await alone.evaluate(() => window.hacked), undefined);
 
   assert.equal(await alone.locator('.cl .ck[aria-checked=true]').count(), 0);
   /* It has no bar, so its own settings switch between light and dark */
@@ -259,9 +259,11 @@ async function flow(url, browser, tmp) {
   await p.setViewportSize({ width: 390, height: 800 }); await p.click('#back'); const small = await brand(), rest = await boxes();
   await refused(PARTLY.slice(0, 200), /incomplete/); assert.equal(await boxes(), rest); assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390);
   /* The credit stays inside the bar, clear of its buttons, however far the page is scrolled. Below the bar it would lie over the page and take its taps */
-  const credit = () => p.evaluate(() => { const box = s => document.querySelector(s).getBoundingClientRect(), a = box('#au'), b = box('#bar'); return a.width > 0 && a.top >= b.top && a.bottom <= b.bottom && ['#back', '#old', '#gear', '#by'].every(s => { const r = box(s); return !r.width || r.left >= a.right || r.top >= a.bottom }) });
+  /* A warning in the bar, long enough for two lines, starts clear of the credit */
+  const clear = () => p.evaluate(() => { const m = document.querySelector('#sum'), was = m.innerHTML; m.textContent = 'The recording may be from another meeting. '.repeat(4); const a = document.querySelector('#au').getBoundingClientRect(), r = m.getBoundingClientRect(); m.innerHTML = was; return r.width > 0 && (r.left >= a.right || r.top >= a.bottom - 1) });
+  const credit = () => p.evaluate(() => { const box = s => document.querySelector(s).getBoundingClientRect(), a = box('#au'), b = box('#bar'), n = document.createRange(); n.selectNodeContents(document.querySelector('#bar h1')); if (n.getBoundingClientRect().bottom > a.top + 2 && n.getBoundingClientRect().right > a.left) return false; return a.width > 0 && a.top >= b.top && a.bottom <= b.bottom && ['#back', '#old', '#gear', '#by'].every(s => { const r = box(s); return !r.width || r.left >= a.right || r.top >= a.bottom }) });
   for (const y of [0, 200, 440, 700]) { await p.evaluate(y => scrollTo(0, y), y); assert.equal(await credit(), true, `scrolled by ${y}`) }
-  await p.fill('#ttext', T); assert.equal(await boxes(), rest); await p.evaluate(() => scrollTo(0, 0)); await ask(PARTLY); await opened(); assert.equal(await brand(), small); assert.equal(await credit(), true);
+  await p.fill('#ttext', T); assert.equal(await boxes(), rest); await p.evaluate(() => scrollTo(0, 0)); await ask(PARTLY); await opened(); assert.equal(await brand(), small); for (const width of [320, 375, 641, 900, 1000, 1001, 1280]) { await p.setViewportSize({ width, height: 800 }); assert.equal(await credit(), true, `at ${width}px`); assert.equal(await clear(), true, `a warning at ${width}px`) }
   assert.deepEqual(noise, []); await ctx.close(); ai.stop(); console.log('ok', url.slice(0, 7));
 }
 /* A recording becomes the transcript, through a service that exists only here */

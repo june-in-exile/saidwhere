@@ -1,10 +1,15 @@
 /* The product name, the logo and the default colors. Change them here, then run `npm run build`.
    The logo is src/logo.svg: when that file exists, the build puts it beside the name and uses it as the tab icon. */
 export const NAME = 'Saidwhere';
-/* Who made it. Small and gray in the top right corner, here and on every page that is saved or made with the skill */
+/* Who made it: beside the name, here and on every page that is saved or made with the skill. A line leads to the author the way one leads from a point to its source.
+   In a narrower window it is one small line, without the drawing. Where that stands is up to the page */
 const AUTHOR = 'june-in-exile';
-export const CREDIT = `<a id="au" href="https://github.com/${AUTHOR}" target="_blank" rel="noopener">Built by ${AUTHOR}</a>`;
-export const CREDIT_CSS = '#au{flex:none;font-size:13px;font-weight:400;color:var(--mut);text-decoration:none;white-space:nowrap}#au:hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px}';
+export const CREDIT = `<a id="au" href="https://github.com/${AUTHOR}" target="_blank" rel="noopener"><span>built by</span> <svg viewBox="0 0 46 30" aria-hidden="true"><path d="M4 8C24 8 20 22 44 22" pathLength="1" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="4" cy="8" r="3.5" fill="currentColor"/></svg><b>${AUTHOR}</b></a>`;
+/* small: the widest window, in px, that gets the small line */
+export const creditCss = small => `#au{flex:none;display:flex;align-items:center;color:var(--mut);font-size:12px;font-weight:400;line-height:20px;text-decoration:none;white-space:nowrap}
+#au span{translate:0 -7px}#au svg{flex:none;width:46px;height:30px;margin:0 2px 0 4px;color:var(--gfill)}#au b{translate:0 7px;padding:0 6px;border-radius:4px;background:var(--mk);color:var(--ink);font-size:13px;font-weight:700}#au:hover b{box-shadow:0 0 0 1px var(--gfill)}
+@media(prefers-reduced-motion:no-preference){#au:hover path{stroke-dasharray:1;animation:au .45s ease-out}@keyframes au{from{stroke-dashoffset:1}}}
+@media(max-width:${small}px){#au{display:block;line-height:15px}#au svg{display:none}#au :is(span,b){translate:none}#au b{padding:0 3px;border-radius:3px;font-size:12px}}`;
 
 /* The brand colors, which are also the default look.
    #E85D04 is the brand orange. It glared on screen, so fills, lines and marks (gfill) use it with 15% less chroma (OKLCH), #DC6831, and every look does the same with its own accent. On white that reaches only 3.5:1, too little for text. g is the shade for text and small icons.
