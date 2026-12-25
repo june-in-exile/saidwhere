@@ -1,6 +1,6 @@
 # Using the page
 
-The [Quick Start](../README.md#quick-start) covers the usual way through. This page has the rest.
+The [README](../README.md#how-to-use-it) covers the usual way through. This page has the rest.
 
 ## The input screen
 
@@ -25,7 +25,7 @@ On the [hosted copy](https://saidwhere.vercel.app), **Find Sources** offers two 
 
 The window then shows how many people are ahead of you and what is being done. You can reload the page meanwhile. Closing the window cancels the job and deletes it. The use doesn't count then, unless the transcript of your recording was already done or you cancel many times a day. Once a recording has been sent, a reload goes on without it, so load it again in the summary to listen along. Recordings can be up to 60 minutes long. For longer meetings, use your own key.
 
-What is sent, and what is kept for how long, is under [Privacy](../README.md#privacy).
+What is sent, and what is kept for how long, is under [Privacy](privacy.md).
 
 ## Earlier meetings
 
