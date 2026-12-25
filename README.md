@@ -82,18 +82,11 @@ npm test
 
 ## Hosted copy
 
-Vercel deploys `main` after every push, once the tests pass there. [`vercel.mjs`](vercel.mjs) serves `index.html`, the introduction from [`slides/`](slides) at `/intro` and the demo at `/demo`: the same page, which opens the meeting in [`examples/huang-hearing`](examples/huang-hearing) (see [`examples/demo-meeting.mjs`](examples/demo-meeting.mjs)) and shows a first-visit tour, and passes a few paths on to two services that don't take requests from other sites. Their addresses are not in this repository. They are environment variables of the Vercel project, for Production and Preview, and each ends in `/v1`:
+Vercel deploys `main` after every push, once the tests pass there. [`vercel.mjs`](vercel.mjs) serves `index.html`, the introduction from [`slides/`](slides) at `/intro` and the demo at `/demo`: the same page, which opens the meeting in [`examples/huang-hearing`](examples/huang-hearing) (see [`examples/demo-meeting.mjs`](examples/demo-meeting.mjs)) and shows a first-visit tour.
 
-| Variable | Service | Address to fill in under **Settings**, **AI Services** | Paths |
-| --- | --- | --- | --- |
-| `AI_GATEWAY_URL` | AI Gateway | `https://<project>.vercel.app/v1` | `models`, `chat/completions`, `audio/transcriptions` |
-| `GPUSTACK_URL` | GPUStack, for speech to text | `https://<project>.vercel.app/gpu/v1` | `models`, `audio/transcriptions` |
+The free option needs the environment variable `FREE_SERVICE_URL` in the Vercel project, the address of a service of our own. It ends in `/free/v1`, and requests go to it at the same path. It may be missing: the page then offers only your own services. The other addresses that [`vercel.mjs`](vercel.mjs) asks for are environment variables too, and none is in this repository. A changed variable takes effect with the next deployment.
 
-The free option needs a third variable, `FREE_SERVICE_URL`, the address of a service of our own. It ends in `/free/v1` and requests go to it at the same path. It may be missing: the page then offers only your own services.
-
-The key is one of the service itself: a personal token for the gateway, an API key for GPUStack. Neither belongs in the environment variables or in this repository. When one of the two in the table is missing, the build stops and the copy that is online stays as it is. A changed variable takes effect with the next deployment.
-
-On that copy, the key, the transcript and the recording go through Vercel on their way to the service. Vercel ends a request after 120 seconds.
+What goes to a service by way of the hosted copy, as with the free option, passes through Vercel. Vercel ends a request after 120 seconds.
 
 ## License
 
