@@ -94,8 +94,6 @@ export function viewer(template, { logo = '', icon = '' } = {}) {
   sub('open=new Set(OPEN)', 'open=new Set(D.top.map(t=>t.id))');
   sub('if(go){goto(c.c[n][0]);nearby()}draw()}', 'if(go){goto(c.c[n][0]);nearby()}above(c);draw()}');
   sub('<span class="dot" role="img" aria-label="Flagged"></span>', '<span class="dot" role="img" aria-label="Flagged" title="Flagged: open to see why"></span>');
-  /* Reading a quote is not asking to hear it. Only its time asks for a recording. In the transcript the text asks as well, until the window was closed once */
-  sub("play(by[c.c[qi][0]],e.target.closest('.t'));", "{const t=e.target.closest('.t');if(t||aloud||$('player').src)play(by[c.c[qi][0]],t)}");
   /* Going on without audio is only for now. Kept, it would leave the times dead for good, with nothing to say why */
   sub("try{mute=!!localStorage.getItem(KEY+'-norec')}catch(e){}", '');
   sub("$('nr').onclick=()=>{$('ask').close();hush2(true);point(true)};", "$('nr').onclick=()=>{$('ask').close();point(true)};");
