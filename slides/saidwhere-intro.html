@@ -126,20 +126,25 @@ scene({name:'Saidwhere',beats:[1.6,1.4,1.6],overlap:.5,vb:'50 60 1520 500',
    draw(strike,seg(c,0,.3));op(t1,1-ease(seg(c,.35,.55)));op(strike,1-ease(seg(c,.35,.55)));op(t2,ease(seg(c,.45,.65)));op(W,ease(seg(c,.45,.7)));op(KB,ease(seg(c,.55,.7)));draw(K,seg(c,.7,1));op(NE,(b>0?1:0)*(1-ease(seg(c,.4,.6))))}}}),
 
 /* 3 ─ how to use it */
-scene({name:'How to use it',beats:[1.2,1.2,1.4],vb:'40 60 1540 480',
- says:[['How to use it: download one file and open it in your browser.','There is nothing to install. Add a transcript or a recording, plus a summary if you have one. Then press Find Sources.'],
-       ['How to use it: download one file and open it in your browser.','There is nothing to install. Add a transcript or a recording, plus a summary if you have one. Then press Find Sources.'],
-       ['How to use it: download one file and open it in your browser.','Nothing leaves your computer until you press Find Sources, and then it goes only to the AI service you set up.']],
+scene({name:'How to use it',beats:[1.8,1.2,1.4],vb:'40 60 1540 480',
+ says:[['Start with whatever you have.','A recording is enough, and so is a transcript. If you already have a summary, add it too.'],
+       ['Then press Find Sources.','AI writes what is missing, and finds where each point was said.'],
+       ['And check each point beside its source.','It is one web page with nothing to install, and nothing leaves your computer until you press Find Sources.']],
  draw(sv){
   const hA={head:1,c:INK,w:2.5};
-  const step=(x,n,title,sub,draw,dash)=>{const g=G(sv);box(g,x,80,420,330,{dash});const c=G(g);R(c,RC.circle(x+44,124,52,{stroke:INK,strokeWidth:2,roughness:.7,seed:SEED++}));T(c,x+44,126,n,{s:32,a:'middle'});
-   T(g,x+210,470,title,{s:34,a:'middle'});T(g,x+210,515,sub,{s:25,c:GRAY,a:'middle'});draw(g,x);return g};
-  const s1=step(60,'1','Transcript or recording','a recording becomes a transcript',(g,x)=>{box(g,x+40,165,150,200,{k:GRAY});[0,1,2,3,4].forEach(i=>line(g,[[x+60,200+i*32],[x+60+[110,90,115,70,100][i],200+i*32]],{c:LIGHT,w:3,r:.4}));T(g,x+210,265,'or',{s:28,c:GRAY,a:'middle'});box(g,x+230,165,150,200,{k:GRAY});for(let i=0;i<15;i++){const X=x+248+i*8.4,H=10+70*Math.abs(Math.sin(i*.8)*Math.sin(i*.31+1)+.3*Math.sin(i*2.1));line(g,[[X,265-H/2],[X,265+H/2]],{c:GRAY,w:2.5,r:.25})}});
-  const s2=step(590,'2','Add a summary (optional)','No summary? AI writes one.',(g,x)=>{box(g,x+90,150,240,220,{k:ORANGE,f:OR_BG});['• …','• …','• …'].forEach((t,i)=>T(g,x+120,200+i*55,t,{s:34,c:ORANGE}))},1);
-  const s3=step(1120,'3','Press Find Sources','then check each point',(g,x)=>{box(g,x+70,150,280,80,{f:INK});T(g,x+210,190,'Find Sources',{s:32,c:'#fff',a:'middle'});
-   box(g,x+70,265,280,90,{k:GRAY});T(g,x+95,310,'Eight beds',{s:30});checkbox(g,x+290,288,40)});
-  const a1=line(sv,[[490,245],[580,245]],hA),a2=line(sv,[[1020,245],[1110,245]],hA);
-  return s=>{const[a,b,c]=s.p;vis(s1,a);draw(a1,seg(b,0,.4));vis(s2,seg(b,.2,1));draw(a2,seg(c,0,.4));vis(s3,seg(c,.2,1))}}})
+  const step=(x,w,n,title,sub,draw)=>{const g=G(sv);box(g,x,80,w,330);const c=G(g);R(c,RC.circle(x+44,124,52,{stroke:INK,strokeWidth:2,roughness:.7,seed:SEED++}));T(c,x+44,126,n,{s:32,a:'middle'});
+   T(g,x+w/2,470,title,{s:34,a:'middle'});T(g,x+w/2,515,sub,{s:25,c:GRAY,a:'middle'});draw(g);return g};
+  const text=(g,x,w)=>{box(g,x,165,w,160,{k:GRAY});[.8,.6,.85,.5,.7].forEach((k,i)=>line(g,[[x+16,193+i*26],[x+16+(w-32)*k/.85,193+i*26]],{c:LIGHT,w:3,r:.4}))};
+  const ways=[];
+  const s1=step(60,730,'1','Add what you have','any one of these is enough',g=>{
+   const way=(x,say,draw)=>{const o=G(g);draw(o);T(o,x,362,say,{s:26,a:'middle'});ways.push(o)};
+   way(170,'recording',o=>{box(o,95,165,150,160,{k:GRAY});for(let i=0;i<14;i++){const X=115+i*8.4,H=10+70*Math.abs(Math.sin(i*.8)*Math.sin(i*.31+1)+.3*Math.sin(i*2.1));line(o,[[X,245-H/2],[X,245+H/2]],{c:GRAY,w:2.5,r:.25})}});
+   way(377,'transcript',o=>{T(o,274,245,'or',{s:28,c:GRAY,a:'middle'});text(o,302,150)});
+   way(634,'transcript + summary',o=>{T(o,481,245,'or',{s:28,c:GRAY,a:'middle'});text(o,510,110);T(o,636,245,'+',{s:34,a:'middle'});box(o,652,165,110,160,{k:GRAY});[0,1,2].forEach(i=>T(o,672,200+i*45,'• …',{s:30,c:GRAY}))})});
+  const s2=step(880,300,'2','Press Find Sources','AI writes what’s missing',g=>{box(g,910,205,240,80,{f:INK});T(g,1030,245,'Find Sources',{s:32,c:'#fff',a:'middle'})});
+  const s3=step(1270,300,'3','Check each point','next to its source',g=>{box(g,1295,165,250,90,{k:GRAY});T(g,1315,210,'Eight beds',{s:30});checkbox(g,1488,188,40);line(g,[[1420,257],[1420,292]],{c:GRAY});box(g,1295,295,250,70,{k:GRAY});T(g,1315,331,'1:20  “…eight”',{s:26,c:GRAY})});
+  const a1=line(sv,[[800,245],[870,245]],hA),a2=line(sv,[[1190,245],[1260,245]],hA);
+  return s=>{const[a,b,c]=s.p;vis(s1,seg(a,0,.35));ways.forEach((w,i)=>vis(w,seg(a,.2+i*.22,.5+i*.22)));draw(a1,seg(b,0,.4));vis(s2,seg(b,.2,1));draw(a2,seg(c,0,.4));vis(s3,seg(c,.2,1))}}})
 ];
 
 

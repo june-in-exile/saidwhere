@@ -4,24 +4,22 @@ See where in the meeting each point of a summary was said.
 
 An AI can write meeting minutes in a minute, but finding out whether they are right still means going through the whole meeting again. Saidwhere is for that second part. It links every point to the exact sentences it came from, so you can judge in seconds whether it holds up, and hear it when you have the recording.
 
-![A summary says ten raised beds. Saidwhere puts that point beside the sentence at 1:20, “Let's start with eight”, and the reader corrects it. A point nobody said has no source and is flagged. With only a transcript, AI writes the summary, and with only a recording, AI writes both. All three lead to the same view.](docs/how-it-works.png)
+![A summary says ten raised beds. Saidwhere puts that point beside the sentence at 1:20, “Let's start with eight”, and the reader corrects it. A point nobody said has no source and is flagged. There are three ways to start: with a recording, and AI writes the transcript and the summary; with a transcript, and AI writes the summary; or with a transcript and your own summary. All three lead to the same view.](docs/how-it-works.png)
 
 ## What it is for
 
-**Checking minutes that already exist** is the main use. Whoever or whatever wrote them, add them together with the transcript, and every point gets its sources. Points without one are flagged.
+**Start with whatever you have.** A recording is enough, and so is a transcript. If you already have a summary, whoever or whatever wrote it, add it too. AI writes what is missing.
 
-**Starting without a summary** works too. Give it only a transcript, and an AI writes the summary. Give it only a recording, and the recording becomes a transcript with times first. The new summary opens in the same view, with its sources, and is there to be checked like any other.
-
-So a transcript or a recording is all you need. The summary is always optional.
+**It always ends in the same view**: every point beside the words it came from, ready to be checked. Points without a source are flagged.
 
 **New to it?** [See the 20-second introduction](https://saidwhere.vercel.app/intro), or [open the demo](https://saidwhere.vercel.app/demo): the full three-hour Senate hearing with Nvidia CEO Jensen Huang, with its public-domain recording, ready to play and check, no API key needed. The page links to it too, under the gear on its first screen: **What is Saidwhere?**
 
 | You have | You get |
 |---|---|
-| a transcript and a summary | your summary, every point linked to its sources |
-| only a transcript | a new summary, linked in the same way |
-| only a recording | a transcript with times, and a new summary, linked in the same way |
-| a recording and a summary | a transcript with times, and your summary, every point linked to its sources |
+| a recording | a transcript with times, and a new summary, every point linked to its sources |
+| a transcript | a new summary, linked in the same way |
+| a transcript and a summary | your summary, linked in the same way |
+| a recording and a summary | a transcript with times, and your summary, linked in the same way |
 
 **What it doesn't do** is decide whether a summary is right. The page looks up every quote in the transcript, character by character, and flags the points whose quotes are not there. Whether a quote also supports its point is for you to judge: that is what the page makes quick.
 
@@ -43,13 +41,15 @@ There is no AI in the page itself. It asks an AI service of your choice.
 Download `index.html` and open it in a browser. There is nothing to install.
 
 1. **Set up an AI service**, once: press the gear, then **AI Services**, and fill in the address, your API key and the model. Any service that takes the common `/v1/chat/completions` request and allows requests from web pages will do. See [AI services](docs/ai-services.md).
-2. **Add the transcript**, with or without times, or, if you don't have one, the recording beside it, which needs a speech-to-text service. If you have both, add the transcript here and load the recording in the summary, to listen along.
-3. **Add the summary** you want checked on the left. This is optional: leave it empty and the AI writes one.
+2. **Add a recording or a transcript.** A recording needs a speech-to-text service. A transcript works with or without times. If you have both, add the transcript here and load the recording in the summary, to listen along.
+3. **Have a summary already?** Add it on the left. Otherwise leave it empty and the AI writes one.
 4. **Press Find Sources**, then go through the points. Click one to see its sources in the transcript, and tick it when it is right. A flagged point has a quote that isn't in the transcript, or one the AI had doubts about.
 
-![The summary screen for the example meeting. On the left, the point “Ten raised beds will be built at first” is open, with its two sources, at 1:04 and 1:20, and a flag saying the transcript says eight beds. Lines lead from each source to the same sentences, highlighted, in the transcript on the right.](docs/summary-screen.png)
+![The summary screen for the demo, a Senate hearing with Nvidia CEO Jensen Huang. On the left, a point about when Huang learned of an investigation is open, with its two sources, at 49:04 and 49:28, and a flag saying the two dates disagree. Lines lead from each source to the same sentences, highlighted, in the transcript on the right.](docs/summary-screen.png)
 
-To try it without an AI service, drop `transcript.txt` and `claims.json` from [`examples/`](examples) on the page and press **Open Summary**.
+This is the [demo](https://saidwhere.vercel.app/demo), a real hearing of three hours with its recording. It opens without any setup.
+
+To try the page itself without an AI service, drop `transcript.txt` and `claims.json` from [`examples/`](examples) on the page and press **Open Summary**.
 
 [Using the page](docs/usage.md) has the rest: flagged points, exports, starting from a recording, and opening a summary that already has its sources.
 
