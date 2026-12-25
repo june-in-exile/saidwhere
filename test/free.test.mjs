@@ -25,7 +25,7 @@ test('status: null when there is no free service, when it is away, or when somet
   for (const a of [[404, 'Not found'], [200, '<!DOCTYPE html>'], [200, { ...ok, available: false }], [502, 'x'], new TypeError('off')]) assert.equal(await stand(a).c.status(), null);
 });
 test('the uses left of a code: in the body, and null when it is refused or nobody answers', async () => {
-  const { c, calls } = stand([200, { left: 18 }]); assert.equal(await c.uses('ann-secret-code'), 18); assert.equal(`${calls[0].method} ${calls[0].url}`, 'POST /free/v1/code'); assert.deepEqual(JSON.parse(calls[0].body), { code: 'ann-secret-code' });
+  const { c, calls } = stand([200, { left: 18, maxMinutes: 180 }]); assert.deepEqual(await c.uses('ann-secret-code'), { left: 18, maxMinutes: 180 }); assert.equal(`${calls[0].method} ${calls[0].url}`, 'POST /free/v1/code'); assert.deepEqual(JSON.parse(calls[0].body), { code: 'ann-secret-code' });
   for (const a of [[401, { error: { code: 'bad_code' } }], [200, {}], [404, 'x'], new TypeError('off')]) assert.equal(await stand(a).c.uses('x'), null);
 });
 test('watch asks every 3 seconds, tells what it sees, and stops at the end', async () => {

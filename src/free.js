@@ -41,7 +41,8 @@ export function freeClient({ fetch, base, wait = freePause }) {
   }
   return {
     status: async signal => { const s = await call('GET', '/status', { signal }).catch(() => null); return s?.available === true ? s : null },
-    uses: async (code, signal) => { const n = (await call('POST', '/code', { body: JSON.stringify({ code }), signal }).catch(() => null))?.left; return Number.isInteger(n) ? n : null },
+    /* What a code still allows: uses left today, and how long a recording may be. null: refused, or no answer */
+    uses: async (code, signal) => { const u = await call('POST', '/code', { body: JSON.stringify({ code }), signal }).catch(() => null); return Number.isInteger(u?.left) ? u : null },
     open: async (meeting, signal) => { const t = (await call('POST', '/meetings', { body: JSON.stringify(meeting), signal }))?.ticket; if (typeof t !== 'string') throw new FreeError('unavailable'); return t },
     upload: (ticket, n, part, signal) => surely(() => call('PUT', `/meeting/parts/${n}`, { ticket, body: part, signal }), ticket, ['uploading'], signal),
     submit: (ticket, { numbered, summary }, signal) => surely(() => call('POST', '/meeting/transcript', { ticket, body: JSON.stringify({ numbered, summary }), signal }), ticket, ['uploading', 'transcribed'], signal),
