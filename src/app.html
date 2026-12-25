@@ -12,10 +12,10 @@
 <!-- One bar for every screen: the logo, the name and the light/dark button never move -->
 <header id="bar">
   <span id="logo" aria-hidden="true">{{LOGO}}</span><h1>{{NAME}}</h1>
-  <button id="back" class="res" data-tip="Everything you entered is still there">‹&nbsp;Back</button>
-  <p id="sum" class="res" role="status"></p>
   {{CREDIT}}
-  <!-- Export shows only once a summary is open, so it sits left of the buttons that are always there, which then never move -->
+  <p id="sum" class="res" role="status"></p>
+  <!-- Back and Export show only once a summary is open, so they sit left of the buttons that are always there, which then never move -->
+  <button id="back" class="res ic" aria-label="Back" data-tip="Back. Everything you entered is still there"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4.5M11 5.5L4.5 12l6.5 6.5"/></svg></button>
   <button id="out" class="res ic" aria-label="Export" data-tip="Export" aria-expanded="false">{{EXPORT}}</button>
   <button id="old" class="ic" data-tip="Meetings kept in this browser" aria-haspopup="dialog" aria-label="Meetings"><svg class="i" aria-hidden="true"><use href="#i-old"/></svg></button>
   <button id="gear" class="ic" aria-label="Settings" data-tip="Settings" aria-expanded="false">{{GEAR}}</button>

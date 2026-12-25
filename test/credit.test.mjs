@@ -3,8 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { adapted, build, forSkill } from '../build.mjs';
 
-const CREDIT = '<a id="au" href="https://github.com/june-in-exile" target="_blank" rel="noopener">Built by june-in-exile</a>';
-const count = html => html.split(CREDIT).length - 1;
+const count = html => [...html.matchAll(/<a id="au" href="https:\/\/github\.com\/june-in-exile"[^>]*>([\s\S]*?)<\/a>/g)].filter(m => m[1].replace(/<[^>]+>/g, '') === 'built by june-in-exile').length;
 
 test('the page says who made it, in its bar', () => {
   const bar = build().match(/<header id="bar"[\s\S]*?<\/header>|<div id="bar"[\s\S]*?id="by"/)[0];

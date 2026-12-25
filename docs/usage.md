@@ -59,7 +59,7 @@ Exports don't carry the flags. To export only what you have checked, choose **Ch
 
 If the times of the transcript and the recording are too far apart, a note in amber on top says that they may be from different meetings. You can go on all the same, or load another one. Times of day, such as 14:00, can't be compared.
 
-The recording is still there when you go **Back** and open the summary again, until you reload the page.
+The recording is still there when you go back (the arrow at the top right) and open the summary again, until you reload the page.
 
 ## Starting from a recording
 
