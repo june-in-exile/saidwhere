@@ -1,6 +1,6 @@
 /* What the build changes in the viewer's base, template/template.html. The result is both the summary screen here and, in skills/saidwhere/assets/template.html, the page of the skill.
    A quote that isn't in the transcript is one more reason for the viewer's own flag, see trace() in core.js. There is no second mark for it */
-import { NAME, all, brand, part } from './brand.js';
+import { CREDIT, CREDIT_CSS, NAME, all, brand, part } from './brand.js';
 import { tips } from './tips.js';
 
 const CSS = `
@@ -11,6 +11,7 @@ header{padding:5px 20px 5px 34px}
 @media(min-width:901px){.hd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:16px;align-items:center}#pe{margin-top:0}}
 @media(max-width:1000px){header{padding:6px 14px 6px 34px}}@media(max-width:900px){#pe{margin-top:4px}}
 @media(max-width:640px){header{padding:6px 14px;gap:4px 12px}.hd{display:contents}h1{flex:1 1 0}.tools{order:1}#pe{order:2;flex:0 0 100%;margin-top:0}#dm{left:auto;right:0}.tabs{padding:6px 14px}.tabs button{min-height:40px}}
+#sw #au{margin-left:4px}/* On a phone the credit gets a line of its own, or it would squeeze the title */@media(max-width:640px){:root:not([data-in-app]) :is(.tools,#sw){display:contents}#sw svg,#dw,#gp{order:1}#sw #au{order:3;flex:0 0 100%;margin:0;text-align:right;font-size:12px}}
 #sw{display:flex;align-items:center;gap:6px;margin-right:6px;color:var(--mut);font-size:14px;font-weight:650}#sw svg{width:20px;height:20px;color:var(--ink)}[data-in-app] #sw,[data-in-app] :is(#down,#gb){display:none}@media(max-width:640px){#sw{margin:0}#sw span{display:none}}
 /* Around the viewer the bar has the two buttons, so here only their menus are left, right below them */
 [data-in-app] .tools{position:absolute;right:0;top:0;margin:0}[data-in-app] :is(#dm,#gl,#kl){position:fixed!important;inset:6px var(--gear) auto auto!important;margin:0}[data-in-app] #dm{right:var(--out)!important}
@@ -78,11 +79,11 @@ export function viewer(template, { logo = '', icon = '' } = {}) {
   const sub = (from, to, n = 1) => { h = all(h, from, to, n) };
   /* Settings under the app's own name, so the input screen and the viewer share light and dark */
   sub("'meeting-trace:", "'saidwhere:", 5);
-  sub('</style></head>', CSS + '</style></head>');
+  sub('</style></head>', CSS + CREDIT_CSS + '\n</style></head>');
 
   /* The tab icon, and a small logo with the name beside the header's buttons, where it takes no row of its own. The page around the viewer has both already */
   sub('<title>__TITLE__</title>', `<title>__TITLE__</title>\n${icon}`);
-  sub('<div class="tools">', `<div class="tools"><span id="sw">${logo}<span>${NAME}</span></span>`);
+  sub('<div class="tools">', `<div class="tools"><span id="sw">${logo}<span>${NAME}</span>${CREDIT}</span>`);
   /* The bar's light/dark button and the colors in the settings are one choice */
   sub("x.setAttribute('aria-pressed',x.dataset.look===at)};put();", "x.setAttribute('aria-pressed',x.dataset.look===at);window.saidwhere.looked?.(at)};put();window.saidwhere.look=k=>{if(k!==at&&Object.hasOwn(N,k)){at=k;put()}};if(ld){ld.onclick=e=>{const x=e.target.closest('button');if(!x||x.getAttribute('aria-pressed')==='true')return;const a=Object.keys(LIGHT),b=Object.keys(DARK);at=a.includes(at)?b[a.indexOf(at)]:a[b.indexOf(at)];put();try{localStorage.setItem(LK,at)}catch(e){}};ld.onkeydown=$('so').onkeydown}");
   /* The settings only choose the color: ten of them, shown as they look in the current light or dark */

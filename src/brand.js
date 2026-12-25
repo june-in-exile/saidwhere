@@ -1,6 +1,10 @@
 /* The product name, the logo and the default colors. Change them here, then run `npm run build`.
    The logo is src/logo.svg: when that file exists, the build puts it beside the name and uses it as the tab icon. */
 export const NAME = 'Saidwhere';
+/* Who made it. Small and gray in the top right corner, here and on every page that is saved or made with the skill */
+const AUTHOR = 'june-in-exile';
+export const CREDIT = `<a id="au" href="https://github.com/${AUTHOR}" target="_blank" rel="noopener">Built by ${AUTHOR}</a>`;
+export const CREDIT_CSS = '#au{flex:none;font-size:13px;font-weight:400;color:var(--mut);text-decoration:none;white-space:nowrap}#au:hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px}';
 
 /* The brand colors, which are also the default look.
    #E85D04 is the brand orange. It glared on screen, so fills, lines and marks (gfill) use it with 15% less chroma (OKLCH), #DC6831, and every look does the same with its own accent. On white that reaches only 3.5:1, too little for text. g is the shade for text and small icons.
