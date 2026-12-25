@@ -31,8 +31,8 @@ Saidwhere doesn't decide whether a summary is right. It puts the evidence beside
 There is also a [skill](skills/saidwhere). Claude finds the sources and hands you the finished summary as one HTML file, without the page or an API key:
 
 ```
-/plugin marketplace add june-in-exile/claude-plugins
-/plugin install saidwhere@june-in-exile
+/plugin marketplace add june-in-exile/saidwhere
+/plugin install saidwhere@saidwhere
 ```
 
 ## Privacy
