@@ -329,29 +329,30 @@ $('set').onclose = () => { unlist(); for (const b of $('set').querySelectorAll('
 function follow() { if (!lists) return; const r = lists.getBoundingClientRect(), b = $('set').querySelector('.body').getBoundingClientRect(); if (r.top > b.bottom - 9 || r.bottom < b.top + 9) unlist(); else place() }
 $('set').querySelector('.body').onscroll = follow; addEventListener('resize', follow); visualViewport?.addEventListener('resize', follow);
 $('set').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing && e.target.matches('input')) $('saveset').click() };
-/* mode: 'hear' for a recording, 'mind' for the prompt alone. onward: the reader pressed Find Sources, so a transcript alone is not the end */
+/* mode: 'hear' for a recording, 'mind' for the prompt alone, 'free' for either with the free option (free-page.js). onward: the reader pressed Find Sources, so a transcript alone is not the end */
 let job = null, mode = 'hear', onward = false;
 /* Once the transcript is there, only the summary is left to do, also when that has to be tried again */
 const hears = () => mode === 'hear' && !have.transcript;
 /* Where things go is said before they go */
 const mine = () => mode === 'hear' && given && !!have.claims;
-const hint = () => tell('hnote', hears() ? !ear().url ? 'Speech to Text has no service address. Add it under Settings.' : `The recording goes to ${host(ear().url)}${mind().url && !mine() ? `, then its transcript to ${host(mind().url)} for the summary` : ''}.` : mind().url ? `The transcript goes to ${host(mind().url)}.` : '');
-function show(m) { mode = m; $('ask').classList.toggle('mind', m === 'mind'); $('h3').textContent = m === 'mind' ? 'Find Sources' : 'Transcribe'; $('start').textContent = 'Start'; hint(); if (!$('ask').open) $('ask').showModal() }
+const hint = () => tell('hnote', mode === 'free' ? FREE_SENT : hears() ? !ear().url ? 'Speech to Text has no service address. Add it under Settings.' : `The recording goes to ${host(ear().url)}${mind().url && !mine() ? `, then its transcript to ${host(mind().url)} for the summary` : ''}.` : mind().url ? `The transcript goes to ${host(mind().url)}.` : '');
+function show(m) { mode = m; $('ask').classList.toggle('mind', m === 'mind' || m === 'free' && !!have.transcript); $('ask').classList.toggle('free', m === 'free'); $('h3').textContent = m === 'hear' ? 'Transcribe' : 'Find Sources'; $('start').textContent = 'Start'; hint(); if (!$('ask').open) $('ask').showModal() }
 /* The last few transcripts stay in this browser. Transcribing again takes time and money, and words that come out differently would lose the ticks. Another service or model starts anew */
 const mark = f => [idOf(f), ear().url, ear().model].join('|'), past = () => { const l = kept(HEARD); return Array.isArray(l) ? l.filter(x => Array.isArray(x) && x.length === 2) : [] };
 function remember(f, S) { anew.delete(mark(f)); for (const l = [[mark(f), S], ...past().filter(([k]) => k !== mark(f))].slice(0, 5); l.length; l.pop()) if (keep(HEARD, l)) return }
 /* Clearing a transcript made from a recording is how to have it made anew, so then the one that was kept isn't used */
 const anew = new Set(); function again() { const h = heard && JSON.stringify(heard), old = h && past().find(([, S]) => JSON.stringify(S) === h); if (old) anew.add(old[0]) }
 /* The recording comes along for playback, but only together with its transcript */
-function take(f, S) {
-  asSubtitles({ segments: S }); heard = S; origin = f.name;
+function take(f, S, name = f.name) {
+  asSubtitles({ segments: S }); heard = S; origin = name;
   BOX.transcript.value = S.map(s => asLine(s) + s.text).join('\n'); BOX.transcript.scrollTop = 0; readTranscript(true); have.recording = f; ready();
 }
+const NEED_EAR = 'Speech to Text makes the transcript. The AI then writes the summary.', NEED_AI = 'To ask the AI, fill in its service first.';
 function hear(go = false) {
   onward = go;
   const f = have.recording, old = !anew.has(mark(f)) && past().find(([k]) => k === mark(f));
   if (old) try { take(f, old[1]); $('ask').close(); if (go && !given) askAI(); else $(given && have.claims ? 'go' : 'mind').focus(); return } catch (e) { heard = null }
-  if (!ear().url) { settings('Speech to Text makes the transcript. The AI then writes the summary.', 'url', () => hear(go)); return }
+  if (!ear().url) { offer(NEED_EAR, 'url', () => hear(go)); return }
   const no = ear().gone ? 'key' : mind().gone && !(given && have.claims) ? 'aikey' : ''; if (no) { settings(GONE, no, () => hear(go)); return }
   show('hear'); $('which').textContent = $('which').title = f.name; $('start').focus();
 }
@@ -436,6 +437,7 @@ function fill(part) { const d = $('done'); if (part) { const p = Math.round(Math
 async function start() {
   const no = m => tell('hnote', m, true), f = have.recording, listen = hears(), a = ear(), b = mind(), own = mine(), asks = !!b.url && !own;
   if (job) return;
+  if (mode === 'free') { freeRun(); return }
   /* The service was taken out of the settings meanwhile */
   if (listen ? !a.url || a.gone : !b.url || b.gone) { $('ask').close(); if (listen) hear(onward); else askAI(); return }
   let toEar, toMind; try { if (listen) toEar = endpoint(a.url); if (asks) toMind = endpoint(b.url, TO_ANSWER) } catch (e) { no(e.message); return }
@@ -450,10 +452,10 @@ async function start() {
   finally { clearInterval(timer); if (job === me) { job = null; $('ask').classList.remove('busy') } }
 }
 /* The click on Find Sources is all it takes, unless the service is still missing */
-function askAI() { if (!mind().url) { settings('To ask the AI, fill in its service first.', 'aiurl', askAI); return } if (mind().gone) { settings(GONE, 'aikey', askAI); return } show('mind'); start() }
+function askAI() { if (!mind().url) { offer(NEED_AI, 'aiurl', askAI); return } if (mind().gone) { settings(GONE, 'aikey', askAI); return } show('mind'); start() }
 $('mind').onclick = () => { if (have.transcript) askAI(); else hear(true) }; $('toset').onclick = () => settings('', hears() ? 'url' : 'aiurl');
 $('start').onclick = start; $('stop').onclick = () => $('ask').close();
-$('ask').onclose = () => { job?.abort(); job = null; $('ask').classList.remove('busy') };
+$('ask').onclose = () => { job?.abort(); job = null; $('ask').classList.remove('busy'); if (mode === 'free') freeLeave() };
 
 /* ---------- The prompt ---------- */
 const prompt = () => { const s = BOX.summary.value; return fillPrompt(PROMPTS[s.trim() ? 'add-sources' : 'new-summary'], numbered(have.transcript.J), s) };

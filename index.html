@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<!-- Nothing may be loaded. The only things ever sent are a recording, the prompt and a request for the list of models, to the services the reader chose. The page shown inside this one may send nothing at all, see src/viewer.js -->
+<!-- Nothing may be loaded. The only things ever sent are a recording, the prompt and a request for the list of models, to the services the reader chose, or to this site's free one when they chose that. The page shown inside this one may send nothing at all, see src/viewer.js -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; media-src blob: 'self'; connect-src https: http:; base-uri 'none'; form-action 'none'">
 <title>Saidwhere</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cstyle%3Esvg%7Bcolor%3A%23141414%7D%40media(prefers-color-scheme%3Adark)%7Bsvg%7Bcolor%3A%23f5f2ec%7D%7D%3C%2Fstyle%3E%3Cg%20fill%3D%22currentColor%22%20opacity%3D%22.6%22%3E%3Crect%20x%3D%222%22%20y%3D%2228%22%20width%3D%2210%22%20height%3D%2218%22%20rx%3D%225%22%2F%3E%3Crect%20x%3D%2218%22%20y%3D%2218%22%20width%3D%2210%22%20height%3D%2238%22%20rx%3D%225%22%2F%3E%3Crect%20x%3D%2252%22%20y%3D%2224%22%20width%3D%2210%22%20height%3D%2226%22%20rx%3D%225%22%2F%3E%3C%2Fg%3E%3Cpath%20fill%3D%22%23DC6831%22%20d%3D%22M40%202A9.5%209.5%200%200%201%2045%2019.6V57A5%205%200%200%201%2035%2057V19.6A9.5%209.5%200%200%201%2040%202Z%22%2F%3E%3C%2Fsvg%3E">
@@ -152,7 +152,8 @@ dialog .fields{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:12px;pad
 dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go button{min-height:42px;font-size:15px;font-weight:600}dialog .main{width:124px}#stop,#unset{width:104px}
 #ask .pick{display:flex;gap:12px;align-items:center;padding-block:12px}#ask .pick p{flex:1;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#ask.mind .ear{display:none}
 #toset{border-color:transparent;background:none;font-weight:600}#toset:hover{background:var(--soft)}
-#toset{margin:0 auto 0 -6px}
+#toset{margin:0 auto 0 -6px}#ask.free #toset{display:none}
+#free .panel button{min-height:42px;font-size:15px;font-weight:600}#free .code{display:flex;gap:10px;align-items:center}#fnow:empty{display:none}#fcode::placeholder{color:var(--mut);opacity:1}#free .code input{flex:1;min-width:0;height:42px;padding:0 11px;font-size:16px;color:var(--ink);background:var(--field);border:1px solid color-mix(in srgb,var(--mut) 85%,var(--card));border-radius:8px}
 #ask.busy :is(#start,#toset){opacity:.45;pointer-events:none}
 /* Runs along while nobody can tell how far it is, fills when the answer shows it, and stands still when nothing comes back */
 #done{height:6px;margin-top:12px;border-radius:3px;background:var(--line);overflow:hidden}#done i{display:block;height:100%;width:0;border-radius:3px;background:var(--g);transition:width .6s}#ask:not(.busy) #done{display:none}
@@ -265,6 +266,21 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
     <div id="done" role="progressbar" aria-label="Progress"><i></i></div>
   </div>
   <footer class="go"><button id="toset">Settings</button><button id="stop">Cancel</button><button id="start" class="main">Start</button></footer>
+</dialog>
+<!-- Without a service of the reader's own: the two ways to go on. Only on a site with a free service -->
+<dialog id="free" aria-labelledby="h10">
+  <header class="cap"><h2 id="h10">Choose an AI Service</h2><button class="x ic" aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></header>
+  <div class="body">
+    <section class="panel" aria-labelledby="h11">
+      <div class="top"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-key"/></svg></span><div><h3 id="h11">API Key</h3><p>Connect directly to your AI provider, with no daily limit from us.</p></div></div>
+      <div class="code"><button id="fown" class="main">Set Up</button><span class="tag">Recommended</span></div>
+    </section>
+    <section class="panel" aria-labelledby="h12">
+      <div class="top"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-ai"/></svg></span><div><h3 id="h12">Free Code</h3><p id="fnow"></p></div></div>
+      <div class="code"><input id="fcode" placeholder="Enter a code" aria-label="Code" aria-describedby="fnow fnote" autocomplete="off" spellcheck="false" maxlength="100"><button id="fuse">Continue</button></div>
+    </section>
+    <div class="info"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><p class="note" id="fnote" role="status"></p></div>
+  </div>
 </dialog>
 <!-- The meetings kept in this browser, for both screens. An exported page is made from the open one alone -->
 <dialog id="meets" aria-labelledby="h8">
@@ -988,6 +1004,70 @@ function page(template, data) {
 }
 
 
+/* ---------- The free option ---------- */
+/* For visitors without a service of their own. This part talks to the free service and knows nothing of the page */
+const FREE_WHY = Object.freeze({
+  bad_code: 'This code isn’t valid or has expired.',
+  bad_ticket: 'This job is no longer available. Please start again.',
+  code_used_up: 'This code has reached its daily limit. Try again tomorrow, or use your own API key.',
+  address_used_up: 'No free uses left today. Try again tomorrow, or use your own API key.',
+  day_used_up: 'No free uses left today. Try again tomorrow, or use your own API key.',
+  queue_full: 'The free option is busy right now. Try again in a few minutes, or use your own API key.',
+  too_long: 'This meeting is too long for the free option. Use your own API key instead.',
+  bad_input: 'The free option couldn’t read this meeting. Try your own API key instead.',
+  could_not_process: 'We couldn’t process this meeting. Try your own API key instead.',
+  unavailable: 'The free option isn’t available right now. Try again later, or use your own API key.',
+  lost: 'The connection was lost, but your meeting may still be processing. Try again to pick up where you left off.',
+});
+class FreeError extends TraceError { constructor(code) { const c = Object.hasOwn(FREE_WHY, code) ? code : 'unavailable'; super(FREE_WHY[c]); this.code = c } }
+
+const FREE_EVERY = 3000, FREE_PATIENCE = 40, FREE_TRIES = 3;
+const freePause = (ms, signal) => new Promise(r => { const t = setTimeout(r, ms); signal?.addEventListener('abort', () => { clearTimeout(t); r() }, { once: true }) });
+
+function freeClient({ fetch, base, wait = freePause }) {
+  async function call(method, path, { ticket, body, signal } = {}) {
+    let r, text; try { r = await fetch(base + path, { method, body, signal, headers: ticket ? { Authorization: `Bearer ${ticket}` } : {}, credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer', cache: 'no-store' }); text = await r.text() }
+    catch (e) { throw new FreeError('unavailable') }
+    let j; try { j = JSON.parse(text) } catch (e) { }
+    if (!r.ok) throw new FreeError(j?.error?.code); return j;
+  }
+  const look = (ticket, signal) => call('GET', '/meeting', { ticket, signal });
+  /* When no answer came it may have arrived all the same. That shows in the stage the meeting is in */
+  async function surely(send, ticket, before, signal) {
+    for (let n = 1; ; n++) {
+      try { await send(); return }
+      catch (e) {
+        if (signal?.aborted || n > 1 && e.code !== 'unavailable' && e.code !== 'bad_input' || n === 1 && e.code !== 'unavailable') throw e;
+        const at = await look(ticket, signal).catch(() => null); if (at?.stage && !before.includes(at.stage)) return;
+        if (n >= FREE_TRIES || e.code !== 'unavailable') throw e; await wait(FREE_EVERY, signal);
+      }
+    }
+  }
+  return {
+    status: async signal => { const s = await call('GET', '/status', { signal }).catch(() => null); return s?.available === true ? s : null },
+    uses: async (code, signal) => { const n = (await call('POST', '/code', { body: JSON.stringify({ code }), signal }).catch(() => null))?.left; return Number.isInteger(n) ? n : null },
+    open: async (meeting, signal) => { const t = (await call('POST', '/meetings', { body: JSON.stringify(meeting), signal }))?.ticket; if (typeof t !== 'string') throw new FreeError('unavailable'); return t },
+    upload: (ticket, n, part, signal) => surely(() => call('PUT', `/meeting/parts/${n}`, { ticket, body: part, signal }), ticket, ['uploading'], signal),
+    submit: (ticket, { numbered, summary }, signal) => surely(() => call('POST', '/meeting/transcript', { ticket, body: JSON.stringify({ numbered, summary }), signal }), ticket, ['uploading', 'transcribed'], signal),
+    /* Resolves with the meeting at one of the stages in until, or with null once it is stopped */
+    async watch(ticket, { signal, on = () => {}, until = ['done'] } = {}) {
+      for (let failed = 0; !signal?.aborted; await wait(FREE_EVERY, signal)) {
+        let m; try { m = await look(ticket, signal); failed = 0 }
+        catch (e) { if (signal?.aborted) return null; if (e.code === 'bad_ticket') throw e; if (++failed >= FREE_PATIENCE) throw new FreeError('lost'); continue }
+        if (m?.stage === 'failed') throw new FreeError(m.error); on(m ?? {}); if (until.includes(m?.stage)) return m;
+      }
+      return null;
+    },
+    cancel: ticket => call('DELETE', '/meeting', { ticket }).catch(() => {}),
+  };
+}
+function freeLine({ stage, ahead, part, parts }) {
+  if (stage === 'waiting') return ahead > 0 ? `Waiting: ${ahead} ${ahead === 1 ? 'person' : 'people'} ahead of you` : 'You’re next';
+  if (stage === 'transcribing') return parts > 1 ? `Transcribing part ${part} of ${parts}` : 'Transcribing';
+  return { transcribed: 'The transcript is done', summarizing: 'Writing the summary', done: 'Done' }[stage] ?? 'Working';
+}
+
+
 const $ = id => document.getElementById(id), slot = k => document.querySelector(`[data-slot=${k}]`);
 /* File contents only ever go through textContent and value, never through innerHTML */
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e };
@@ -1317,29 +1397,30 @@ $('set').onclose = () => { unlist(); for (const b of $('set').querySelectorAll('
 function follow() { if (!lists) return; const r = lists.getBoundingClientRect(), b = $('set').querySelector('.body').getBoundingClientRect(); if (r.top > b.bottom - 9 || r.bottom < b.top + 9) unlist(); else place() }
 $('set').querySelector('.body').onscroll = follow; addEventListener('resize', follow); visualViewport?.addEventListener('resize', follow);
 $('set').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing && e.target.matches('input')) $('saveset').click() };
-/* mode: 'hear' for a recording, 'mind' for the prompt alone. onward: the reader pressed Find Sources, so a transcript alone is not the end */
+/* mode: 'hear' for a recording, 'mind' for the prompt alone, 'free' for either with the free option (free-page.js). onward: the reader pressed Find Sources, so a transcript alone is not the end */
 let job = null, mode = 'hear', onward = false;
 /* Once the transcript is there, only the summary is left to do, also when that has to be tried again */
 const hears = () => mode === 'hear' && !have.transcript;
 /* Where things go is said before they go */
 const mine = () => mode === 'hear' && given && !!have.claims;
-const hint = () => tell('hnote', hears() ? !ear().url ? 'Speech to Text has no service address. Add it under Settings.' : `The recording goes to ${host(ear().url)}${mind().url && !mine() ? `, then its transcript to ${host(mind().url)} for the summary` : ''}.` : mind().url ? `The transcript goes to ${host(mind().url)}.` : '');
-function show(m) { mode = m; $('ask').classList.toggle('mind', m === 'mind'); $('h3').textContent = m === 'mind' ? 'Find Sources' : 'Transcribe'; $('start').textContent = 'Start'; hint(); if (!$('ask').open) $('ask').showModal() }
+const hint = () => tell('hnote', mode === 'free' ? FREE_SENT : hears() ? !ear().url ? 'Speech to Text has no service address. Add it under Settings.' : `The recording goes to ${host(ear().url)}${mind().url && !mine() ? `, then its transcript to ${host(mind().url)} for the summary` : ''}.` : mind().url ? `The transcript goes to ${host(mind().url)}.` : '');
+function show(m) { mode = m; $('ask').classList.toggle('mind', m === 'mind' || m === 'free' && !!have.transcript); $('ask').classList.toggle('free', m === 'free'); $('h3').textContent = m === 'hear' ? 'Transcribe' : 'Find Sources'; $('start').textContent = 'Start'; hint(); if (!$('ask').open) $('ask').showModal() }
 /* The last few transcripts stay in this browser. Transcribing again takes time and money, and words that come out differently would lose the ticks. Another service or model starts anew */
 const mark = f => [idOf(f), ear().url, ear().model].join('|'), past = () => { const l = kept(HEARD); return Array.isArray(l) ? l.filter(x => Array.isArray(x) && x.length === 2) : [] };
 function remember(f, S) { anew.delete(mark(f)); for (const l = [[mark(f), S], ...past().filter(([k]) => k !== mark(f))].slice(0, 5); l.length; l.pop()) if (keep(HEARD, l)) return }
 /* Clearing a transcript made from a recording is how to have it made anew, so then the one that was kept isn't used */
 const anew = new Set(); function again() { const h = heard && JSON.stringify(heard), old = h && past().find(([, S]) => JSON.stringify(S) === h); if (old) anew.add(old[0]) }
 /* The recording comes along for playback, but only together with its transcript */
-function take(f, S) {
-  asSubtitles({ segments: S }); heard = S; origin = f.name;
+function take(f, S, name = f.name) {
+  asSubtitles({ segments: S }); heard = S; origin = name;
   BOX.transcript.value = S.map(s => asLine(s) + s.text).join('\n'); BOX.transcript.scrollTop = 0; readTranscript(true); have.recording = f; ready();
 }
+const NEED_EAR = 'Speech to Text makes the transcript. The AI then writes the summary.', NEED_AI = 'To ask the AI, fill in its service first.';
 function hear(go = false) {
   onward = go;
   const f = have.recording, old = !anew.has(mark(f)) && past().find(([k]) => k === mark(f));
   if (old) try { take(f, old[1]); $('ask').close(); if (go && !given) askAI(); else $(given && have.claims ? 'go' : 'mind').focus(); return } catch (e) { heard = null }
-  if (!ear().url) { settings('Speech to Text makes the transcript. The AI then writes the summary.', 'url', () => hear(go)); return }
+  if (!ear().url) { offer(NEED_EAR, 'url', () => hear(go)); return }
   const no = ear().gone ? 'key' : mind().gone && !(given && have.claims) ? 'aikey' : ''; if (no) { settings(GONE, no, () => hear(go)); return }
   show('hear'); $('which').textContent = $('which').title = f.name; $('start').focus();
 }
@@ -1424,6 +1505,7 @@ function fill(part) { const d = $('done'); if (part) { const p = Math.round(Math
 async function start() {
   const no = m => tell('hnote', m, true), f = have.recording, listen = hears(), a = ear(), b = mind(), own = mine(), asks = !!b.url && !own;
   if (job) return;
+  if (mode === 'free') { freeRun(); return }
   /* The service was taken out of the settings meanwhile */
   if (listen ? !a.url || a.gone : !b.url || b.gone) { $('ask').close(); if (listen) hear(onward); else askAI(); return }
   let toEar, toMind; try { if (listen) toEar = endpoint(a.url); if (asks) toMind = endpoint(b.url, TO_ANSWER) } catch (e) { no(e.message); return }
@@ -1438,10 +1520,10 @@ async function start() {
   finally { clearInterval(timer); if (job === me) { job = null; $('ask').classList.remove('busy') } }
 }
 /* The click on Find Sources is all it takes, unless the service is still missing */
-function askAI() { if (!mind().url) { settings('To ask the AI, fill in its service first.', 'aiurl', askAI); return } if (mind().gone) { settings(GONE, 'aikey', askAI); return } show('mind'); start() }
+function askAI() { if (!mind().url) { offer(NEED_AI, 'aiurl', askAI); return } if (mind().gone) { settings(GONE, 'aikey', askAI); return } show('mind'); start() }
 $('mind').onclick = () => { if (have.transcript) askAI(); else hear(true) }; $('toset').onclick = () => settings('', hears() ? 'url' : 'aiurl');
 $('start').onclick = start; $('stop').onclick = () => $('ask').close();
-$('ask').onclose = () => { job?.abort(); job = null; $('ask').classList.remove('busy') };
+$('ask').onclose = () => { job?.abort(); job = null; $('ask').classList.remove('busy'); if (mode === 'free') freeLeave() };
 
 /* ---------- The prompt ---------- */
 const prompt = () => { const s = BOX.summary.value; return fillPrompt(PROMPTS[s.trim() ? 'add-sources' : 'new-summary'], numbered(have.transcript.J), s) };
@@ -1676,6 +1758,109 @@ if (DEMO) {
     streams = `<script type="application/octet-stream" class="rec" data-name="${m.recording.name}" data-type="audio/mpeg" data-off="0" data-src="${m.recording.src}"></` + 'script>';
     open(); document.body.classList.remove('demo');
   }).catch(() => { document.body.classList.remove('demo'); tell('anote', 'The demo could not be loaded. Reload the page to try again.', true) });
+}
+
+/* ---------- The free option on the page ---------- */
+/* Offered only when a service is missing in the settings and this site has a free one. Whether it has is asked at that moment, so the page still sends nothing by itself */
+const FREE = 'saidwhere:free', FREE_JOB = 'saidwhere:free-job', FREE_PART = 25e6;
+const FREE_SENT = 'Your transcript or recording goes to our server and is processed by an AI provider. We delete it as soon as the job is done.';
+const FREE_CODES = ['bad_code', 'code_used_up', 'address_used_up', 'day_used_up'];
+const freely = freeClient({ fetch: (...a) => fetch(...a), base: '/free/v1' });
+/* The job under way belongs to this tab. It survives a reload */
+const freeJob = {
+  get() { try { const j = json(sessionStorage.getItem(FREE_JOB)); return typeof j?.ticket === 'string' ? j : null } catch (e) { return null } },
+  set(j) { try { sessionStorage.setItem(FREE_JOB, JSON.stringify(j)) } catch (e) { } }, drop() { try { sessionStorage.removeItem(FREE_JOB) } catch (e) { } },
+};
+let freeCode = '', freeAsking = false, freeLeft = null, freeTyping = 0;
+/* The uses left are those of the address, until a code is typed that has its own. Those are long, so half a code is hardly ever asked about: a wrong one counts as a guess */
+const FREE_LONG = 12, FREE_PAUSE = 600, freeCount = n => tell('fnow', Number.isInteger(n) ? `${some(n, 'free use')} left today` : '');
+function freeUses(pause = FREE_PAUSE) {
+  const typed = () => $('fcode').value.trim(), code = typed(); clearTimeout(freeTyping); freeCount(freeLeft); if (code.length < FREE_LONG) return;
+  freeTyping = setTimeout(async () => { if (!$('free').open) return; const n = await freely.uses(code, AbortSignal.timeout(4000)); if (n !== null && typed() === code) freeCount(n) }, pause);
+}
+
+/* Instead of the settings when a service is missing: both ways to go on */
+async function offer(why, id, next, wrong = '') {
+  if (DISK) { settings(why, id, next); return }
+  if (freeAsking) return;
+  freeAsking = true; const s = await freely.status(AbortSignal.timeout(4000)); freeAsking = false;
+  if (document.querySelector('dialog[open]') || data || !have.transcript && !have.recording) return;
+  if (!s) { settings(why, id, next); return }
+  freeLeft = s.left;
+  $('fcode').value = String(kept(FREE)?.code || ''); tell('fnote', wrong || FREE_SENT, !!wrong);
+  $('fown').onclick = () => { $('free').close(); settings(why, id, next) };
+  $('fuse').onclick = () => {
+    const no = m => { tell('fnote', m, true); $('fcode').focus() }, code = $('fcode').value.trim();
+    if (!code) { no('Enter a code first.'); return }
+    if (!have.transcript && lasts > s.maxMinutes * 60) { no(`The free option supports recordings up to ${s.maxMinutes} minutes long.`); return }
+    keep(FREE, { code });
+    freeCode = code; $('free').close(); freeShow(have.recording?.name); freeRun();
+  };
+  $('free').showModal(); $('fown').focus(); freeUses(0);
+}
+$('fcode').oninput = () => freeUses();
+$('fcode').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { /* or the same key press would close the window that opens next */ e.preventDefault(); $('fuse').click() } };
+function freeShow(name = '') { show('free'); $('which').textContent = $('which').title = name }
+
+const freeUnread = () => new TraceError('Your browser can’t read this recording, so the free option can’t use it.');
+async function freeParts(f) {
+  const P = await pieces(f); if (P) return { seconds: P.at(-1).end, parts: P.map(p => p.file) };
+  if (f.size > FREE_PART) throw freeUnread();
+  let seconds = lasts; if (!(seconds > 0 && seconds < Infinity)) try { seconds = (await new OfflineAudioContext(1, 1, RATE).decodeAudioData(await f.arrayBuffer())).duration } catch (e) { throw freeUnread() }
+  return { seconds, parts: [() => f] };
+}
+/* Opens a meeting there and sends what it needs. The summary is only asked for when no other service does it */
+async function freeSend(signal, say) {
+  const f = have.recording, t = have.transcript, needs = t ? 'summary' : mind().url || given && have.claims ? 'transcript' : 'both', summary = BOX.summary.value; let R = { parts: [] };
+  if (needs !== 'summary') { say('Preparing the recording'); R = await freeParts(f); if (signal.aborted) return }
+  /* Not cut off by a cancel: the job may be there already, and only its ticket can delete it */
+  say('Starting'); const ticket = await freely.open({ code: freeCode, needs, ...needs === 'summary' ? {} : { seconds: R.seconds, parts: R.parts.length } }), j = { ticket, needs, summary, id: t?.id, name: t ? '' : f.name };
+  if (signal.aborted) { freely.cancel(ticket); return }
+  freeJob.set(j);
+  if (t) await freely.submit(ticket, { numbered: numbered(t.J), summary }, signal);
+  for (const [i, part] of R.parts.entries()) { say(R.parts.length > 1 ? `Sending part ${i + 1} of ${R.parts.length}` : 'Sending the recording', i / R.parts.length); await freely.upload(ticket, i + 1, part(), signal) }
+  freeJob.set({ ...j, sent: true });
+}
+/* After a reload the recording itself is no longer there, only its transcript */
+function freeTake(j, segments) {
+  const S = segments.map(s => ({ start: s.start, end: s.end, text: line(s.text) })).filter(s => s.text).sort((a, b) => a.start - b.start), f = have.recording?.name === j.name ? have.recording : null;
+  asSubtitles({ segments: S }); if (f) remember(f, S); take(f, S, j.name);
+}
+/* Waits for what comes back. false: stopped */
+async function freeFollow(signal, say) {
+  const j = freeJob.get(), on = m => say(freeLine(m), m.stage === 'transcribing' && m.parts > 1 ? (m.part - 1) / m.parts : 0);
+  for (;;) {
+    const m = await freely.watch(j.ticket, { signal, on, until: ['transcribed', 'done'] }); if (!m) return false;
+    if (m.segments && !have.transcript) freeTake(j, m.segments);
+    if (m.stage === 'transcribed') { await freely.submit(j.ticket, { numbered: numbered(have.transcript.J), summary: BOX.summary.value }, signal); continue }
+    if (j.needs !== 'transcript') { const before = [answer, given, asked]; readClaims(JSON.stringify(m.claims ?? null)); if (!have.claims) { readClaims(...before); throw new FreeError('could_not_process') } }
+    return true;
+  }
+}
+/* There is nothing left to wait for, so what is still kept there is deleted */
+function freeLeave() { const j = freeJob.get(); freeJob.drop(); if (j) freely.cancel(j.ticket) }
+async function freeRun() {
+  if (job) return;
+  const me = job = new AbortController(); let doing = 'Starting', part = 0, from = Date.now(), over = null;
+  const tick = () => { tell('hnote', `${doing}… ${clock(Math.floor((Date.now() - from) / 1000))}`); fill(part) }, say = (s, p = 0) => { if (me.signal.aborted) return; if (s !== doing) from = Date.now(); doing = s; part = p; tick() };
+  $('ask').classList.add('busy'); tick(); const timer = setInterval(tick, 1000);
+  try {
+    if (!freeJob.get()) await freeSend(me.signal, say);
+    if (!me.signal.aborted && await freeFollow(me.signal, say)) { const j = freeJob.get(); freeLeave(); over = j?.needs === 'transcript' && !(given && have.claims) ? askAI : () => { $('ask').close(); open() } }
+  } catch (e) {
+    if (!me.signal.aborted) {
+      if (e?.code !== 'lost') freeLeave(); const said = e instanceof TraceError ? e.message : 'Something went wrong. Try again.';
+      if (FREE_CODES.includes(e?.code)) { if (e.code === 'bad_code') store.drop(FREE); over = () => { $('ask').close(); if (have.transcript) offer(NEED_AI, 'aiurl', askAI, said); else offer(NEED_EAR, 'url', () => hear(onward), said) } }
+      else { tell('hnote', (have.transcript && have.recording ? 'The transcript is done. ' : '') + said, true); $('start').textContent = 'Try Again' }
+    }
+  } finally { clearInterval(timer); if (job === me) { job = null; $('ask').classList.remove('busy') } }
+  over?.();
+}
+/* A reload while a job was under way goes on with it, unless its upload was cut off or another transcript is here now */
+{
+  const j = DISK || DEMO ? null : freeJob.get();
+  if (j && (!j.sent || j.id && have.transcript?.id !== j.id)) { freeLeave(); if (!j.sent) tell('anote', 'The upload was interrupted. Please start again.', true) }
+  else if (j) { if (!BOX.summary.value && j.summary) { BOX.summary.value = j.summary; ready() } freeShow(j.name); freeRun() }
 }
 
 })();</script>

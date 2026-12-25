@@ -38,7 +38,7 @@ const PARTLY = JSON.stringify([{ topic: 'Launch', claims: [
 const ORDER = ['dark', 'ember', 'wine', 'dusk', 'iris', 'midnight', 'lagoon', 'forest', 'moss', 'graphite'];
 /* Without what a saved file adds: the summary as it was then, and a key of its own */
 const stripNow = h => { const m = h.match(/const D=(\{.*\});?[ ]*$/m), { now, key, top, ...d } = JSON.parse(m[1]); return h.replace(m[1], () => JSON.stringify(d)) };
-const server = createServer((q, r) => { if (q.url !== '/') { r.writeHead(404); r.end(); return } r.setHeader('Content-Type', 'text/html'); r.end(file('index.html')) });
+const server = createServer((q, r) => { /* A site without a free service */ if (q.url === '/free/v1/status') { r.writeHead(204); r.end(); return } if (q.url !== '/') { r.writeHead(404); r.end(); return } r.setHeader('Content-Type', 'text/html'); r.end(file('index.html')) });
 await new Promise(f => server.listen(0, '127.0.0.1', f));
 /* An AI service that exists only here. It answers with what is in queue, and keeps what it was asked */
 async function brain() {
@@ -252,7 +252,7 @@ async function flow(url, browser, tmp) {
   /* After Back they are still there, with their starts */
   await p.click('#back'); assert.equal(await p.textContent('[data-slot=recording] .name'), 'The recording is loaded on the next screen'); await p.click('#go'); await opened(); await v.locator('#trk').waitFor(); assert.deepEqual(await v.locator('audio').evaluateAll(l => l.map(a => a.off ?? 0)), [0, 5]);
 
-  assert.deepEqual(asked.filter(u => !u.endsWith('saved.html') && u !== url), []); assert.deepEqual(noise, []);
+  assert.deepEqual(asked.filter(u => !u.endsWith('saved.html') && u !== url && u !== `${url}free/v1/status`), []); assert.deepEqual(noise, []);
 
   /* On a phone: the bar is the same everywhere, nothing moves and nothing runs off the side */
   await p.setViewportSize({ width: 390, height: 800 }); await p.click('#back'); const small = await brand(), rest = await boxes();

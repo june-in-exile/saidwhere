@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<!-- Nothing may be loaded. The only things ever sent are a recording, the prompt and a request for the list of models, to the services the reader chose. The page shown inside this one may send nothing at all, see src/viewer.js -->
+<!-- Nothing may be loaded. The only things ever sent are a recording, the prompt and a request for the list of models, to the services the reader chose, or to this site's free one when they chose that. The page shown inside this one may send nothing at all, see src/viewer.js -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; media-src blob: 'self'; connect-src https: http:; base-uri 'none'; form-action 'none'">
 <title>{{NAME}}</title>
 {{ICON}}
@@ -80,6 +80,21 @@
     <div id="done" role="progressbar" aria-label="Progress"><i></i></div>
   </div>
   <footer class="go"><button id="toset">Settings</button><button id="stop">Cancel</button><button id="start" class="main">Start</button></footer>
+</dialog>
+<!-- Without a service of the reader's own: the two ways to go on. Only on a site with a free service -->
+<dialog id="free" aria-labelledby="h10">
+  <header class="cap"><h2 id="h10">Choose an AI Service</h2><button class="x ic" aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></header>
+  <div class="body">
+    <section class="panel" aria-labelledby="h11">
+      <div class="top"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-key"/></svg></span><div><h3 id="h11">API Key</h3><p>Connect directly to your AI provider, with no daily limit from us.</p></div></div>
+      <div class="code"><button id="fown" class="main">Set Up</button><span class="tag">Recommended</span></div>
+    </section>
+    <section class="panel" aria-labelledby="h12">
+      <div class="top"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-ai"/></svg></span><div><h3 id="h12">Free Code</h3><p id="fnow"></p></div></div>
+      <div class="code"><input id="fcode" placeholder="Enter a code" aria-label="Code" aria-describedby="fnow fnote" autocomplete="off" spellcheck="false" maxlength="100"><button id="fuse">Continue</button></div>
+    </section>
+    <div class="info"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><p class="note" id="fnote" role="status"></p></div>
+  </div>
 </dialog>
 <!-- The meetings kept in this browser, for both screens. An exported page is made from the open one alone -->
 <dialog id="meets" aria-labelledby="h8">

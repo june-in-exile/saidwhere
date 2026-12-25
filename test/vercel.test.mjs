@@ -2,8 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 let n = 0;
-async function load(gateway, gpustack) {
-  const was = { ...process.env }; delete process.env.AI_GATEWAY_URL; delete process.env.GPUSTACK_URL;
+async function load(gateway, gpustack, free) {
+  const was = { ...process.env }; delete process.env.AI_GATEWAY_URL; delete process.env.GPUSTACK_URL; delete process.env.FREE_SERVICE_URL; if (free !== undefined) process.env.FREE_SERVICE_URL = free;
   if (gateway !== undefined) process.env.AI_GATEWAY_URL = gateway; if (gpustack !== undefined) process.env.GPUSTACK_URL = gpustack;
   try { return (await import(`../vercel.mjs?${n++}`)).config } finally { process.env = was }
 }
@@ -25,4 +25,13 @@ test('without an address, or with one that is not https, the build stops and say
   await assert.rejects(load('https://gateway.example/v1', 'http://gpu.example/v1'), /GPUSTACK_URL is set, but/);
   await assert.rejects(load('"https://gateway.example/v1"', 'https://gpu.example/v1'), /AI_GATEWAY_URL is set, but/);
   await assert.rejects(load('https://gateway.example', 'https://gpu.example/v1'), /AI_GATEWAY_URL is set, but/);
+});
+
+test('the free service is passed on only when there is one, and its answers are never kept', async () => {
+  const two = ['https://gateway.example/v1', 'https://gpu.example/v1'], none = await load(...two), on = await load(...two, 'https://free.example/a-b_1/free/v1/');
+  assert.ok(![...none.rewrites, ...none.headers].some(r => r.source.startsWith('/free')));
+  assert.deepEqual(on.rewrites.filter(r => r.source.startsWith('/free')), [{ source: '/free/v1/:path*', destination: 'https://free.example/a-b_1/free/v1/:path*' }]);
+  assert.ok(on.headers.some(h => h.source === '/free/v1/:path*' && h.headers.some(x => x.key === 'x-vercel-enable-rewrite-caching' && x.value === '0')));
+  await assert.rejects(load(...two, 'http://free.example/free/v1'), /FREE_SERVICE_URL is set, but/);
+  await assert.rejects(load(...two, 'https://free.example/v1'), /FREE_SERVICE_URL is set, but.*\/free\/v1/);
 });

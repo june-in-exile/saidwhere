@@ -55,7 +55,9 @@ To try it without an AI service, drop `transcript.txt` and `claims.json` from [`
 
 ## Privacy
 
-The page sends nothing by itself. There is no server behind it and no tracking. Only when you press **Find Sources**, or **Start** for a recording, or open the list of models in the settings, does something go out, with your API key: the recording to the speech-to-text address you entered, the prompt with the whole transcript to the AI address, only the key for the list of models (`GET …/v1/models`), and nothing anywhere else. The screen that shows the summary can't send anything: there the browser blocks every request.
+The page sends nothing by itself, and there is no tracking. With your own services there is no server of ours in between, except on the [hosted copy](#hosted-copy) for the addresses it passes on. Only when you press **Find Sources**, or **Start** for a recording, or open the list of models in the settings, does something go out, with your API key: the recording to the speech-to-text address you entered, the prompt with the whole transcript to the AI address, only the key for the list of models (`GET …/v1/models`), and nothing anywhere else. The screen that shows the summary can't send anything: there the browser blocks every request.
+
+**The free option** is the exception, and only on the hosted copy. When you press **Find Sources** or add a recording without a service of your own, the page asks our server whether the free option is open. Nothing about your meeting goes along. A code you type is checked there, to show how many uses it has left. If you then enter a code under **Free Code** and press **Continue**, your transcript, your summary and your recording go to our server, and an AI provider processes the transcript. The recording and the transcript are deleted there when the job is done, and the result as soon as your page has it, or after an hour at most. To count the uses of a day, our server keeps your IP address only as a code it can't be read from, whose key changes every day. The free code and the job under way are kept in this browser. For a confidential meeting, use a service you trust with your own key.
 
 Every meeting you open, with its transcript, its summary, your ticks and edits and the details you type, the last transcript and summary you entered, the last five transcripts made from recordings (each with the recording's name, size and date), the AI's answers and the addresses and API keys of the services are kept in this browser's local storage, unencrypted. The keys are never part of an exported file, and neither is any meeting but the one you export. **Meetings**, in the bar on top, lists what is kept and deletes it, one by one or all at once. The addresses and keys stay until you empty them in the settings.
 
@@ -87,7 +89,9 @@ Vercel deploys `main` after every push, once the tests pass there. [`vercel.mjs`
 | `AI_GATEWAY_URL` | AI Gateway | `https://<project>.vercel.app/v1` | `models`, `chat/completions`, `audio/transcriptions` |
 | `GPUSTACK_URL` | GPUStack, for speech to text | `https://<project>.vercel.app/gpu/v1` | `models`, `audio/transcriptions` |
 
-The key is one of the service itself: a personal token for the gateway, an API key for GPUStack. Neither belongs in the environment variables or in this repository. When a variable is missing, the build stops and the copy that is online stays as it is. A changed variable takes effect with the next deployment.
+The free option needs a third variable, `FREE_SERVICE_URL`, the address of a service of our own. It ends in `/free/v1` and requests go to it at the same path. It may be missing: the page then offers only your own services.
+
+The key is one of the service itself: a personal token for the gateway, an API key for GPUStack. Neither belongs in the environment variables or in this repository. When one of the two in the table is missing, the build stops and the copy that is online stays as it is. A changed variable takes effect with the next deployment.
 
 On that copy, the key, the transcript and the recording go through Vercel on their way to the service. Vercel ends a request after 120 seconds.
 
