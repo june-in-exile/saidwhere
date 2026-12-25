@@ -1,6 +1,6 @@
 # Add sources to an existing meeting summary
 
-What **Find Sources** sends when there is an existing summary: everything below the line. The page fills in the two placeholders at the end, the numbered transcript and the summary exactly as it was given.
+What **Said Where?** sends when there is an existing summary: everything below the line. The page fills in the two placeholders at the end, the numbered transcript and the summary exactly as it was given.
 
 ---
 

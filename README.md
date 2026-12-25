@@ -19,7 +19,7 @@ The summary is on the left, the transcript on the right, and lines lead from eac
 ## How to use it
 
 1. **Open [saidwhere.vercel.app](https://saidwhere.vercel.app)** and add a recording or a transcript. If you already have a summary, add it too. Otherwise AI writes one.
-2. **Press Find Sources**, and choose your own [AI service](docs/ai-services.md) with an API key, or a free code if you have one.
+2. **Press Said Where?**, and choose your own [AI service](docs/ai-services.md) with an API key, or a free code if you have one.
 3. **Go through the points.** Click one to see and hear where it was said, correct it if needed, and tick it when it is right.
 
 Saidwhere doesn't decide whether a summary is right. It puts the evidence beside each point, and you judge.
@@ -31,13 +31,13 @@ Saidwhere doesn't decide whether a summary is right. It puts the evidence beside
 There is also a [skill](skills/saidwhere). Claude finds the sources and hands you the finished summary as one HTML file, without the page or an API key:
 
 ```
-/plugin marketplace add june-in-exile/claude-plugins
-/plugin install saidwhere@june-in-exile
+/plugin marketplace add june-in-exile/saidwhere
+/plugin install saidwhere@saidwhere
 ```
 
 ## Privacy
 
-Your meetings are kept in your own browser. When you press **Find Sources** or start a transcription, the meeting goes to the AI service you chose, or to our server if you use a free code. [Privacy](docs/privacy.md) says what is sent and how long it is kept.
+Your meetings are kept in your own browser. When you press **Said Where?** or start a transcription, the meeting goes to the AI service you chose, or to our server if you use a free code. [Privacy](docs/privacy.md) says what is sent and how long it is kept.
 
 ## License
 

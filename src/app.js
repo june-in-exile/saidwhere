@@ -329,14 +329,14 @@ $('set').onclose = () => { unlist(); for (const b of $('set').querySelectorAll('
 function follow() { if (!lists) return; const r = lists.getBoundingClientRect(), b = $('set').querySelector('.body').getBoundingClientRect(); if (r.top > b.bottom - 9 || r.bottom < b.top + 9) unlist(); else place() }
 $('set').querySelector('.body').onscroll = follow; addEventListener('resize', follow); visualViewport?.addEventListener('resize', follow);
 $('set').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing && e.target.matches('input')) $('saveset').click() };
-/* mode: 'hear' for a recording, 'mind' for the prompt alone, 'free' for either with the free option (free-page.js). onward: the reader pressed Find Sources, so a transcript alone is not the end */
+/* mode: 'hear' for a recording, 'mind' for the prompt alone, 'free' for either with the free option (free-page.js). onward: the reader pressed Said Where?, so a transcript alone is not the end */
 let job = null, mode = 'hear', onward = false;
 /* Once the transcript is there, only the summary is left to do, also when that has to be tried again */
 const hears = () => mode === 'hear' && !have.transcript;
 /* Where things go is said before they go */
 const mine = () => mode === 'hear' && given && !!have.claims;
 const hint = () => tell('hnote', mode === 'free' ? FREE_SENT : hears() ? !ear().url ? 'Speech to Text has no service address. Add it under Settings.' : `The recording goes to ${host(ear().url)}${mind().url && !mine() ? `, then its transcript to ${host(mind().url)} for the summary` : ''}.` : mind().url ? `The transcript goes to ${host(mind().url)}.` : '');
-function show(m) { mode = m; $('ask').classList.toggle('mind', m === 'mind' || m === 'free' && !!have.transcript); $('ask').classList.toggle('free', m === 'free'); $('h3').textContent = m === 'hear' ? 'Transcribe' : 'Find Sources'; $('start').textContent = 'Start'; hint(); if (!$('ask').open) $('ask').showModal() }
+function show(m) { mode = m; $('ask').classList.toggle('mind', m === 'mind' || m === 'free' && !!have.transcript); $('ask').classList.toggle('free', m === 'free'); $('h3').textContent = m === 'hear' ? 'Transcribe' : 'Said Where?'; $('start').textContent = 'Start'; hint(); if (!$('ask').open) $('ask').showModal() }
 /* The last few transcripts stay in this browser. Transcribing again takes time and money, and words that come out differently would lose the ticks. Another service or model starts anew */
 const mark = f => [idOf(f), ear().url, ear().model].join('|'), past = () => { const l = kept(HEARD); return Array.isArray(l) ? l.filter(x => Array.isArray(x) && x.length === 2) : [] };
 function remember(f, S) { anew.delete(mark(f)); for (const l = [[mark(f), S], ...past().filter(([k]) => k !== mark(f))].slice(0, 5); l.length; l.pop()) if (keep(HEARD, l)) return }
@@ -451,7 +451,7 @@ async function start() {
   } catch (e) { if (!me.signal.aborted) { no((mode === 'hear' && have.transcript ? 'The transcript is done. ' : '') + (e instanceof TraceError ? e.message : 'The connection broke off.')); $('start').textContent = 'Try Again' } }
   finally { clearInterval(timer); if (job === me) { job = null; $('ask').classList.remove('busy') } }
 }
-/* The click on Find Sources is all it takes, unless the service is still missing */
+/* The click on Said Where? is all it takes, unless the service is still missing */
 function askAI() { if (!mind().url) { offer(NEED_AI, 'aiurl', askAI); return } if (mind().gone) { settings(GONE, 'aikey', askAI); return } show('mind'); start() }
 $('mind').onclick = () => { if (have.transcript) askAI(); else hear(true) }; $('toset').onclick = () => settings('', hears() ? 'url' : 'aiurl');
 $('start').onclick = start; $('stop').onclick = () => $('ask').close();
@@ -680,7 +680,7 @@ readTranscript(); brief();
 /* The demo opens in place, and its Back leads here again. A page opened from disk is not where that Back leads, so there it stays open beside the demo */
 if (DISK) { $('demo').target = '_blank'; $('demo').rel = 'noopener' }
 { const SEEN = 'saidwhere:demo-seen', seen = () => { store.set(SEEN, '1'); $('dhint').hidden = true }; $('dhint').hidden = DEMO || !!store.get(SEEN) || meetings().length > 0; $('dhx').onclick = seen; $('demo').addEventListener('click', seen); $('demo').addEventListener('auxclick', seen) }
-/* The demo opens its meeting as a reader would: the transcript, the summary with its sources, the title and date, then Find Sources. Back goes to an empty home page */
+/* The demo opens its meeting as a reader would: the transcript, the summary with its sources, the title and date, then Said Where? Back goes to an empty home page */
 if (DEMO) {
   document.body.classList.add('demo'); $('back').onclick = () => { location.href = './' };
   fetch('demo-meeting.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json() }).then(m => {

@@ -12,13 +12,13 @@ You need a transcript or a recording. The summary is optional.
 
 If you have both, add the transcript here, and the recording in the summary with **Load Recording**, at the bottom right. There it is only for playback and isn't sent anywhere. It needs a transcript with times. If your transcript doesn't have a time on every line, clear it and add the recording here to get one that does.
 
-- **Find Sources** asks the AI and opens the result. **Open Summary** brings it back later without asking again.
+- **Said Where?** asks the AI and opens the result. **Open Summary** brings it back later without asking again.
 
 The last meeting, with its transcript and summary, comes back when you open the page again. Only the recording has to be loaded anew.
 
 ## Without an API key
 
-On the [hosted copy](https://saidwhere.vercel.app), **Find Sources** offers two ways when you haven't filled in a service yet:
+On the [hosted copy](https://saidwhere.vercel.app), **Said Where?** offers two ways when you haven't filled in a service yet:
 
 - **API Key**, recommended, opens the settings.
 - **Free Code** is for a code you were given. It works for a limited number of meetings a day, and the window shows how many are left with the code you enter. The page remembers the last code you entered.
@@ -63,7 +63,7 @@ The recording is still there when you go back (the arrow at the top right) and o
 
 ## Starting from a recording
 
-A recording without a transcript goes to the speech-to-text service under **Settings**, **AI Services** ([what it needs](ai-services.md#speech-to-text)), which sends back a transcript with a time for every line. A recording of more than 10 minutes goes in pieces, and the window says which one it is at. If you cancel, or it fails, the recording stays, and **Find Sources** starts it again. Speech to Text takes one track only. You can correct words in the box, and the times stay. If an AI service is filled in too, the summary follows by itself.
+A recording without a transcript goes to the speech-to-text service under **Settings**, **AI Services** ([what it needs](ai-services.md#speech-to-text)), which sends back a transcript with a time for every line. A recording of more than 10 minutes goes in pieces, and the window says which one it is at. If you cancel, or it fails, the recording stays, and **Said Where?** starts it again. Speech to Text takes one track only. You can correct words in the box, and the times stay. If an AI service is filled in too, the summary follows by itself.
 
 The last five transcripts are kept in this browser, so choosing the same recording again brings its transcript back at once. To make a new one, clear the transcript and add the recording again.
 

@@ -71,7 +71,7 @@ button:disabled{opacity:.45;cursor:default}
 
 #input{max-width:1240px;margin:0 auto;padding:0 34px 28px}
 #claim{font-size:clamp(26px,3.1vw,38px);line-height:1.12;font-weight:750;letter-spacing:-.022em;text-wrap:balance;padding:34px 0 0}
-/* One rhythm on the input screen: 16 between the boxes, the recording, Find Sources and the details, 32 between parts */
+/* One rhythm on the input screen: 16 between the boxes, the recording, Said Where? and the details, 32 between parts */
 #claim{margin-bottom:16px}#intake{margin:32px 0 16px}#h9{font-size:19px;line-height:26px;font-weight:700}#need{margin-top:2px;font-size:15px;line-height:22px;color:var(--mut)}
 #drow{position:relative;display:flex;width:fit-content;max-width:100%;margin-bottom:24px}#demo{display:inline-flex;align-items:center;gap:10px;padding:7px 16px 7px 7px;border:1px solid var(--gfill);border-radius:22px;background:var(--gbg);color:var(--g);font-size:15px;font-weight:650;text-decoration:none;transition:border-color .2s,box-shadow .2s}#demo svg{flex:none;width:28px;height:28px;padding:7px 6px 7px 8px;box-sizing:border-box;border-radius:50%;background:var(--g);color:var(--on)}#demo em{font-style:normal}#demo b{font-weight:650;color:var(--ink)}#demo:hover,#demo:focus-visible{border-color:var(--g);box-shadow:0 0 0 3px var(--gbg)}
 /* Shown on a first visit only, beside the demo button (under it on a narrow screen), floating over the page so nothing moves when it goes. It goes away for good on Got it or once the demo is opened */
@@ -250,7 +250,7 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
       </section>
     </div>
     <!-- The note says what the button will do, and afterwards what came of it -->
-    <div class="go"><button id="mind" class="main" disabled>Find Sources</button><p class="note" id="anote" role="status"></p><button id="go" disabled>Open Summary</button></div>
+    <div class="go"><button id="mind" class="main" disabled>Said Where?</button><p class="note" id="anote" role="status"></p><button id="go" disabled>Open Summary</button></div>
     <!-- Last on the screen, so opening it moves nothing else -->
     <details id="details" class="panel">
       <summary><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-cal"/></svg></span><span>Meeting Details</span><span id="short"></span></summary>
@@ -1407,14 +1407,14 @@ $('set').onclose = () => { unlist(); for (const b of $('set').querySelectorAll('
 function follow() { if (!lists) return; const r = lists.getBoundingClientRect(), b = $('set').querySelector('.body').getBoundingClientRect(); if (r.top > b.bottom - 9 || r.bottom < b.top + 9) unlist(); else place() }
 $('set').querySelector('.body').onscroll = follow; addEventListener('resize', follow); visualViewport?.addEventListener('resize', follow);
 $('set').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing && e.target.matches('input')) $('saveset').click() };
-/* mode: 'hear' for a recording, 'mind' for the prompt alone, 'free' for either with the free option (free-page.js). onward: the reader pressed Find Sources, so a transcript alone is not the end */
+/* mode: 'hear' for a recording, 'mind' for the prompt alone, 'free' for either with the free option (free-page.js). onward: the reader pressed Said Where?, so a transcript alone is not the end */
 let job = null, mode = 'hear', onward = false;
 /* Once the transcript is there, only the summary is left to do, also when that has to be tried again */
 const hears = () => mode === 'hear' && !have.transcript;
 /* Where things go is said before they go */
 const mine = () => mode === 'hear' && given && !!have.claims;
 const hint = () => tell('hnote', mode === 'free' ? FREE_SENT : hears() ? !ear().url ? 'Speech to Text has no service address. Add it under Settings.' : `The recording goes to ${host(ear().url)}${mind().url && !mine() ? `, then its transcript to ${host(mind().url)} for the summary` : ''}.` : mind().url ? `The transcript goes to ${host(mind().url)}.` : '');
-function show(m) { mode = m; $('ask').classList.toggle('mind', m === 'mind' || m === 'free' && !!have.transcript); $('ask').classList.toggle('free', m === 'free'); $('h3').textContent = m === 'hear' ? 'Transcribe' : 'Find Sources'; $('start').textContent = 'Start'; hint(); if (!$('ask').open) $('ask').showModal() }
+function show(m) { mode = m; $('ask').classList.toggle('mind', m === 'mind' || m === 'free' && !!have.transcript); $('ask').classList.toggle('free', m === 'free'); $('h3').textContent = m === 'hear' ? 'Transcribe' : 'Said Where?'; $('start').textContent = 'Start'; hint(); if (!$('ask').open) $('ask').showModal() }
 /* The last few transcripts stay in this browser. Transcribing again takes time and money, and words that come out differently would lose the ticks. Another service or model starts anew */
 const mark = f => [idOf(f), ear().url, ear().model].join('|'), past = () => { const l = kept(HEARD); return Array.isArray(l) ? l.filter(x => Array.isArray(x) && x.length === 2) : [] };
 function remember(f, S) { anew.delete(mark(f)); for (const l = [[mark(f), S], ...past().filter(([k]) => k !== mark(f))].slice(0, 5); l.length; l.pop()) if (keep(HEARD, l)) return }
@@ -1529,7 +1529,7 @@ async function start() {
   } catch (e) { if (!me.signal.aborted) { no((mode === 'hear' && have.transcript ? 'The transcript is done. ' : '') + (e instanceof TraceError ? e.message : 'The connection broke off.')); $('start').textContent = 'Try Again' } }
   finally { clearInterval(timer); if (job === me) { job = null; $('ask').classList.remove('busy') } }
 }
-/* The click on Find Sources is all it takes, unless the service is still missing */
+/* The click on Said Where? is all it takes, unless the service is still missing */
 function askAI() { if (!mind().url) { offer(NEED_AI, 'aiurl', askAI); return } if (mind().gone) { settings(GONE, 'aikey', askAI); return } show('mind'); start() }
 $('mind').onclick = () => { if (have.transcript) askAI(); else hear(true) }; $('toset').onclick = () => settings('', hears() ? 'url' : 'aiurl');
 $('start').onclick = start; $('stop').onclick = () => $('ask').close();
@@ -1758,7 +1758,7 @@ readTranscript(); brief();
 /* The demo opens in place, and its Back leads here again. A page opened from disk is not where that Back leads, so there it stays open beside the demo */
 if (DISK) { $('demo').target = '_blank'; $('demo').rel = 'noopener' }
 { const SEEN = 'saidwhere:demo-seen', seen = () => { store.set(SEEN, '1'); $('dhint').hidden = true }; $('dhint').hidden = DEMO || !!store.get(SEEN) || meetings().length > 0; $('dhx').onclick = seen; $('demo').addEventListener('click', seen); $('demo').addEventListener('auxclick', seen) }
-/* The demo opens its meeting as a reader would: the transcript, the summary with its sources, the title and date, then Find Sources. Back goes to an empty home page */
+/* The demo opens its meeting as a reader would: the transcript, the summary with its sources, the title and date, then Said Where? Back goes to an empty home page */
 if (DEMO) {
   document.body.classList.add('demo'); $('back').onclick = () => { location.href = './' };
   fetch('demo-meeting.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json() }).then(m => {

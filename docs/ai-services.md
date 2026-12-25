@@ -18,7 +18,7 @@ When the page is opened from disk, the API keys are kept only until its tab is c
 
 ## AI Summary & Insights
 
-**Find Sources** sends the whole transcript, and your summary if there is one, to this service. It has to:
+**Said Where?** sends the whole transcript, and your summary if there is one, to this service. It has to:
 
 - take the common request `POST …/v1/chat/completions` with `model`, `messages` and `stream`
 - allow requests from web pages (CORS)

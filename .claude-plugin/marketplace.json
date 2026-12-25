@@ -1,0 +1,15 @@
+{
+  "name": "saidwhere",
+  "description": "Saidwhere, straight from its own repository.",
+  "owner": {
+    "name": "june-in-exile",
+    "url": "https://github.com/june-in-exile"
+  },
+  "plugins": [
+    {
+      "name": "saidwhere",
+      "source": "./",
+      "description": "Turn a meeting transcript into a summary page where every point links to the sentence it came from, so it can be checked in seconds."
+    }
+  ]
+}
