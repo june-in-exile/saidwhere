@@ -118,7 +118,8 @@ dialog .fields{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:12px;pad
 dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go button{min-height:42px;font-size:15px;font-weight:600}dialog .main{width:124px}#stop,#unset{width:104px}
 #ask .pick{display:flex;gap:12px;align-items:center;padding-block:12px}#ask .pick p{flex:1;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#ask.mind .ear{display:none}
 #toset{border-color:transparent;background:none;font-weight:600}#toset:hover{background:var(--soft)}
-#toset{margin:0 auto 0 -6px}
+#toset{margin:0 auto 0 -6px}#ask.free #toset{display:none}
+#free .panel button{min-height:42px;font-size:15px;font-weight:600}#free .code{display:flex;gap:10px;align-items:center}#fnow:empty{display:none}#fcode::placeholder{color:var(--mut);opacity:1}#free .code input{flex:1;min-width:0;height:42px;padding:0 11px;font-size:16px;color:var(--ink);background:var(--field);border:1px solid color-mix(in srgb,var(--mut) 85%,var(--card));border-radius:8px}
 #ask.busy :is(#start,#toset){opacity:.45;pointer-events:none}
 /* Runs along while nobody can tell how far it is, fills when the answer shows it, and stands still when nothing comes back */
 #done{height:6px;margin-top:12px;border-radius:3px;background:var(--line);overflow:hidden}#done i{display:block;height:100%;width:0;border-radius:3px;background:var(--g);transition:width .6s}#ask:not(.busy) #done{display:none}

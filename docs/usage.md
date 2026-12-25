@@ -16,6 +16,17 @@ If you have both, add the transcript here, and the recording in the summary with
 
 The last meeting, with its transcript and summary, comes back when you open the page again. Only the recording has to be loaded anew.
 
+## Without an API key
+
+On the [hosted copy](https://saidwhere.vercel.app), **Find Sources** offers two ways when you haven't filled in a service yet:
+
+- **API Key**, recommended, opens the settings.
+- **Free Code** is for a code you were given. It works for a limited number of meetings a day, and the window shows how many are left with the code you enter. The page remembers the last code you entered.
+
+The window then shows how many people are ahead of you and what is being done. You can reload the page meanwhile. Closing the window cancels the job and deletes it. The use doesn't count then, unless the transcript of your recording was already done or you cancel many times a day. Once a recording has been sent, a reload goes on without it, so load it again in the summary to listen along. Recordings can be up to 60 minutes long. For longer meetings, use your own key.
+
+What is sent, and what is kept for how long, is under [Privacy](../README.md#privacy).
+
 ## Earlier meetings
 
 **Meetings**, in the bar on top, lists the meetings kept in this browser, the last opened first. Click one to go to it, from the input screen or from an open summary. Its ticks, edits and details come along, and only its recording has to be chosen anew. A transcript you haven't made a summary of yet is kept too when you open the list. A meeting from before the list existed may say that its transcript has to be added again, because it wasn't kept then.
@@ -28,9 +39,9 @@ When you opened the page from disk, other HTML files you open from your computer
 
 ## Listening
 
-Click a sentence, or its time, to play the recording from there. If none is loaded, the page asks for it. Once you have closed that window, clicking the text doesn't ask again until you reopen the page, but clicking a time still does. **Read Aloud**, beside **Load Recording** at the bottom right, starts at the top of what is in view, whenever you like. In the window you can also choose **Read Aloud Instead**: a voice on your device then reads the transcript from that sentence on, and clicking another one goes on from there without asking. It is a voice reading the text, not the recording, so it can't tell you whether the transcript is right. A note points to the button that loads the recording later. Once it is loaded, it plays instead.
+Click a sentence, or a source under a point, to play the recording from there. If none is loaded, the page asks for it. Once you have closed that window, clicking the text doesn't ask again until you reopen the page, but clicking a time still does. **Read Aloud**, beside **Load Recording** at the bottom right, starts at the top of what is in view, whenever you like. In the window you can also choose **Read Aloud Instead**: a voice on your device then reads the transcript from that sentence on, and clicking another one goes on from there without asking. It is a voice reading the text, not the recording, so it can't tell you whether the transcript is right. A note points to the button that loads the recording later. Once it is loaded, it plays instead.
 
-A transcript without times can only be read aloud: click the number of a sentence. The page only uses voices that are built into the device, so nothing is sent anywhere. Without one, it doesn't offer to read.
+A transcript without times can only be read aloud: click a sentence, a source under a point, or **Read Aloud** at the bottom right. There is no **Load Recording** then, as nothing says where in the recording a sentence is. The page only uses voices that are built into the device, so nothing is sent anywhere. Without one, it doesn't offer to read.
 
 ## Flagged points
 

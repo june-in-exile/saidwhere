@@ -32,11 +32,13 @@ export function build() {
 
   const core = read('src/core.js').replace(/^export /gm, '');
   const tip = read('src/tips.js').replace(/^export /gm, '');
-  const app = read('src/app.js').replace(/^import .*\n/gm, '');
-  if (/^\s*(?:import|export)\b/m.test(tip + core + app)) throw new Error('An import or export is left in the inlined script');
+  const free = read('src/free.js').replace(/^import .*\n/gm, '').replace(/^export /gm, '');
+  /* The free option's part of the page comes last: it uses what app.js sets up */
+  const app = read('src/app.js').replace(/^import .*\n/gm, '') + '\n' + read('src/free-page.js');
+  if (/^\s*(?:import|export)\b/m.test(tip + core + free + app)) throw new Error('An import or export is left in the inlined script');
   /* The two prompt files are the only source of the prompts. Their introduction, above the line, is for whoever reads the files */
   const prompts = Object.fromEntries(['new-summary', 'add-sources'].map(k => [k, promptBody(read(`prompts/${k}.md`))]));
-  const script = `"use strict";(()=>{\nconst TEMPLATE=${inScript(JSON.stringify(template))},LOOKS=${JSON.stringify([light, dark].map(o => Object.keys(o)))},COLORS=${JSON.stringify({ ...light, ...dark })},BASE=${JSON.stringify([LIGHT, DARK].map((o, k) => Object.entries(Object.values(LOOKS)[k]).find(e => e[1] === o)[0]))},PROMPTS=${inScript(JSON.stringify(prompts))};\n${tip}\n${core}\n${app}\n})();`;
+  const script = `"use strict";(()=>{\nconst TEMPLATE=${inScript(JSON.stringify(template))},LOOKS=${JSON.stringify([light, dark].map(o => Object.keys(o)))},COLORS=${JSON.stringify({ ...light, ...dark })},BASE=${JSON.stringify([LIGHT, DARK].map((o, k) => Object.entries(Object.values(LOOKS)[k]).find(e => e[1] === o)[0]))},PROMPTS=${inScript(JSON.stringify(prompts))};\n${tip}\n${core}\n${free}\n${app}\n})();`;
   if (/<\/script|<!--/i.test(script)) throw new Error('The script would end early inside HTML');
 
   /* A second function of the same name silently takes the place of the first, everywhere */

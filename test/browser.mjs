@@ -38,7 +38,7 @@ const PARTLY = JSON.stringify([{ topic: 'Launch', claims: [
 const ORDER = ['dark', 'ember', 'wine', 'dusk', 'iris', 'midnight', 'lagoon', 'forest', 'moss', 'graphite'];
 /* Without what a saved file adds: the summary as it was then, and a key of its own */
 const stripNow = h => { const m = h.match(/const D=(\{.*\});?[ ]*$/m), { now, key, top, ...d } = JSON.parse(m[1]); return h.replace(m[1], () => JSON.stringify(d)) };
-const server = createServer((q, r) => { if (q.url !== '/') { r.writeHead(404); r.end(); return } r.setHeader('Content-Type', 'text/html'); r.end(file('index.html')) });
+const server = createServer((q, r) => { /* A site without a free service */ if (q.url === '/free/v1/status') { r.writeHead(204); r.end(); return } if (q.url !== '/') { r.writeHead(404); r.end(); return } r.setHeader('Content-Type', 'text/html'); r.end(file('index.html')) });
 await new Promise(f => server.listen(0, '127.0.0.1', f));
 /* An AI service that exists only here. It answers with what is in queue, and keeps what it was asked */
 async function brain() {
@@ -252,7 +252,7 @@ async function flow(url, browser, tmp) {
   /* After Back they are still there, with their starts */
   await p.click('#back'); assert.equal(await p.textContent('[data-slot=recording] .name'), 'The recording is loaded on the next screen'); await p.click('#go'); await opened(); await v.locator('#trk').waitFor(); assert.deepEqual(await v.locator('audio').evaluateAll(l => l.map(a => a.off ?? 0)), [0, 5]);
 
-  assert.deepEqual(asked.filter(u => !u.endsWith('saved.html') && u !== url), []); assert.deepEqual(noise, []);
+  assert.deepEqual(asked.filter(u => !u.endsWith('saved.html') && u !== url && u !== `${url}free/v1/status`), []); assert.deepEqual(noise, []);
 
   /* On a phone: the bar is the same everywhere, nothing moves and nothing runs off the side */
   await p.setViewportSize({ width: 390, height: 800 }); await p.click('#back'); const small = await brand(), rest = await boxes();
@@ -418,9 +418,9 @@ async function firstTime(url, browser) {
     /* With a mouse an opened point shows no buttons for its corrections: they are for touch and narrow screens. Enter edits it */
     await v.locator('.cl .h').first().click(); assert.deepEqual(await v.locator('.cl.on .act button').evaluateAll(l => l.filter(e => e.offsetParent).map(e => e.textContent)), []);
     await v.locator('.cl.on .h').press('Enter'); assert.equal(await v.locator('.cl.on').evaluate(e => e.contains(document.activeElement) || !!e.querySelector('[contenteditable],textarea,input')), true); await p.keyboard.press('Escape');
-    /* Reading a quote doesn't ask for a recording. Its time and the play button do */
+    /* A click on a quote asks for a recording, until the window was closed once. Its time always asks */
     if (!await v.locator('.cl.on .q').count()) await v.locator('.cl .h').first().click();
-    await v.locator('.cl.on .q').first().click(); await p.waitForTimeout(150); assert.equal(await v.locator('dialog[open]').count(), 0); for (let k = 0; k < 2; k++) { await v.locator('.cl.on .q .t').first().click(); await v.locator('dialog[open]').waitFor(); await v.locator('#nr').click() } assert.equal(await v.locator('#fl>span').innerText(), 'Load Recording');
+    await v.locator('.cl.on .q').first().click(); await v.locator('dialog[open]').waitFor(); await v.locator('#nr').click(); await v.locator('.cl.on .q').first().click(); await p.waitForTimeout(150); assert.equal(await v.locator('dialog[open]').count(), 0); for (let k = 0; k < 2; k++) { await v.locator('.cl.on .q .t').first().click(); await v.locator('dialog[open]').waitFor(); await v.locator('#nr').click() } assert.equal(await v.locator('#fl>span').innerText(), 'Load Recording');
     /* No date was given, so none is made up */
     await p.click('#out'); await p.evaluate(() => navigator.clipboard.writeText('')); await v.locator('#dm [data-f=copy]').click(); await p.waitForFunction(async () => await navigator.clipboard.readText()); assert.doesNotMatch(await p.evaluate(() => navigator.clipboard.readText()), /\d{4}-\d\d-\d\d/); assert.equal(await v.locator('.mv').innerText(), '');
     /* The gear opens the same first things on both screens */
@@ -502,6 +502,10 @@ async function aloud(url, browser) {
     const asks = () => v.locator('dialog[open]').count(), text = n => v.locator(`#s${n} p`);
     for (const shut of [() => p.mouse.click(20, 780), () => p.keyboard.press('Escape'), () => v.locator('#ask .x').click(), () => v.locator('#nr').click()]) { await p.reload(); await p.click('#go'); await v.locator('.cl').first().waitFor(); await text(3).click(); assert.equal(await asks(), 1); const r = await v.locator('#ask').boundingBox(); await p.mouse.click(r.x + 6, r.y + r.height / 2); assert.equal(await asks(), 1); await shut(); assert.equal(await asks(), 0); await text(3).click(); assert.equal(await asks(), 0); await time(3).click(); assert.equal(await asks(), 1) }
     await v.locator('#ra').click(); assert.deepEqual(await said(), ['Then we test for one more week.']); await text(1).click(); assert.deepEqual(await said(), ['The launch moves to the fourteenth.']); assert.equal(await asks(), 0);
+    /* A source under a point is asked about, read and kept quiet in the same way as the text of the transcript */
+    const source = () => v.locator('.cl .q>span:last-child').first(), opened = async () => { await p.reload(); await p.click('#go'); await v.locator('.cl .h').first().click(); await source().waitFor() };
+    await opened(); assert.equal(await asks(), 0, 'opening a point asks nothing'); await source().click(); assert.equal(await asks(), 1); await v.locator('#ra').click(); assert.deepEqual(await said(), ['A third of the tests still fail.']); assert.equal(await now(), '2'); await time(1).click(); await said(); await source().click(); assert.deepEqual(await said(), ['A third of the tests still fail.']); assert.equal(await asks(), 0);
+    await opened(); await source().click(); await v.locator('#nr').click(); await source().click(); assert.equal(await asks(), 0); assert.deepEqual(await said(), []); await v.locator('.cl .q .t').first().click(); assert.equal(await asks(), 1); await v.locator('#nr').click();
     /* The recording button keeps no ring after it was pressed with the mouse and the file window was cancelled. From the keyboard it has one. A click elsewhere ends the note */
     const ring = () => v.locator('#fl').evaluate(e => getComputedStyle(e).outlineStyle);
     await p.reload(); await p.click('#go'); await v.locator('.cl').first().waitFor(); await Promise.all([p.waitForEvent('filechooser'), v.locator('#fl>span').click()]); assert.equal(await ring(), 'none'); await text(3).click(); await v.locator('#nr').click(); assert.notEqual(await note(), ''); assert.equal(await ring(), 'none'); await v.locator('#tt').click(); assert.equal(await note(), ''); await p.keyboard.press('Escape'); await v.locator('#aud').evaluate(e => e.blur()); await v.locator('#sb, #seg .t').last().focus(); for (let i = 0; i < 40 && await v.locator('#aud').evaluate(e => e !== document.activeElement); i++) await p.keyboard.press('Tab'); assert.equal(await ring(), 'solid'); await time(1).click(); await v.locator('#ra').click(); await said();
@@ -514,8 +518,18 @@ async function aloud(url, browser) {
     for (const width of [1280, 375, 320]) { await p.setViewportSize({ width, height: 700 }); await p.reload(); await p.click('#go'); await v.locator('.cl').first().waitFor(); if (width < 641) await v.locator('#t2').click(); await time(1).click(); await v.locator('#ra').waitFor(); await v.locator('#nr').click(); await inside(); assert.deepEqual(await said(), []); await time(1).click(); await v.locator('#ra').click(); assert.equal((await said()).length, 1); await inside(); const [f, x] = [await v.locator('#fl').boundingBox(), await v.locator('#px').boundingBox()]; assert.ok(x.x + x.width <= width && Math.abs(f.y - x.y) < 2, 'both buttons fit in one row') }
     /* Without times the number of a sentence reads from there, and there is no recording to load */
     await p.setViewportSize({ width: 1280, height: 800 }); await p.reload(); await open('Ann: The launch moves.\nBob: A third of the tests still fail.\nAnn: Bye.'); await time(2).click(); assert.equal((await said()).length, 1); assert.equal(await now(), '2'); assert.equal(await v.locator('#fl').isVisible(), false); assert.equal(await note(), '');
+    /* There too the corner has the button, without one for a recording, and the bar comes with the voice. A source reads its sentence at once */
+    const corner = async () => [await v.locator('#rb').isVisible(), await v.locator('#fl').isVisible(), await v.locator('#pp').isVisible()], silent = [true, false, false], reads = [false, false, true];
+    for (const width of [1280, 375]) {
+      await p.setViewportSize({ width, height: 800 }); await p.reload(); await p.click('#go'); await v.locator('.cl .h').first().click(); await source().waitFor(); assert.deepEqual(await corner(), silent); const r = await v.locator('#rb').boundingBox(); assert.ok(r.x + r.width <= width && r.x + r.width > width - 40 && r.y > 700, 'in the corner at the bottom right');
+      await source().click(); assert.equal(await asks(), 0); assert.match((await said()).join('|'), /^(Bob: )?A third of the tests still fail\.$/); assert.deepEqual(await corner(), reads); assert.equal(await v.locator('#sb').isVisible(), true); await v.locator('#px').click(); assert.deepEqual(await corner(), silent);
+      if (width > 640) { await text(3).click(); assert.equal(await asks(), 0); assert.match((await said()).join('|'), /^(Ann: )?Bye\.$/, 'the text reads as well as its number'); assert.deepEqual(await corner(), reads); await v.locator('#px').click() }
+      await v.locator('#rb').click(); assert.match((await said()).join('|'), /^(Ann: )?The launch moves\.$/); assert.deepEqual(await corner(), reads); await v.locator('#px').click();
+    }
+    await p.setViewportSize({ width: 1280, height: 800 });
     /* Without a voice it isn't offered */
     await p.reload(); await p.evaluate(() => { window.dumb = true }); await open(TALK); await time(1).click(); await v.locator('#nr').waitFor(); assert.equal(await v.locator('#ra').isVisible(), false); assert.equal(await v.locator('#rb').isVisible(), false);
+    await p.reload(); await p.evaluate(() => { window.dumb = true }); await open('Ann: The launch moves.\nBob: A third of the tests still fail.'); assert.deepEqual(await corner(), [false, false, false]);
   } finally { await ctx.close() }
   console.log('ok aloud', url.slice(0, 7));
 }
