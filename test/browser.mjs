@@ -259,9 +259,11 @@ async function flow(url, browser, tmp) {
   await p.setViewportSize({ width: 390, height: 800 }); await p.click('#back'); const small = await brand(), rest = await boxes();
   await refused(PARTLY.slice(0, 200), /incomplete/); assert.equal(await boxes(), rest); assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390);
   /* The credit stays inside the bar, clear of its buttons, however far the page is scrolled. Below the bar it would lie over the page and take its taps */
+  /* A warning in the bar, long enough for two lines, starts clear of the credit */
+  const clear = () => p.evaluate(() => { const m = document.querySelector('#sum'), was = m.innerHTML; m.textContent = 'The recording may be from another meeting. '.repeat(4); const a = document.querySelector('#au').getBoundingClientRect(), r = m.getBoundingClientRect(); m.innerHTML = was; return r.width > 0 && (r.left >= a.right || r.top >= a.bottom - 1) });
   const credit = () => p.evaluate(() => { const box = s => document.querySelector(s).getBoundingClientRect(), a = box('#au'), b = box('#bar'), n = document.createRange(); n.selectNodeContents(document.querySelector('#bar h1')); if (n.getBoundingClientRect().bottom > a.top + 2 && n.getBoundingClientRect().right > a.left) return false; return a.width > 0 && a.top >= b.top && a.bottom <= b.bottom && ['#back', '#old', '#gear', '#by'].every(s => { const r = box(s); return !r.width || r.left >= a.right || r.top >= a.bottom }) });
   for (const y of [0, 200, 440, 700]) { await p.evaluate(y => scrollTo(0, y), y); assert.equal(await credit(), true, `scrolled by ${y}`) }
-  await p.fill('#ttext', T); assert.equal(await boxes(), rest); await p.evaluate(() => scrollTo(0, 0)); await ask(PARTLY); await opened(); assert.equal(await brand(), small); for (const width of [320, 375, 641, 900, 1000, 1001, 1280]) { await p.setViewportSize({ width, height: 800 }); assert.equal(await credit(), true, `at ${width}px`) }
+  await p.fill('#ttext', T); assert.equal(await boxes(), rest); await p.evaluate(() => scrollTo(0, 0)); await ask(PARTLY); await opened(); assert.equal(await brand(), small); for (const width of [320, 375, 641, 900, 1000, 1001, 1280]) { await p.setViewportSize({ width, height: 800 }); assert.equal(await credit(), true, `at ${width}px`); assert.equal(await clear(), true, `a warning at ${width}px`) }
   assert.deepEqual(noise, []); await ctx.close(); ai.stop(); console.log('ok', url.slice(0, 7));
 }
 /* A recording becomes the transcript, through a service that exists only here */

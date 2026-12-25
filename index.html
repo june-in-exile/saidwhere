@@ -178,6 +178,8 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
 
 /* From here down the credit stands under the name, inside the bar, which doesn't scroll */
 @media(max-width:1000px){#bar{padding-right:14px}#bar h1{padding-bottom:12px}#bar #au{position:absolute;left:74px;top:30px;margin:0}}
+/* The credit is wider than the name above it, so what comes next in the bar starts after the credit */
+@media(min-width:641px) and (max-width:1000px){#bar h1{margin-right:28px}}
 @media(max-width:900px){.long{display:none}.short{display:inline}#bar p{font-size:13px;line-height:17px}}
 @media(max-width:640px){
   #bar{flex-wrap:wrap;height:auto;padding:0 14px;gap:0 8px}#bar>*{margin-block:5px}#bar h1{flex:1 0 auto;margin-right:0}
