@@ -1,6 +1,5 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { FREE_WHY, freeClient, freeLine } from '../src/free.js';
 
 const T = 'T'.repeat(43), no = (status, code) => [status, { error: { code, message: 'inside' } }];

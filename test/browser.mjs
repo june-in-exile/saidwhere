@@ -518,8 +518,18 @@ async function aloud(url, browser) {
     for (const width of [1280, 375, 320]) { await p.setViewportSize({ width, height: 700 }); await p.reload(); await p.click('#go'); await v.locator('.cl').first().waitFor(); if (width < 641) await v.locator('#t2').click(); await time(1).click(); await v.locator('#ra').waitFor(); await v.locator('#nr').click(); await inside(); assert.deepEqual(await said(), []); await time(1).click(); await v.locator('#ra').click(); assert.equal((await said()).length, 1); await inside(); const [f, x] = [await v.locator('#fl').boundingBox(), await v.locator('#px').boundingBox()]; assert.ok(x.x + x.width <= width && Math.abs(f.y - x.y) < 2, 'both buttons fit in one row') }
     /* Without times the number of a sentence reads from there, and there is no recording to load */
     await p.setViewportSize({ width: 1280, height: 800 }); await p.reload(); await open('Ann: The launch moves.\nBob: A third of the tests still fail.\nAnn: Bye.'); await time(2).click(); assert.equal((await said()).length, 1); assert.equal(await now(), '2'); assert.equal(await v.locator('#fl').isVisible(), false); assert.equal(await note(), '');
+    /* There too the corner has the button, without one for a recording, and the bar comes with the voice. A source reads its sentence at once */
+    const corner = async () => [await v.locator('#rb').isVisible(), await v.locator('#fl').isVisible(), await v.locator('#pp').isVisible()], silent = [true, false, false], reads = [false, false, true];
+    for (const width of [1280, 375]) {
+      await p.setViewportSize({ width, height: 800 }); await p.reload(); await p.click('#go'); await v.locator('.cl .h').first().click(); await source().waitFor(); assert.deepEqual(await corner(), silent); const r = await v.locator('#rb').boundingBox(); assert.ok(r.x + r.width <= width && r.x + r.width > width - 40 && r.y > 700, 'in the corner at the bottom right');
+      await source().click(); assert.equal(await asks(), 0); assert.match((await said()).join('|'), /^(Bob: )?A third of the tests still fail\.$/); assert.deepEqual(await corner(), reads); assert.equal(await v.locator('#sb').isVisible(), true); await v.locator('#px').click(); assert.deepEqual(await corner(), silent);
+      if (width > 640) { await text(3).click(); assert.equal(await asks(), 0); assert.match((await said()).join('|'), /^(Ann: )?Bye\.$/, 'the text reads as well as its number'); assert.deepEqual(await corner(), reads); await v.locator('#px').click() }
+      await v.locator('#rb').click(); assert.match((await said()).join('|'), /^(Ann: )?The launch moves\.$/); assert.deepEqual(await corner(), reads); await v.locator('#px').click();
+    }
+    await p.setViewportSize({ width: 1280, height: 800 });
     /* Without a voice it isn't offered */
     await p.reload(); await p.evaluate(() => { window.dumb = true }); await open(TALK); await time(1).click(); await v.locator('#nr').waitFor(); assert.equal(await v.locator('#ra').isVisible(), false); assert.equal(await v.locator('#rb').isVisible(), false);
+    await p.reload(); await p.evaluate(() => { window.dumb = true }); await open('Ann: The launch moves.\nBob: A third of the tests still fail.'); assert.deepEqual(await corner(), [false, false, false]);
   } finally { await ctx.close() }
   console.log('ok aloud', url.slice(0, 7));
 }

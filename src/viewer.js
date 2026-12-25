@@ -32,7 +32,7 @@ header:has(:is(#gl,#dm,#kl):not([hidden])){z-index:19}:is(#gl,#kl){max-height:ca
 [data-tip]:not(.said)::after{display:none!important}.said::after{font-size:13px;color:var(--bg)}
 #dm small{min-height:44px}
 #tp{position:relative;flex:none;z-index:20}#tp[hidden]{display:none}#trk{padding:5px 10px;white-space:nowrap}#trm{position:absolute;bottom:calc(100% + 12px);right:0;width:300px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:5px;box-shadow:0 8px 24px #343a3e26;display:grid}#trm[hidden]{display:none}#trm p{margin:2px 6px 6px;font-size:13px;line-height:1.4;color:var(--mut)}#trm .tr{display:flex;align-items:center;gap:6px}#trm button{flex:1;min-width:0;border:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#trm label{display:flex;align-items:center;gap:3px;color:var(--mut);font-size:13px}#trm input{width:64px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);font:inherit;font-size:13px}#trm .tr>span{width:79px;font-size:13px;color:var(--mut);text-align:right;padding-right:6px}#trm button:hover{background:var(--soft)}#trm button[aria-pressed=false]{color:var(--mut);text-decoration:line-through}
-#pb.bare{left:auto;right:20px;transform:none;width:auto;padding:0;gap:8px;border:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}#pb.bare :is(#fl,#rb){background:color-mix(in srgb,var(--card) var(--pa,30%),transparent);-webkit-backdrop-filter:blur(var(--pf,3px));backdrop-filter:blur(var(--pf,3px));box-shadow:0 4px 14px color-mix(in srgb,#343a3e33 var(--pa,30%),transparent)}#pb.bare>:not(#fl,#rb){display:none}#rb{min-height:40px;align-items:center;gap:8px;padding:0 14px 0 10px;white-space:nowrap}#rb:not([hidden]){display:flex}#pb:not(.bare) #rb,#rb[hidden]{display:none}#rb svg{width:19px;height:19px}#pb:not(.bare) #fl span{display:none}#pb.bare #fl{width:auto;display:flex;align-items:center;gap:8px;padding:0 14px 0 10px;white-space:nowrap}
+#pb.bare{left:auto;right:20px;transform:none;width:auto;padding:0;gap:8px;border:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}#pb.bare :is(#fl,#rb){background:color-mix(in srgb,var(--card) var(--pa,30%),transparent);-webkit-backdrop-filter:blur(var(--pf,3px));backdrop-filter:blur(var(--pf,3px));box-shadow:0 4px 14px color-mix(in srgb,#343a3e33 var(--pa,30%),transparent)}#pb.bare>:not(#fl,#rb){display:none}#pb.bare.nr #fl{display:none}#rb{min-height:40px;align-items:center;gap:8px;padding:0 14px 0 10px;white-space:nowrap}#rb:not([hidden]){display:flex}#pb:not(.bare) #rb,#rb[hidden]{display:none}#rb svg{width:19px;height:19px}#pb:not(.bare) #fl span{display:none}#pb.bare #fl{width:auto;display:flex;align-items:center;gap:8px;padding:0 14px 0 10px;white-space:nowrap}
 `;
 
 /* Runs inside the viewer's own script, right after say() */
@@ -94,6 +94,8 @@ export function viewer(template, { logo = '', icon = '' } = {}) {
   sub('open=new Set(OPEN)', 'open=new Set(D.top.map(t=>t.id))');
   sub('if(go){goto(c.c[n][0]);nearby()}draw()}', 'if(go){goto(c.c[n][0]);nearby()}above(c);draw()}');
   sub('<span class="dot" role="img" aria-label="Flagged"></span>', '<span class="dot" role="img" aria-label="Flagged" title="Flagged: open to see why"></span>');
+  /* Without times a sentence or a source can only be read aloud, so there is nothing to ask, wherever it is clicked */
+  sub('if(!D.timed){if(hard)need(s);return}', 'if(!D.timed){need(s);return}');
   /* Going on without audio is only for now. Kept, it would leave the times dead for good, with nothing to say why */
   sub("try{mute=!!localStorage.getItem(KEY+'-norec')}catch(e){}", '');
   sub("$('nr').onclick=()=>{$('ask').close();hush2(true);point(true)};", "$('nr').onclick=()=>{$('ask').close();point(true)};");
@@ -135,16 +137,16 @@ export function viewer(template, { logo = '', icon = '' } = {}) {
   sub(note, "z=C.filter(c=>c.f&&!done(c)&&say(c).trim()).length,none=xo==='ok'&&!k;$('dn').textContent=none?'Nothing is checked yet. Choose All to export every point.':xo==='ok'?`${k} checked of ${n} points`:`All ${n} points${z?`, ${z} still flagged`:''}`;for(");
 
   /* Without a recording the player has nothing to play, so only the buttons to load one and to read the transcript aloud are left, in the corner. Reading aloud brings the whole bar back.
-     Without times there can be no recording, and the bar is how to read aloud, so it stays */
+     Without times there can be no recording, so there is only the button to read aloud */
   sub('id="fl" data-tip="Load Recording">', 'id="fl">'); sub('<input type="file" id="aud"', '<span aria-hidden="true">Load Recording</span><input type="file" multiple id="aud"'); sub('<input type="file" id="aud2"', '<input type="file" multiple id="aud2"');
   /* The tracks button stands before the speed, and only shows when there are several */
   sub("e.target.closest?.('#fx,#find,#tn,#hd input')", "e.target.closest?.('#fx,#find,#tn,#hd input,#trm input')");
   sub('<div id="sp">', '<div id="tp" hidden><button id="trk" hidden aria-expanded="false" aria-controls="trm"></button><div id="trm" hidden></div></div><div id="sp">');
-  sub("const B=$('pb');if(rk||", "const B=$('pb');B.classList.toggle('bare',D.timed&&!rk&&!$('player').src);if(rk||");
+  sub("const B=$('pb');if(rk||", "const B=$('pb');B.classList.toggle('bare',!rk&&!$('player').src);if(rk||");
   /* The recording that plays is the one an exported page takes along */
   sub("e=>{const f=e.target.files[0];if(!f)return;const p=$('player');if(p.src)URL.revokeObjectURL(p.src);p.src=URL.createObjectURL(f);", "async e=>{const L=[...e.target.files];if(!L.length)return;const p=$('player'),f=await tracks(L,p);$('pb').classList.remove('bare');const hb=document.querySelector('#dm [data-f=html]');if(hb)hb.dataset.n='With Recording';");
   /* A page exported with its recording has it at the end, in base64. It plays as if it had been loaded by hand */
-  sub('\npick(null);\n}</script>', "\n$('pb').classList.toggle('bare',D.timed&&!$('player').src);pick(null);\n" + TRACKS + REC + "}</script>");
+  sub('\npick(null);\n}</script>', "\n$('pb').classList.toggle('bare',!$('player').src);pick(null);\n" + TRACKS + REC + "}</script>");
   /* The timeline counts minutes, and says so */
   sub('fill="var(--mut)">${m}</text>', 'fill="var(--mut)">${m}${D.timed?\'m\':\'\'}</text>');
   /* The times in the accent's color are of sentences the summary cites */
