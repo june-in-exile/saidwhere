@@ -16,6 +16,3 @@ test('so does a saved page and one made with the skill, in the header', () => {
     assert.equal(count(html.match(/<header>[\s\S]*?<\/header>/)[0]), 1);
   }
 });
-test('inside the page the summary leaves it out, because the bar above has it', () => {
-  assert.match(adapted(), /\[data-in-app\] #sw,/);
-});

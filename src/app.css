@@ -142,8 +142,9 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
 @media(max-width:900px){.opened #au{display:none}.long{display:none}.short{display:inline}#bar p{font-size:13px;line-height:17px}}
 @media(max-width:640px){
   #bar{flex-wrap:wrap;height:auto;padding:0 14px;gap:0 8px}#bar>*{margin-block:5px}#bar h1{flex:1 0 auto;margin-right:0}
-  /* The credit has no place beside the buttons here, so it sits right below them */
-  body:not(.opened) #old{margin-left:auto}#bar #au{position:absolute;right:14px;top:100%;margin:8px 0 0;font-size:12px}
+  /* The credit has no place beside the buttons here, so it stands under the name. It stays inside the bar, which doesn't scroll: below it, it would float over the page */
+  body:not(.opened) #old{margin-left:auto}#bar h1{padding-bottom:12px}#bar #au{display:block;position:absolute;left:52px;top:28px;margin:0;font-size:12px;line-height:15px}
+  @media(max-width:360px){.opened #bar #au{display:none}}
   /* Second row in the viewer: what was found, the meetings, export */
   #gear,#by{order:1}.opened #sum{order:2;flex:1 0 calc(100% - 114px);width:0;font-size:13px;line-height:17px;height:36px;max-height:none;display:flex;align-items:center;margin-top:0}#out,.opened #old{order:3;margin-top:0!important}
   #input{padding:0 16px 28px}#claim{padding:24px 0 0}#intake{margin-top:28px}#wave{height:60px}
