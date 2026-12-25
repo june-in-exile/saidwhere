@@ -4,10 +4,11 @@ const FREE = 'saidwhere:free', FREE_JOB = 'saidwhere:free-job', FREE_PART = 25e6
 const FREE_SENT = 'Your transcript or recording goes to our server and is processed by an AI provider. We delete it as soon as the job is done.';
 const FREE_CODES = ['bad_code', 'code_used_up', 'address_used_up', 'day_used_up'];
 const freely = freeClient({ fetch: (...a) => fetch(...a), base: '/free/v1' });
-/* The job under way belongs to this tab. It survives a reload */
+/* The job under way belongs to this tab. It survives a reload if the tab has room for it */
+let freeLive = null;
 const freeJob = {
-  get() { try { const j = json(sessionStorage.getItem(FREE_JOB)); return typeof j?.ticket === 'string' ? j : null } catch (e) { return null } },
-  set(j) { try { sessionStorage.setItem(FREE_JOB, JSON.stringify(j)) } catch (e) { } }, drop() { try { sessionStorage.removeItem(FREE_JOB) } catch (e) { } },
+  get() { if (freeLive) return freeLive; try { const j = json(sessionStorage.getItem(FREE_JOB)); return typeof j?.ticket === 'string' ? j : null } catch (e) { return null } },
+  set(j) { freeLive = j; try { sessionStorage.setItem(FREE_JOB, JSON.stringify(j)) } catch (e) { } }, drop() { freeLive = null; try { sessionStorage.removeItem(FREE_JOB) } catch (e) { } },
 };
 let freeCode = '', freeAsking = false, freeLeft = null, freeTyping = 0;
 /* The uses left are those of the address, until a code is typed that has its own. Those are long, so half a code is hardly ever asked about: a wrong one counts as a guess */
@@ -66,10 +67,12 @@ function freeTake(j, segments) {
 }
 /* Waits for what comes back. false: stopped */
 async function freeFollow(signal, say) {
-  const j = freeJob.get(), on = m => say(freeLine(m), m.stage === 'transcribing' && m.parts > 1 ? (m.part - 1) / m.parts : 0);
+  let j = freeJob.get(); const on = m => say(freeLine(m), m.stage === 'transcribing' && m.parts > 1 ? (m.part - 1) / m.parts : 0);
   for (;;) {
     const m = await freely.watch(j.ticket, { signal, on, until: ['transcribed', 'done'] }); if (!m) return false;
-    if (m.segments && !have.transcript) freeTake(j, m.segments);
+    if (m.segments && !have.transcript) { freeTake(j, m.segments); freeJob.set(j = { ...j, id: have.transcript?.id }) }
+    /* The page may have another transcript by now. That one was never meant to be sent */
+    if (m.stage === 'transcribed' && have.transcript?.id !== j.id) throw new FreeError('bad_ticket');
     if (m.stage === 'transcribed') { await freely.submit(j.ticket, { numbered: numbered(have.transcript.J), summary: BOX.summary.value }, signal); continue }
     if (j.needs !== 'transcript') { const before = [answer, given, asked]; readClaims(JSON.stringify(m.claims ?? null)); if (!have.claims) { readClaims(...before); throw new FreeError('could_not_process') } }
     return true;
@@ -97,6 +100,6 @@ async function freeRun() {
 /* A reload while a job was under way goes on with it, unless its upload was cut off or another transcript is here now */
 {
   const j = DISK || DEMO ? null : freeJob.get();
-  if (j && (!j.sent || j.id && have.transcript?.id !== j.id)) { freeLeave(); if (!j.sent) tell('anote', 'The upload was interrupted. Please start again.', true) }
+  if (j && (!j.sent || have.transcript?.id !== j.id)) { freeLeave(); if (!j.sent) tell('anote', 'The upload was interrupted. Please start again.', true) }
   else if (j) { if (!BOX.summary.value && j.summary) { BOX.summary.value = j.summary; ready() } freeShow(j.name); freeRun() }
 }

@@ -69,6 +69,15 @@ const cases = {
   'a reload before the transcript is back brings it all the same': () => fresh(async ({ p, opened, says, rec }) => {
     await rec(); await p.waitForSelector('#free[open]'); S.stage = null; const was = S.status; await p.route('**/free/v1/meeting', r => r.fulfill({ json: { stage: 'transcribing', part: 1, parts: 1 } })); await use(p); await says('hnote', /^Transcribing…/); await p.reload(); await says('hnote', /^Transcribing…/); await p.unroute('**/free/v1/meeting'); await opened(); assert.ok(was); assert.equal(did('POST /meetings'), 1); await p.click('#back'); assert.match(await p.inputValue('#ttext'), /forty crates/);
   }, { talk: '' }),
+  'without room in the tab a cancel still deletes the job': () => fresh(async ({ p, says }) => {
+    await p.evaluate(() => { const was = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'saidwhere:free-job') throw new DOMException('full', 'QuotaExceededError'); was.call(this, k, v) } });
+    await p.click('#mind'); await p.waitForSelector('#free[open]'); S.next = { stage: 'summarizing' }; await use(p); await says('hnote', /^Writing/); await p.click('#stop'); await p.waitForTimeout(300); assert.equal(did('DELETE /meeting'), 1);
+  }),
+  'a job is given up when the page comes back with another transcript': () => fresh(async ({ p, says, rec }) => {
+    await rec(); await p.waitForSelector('#free[open]'); S.next = { stage: 'summarizing' }; await use(p); await says('hnote', /^Writing/);
+    const other = await p.context().newPage(); await other.goto(`${at}/`); await other.fill('#ttext', '[00:01] Eve: Another meeting altogether.'); await other.waitForTimeout(600); await other.close();
+    S.stage = { stage: 'transcribed', segments: SEGMENTS }; await p.reload(); await p.waitForTimeout(600); assert.match(await p.inputValue('#ttext'), /Another meeting/); assert.equal(did('POST /meeting/transcript'), 1); assert.equal(did('DELETE /meeting'), 1);
+  }, { talk: '' }),
   'a reload that cuts off the upload gives the job up': () => fresh(async ({ p, says, rec }) => {
     await rec(); await p.waitForSelector('#free[open]'); S.hold = true; await use(p); await says('hnote', /^Sending the recording/); await p.reload(); await says('anote', /upload was interrupted/); assert.equal(await p.isVisible('#ask'), false); assert.equal(did('DELETE /meeting'), 1);
   }, { talk: '' }),

@@ -30,7 +30,7 @@ test('without an address, or with one that is not https, the build stops and say
 test('the free service is passed on only when there is one, and its answers are never kept', async () => {
   const two = ['https://gateway.example/v1', 'https://gpu.example/v1'], none = await load(...two), on = await load(...two, 'https://free.example/a-b_1/free/v1/');
   assert.ok(![...none.rewrites, ...none.headers].some(r => r.source.startsWith('/free')));
-  assert.deepEqual(on.rewrites.filter(r => r.source.startsWith('/free')), [{ source: '/free/v1/:path*', destination: 'https://free.example/a-b_1/free/v1/:path*' }]);
+  assert.deepEqual(on.rewrites.filter(r => r.source.startsWith('/free')), [...['status', 'code', 'meetings', 'meeting', 'meeting/transcript'].map(p => ({ source: `/free/v1/${p}`, destination: `https://free.example/a-b_1/free/v1/${p}` })), { source: '/free/v1/meeting/parts/:n(\\d+)', destination: 'https://free.example/a-b_1/free/v1/meeting/parts/:n' }]);
   assert.ok(on.headers.some(h => h.source === '/free/v1/:path*' && h.headers.some(x => x.key === 'x-vercel-enable-rewrite-caching' && x.value === '0')));
   await assert.rejects(load(...two, 'http://free.example/free/v1'), /FREE_SERVICE_URL is set, but/);
   await assert.rejects(load(...two, 'https://free.example/v1'), /FREE_SERVICE_URL is set, but.*\/free\/v1/);

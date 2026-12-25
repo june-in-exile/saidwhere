@@ -6,10 +6,10 @@ function address(name, path = '/v1') {
   if (!/^https:\/\/[^\s?#"'<>`]+$/.test(v) || !v.endsWith(path)) throw new Error(`${name} is set, but it has to be an https:// address that ends in ${path}, without quotes`);
   return v;
 }
-const pass = (from, to, paths) => paths.map(p => ({ source: `${from}/${p}`, destination: `${to}/${p}` }));
+const pass = (from, to, paths) => paths.map(p => ({ source: `${from}/${p}`, destination: `${to}/${p.replace(/\(.*\)$/, '')}` }));
 /* The free option is left out where there is none */
-const free = process.env.FREE_SERVICE_URL?.trim() ? [{ source: '/free/v1/:path*', destination: `${address('FREE_SERVICE_URL', '/free/v1')}/:path*` }] : [];
-const uncached = ['/v1/:path*', '/gpu/v1/:path*', ...free.map(r => r.source)].map(source => ({ source, headers: [{ key: 'x-vercel-enable-rewrite-caching', value: '0' }] }));
+const free = process.env.FREE_SERVICE_URL?.trim() ? pass('/free/v1', address('FREE_SERVICE_URL', '/free/v1'), ['status', 'code', 'meetings', 'meeting', 'meeting/transcript', 'meeting/parts/:n(\\d+)']) : [];
+const uncached = ['/v1/:path*', '/gpu/v1/:path*', ...free.length ? ['/free/v1/:path*'] : []].map(source => ({ source, headers: [{ key: 'x-vercel-enable-rewrite-caching', value: '0' }] }));
 
 export const config = {
   framework: null,
