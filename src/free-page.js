@@ -15,9 +15,14 @@ let freeCode = '', freeAsking = false, freeLeft = null, freeTyping = 0;
 const FREE_LONG = 12, FREE_PAUSE = 600, freeCount = n => tell('fnow', Number.isInteger(n) ? `${some(n, 'free use')} left today` : '');
 function freeUses(pause = FREE_PAUSE) {
   const typed = () => $('fcode').value.trim(), code = typed(); clearTimeout(freeTyping); freeCount(freeLeft); if (code.length < FREE_LONG) return;
-  freeTyping = setTimeout(async () => { if (!$('free').open) return; const n = await freely.uses(code, AbortSignal.timeout(4000)); if (n !== null && typed() === code) freeCount(n) }, pause);
+  freeTyping = setTimeout(async () => { if (!$('free').open) return; const u = await freely.uses(code, AbortSignal.timeout(4000)); if (u && typed() === code) freeCount(u.left) }, pause);
 }
 
+/* The most minutes this code takes when the recording is longer than that, otherwise 0. Some files don't say how long they are, and a code may be wrong: then our server says so once it is asked */
+async function freeTooLong(code, most) {
+  if (have.transcript || !(lasts < Infinity) || lasts <= most * 60) return 0;
+  const u = await freely.uses(code, AbortSignal.timeout(4000)), own = u ? u.maxMinutes ?? most : Infinity; return lasts > own * 60 ? own : 0;
+}
 /* Instead of the settings when a service is missing: both ways to go on */
 async function offer(why, id, next, wrong = '') {
   if (DISK) { settings(why, id, next); return }
@@ -28,10 +33,14 @@ async function offer(why, id, next, wrong = '') {
   freeLeft = s.left;
   $('fcode').value = String(kept(FREE)?.code || ''); tell('fnote', wrong || FREE_SENT, !!wrong);
   $('fown').onclick = () => { $('free').close(); settings(why, id, next) };
-  $('fuse').onclick = () => {
+  $('fuse').onclick = async () => {
     const no = m => { tell('fnote', m, true); $('fcode').focus() }, code = $('fcode').value.trim();
     if (!code) { no('Enter a code first.'); return }
-    if (!have.transcript && lasts > s.maxMinutes * 60) { no(`The free option supports recordings up to ${s.maxMinutes} minutes long.`); return }
+    if (freeAsking) return;
+    freeAsking = true; const most = await freeTooLong(code, s.maxMinutes); freeAsking = false;
+    /* Closed, or another code typed, while it was asked */
+    if (!$('free').open || $('fcode').value.trim() !== code) return;
+    if (most) { no(`The free option supports recordings up to ${most} minutes long.`); return }
     keep(FREE, { code });
     freeCode = code; $('free').close(); freeShow(have.recording?.name); freeRun();
   };

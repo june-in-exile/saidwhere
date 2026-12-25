@@ -22,7 +22,7 @@ const site = createServer((q, r) => {
     if (!q.url.startsWith('/free/v1')) { out(404); return }
     S.calls.push({ is: `${q.method} ${p}`, auth: q.headers.authorization, body }); 
     if (p === '/status') out(...S.status ? [200, S.status] : [404]);
-    else if (p === '/code') { const left = S.codes[JSON.parse(body).code]; out(...left === undefined ? [401, { error: { code: 'bad_code' } }] : [200, { left }]) }
+    else if (p === '/code') { const code = JSON.parse(body).code, left = S.codes[code]; out(...left === undefined ? [401, { error: { code: 'bad_code' } }] : [200, { left, maxMinutes: S.minutes?.[code] ?? 60 }]) }
     else if (p === '/meetings') { if (S.refuse) { out(429, { error: { code: S.refuse, message: 'inside' } }); return } S.needs = JSON.parse(body).needs; setTimeout(() => out(201, { ticket: 'T'.repeat(43) }), S.slow) }
     else if (q.method === 'PUT') { if (S.hold) return; S.stage = { stage: 'transcribed', segments: SEGMENTS }; if (S.needs === 'transcript') S.stage.stage = 'done'; out(204) }
     else if (p === '/meeting/transcript') { S.stage = S.next ?? { stage: 'done', claims: CLAIMS }; out(202, {}) }
@@ -32,7 +32,7 @@ const site = createServer((q, r) => {
 await new Promise(f => site.listen(0, '127.0.0.1', f)); const at = `http://127.0.0.1:${site.address().port}`;
 const browser = await chromium.launch({ channel: 'chrome' }), did = m => S.calls.filter(c => c.is === m).length;
 async function fresh(f, { url = `${at}/`, talk = TALK, status = { available: true, left: 5, maxMinutes: 60 } } = {}) {
-  Object.assign(S, { calls: [], status, stage: null, next: null, refuse: null, hold: false, slow: 0, chats: 0, codes: {} });
+  Object.assign(S, { calls: [], status, stage: null, next: null, refuse: null, hold: false, slow: 0, chats: 0, codes: {}, minutes: {} });
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } }), p = await ctx.newPage(), noise = []; p.setDefaultTimeout(9000); p.on('pageerror', e => noise.push(e.message));
   await p.goto(url); if (talk) await p.fill('#ttext', talk);
   const opened = () => p.frameLocator('#view iframe').locator('.cl').first().waitFor(), says = (id, re) => p.waitForFunction(([i, s]) => new RegExp(s).test(document.getElementById(i).textContent), [id, re.source]).catch(async () => { throw new Error(`#${id} says “${await p.textContent('#' + id)}”, not ${re}`) });
@@ -85,6 +85,19 @@ const cases = {
   'the reason for a refusal shows also when the free option is gone by then': () => fresh(async ({ p }) => {
     await p.click('#mind'); await p.waitForSelector('#free[open]'); S.refuse = 'day_used_up'; S.status = null; await use(p); await p.waitForSelector('#set[open]'); assert.match(await p.textContent('#set'), /No free uses left today/);
   }),
+  'how long a recording may be depends on the code': () => fresh(async ({ p, opened, rec, says }) => {
+    await p.evaluate(() => Object.defineProperty(HTMLMediaElement.prototype, 'duration', { get: () => 7200 })); S.codes = { 'short-one': 5, 'ann-secret-code': 18 }; S.minutes = { 'ann-secret-code': 180 };
+    await rec(); await p.waitForSelector('#free[open]'); await p.fill('#fcode', 'short-one'); await p.click('#fuse'); await says('fnote', /up to 60 minutes long/); assert.ok(await p.isVisible('#free')); assert.equal(did('POST /meetings'), 0);
+    await p.fill('#fcode', 'ann-secret-code'); await p.click('#fuse'); await opened();
+  }, { talk: '' }),
+  'a wrong code with a long recording is called wrong, not the recording too long': () => fresh(async ({ p, rec, says }) => {
+    await p.evaluate(() => Object.defineProperty(HTMLMediaElement.prototype, 'duration', { get: () => 7200 })); S.refuse = 'bad_code';
+    await rec(); await p.waitForSelector('#free[open]'); await p.fill('#fcode', 'nope'); await p.click('#fuse'); await says('fnote', /isn’t valid/);
+  }, { talk: '' }),
+  'a recording that doesn’t say how long it is is not called too long': () => fresh(async ({ p, opened, rec }) => {
+    await p.evaluate(() => Object.defineProperty(HTMLMediaElement.prototype, 'duration', { get: () => Infinity })); await rec(); await p.waitForSelector('#free[open]'); await use(p); await opened();
+    const j = JSON.parse(S.calls.find(c => c.is === 'POST /meetings').body); assert.ok(j.seconds > 11 && j.seconds < 13, String(j.seconds));
+  }, { talk: '' }),
   'without room in the tab a cancel still deletes the job': () => fresh(async ({ p, says }) => {
     await p.evaluate(() => { const was = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'saidwhere:free-job') throw new DOMException('full', 'QuotaExceededError'); was.call(this, k, v) } });
     await p.click('#mind'); await p.waitForSelector('#free[open]'); S.next = { stage: 'summarizing' }; await use(p); await says('hnote', /^Writing/); await p.click('#stop'); await p.waitForTimeout(300); assert.equal(did('DELETE /meeting'), 1);
