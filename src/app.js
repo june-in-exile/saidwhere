@@ -1,15 +1,16 @@
-import { AnswerError, FILE, HEARD, LAST, TO_ANSWER, TO_MODELS, TraceError, apart, asSubtitles, askAgain, carry, checkSegments, clock, cuts, decode, deltas, endpoint, fillPrompt, isClaims, isSegments, lastStart, numbered, outline, page, parseTranscript, readAnswer, reason, renamed, review, sha1, stranger, validWhen, wav } from './core.js';
+import { AnswerError, FILE, HEARD, LAST, TO_ANSWER, TO_MODELS, TraceError, apart, asSubtitles, askAgain, carry, checkSegments, clock, cuts, decode, deltas, endpoint, fillPrompt, isClaims, isSegments, lastStart, numbered, outline, page, parseTranscript, readAnswer, reason, renamed, review, sane, sha1, stranger, validWhen, wav } from './core.js';
 
 const $ = id => document.getElementById(id), slot = k => document.querySelector(`[data-slot=${k}]`);
 /* File contents only ever go through textContent and value, never through innerHTML */
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e };
 /* A page opened from disk shares localStorage with every other HTML file opened from this computer, so any of them could read what is kept there. sessionStorage belongs to one tab: it survives a reload and goes when the tab is closed. There such a page keeps the API keys, and the meetings as well when the reader wants that (LONE) */
-const DISK = location.protocol === 'file:', LONE = 'saidwhere:tab', lone = () => { try { return DISK && (stuck || localStorage.getItem(LONE) === '1') } catch (e) { return false } };
-/* The switch is on, but what this tab has did not fit into the storage they all share. It stays here then */
-let stuck = false;
+const DISK = location.protocol === 'file:', LONE = 'saidwhere:tab', flagged = () => { try { return DISK && localStorage.getItem(LONE) === '1' } catch (e) { return false } };
+/* alone: this tab keeps its meetings to itself. Any other file can take the mark (LONE) away, so once a tab does this, only the switch in this very tab ends it. waits: the mark is gone, and what this tab has stays here until then. The tab has a mark of its own, for a reload */
+const keepIn = on => { alone = on; try { if (on) sessionStorage.setItem(LONE, '1'); else sessionStorage.removeItem(LONE) } catch (e) { } return on };
+let alone = false; const lone = () => alone || flagged() && keepIn(true), waits = () => alone && !flagged();
 /* The hosted demo, at /demo, is this page with a finished meeting opened in it. What is ticked or changed there stays in the tab, so it never joins the reader's own meetings */
 const DEMO = /\/demo(\.html)?$/.test(location.pathname);
-const bin = () => DEMO || lone() ? sessionStorage : localStorage, spot = k => /^(saidwhere:(file:|last$|heard$)|trace-)/.test(k) ? bin() : localStorage;
+const bin = () => DEMO || lone() ? sessionStorage : localStorage, OURS = /^(saidwhere:(file:|last$|heard$)|trace-)/, spot = k => OURS.test(k) ? bin() : localStorage;
 const store = { get(k) { try { return spot(k).getItem(k) } catch (e) { return null } }, set(k, v) { try { spot(k).setItem(k, v); return true } catch (e) { return false } }, drop(k) { try { spot(k).removeItem(k) } catch (e) { } }, keys() { try { return Object.keys(bin()) } catch (e) { return [] } } };
 const some = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
@@ -242,29 +243,36 @@ addEventListener('drop', async e => {
 const EAR = ['url', 'key', 'model'], MIND = ['aiurl', 'aikey', 'aimodel'], SERVICES = { 'saidwhere:service': EAR, 'saidwhere:ai': MIND };
 /* From disk, the key is only in this tab (see DISK). What stays says that there was one (keyed), so that a new tab asks for it (gone) instead of sending a request without it */
 const inTab = k => { try { return json(sessionStorage.getItem(k)) } catch (e) { return undefined } };
-const service = k => { const v = DISK && inTab(k) || kept(k), s = x => typeof v?.[x] === 'string' ? v[x] : ''; return { url: s('url'), key: s('key'), model: s('model'), gone: !!v?.keyed && !s('key') } };
+const service = k => { const v = DISK && inTab(k) || kept(k), s = x => typeof v?.[x] === 'string' ? v[x] : ''; return { url: s('url'), key: s('key'), model: s('model'), gone: !!v?.keyed && !s('key'), unsure: DISK && !!s('url') && inTab(k)?.sure !== true } };
 /* A key that is missing stays missing when only the other service was filled in. false when there is no room */
-function keepService(k, v) {
+function keepService(k, v, sure = true) {
   if (!DISK) return keep(k, v);
-  const was = service(k), keyed = !!v.key || was.gone && !!v.url && was.url === v.url; try { sessionStorage.setItem(k, JSON.stringify({ ...v, keyed })) } catch (e) { return false }
+  const was = service(k), keyed = !!v.key || was.gone && !!v.url && was.url === v.url; try { sessionStorage.setItem(k, JSON.stringify({ url: v.url, key: v.key, model: v.model, keyed, sure })) } catch (e) { return false }
   keep(k, { url: v.url, model: v.model, keyed }); return true;
 }
 /* Keys from before this was so */
-if (DISK) for (const k in SERVICES) { const v = kept(k); if (v?.key && !keepService(k, inTab(k) || v)) keep(k, { url: v.url, model: v.model, keyed: true }) }
-const GONE = 'Fill in the API key again. A page opened from disk keeps it only until its tab is closed.', ear = () => service('saidwhere:service'), mind = () => service('saidwhere:ai');
+if (DISK) for (const k in SERVICES) { const v = kept(k); if (v?.key && !keepService(k, inTab(k) || v, inTab(k)?.sure === true)) keep(k, { url: v.url, model: v.model, keyed: true }) }
+const GONE = 'Fill in the API key again.', UNTIL = ' A page opened from disk keeps it only until its tab is closed.';
+/* What the settings have to ask before this service is used: [why, the box it is about], or null */
+const doubt = (v, key, url) => v.gone ? [GONE, key] : v.unsure ? ['', url] : null;
+/* The addresses come from the storage that every other file on this computer can write to. So the settings name each one that this tab has not saved yet, before a meeting or a key goes there */
+const unsaved = () => { const l = [...new Set([ear(), mind()].filter(v => v.unsure).map(v => host(v.url) || v.url.slice(0, 60)))]; return l.length ? `Check the address${l.length > 1 ? 'es' : ''} before you save: ${l.join(', ')}. Other files on this computer can change ${l.length > 1 ? 'them' : 'it'}. ` : '' };
+const ear = () => service('saidwhere:service'), mind = () => service('saidwhere:ai');
 const host = v => { try { return new URL(endpoint(v)).host } catch (e) { return '' } };
 /* The settings. then: what the reader was about to do when something was still missing here */
 let then = null;
 function settings(why = '', id = 'h4', next = null) {
   then = next && { go: next, why, id }; for (const [k, ids] of Object.entries(SERVICES)) { const v = service(k); ids.forEach((id, i) => { $(id).value = [v.url, v.key, v.model][i] }) }
-  tell('snote', why || (DISK ? 'This page was opened from disk, so the API keys are kept only until this tab is closed.' : 'Kept in this browser, unencrypted.') + ' Your services have to allow requests from web pages.');
+  /* Room for four lines, so beside the addresses only what is missing is said */
+  const check = unsaved();
+  tell('snote', check ? check + why : why === GONE ? GONE + UNTIL : why || (DISK ? 'This page was opened from disk, so the API keys are kept only until this tab is closed.' : 'Kept in this browser, unencrypted.') + ' Your services have to allow requests from web pages.');
   for (const b of $('set').querySelectorAll('.eye')) reveal(b, false);
   $('set').showModal(); $(id).focus();
 }
 $('saveset').onclick = () => {
   const val = id => $(id).value.trim(), no = (m, id) => { tell('snote', m, true); $(id).focus() };
   for (const [id, path] of [['url'], ['aiurl', TO_ANSWER]]) if (val(id)) try { endpoint(val(id), path) } catch (e) { no(e.message, id); return }
-  if (then && !val(then.id)) { no(then.why, then.id); return }
+  if (then && !val(then.id)) { no(then.why || 'Fill in the service address first.', then.id); return }
   if (val('aiurl') && !val('aimodel')) { no('Write the name of the AI model.', 'aimodel'); return }
   for (const [k, [url, key, model]] of Object.entries(SERVICES)) if (!keepService(k, { url: val(url), key: val(key), model: val(model) })) { no('There is no room in the browser to keep this. Delete old meetings under Meetings first.', url); return }
   const next = then; $('set').close(); if ($('ask').open) hint(); next?.go();
@@ -353,7 +361,7 @@ function hear(go = false) {
   const f = have.recording, old = !anew.has(mark(f)) && past().find(([k]) => k === mark(f));
   if (old) try { take(f, old[1]); $('ask').close(); if (go && !given) askAI(); else $(given && have.claims ? 'go' : 'mind').focus(); return } catch (e) { heard = null }
   if (!ear().url) { offer(NEED_EAR, 'url', () => hear(go)); return }
-  const no = ear().gone ? 'key' : mind().gone && !(given && have.claims) ? 'aikey' : ''; if (no) { settings(GONE, no, () => hear(go)); return }
+  const no = doubt(ear(), 'key', 'url') ?? (given && have.claims ? null : doubt(mind(), 'aikey', 'aiurl')); if (no) { settings(...no, () => hear(go)); return }
   show('hear'); $('which').textContent = $('which').title = f.name; $('start').focus();
 }
 const WHY = { 401: 'The service did not accept the API key.', 403: 'The service did not accept the API key.', 413: 'This is too large for the service.', 429: 'The service is busy or its limit is used up. Try again later.' };
@@ -439,7 +447,7 @@ async function start() {
   if (job) return;
   if (mode === 'free') { freeRun(); return }
   /* The service was taken out of the settings meanwhile */
-  if (listen ? !a.url || a.gone : !b.url || b.gone) { $('ask').close(); if (listen) hear(onward); else askAI(); return }
+  if (listen ? !a.url || a.gone || a.unsure : !b.url || b.gone || b.unsure) { $('ask').close(); if (listen) hear(onward); else askAI(); return }
   let toEar, toMind; try { if (listen) toEar = endpoint(a.url); if (asks) toMind = endpoint(b.url, TO_ANSWER) } catch (e) { no(e.message); return }
   const me = job = new AbortController(); let doing, from, part = 0; const at = { stage: '' }, tick = () => { const time = clock(Math.floor((Date.now() - from) / 1000)); tell('hnote', ...at.stage ? progress(at, time) : [`${doing}… ${time}`]); fill(at.stage ? at.stage === 'writing' && at.summary.trim() && covered(at.text, at.summary) : part) }, now = s => { doing = s; part = 0; from = Date.now(); tick() };
   $('ask').classList.add('busy'); now(listen ? 'Transcribing' : 'Asking the AI'); const timer = setInterval(tick, 1000);
@@ -452,7 +460,7 @@ async function start() {
   finally { clearInterval(timer); if (job === me) { job = null; $('ask').classList.remove('busy') } }
 }
 /* The click on Said Where? is all it takes, unless the service is still missing */
-function askAI() { if (!mind().url) { offer(NEED_AI, 'aiurl', askAI); return } if (mind().gone) { settings(GONE, 'aikey', askAI); return } show('mind'); start() }
+function askAI() { if (!mind().url) { offer(NEED_AI, 'aiurl', askAI); return } const no = doubt(mind(), 'aikey', 'aiurl'); if (no) { settings(...no, askAI); return } show('mind'); start() }
 $('mind').onclick = () => { if (have.transcript) askAI(); else hear(true) }; $('toset').onclick = () => settings('', hears() ? 'url' : 'aiurl');
 $('start').onclick = start; $('stop').onclick = () => $('ask').close();
 $('ask').onclose = () => { job?.abort(); job = null; $('ask').classList.remove('busy'); if (mode === 'free') freeLeave() };
@@ -465,7 +473,7 @@ const prompt = () => { const s = BOX.summary.value; return fillPrompt(PROMPTS[s.
 const slotOf = t => SLOT + t.id;
 /* known: the id and the record this tab read or wrote last, and whether it is in the storage. When another tab has just taken the meetings (LONE), it is all there is here of the one in the boxes */
 let known = null;
-const memory = t => { const m = kept(slotOf(t)); return m && typeof m === 'object' ? m : lone() && known?.[0] === t.id ? known[1] : {} };
+const memory = t => { const m = sane(kept(slotOf(t))); return m && typeof m === 'object' ? m : lone() && known?.[0] === t.id ? known[1] : {} };
 /* The closed row shows what is filled in, so nothing is used without being seen */
 const brief = () => { $('short').textContent = $('short').title = FIELDS.map(k => $(k).value.trim()).filter(Boolean).join(' · ') };
 /* The date and the time are picked apart; #when holds them together, as they are kept. A time without a date is the only way to get it wrong */
@@ -569,7 +577,7 @@ addEventListener('pointerdown', e => { if (!e.target.closest?.('#menu,#out,#gear
 /* ---------- The meetings kept in this browser ---------- */
 /* Each has a record of its own under slotOf: what was in the boxes, the AI's answer, the details, and the name its ticks and edits are stored under. shown, points and at are for the list */
 const SLOT = FILE, boxes = () => ({ name: origin, text: BOX.transcript.value, heard, summary: BOX.summary.value });
-const meetings = () => store.keys().filter(k => k.startsWith(SLOT)).map(k => [k.slice(SLOT.length), kept(k)]).filter(([, m]) => m && typeof m === 'object').sort(([, a], [, b]) => (b.at || 0) - (a.at || 0));
+const meetings = () => store.keys().filter(k => k.startsWith(SLOT)).map(k => [k.slice(SLOT.length), sane(kept(k))]).filter(([, m]) => m && typeof m === 'object').sort(([, a], [, b]) => (b.at || 0) - (a.at || 0));
 /* What was written last, to try again once there is room */
 let entry = null;
 /* The same transcript with some words corrected: as many sentences, and most of them the same in the same place. In doubt it is another one, because a meeting too many can be deleted, and one too few can't be brought back */
@@ -586,7 +594,7 @@ function enter(t, m) {
 /* The browser gives a site only so much room, and then keeps nothing more. That must not go unseen: the ticks would be gone after a reload */
 let tight = false, headline = null;
 function room(ok) {
-  tight = !ok; $('old').classList.toggle('full', tight || stuck); $('old').dataset.tip = tight ? 'Browser storage is full. Delete old meetings to make room' : `Meetings kept in this ${lone() ? 'tab' : 'browser'}`;
+  tight = !ok; $('old').classList.toggle('full', tight || waits()); $('old').dataset.tip = tight ? 'Browser storage is full. Delete old meetings to make room' : `Meetings kept in this ${lone() ? 'tab' : 'browser'}`;
   if (!data) return; if (!tight) { headline?.(); return }
   $('sum').classList.add('bad'); $('sum').title = ''; tally('Browser storage is full, so changes are no longer kept. Delete old meetings under Meetings, or export this one now.', 'Storage is full, changes are not kept. Delete old meetings.');
 }
@@ -626,7 +634,7 @@ function listMeetings() {
     rid.setAttribute('aria-label', `Delete ${title}`); sure(rid, 'Delete?', () => { forget(id, m); settled() }); li.append(to, rid); return li;
   }));
   if (!L.length) $('kept').append(el('li', 'No meetings yet. Each one you open is kept here.', 'none')); $('wipe').hidden = !L.length;
-  tell('knote', tight ? 'Browser storage is full, so nothing new is kept. Delete meetings you no longer need.' : stuck ? 'There is no room in the browser for the meetings of this tab, so they are gone when you close it. Delete some, here or in another tab, and turn the switch on.' : (lone() ? 'Kept in this tab until you close it.' : 'Kept in this browser only, unencrypted.') + ' An exported page has only the meeting it is made from.', tight || stuck);
+  tell('knote', tight ? 'Browser storage is full, so nothing new is kept. Delete meetings you no longer need.' : waits() ? 'Another page turned the switch on. The meetings of this tab stay here, and are gone when you close it, until you turn it on here too.' : (lone() ? 'Kept in this tab until you close it.' : 'Kept in this browser only, unencrypted.') + ' An exported page has only the meeting it is made from.', tight || waits() && 'warn');
 }
 /* same: it is the one that is open, and only read again */
 function change(m, same = false) {
@@ -648,21 +656,21 @@ function clear() { entry = known = null; if (data) back(); have.recording = open
 /* After deleting there may be room again for what could not be kept */
 function settled() { if (tight) { const now = entry && kept(slotOf(entry[0])), ok = !entry || now?.text && now.on >= entry[1].on || enter(...entry); room(ok); if (ok) rewrite() } loose = !stash(); listMeetings(); $('h8').focus() }
 $('stay').hidden = !DISK;
-/* What this tab has goes to the storage that all share. The switch is turned on after that, because the other tabs look there as soon as it is. Where one of them changed the open meeting later, that is what is shown from now on */
+/* What this tab has goes to the storage that all share, only when the reader says so here. The mark goes after that, because the other tabs look there as soon as it does. Where one of them changed the open meeting later, that is what is shown from now on */
 function share() {
-  let newer = null; try { newer = carry(sessionStorage, localStorage); if (newer) { localStorage.removeItem(LONE); stuck = false } } catch (e) { }
+  let newer = null; try { newer = carry(sessionStorage, localStorage); if (newer) { localStorage.removeItem(LONE); keepIn(false) } } catch (e) { }
   if (newer && data && newer.has(data.key)) change(memory(have.transcript), true); return !!newer;
 }
 $('stays').onchange = e => {
   let ok = false;
-  if (e.target.checked) ok = share(); else try { ok = !!carry(localStorage, sessionStorage); if (ok) { stuck = false; localStorage.setItem(LONE, '1') } } catch (x) { }
+  if (e.target.checked) ok = share(); else try { ok = !!carry(localStorage, sessionStorage); if (ok) { keepIn(true); localStorage.setItem(LONE, '1') } } catch (x) { }
   e.target.checked = !lone(); room(!tight); settled(); e.target.focus(); if (!ok) tell('knote', 'There is no room to move the meetings, so nothing was changed. Delete some and try again.', true);
 };
-/* The switch was used in another tab. What this one has goes along at once, before anything more is written to the other place. Switched off, that tab took the meetings, and what is open here is written anew */
+/* The switch was used in another tab. Turned off, that tab took the meetings, and what is open here is written anew. Turned on, nothing leaves this tab: it may not have been the reader, but another file that wants to read the meetings */
+const owns = () => { try { return Object.keys(sessionStorage).some(k => k === LONE || OURS.test(k) && sessionStorage.getItem(k)) } catch (e) { return false } };
 function along() {
-  const held = stuck, t = have.transcript; stuck = false;
-  if (!lone()) stuck = !share();
-  else if (!held && t) { if (known?.[0] === t.id) keep(slotOf(t), known[1]); rewrite(); stash(); keepLast() }
+  const was = alone, t = have.transcript;
+  if (lone() && !was && t) { if (known?.[0] === t.id) keep(slotOf(t), known[1]); rewrite(); stash(); keepLast() }
   room(!tight); if ($('meets').open) { $('stays').checked = !lone(); loose = !stash(); listMeetings() }
 }
 addEventListener('storage', e => { if (DISK && e.key === LONE) along() });
@@ -670,8 +678,8 @@ $('old').onclick = () => { $('stays').checked = !lone(); menu(false); loose = !s
 sure($('wipe'), 'Delete All?', () => { for (const [id, m] of meetings()) forget(id, m); store.drop(HEARD); clear(); $('wipe').blur(); settled() });
 
 readClaims('');
-/* Switched back on while this tab was asleep: what it still has is kept again too */
-if (DISK && !lone()) stuck = !share();
+/* The mark went while this tab was closed or reloaded: what it still has stays here, too */
+if (DISK && !lone() && owns()) keepIn(true);
 room(true);
 /* The meeting from the last time is back. Only the recording has to be chosen again: a page can't open files by itself */
 { const l = kept(LAST); if (typeof l?.text === 'string') { heard = Array.isArray(l.heard) ? l.heard : null; origin = String(l.name || ''); BOX.transcript.value = l.text; BOX.summary.value = String(l.summary || '') } }
