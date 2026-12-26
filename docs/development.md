@@ -8,6 +8,7 @@ npm test
 ```
 
 - `src/core.js` reads the transcript and the answer and does the checking, `src/app.*` is everything around the viewer.
+- `src/cards.js` has what the closed cards of the input screen say on a phone.
 - `src/tips.js` draws the tooltips, the same ones in both.
 - `src/viewer.js` holds the changes the build makes to the viewer.
 - `src/brand.js` holds the name and the default colors, `src/logo.svg` the logo.
