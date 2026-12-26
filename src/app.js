@@ -1,6 +1,7 @@
 import { AnswerError, FILE, HEARD, LAST, TO_ANSWER, TO_MODELS, TraceError, apart, asSubtitles, askAgain, carry, checkSegments, clock, cuts, decode, deltas, endpoint, fillPrompt, isClaims, isSegments, lastStart, numbered, outline, page, parseTranscript, readAnswer, reason, renamed, review, sane, sha1, stranger, validWhen, wav } from './core.js';
 import { cardStates } from './cards.js';
-import { recorder, tapeLine } from './recorder.js';
+import { fileOf, recorder, tapeLine } from './recorder.js';
+import { DAYS, expired, tapeStore, until } from './tape-store.js';
 
 const $ = id => document.getElementById(id), slot = k => document.querySelector(`[data-slot=${k}]`);
 /* File contents only ever go through textContent and value, never through innerHTML */
@@ -50,7 +51,7 @@ const MEDIA = /\.(mp3|m4a|m4b|wav|aac|ogg|oga|opus|flac|aiff?|mp4|m4v|mov|webm|m
 const json = text => { try { return JSON.parse(text) } catch (e) { return undefined } };
 const kept = k => json(store.get(k)), keep = (k, v) => store.set(k, JSON.stringify(v));
 /* bad: true for what went wrong, 'warn' for what still works but is worth knowing */
-const tell = (id, text, bad = false) => { const n = $(id); delete n.dataset.claims; n.textContent = text; n.title = n.scrollHeight > n.clientHeight ? text : ''; n.classList.toggle('bad', bad === true); n.classList.toggle('warn', bad === 'warn'); if (NOTES[id]) { states(); if (bad === true) unfold(NOTES[id]) } };
+const tell = (id, text, bad = false) => { const n = $(id); delete n.dataset.claims; n.textContent = text; n.title = n.scrollHeight > n.clientHeight ? text : ''; n.classList.toggle('bad', bad === true); n.classList.toggle('warn', bad === 'warn'); if (NOTES[id]) { states(); if (bad === true && !busy()) unfold(NOTES[id]) } };
 
 /* ---------- On a phone: one card open at a time ---------- */
 const PHONE = matchMedia('(max-width:640px)'), NOTES = { tnote: 'transcript', mnote: 'summary' }, CARDS = ['record', 'recording', 'transcript', 'summary'];
@@ -61,7 +62,7 @@ function unfold(k) {
   if (PHONE.matches) $('details').open = k === 'details';
 }
 function states() {
-  const kind = id => ['bad', 'warn'].find(c => $(id).classList.contains(c)), S = cardStates({ text: BOX.transcript.value, read: !!have.transcript, summary: BOX.summary.value, given: given && !!have.claims, recording: !!have.recording, own: tapes.some(t => t.file === have.recording), runs: mic.state === 'recording' || mic.state === 'paused' ? mic.state : shown ? 'recorded' : '', wrong: { transcript: kind('tnote'), summary: kind('mnote') } });
+  const kind = id => ['bad', 'warn'].find(c => $(id).classList.contains(c)), S = cardStates({ text: BOX.transcript.value, read: !!have.transcript, summary: BOX.summary.value, given: given && !!have.claims, recording: !!have.recording, own: tapes.some(t => t.file === have.recording), runs: mic.state === 'recording' || mic.state === 'paused' ? mic.state : shown ? 'recorded' : !have.recording && tapes.some(t => !t.transcriptId) ? 'unsaved' : '', wrong: { transcript: kind('tnote'), summary: kind('mnote') } });
   for (const c of CARDS) slot(c).querySelector('.state').textContent = S[c];
 }
 /* The order on the screen is the order in the page, so that the keyboard and a screen reader follow it too */
@@ -386,8 +387,8 @@ function remember(f, S) { anew.delete(mark(f)); for (const l = [[mark(f), S], ..
 const anew = new Set(); function again() { const h = heard && JSON.stringify(heard), old = h && past().find(([, S]) => JSON.stringify(S) === h); if (old) anew.add(old[0]) }
 /* The recording comes along for playback, but only together with its transcript */
 function take(f, S, name = f.name) {
-  asSubtitles({ segments: S }); heard = S; origin = name; tapes = tapes.map(t => t.file === f ? { ...t, made: true } : t);
-  BOX.transcript.value = S.map(s => asLine(s) + s.text).join('\n'); BOX.transcript.scrollTop = 0; readTranscript(true); have.recording = f; ready();
+  asSubtitles({ segments: S }); heard = S; origin = name;
+  BOX.transcript.value = S.map(s => asLine(s) + s.text).join('\n'); BOX.transcript.scrollTop = 0; readTranscript(true); have.recording = f; transcribed(f, S); ready();
 }
 const NEED_EAR = 'Speech to Text makes the transcript. The AI then writes the summary.', NEED_AI = 'To ask the AI, fill in its service first.';
 function hear(go = false) {
@@ -671,7 +672,7 @@ function listMeetings() {
     };
     rid.setAttribute('aria-label', `Delete ${title}`); sure(rid, 'Delete?', () => { forget(id, m); settled() }); li.append(to, rid); return li;
   }));
-  if (!L.length) $('kept').append(el('li', 'No meetings yet. Each one you open is kept here.', 'none')); $('wipe').hidden = !L.length;
+  if (!L.length) $('kept').append(el('li', 'No meetings yet. Each one you open is kept here.', 'none')); $('wipe').hidden = !L.length; if (painted) listKept();
   tell('knote', tight ? 'Browser storage is full, so nothing new is kept. Delete meetings you no longer need.' : waits() ? 'Another page turned the switch on. The meetings of this tab stay here, and are gone when you close it, until you turn it on here too.' : (lone() ? 'Kept in this tab until you close it.' : 'Kept in this browser only, unencrypted.') + ' An exported page has only the meeting it is made from.', tight || waits() && 'warn');
 }
 /* same: it is the one that is open, and only read again */
@@ -685,6 +686,7 @@ function change(m, same = false) {
 function forget(id, m) {
   store.drop(SLOT + id); if (m.key && !meetings().some(([, o]) => o.key === m.key)) for (const k of store.keys()) if (k === m.key || k === m.key + ':at' || k.startsWith(m.key + ':doc:')) store.drop(k);
   if (m.heard) { const h = JSON.stringify(m.heard); keep(HEARD, past().filter(([, S]) => JSON.stringify(S) !== h)) }
+  if (painted) dropWith(m);
   /* Nor may it come back: as what is tried again (entry), or as what the page starts with. That can also be this meeting with a word corrected, when the box has something else by now */
   if (entry?.[0].id === id) entry = null; if (known?.[0] === id) known = null;
   const l = kept(LAST); if (l?.text && (l.text === m.text || !have.transcript && alike(l.text, m.text))) store.set(LAST, '');
@@ -715,8 +717,8 @@ function along() {
   room(!tight); if ($('meets').open) { $('stays').checked = !lone(); loose = !stash(); listMeetings() }
 }
 addEventListener('storage', e => { if (DISK && e.key === LONE) along() });
-$('old').onclick = () => { if (risky) ready(); $('stays').checked = !lone(); menu(false); loose = !stash(); listMeetings(); $('meets').showModal(); $('h8').focus() };
-sure($('wipe'), 'Delete All?', () => { for (const [id, m] of meetings()) forget(id, m); store.drop(HEARD); clear(); $('wipe').blur(); settled() });
+$('old').onclick = () => { if (risky) ready(); $('stays').checked = !lone(); menu(false); loose = !stash(); listMeetings(); $('meets').showModal(); $('h8').focus(); lookUp() };
+sure($('wipe'), 'Delete All?', () => { for (const [id, m] of meetings()) forget(id, m); store.drop(HEARD); clear(); $('wipe').blur(); settled(); dropAll() });
 
 readClaims('');
 /* The mark went while this tab was closed or reloaded: what it still has stays here, too */

@@ -112,5 +112,5 @@ async function freeRun() {
 {
   const j = DISK || DEMO ? null : freeJob.get();
   if (j && (!j.sent || have.transcript?.id !== j.id)) { freeLeave(); if (!j.sent) tell('anote', 'The upload was interrupted. Please start again.', true) }
-  else if (j) { if (!BOX.summary.value && j.summary) { BOX.summary.value = j.summary; ready() } freeCode = String(kept(FREE)?.code || ''); freeShow(j.name); freeRun() }
+  else if (j) { if (!BOX.summary.value && j.summary) { BOX.summary.value = j.summary; ready() } freeCode = String(kept(FREE)?.code || ''); freeShow(j.name); if (j.name) bringBack(j.name).finally(() => { if ($('ask').open) freeRun() }); else freeRun() }
 }

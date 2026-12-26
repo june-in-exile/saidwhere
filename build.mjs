@@ -33,7 +33,7 @@ export function build() {
   const core = read('src/core.js').replace(/^export /gm, '');
   const tip = read('src/tips.js').replace(/^export /gm, '');
   const cards = read('src/cards.js').replace(/^export /gm, '');
-  const rec = read('src/recorder.js').replace(/^export /gm, '');
+  const rec = ['recorder', 'tape-store'].map(f => read(`src/${f}.js`).replace(/^export /gm, '')).join('\n');
   const free = read('src/free.js').replace(/^import .*\n/gm, '').replace(/^export /gm, '');
   /* The free option's part of the page comes last: it uses what app.js sets up */
   const app = read('src/app.js').replace(/^import .*\n/gm, '') + '\n' + read('src/record-page.js') + '\n' + read('src/free-page.js');

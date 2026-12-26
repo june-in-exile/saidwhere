@@ -10,4 +10,6 @@ When you open `index.html` from disk, the browser lets every other HTML file ope
 
 **Said Where?** sends the whole transcript to whoever runs the service, unless it is a machine of your own.
 
-**A recording you make here** stays in the tab, in memory only, until you download or discard it or close the tab. The microphone is on from **Record** until **Stop**, also while paused. The sound is sent only when you use it for a transcript, like any recording you add, and its file name, which has the date and time, goes along.
+**A recording you make here** is kept in this browser for 7 days, unencrypted, unless you turn off **Keep a backup in this browser** before you record. Whoever can use this browser on your device can listen to it. It is deleted sooner when you discard it, delete its meeting or press **Delete All**. An expired one is deleted the next time you open the page. Without the backup, and always when the page was opened from disk, the recording is only in the memory of its tab and is gone when you close it.
+
+The microphone is on from **Record** until **Stop**, also while paused. The sound is sent only when you use it for a transcript, like any recording you add. Its file name, which has the date and time, goes along.

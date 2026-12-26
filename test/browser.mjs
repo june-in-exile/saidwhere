@@ -888,11 +888,15 @@ async function cards(url, browser) {
 }
 /* Recording. The sound comes from a tone, because the browser's own pretended microphone doesn't start everywhere */
 async function recording(url, browser) {
-  const disk = url.startsWith('file:'), A = '[00:05] Ann: Apricots sell best in June.\n[00:20] Ben: We ordered forty crates.';
+  const A = '[00:05] Ann: Apricots sell best in June.\n[00:20] Ben: We ordered forty crates.';
   const mic = () => { const o = window.mic = { tracks: [], quiet: false }; navigator.mediaDevices.getUserMedia = async c => { o.asked = c; if (o.refuse) throw new DOMException('x', 'NotAllowedError'); if (o.wait) await o.wait; const x = new AudioContext(), n = x.createOscillator(), g = x.createGain(), d = x.createMediaStreamDestination(); d.channelCount = 1; g.gain.value = o.quiet ? 0 : .3; n.connect(g).connect(d); n.start(); await x.resume(); o.tracks.push(d.stream.getTracks()[0]); return d.stream } };
   const seen = (p, id) => p.waitForFunction(id => document.getElementById(id)?.offsetHeight, id), rec = async (p, ms = 1500) => { await helpers(p).card('record'); await p.click('#record'); await seen(p, 'rstop'); await p.waitForTimeout(ms) }, stop = async p => { await p.click('#rstop'); await seen(p, 'ruse') };
   const live = p => p.evaluate(() => mic.tracks.map(t => t.readyState)), at = p => p.evaluate(() => document.activeElement.id), service = async (p, status = 200) => { const got = []; await p.route(/ear\.example/, r => { got.push(r.request().postDataBuffer()?.length); r.fulfill({ status, headers: { 'Access-Control-Allow-Origin': '*' }, contentType: 'application/json', body: JSON.stringify(status === 200 ? { segments: [{ start: 0, end: 1, text: 'Good morning.' }, { start: 1, end: 2, text: 'Bye.' }] } : {}) }) }); await p.click('#gear'); await p.click('#svc'); for (const [k, v] of Object.entries({ url: 'https://ear.example/v1', key: 'K', model: 'm', aiurl: 'https://ear.example/v1', aikey: 'K', aimodel: 'm' })) await p.fill('#' + k, v); await p.click('#saveset'); return got };
   const LOCKED = ['ttext', 'old', 'mind', 'go', 'pickrec'];
+  /* What the browser has of recordings: [recordings, pieces] */
+  const inside = p => p.evaluate(async () => { if (!(await indexedDB.databases()).some(d => d.name === 'saidwhere')) return [0, 0]; const d = await new Promise(r => { const q = indexedDB.open('saidwhere'); q.onsuccess = () => r(q.result) }), t = d.transaction(['tapes', 'parts']), n = s => new Promise(r => { const q = t.objectStore(s).count(); q.onsuccess = () => r(q.result) }); const out = [await n('tapes'), await n('parts')]; d.close(); return out });
+  const leaves = p => p.on('dialog', d => d.accept()), rows = (p, n) => p.waitForFunction(n => document.querySelectorAll('#tapes li').length === n, n), empty = async p => { for (let i = 0; i < 40; i++) { if ((await inside(p)).join() === '0,0') return; await p.waitForTimeout(100) } assert.deepEqual(await inside(p), [0, 0]) };
+  const says = async p => { await p.waitForFunction(() => document.getElementById('ttext').value.includes('Good morning')); await p.keyboard.press('Escape') }, sure = async b => { await b.click(); await b.click() };
   const cases = {
     'a recording can be paused, heard, used, and tried again when the service fails': async p => {
       const got = await service(p, 401); await rec(p); assert.equal(await at(p), 'rstop'); await helpers(p).says('live', /^Recording 0:0/); await p.click('#rpause'); await helpers(p).says('live', /^Paused/); assert.equal(await at(p), 'rresume'); assert.match(await p.textContent('#rhint'), /microphone is still on/i); const t = await p.textContent('#rtime'); await p.waitForTimeout(1200); assert.equal(await p.textContent('#rtime'), t); await p.click('#rresume'); await stop(p);
@@ -911,6 +915,33 @@ async function recording(url, browser) {
       await rec(p); await p.evaluate(() => { const t = mic.tracks.at(-1); t.stop(); t.onended() }); await seen(p, 'ruse'); await helpers(p).says('rstat', /^Recording stopped at 0:0\d \(the microphone was interrupted\)\. What was recorded is kept\.$/);
       await p.click('#rdiscard'); await p.click('#rdiscard'); await rec(p, 300); await p.evaluate(() => mic.tracks.at(-1).onmute()); await seen(p, 'rresume'); await helpers(p).says('rstat', /paused/);
     },
+    'a reload in the middle of it brings the recording back, also after it was sent': async p => {
+      leaves(p); const got = await service(p); await rec(p, 2600); await p.reload(); await rows(p, 1); await helpers(p).card('record'); assert.match(await p.textContent('#tapes li'), /^Unsaved recording, [A-Z][a-z]{2} \d+ \d\d:\d\d, [1-3] sec.*until [A-Z][a-z]{2} \d/); assert.equal(await p.isDisabled('#record'), false);
+      const hold = p.locator('#tapes button', { hasText: 'Use' }); await hold.click(); await p.click('#stop'); assert.match(await p.textContent('#rstat'), /^recording-/); await p.reload(); await rows(p, 1); await helpers(p).card('record'); await hold.click(); await p.click('#start'); await says(p); assert.ok(got[0] > 1000); assert.equal(got.length, 2);
+      /* The transcript is there, so it isn't unsaved any more. It can still be listened to */
+      await p.reload(); await rows(p, 1); await helpers(p).card('record'); assert.match(await p.textContent('#tapes li'), /^Recording, /); await p.locator('#tapes button', { hasText: 'Use for playback' }).click(); await rows(p, 0); assert.equal(got.length, 2);
+      await p.evaluate(() => { const t = document.getElementById('ttext'); t.value = ''; t.oninput() }); await rows(p, 0);
+    },
+    'what was stopped comes back too, and the page can be left': async p => {
+      let asked = 0; p.on('dialog', d => { asked++; d.accept() }); await rec(p); await stop(p); await helpers(p).says('rhint', /until [A-Z]/); await p.reload(); assert.equal(asked, 0); await rows(p, 1); await helpers(p).card('record'); const [d] = await Promise.all([p.waitForEvent('download'), p.locator('#tapes button', { hasText: 'Download' }).click()]); assert.ok(readFileSync(await d.path()).length > 1000); assert.equal((await inside(p))[0], 1);
+      await sure(p.locator('#tapes .rid')); await rows(p, 0); await empty(p);
+    },
+    'another tab neither shows nor deletes a recording that is in use': async (p, ctx) => {
+      leaves(p); await service(p); await rec(p, 1500); const q = await ctx.newPage(); q.setDefaultTimeout(8000); await q.goto(url); const wipe = async () => { await helpers(q).card('transcript'); await q.fill('#ttext', A); await q.click('#old'); await sure(q.locator('#wipe')); await helpers(q).says('knote', /in another tab/); await q.keyboard.press('Escape'); assert.equal(await q.locator('#tapes li').count(), 0); assert.equal((await inside(q))[0], 1) };
+      await wipe(); await stop(p); await wipe(); await p.click('#ruse'); await wipe(); await p.click('#start'); await says(p); await wipe(); await p.close(); await q.click('#old'); await q.waitForSelector('#ktapes li'); await sure(q.locator('#ktapes .rid')); await empty(q);
+    },
+    'Delete All is there for whoever only recorded, and a deleted meeting takes its recording along': async p => {
+      leaves(p); await service(p); await rec(p); await stop(p); await p.reload(); await rows(p, 1); await p.click('#old'); await sure(p.locator('#wipe')); await p.keyboard.press('Escape'); await rows(p, 0); await empty(p);
+      await rec(p); await stop(p); await p.click('#ruse'); await p.click('#start'); await says(p); await helpers(p).card('transcript'); await p.fill('#ttext', (await p.inputValue('#ttext')).replace('morning', 'evening')); await p.click('#old'); assert.equal(await p.locator('#ktapes li').count(), 1); await sure(p.locator('#kept .rid').first()); await p.waitForFunction(() => !document.querySelector('#ktapes li')); await empty(p);
+    },
+    'nothing is written from disk, or without the backup': async (p, ctx) => {
+      await helpers(p).card('record'); await p.uncheck('#backup input'); await p.reload(); await helpers(p).card('record'); assert.equal(await p.isChecked('#backup input'), false); await rec(p, 1500); await stop(p); await helpers(p).says('rhint', /reload loses/); assert.deepEqual(await inside(p), [0, 0]);
+      const q = await ctx.newPage(); q.setDefaultTimeout(8000); await q.addInitScript(mic); await q.goto(disk); await helpers(q).card('record'); assert.equal(await q.isVisible('#backup'), false); await rec(q, 1500); await stop(q); await helpers(q).says('rhint', /reload loses/); assert.deepEqual(await inside(q), [0, 0]);
+    },
+    'an old recording goes, and one that can not be kept says so': async p => {
+      leaves(p); await rec(p); await stop(p); await p.evaluate(async () => { const d = await new Promise(r => { const q = indexedDB.open('saidwhere'); q.onsuccess = () => r(q.result) }), t = d.transaction('tapes', 'readwrite'), s = t.objectStore('tapes'); await new Promise(r => { s.getAll().onsuccess = e => { for (const x of e.target.result) s.put({ ...x, expiresAt: Date.now() - 1 }) }; t.oncomplete = r }); d.close() }); await p.reload(); await empty(p); await rows(p, 0);
+      await p.evaluate(() => { IDBObjectStore.prototype.put = () => { throw new DOMException('x', 'QuotaExceededError') } }); await rec(p, 1800); await helpers(p).says('rhint', /can’t be kept.*Stop and download/); await stop(p); await helpers(p).says('rhint', /reload loses/);
+    },
     'a browser that only records WebM still shows how long it is': async p => {
       await p.evaluate(() => { const can = MediaRecorder.isTypeSupported; MediaRecorder.isTypeSupported = t => /webm/.test(t) && can.call(MediaRecorder, t) }); await service(p); await rec(p, 2500); await stop(p); const long = await p.evaluate(() => new Promise(r => { const a = document.getElementById('rplay'), go = () => r(a.duration); if (a.readyState) go(); else a.onloadedmetadata = go })); assert.ok(long > 2 && long < 5, `${long}`);
       await p.click('#ruse'); assert.match(await p.textContent('#which'), /\.webm$/); await p.click('#stop'); await p.click('#rdrop'); assert.equal(await p.inputValue('#when'), '', 'the date goes with it');
@@ -920,10 +951,10 @@ async function recording(url, browser) {
     'removing a recording does not delete it, and neither does the next meeting': async p => {
       await service(p); await rec(p); await stop(p); await p.click('#ruse'); await p.click('#stop'); await p.click('#rdrop'); assert.match(await p.textContent('#tapes li'), /^Unsaved recording, [A-Z][a-z]{2} \d+ \d\d:\d\d, \d+ sec/); assert.equal(await p.isDisabled('#ttext'), false);
       const [d] = await Promise.all([p.waitForEvent('download'), p.locator('#tapes button', { hasText: 'Download' }).click()]); assert.match(d.suggestedFilename(), /^recording-\d{14}\./); assert.ok(readFileSync(await d.path()).length > 1000); assert.equal(await p.locator('#tapes li').count(), 1);
-      await p.locator('#tapes button', { hasText: 'Use' }).click(); await p.click('#start'); await p.waitForFunction(() => document.getElementById('ttext').value.includes('Good morning')); await p.keyboard.press('Escape'); await helpers(p).card('record'); await p.click('#new2'); assert.equal(await p.inputValue('#ttext'), ''); assert.equal(await p.locator('#tapes li').count(), 1);
+      await p.locator('#tapes button', { hasText: 'Use' }).click(); await p.click('#start'); await p.waitForFunction(() => document.getElementById('ttext').value.includes('Good morning')); await p.keyboard.press('Escape'); await helpers(p).card('record'); await p.click('#new2'); assert.equal(await p.inputValue('#ttext'), ''); assert.equal(await p.locator('#tapes li').count(), 0); await p.click('#old'); assert.match(await p.textContent('#ktapes li'), /[A-Z][a-z]{2} \d+ \d\d:\d\d, \d+ sec.*kB.*until/);
     },
     'leaving the page warns while a recording is only in memory': async p => {
-      const asks = async () => { const d = p.waitForEvent('dialog', { timeout: 1500 }).then(async d => { await d.dismiss(); return d.type() }, () => ''); p.evaluate(() => location.reload()).catch(() => { }); return d }; await rec(p); assert.equal(await asks(), 'beforeunload'); await stop(p); assert.equal(await asks(), 'beforeunload'); await p.click('#rdiscard'); await p.click('#rdiscard'); assert.equal(await asks(), '');
+      await p.uncheck('#backup input'); const asks = async () => { const d = p.waitForEvent('dialog', { timeout: 1500 }).then(async d => { await d.dismiss(); return d.type() }, () => ''); p.evaluate(() => location.reload()).catch(() => { }); return d }; await rec(p); assert.equal(await asks(), 'beforeunload'); await stop(p); assert.equal(await asks(), 'beforeunload'); await p.click('#rdiscard'); await p.click('#rdiscard'); assert.equal(await asks(), '');
     },
     'everything of it fits, also on the narrowest phone': async p => {
       for (const [width, height] of [[320, 640], [390, 800], [641, 800], [820, 1100], [1001, 760], [1280, 800], [1280, 1000]]) {
@@ -934,11 +965,15 @@ async function recording(url, browser) {
   };
   const only = process.env.CASE, failed = []; for (const width of [1280, 375]) failed.push(...await Promise.all(Object.entries(cases).filter(([k]) => (!only || k.includes(only)) && (width > 641 || !/^(everything|silence|leaving|a large|a browser)/.test(k))).map(async ([name, f]) => {
     const ctx = await browser.newContext({ viewport: { width, height: 800 } }), p = await ctx.newPage(), noise = []; p.on('pageerror', e => noise.push(e.message)); p.setDefaultTimeout(8000); await p.addInitScript(mic);
-    try { await p.goto(url); await f(p); assert.deepEqual(noise, []) } catch (e) { return `${name} (${width}): ${String(e.message).split('\n').filter(Boolean).slice(0, 6).join(' ').slice(0, 400)}` } finally { await ctx.close() }
+    let late; const limit = new Promise((_, no) => { late = setTimeout(async () => { const at = await Promise.race([p.evaluate(() => [document.body.dataset.mode, document.getElementById('tape').dataset.mode, document.getElementById('rstat').textContent, document.getElementById('tapes').textContent, document.activeElement?.id].join(' | ')).catch(String), new Promise(r => setTimeout(r, 2000, 'the page does not answer'))]); no(new Error(`stuck: ${at}`)) }, 45000) });
+    try { await p.goto(url); await Promise.race([f(p, ctx), limit]); assert.deepEqual(noise, []) } catch (e) { return `${name} (${width}): ${String(e.message).split('\n').filter(Boolean).slice(0, 6).join(' ').slice(0, 400)}` } finally { clearTimeout(late); await ctx.close() }
   })));
   const bad = failed.filter(Boolean); assert.equal(bad.length, 0, '\n' + bad.map(x => '- ' + x).join('\n')); console.log('ok recording', url.slice(0, 7));
 }
+/* Chrome sometimes takes a minute to close after everything is done. What is left of it ends with this process */
+const closed = c => Promise.race([c.close(), new Promise(r => setTimeout(r, 5000))]);
 /* At the same time, each in a browser of its own, because they use the clipboard. ONLY=lengths,flow runs just those */
-const disk = pathToFileURL(join(root, 'index.html')).href, alone = async (f, url) => { if (process.env.ONLY && !process.env.ONLY.split(',').includes(f.name)) return; const c = await chromium.launch({ channel: 'chrome' }); try { await f(url, c, mkdtempSync(join(tmp, 'run-'))) } finally { await c.close() } };
+const disk = pathToFileURL(join(root, 'index.html')).href, alone = async (f, url) => { if (process.env.ONLY && !process.env.ONLY.split(',').includes(f.name)) return; const c = await chromium.launch({ channel: 'chrome' }); try { await f(url, c, mkdtempSync(join(tmp, 'run-'))) } finally { await closed(c) } };
 const done = await Promise.allSettled([alone(firstTime, disk), alone(transcribing, disk), alone(lengths, disk), alone(splitting, disk), alone(aloud, disk), alone(meetings, disk), alone(stored, disk), alone(stored, `http://127.0.0.1:${server.address().port}/`), alone(losses, `http://127.0.0.1:${server.address().port}/`), alone(cards, `http://127.0.0.1:${server.address().port}/`), alone(recording, `http://127.0.0.1:${server.address().port}/`), alone(flow, disk), alone(flow, `http://127.0.0.1:${server.address().port}/`)]);
 server.close(); rmSync(tmp, { recursive: true }); { const bad = done.filter(r => r.reason); for (const r of bad.slice(1)) console.error(r.reason); if (bad.length) throw bad[0].reason }
+process.exit(0);

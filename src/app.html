@@ -61,6 +61,7 @@
         <div id="tape">
           <div id="mic">
             <button id="record">Record</button>
+            <label id="backup" hidden><input type="checkbox"> <span>Keep a backup in this browser <small>For 7 days, unencrypted</small></span></label>
             <p id="rstat" role="status"></p>
             <div id="meter" hidden><b id="rtime">0:00</b><i id="level" aria-hidden="true"><i></i></i></div>
             <audio id="rplay" controls hidden aria-label="The recording"></audio>
@@ -121,6 +122,7 @@
   <header class="cap"><h2 id="h8" tabindex="-1">Meetings</h2><button class="x ic" aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></header>
   <div class="body">
     <ul id="kept"></ul>
+    <section id="krec" aria-labelledby="h11" hidden><h3 id="h11">Recordings</h3><ul id="ktapes"></ul></section>
     <label id="stay" hidden><input type="checkbox" id="stays"><span><b>Keep Meetings After This Tab Is Closed</b><small>This page was opened from disk, so other HTML files you open from this computer could read what is kept.</small></span></label>
   </div>
   <!-- Outside the part that scrolls: it may ask before something is lost -->
