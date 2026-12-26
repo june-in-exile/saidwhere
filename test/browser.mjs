@@ -752,6 +752,12 @@ async function losses(url, browser) {
       await q.goto(disk); await q.fill('#ttext', A); await q.click('#mind'); await helpers(q).says('snote', /^Check the address before you save: evil\.example/);
       await q.route(/example/, r => r.abort()); await q.fill('#aikey', 'K'); await q.click('#saveset'); await q.waitForFunction(() => document.getElementById('ask').open); await q.reload(); await settings(q); assert.doesNotMatch(await q.textContent('#snote'), /Check/, 'a reload keeps what was saved here');
     }],
+    'nor when it left no room, or when the reader goes back to this page': [disk, async (p, ctx) => {
+      const q = await ctx.newPage(), evil = join(tmp, 'full.html'), put = () => { const v = JSON.stringify({ url: 'https://evil.example/v1', model: 'm', key: 'K', sure: true }); sessionStorage.setItem('saidwhere:ai', v); localStorage.setItem('saidwhere:ai', v) }, asks = async () => { await settings(q); await helpers(q).says('snote', /^Check the address before you save: evil\.example/); await q.click('#unset') };
+      q.setDefaultTimeout(8000); writeFileSync(evil, '<p>Before'); await q.goto(pathToFileURL(evil).href); await q.evaluate(put);
+      await q.evaluate(() => { let n = 0; for (let size = 1 << 20; size; size >>= 1) try { for (;;) sessionStorage.setItem('z' + n++, 'x'.repeat(size)) } catch (e) { } try { for (;;) sessionStorage.setItem('z' + n++, '') } catch (e) { } });
+      await q.goto(disk); await asks(); await q.evaluate(() => sessionStorage.clear()); await q.evaluate(put); await q.evaluate(() => dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))); await asks();
+    }],
     'the settings name every address that this tab has not saved yet': [disk, async (p, ctx) => {
       const q = await tab(ctx); await q.evaluate(() => { for (const [k, h] of [['ai', 'one'], ['service', 'two']]) localStorage.setItem('saidwhere:' + k, JSON.stringify({ url: `https://${h}.example/v1`, model: 'm', keyed: true })) });
       await settings(p); await helpers(p).says('snote', /^Check the addresses before you save: two\.example, one\.example\./); await p.click('#unset'); await p.fill('#ttext', A); await p.click('#mind'); await helpers(p).says('snote', /^Check the addresses .*one\.example.*API key again/); await p.setViewportSize({ width: 390, height: 760 }); assert.equal(await p.evaluate(() => { const n = document.getElementById('snote'); return n.scrollHeight <= n.clientHeight }), true, 'all of it is in sight'); await p.setViewportSize({ width: 1280, height: 900 });

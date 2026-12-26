@@ -251,7 +251,8 @@ function keepService(k, v, sure = true) {
   keep(k, { url: v.url, model: v.model, keyed }); return true;
 }
 /* Another file that was open in this very tab before can have written here too. So what was saved counts after a reload, and not when the reader comes from another page */
-if (DISK && performance.getEntriesByType('navigation')[0]?.type !== 'reload') for (const k in SERVICES) { const v = inTab(k); if (v?.sure) try { sessionStorage.setItem(k, JSON.stringify({ ...v, sure: false })) } catch (e) { } }
+const distrust = () => { for (const k in SERVICES) { const v = inTab(k); if (v?.sure) try { sessionStorage.removeItem(k); sessionStorage.setItem(k, JSON.stringify({ ...v, sure: false })) } catch (e) { } } };
+if (DISK) { if (performance.getEntriesByType('navigation')[0]?.type !== 'reload') distrust(); addEventListener('pageshow', e => { if (e.persisted) distrust() }) }
 /* Keys from before this was so */
 if (DISK) for (const k in SERVICES) { const v = kept(k); if (v?.key && !keepService(k, inTab(k) || v, inTab(k)?.sure === true)) keep(k, { url: v.url, model: v.model, keyed: true }) }
 const GONE = 'Fill in the API key again.', UNTIL = ' A page opened from disk keeps it only until its tab is closed.';
