@@ -50,23 +50,33 @@ button:disabled{opacity:.45;cursor:default}
 /* The summary, and then either a transcript or a recording, with an "or" on the gap between the two. The summary has a row of its own when three don't fit */
 .two{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 #rec{position:relative}#rec::before{content:'or';position:absolute;z-index:1;left:-23px;top:50%;translate:0 -50%;box-sizing:border-box;width:28px;height:28px;border:1px solid var(--line);border-radius:50%;background:var(--bg);color:var(--mut);font-size:13px;line-height:25px;text-align:center}
-#tape{position:relative;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:12px 15px;border:1px dashed var(--line);border-radius:8px;background:var(--field);text-align:center;font-size:15px;line-height:21px;cursor:pointer}
+#tape{position:relative;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:12px 15px;border:1px dashed var(--line);border-radius:8px;background:var(--field);text-align:center;font-size:15px;line-height:21px}
 #tape .name{overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}#tape .name.has{font-weight:600}#tape .why{color:var(--mut);font-size:14px}#tape .acts{position:absolute;bottom:8px;display:flex;gap:4px}#tape:has(#new:not([hidden])){padding-bottom:52px}#new{color:var(--g)}
 /* Closed, because the other one is there. What says why stays easy to read */
-.shut .head{opacity:.45}.shut textarea,.shut #tape{background:none;border-style:dashed;color:var(--mut);cursor:default}.shut .file{pointer-events:none}#rec:has(#drop:not(:disabled)) #tape{cursor:default}
+.shut .head{opacity:.45}.shut textarea,.shut #tape{background:none;border-style:dashed;color:var(--mut);cursor:default}.shut .file{pointer-events:none}
 @media(min-width:641px) and (max-width:1000px){.two{grid-template-columns:repeat(2,minmax(0,1fr))}.two [data-slot=summary]{grid-column:1/-1}}
 /* Every line keeps its height, empty or not, so nothing moves when something is added or can't be read */
 textarea{font:inherit;font-size:16px;line-height:1.5;color:inherit;display:block;width:100%;resize:none;background:var(--field);border:1px solid var(--line);border-radius:8px;padding:12px 15px}
 textarea:focus{outline:2px solid var(--g);outline-offset:-1px}
 textarea::placeholder,.fields input::placeholder{color:var(--mut);opacity:1}
 /* The note lies in the lowest lines of its box, which gives them up only while there is a note. So no empty room is kept below the box, and nothing moves when a note comes */
+/* Recording. The box shows either this or the file that was added (data-mode, see record-page.js) */
+#recs{display:none}#mic{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%}#mic .row{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}#mic .row:not(:has(>:not([hidden]))),#mic p:empty{display:none}
+#mic p,#law{font-size:13px;line-height:17px;color:var(--mut);overflow-wrap:anywhere}#mic #rstat{font-size:15px;line-height:20px;color:var(--ink)}#mic #rstat.bad{color:var(--err)}#mic #rhint.warn{color:var(--warn);font-weight:600}
+:is(#record,#rstop,#ruse,#rresume){background:var(--g);border-color:var(--g);color:var(--on);font-weight:650}#record::before,#live::before{content:'';width:10px;height:10px;margin-right:8px;border-radius:50%;background:currentColor}
+#meter{display:flex;align-items:center;gap:12px}#rtime{font-size:26px;line-height:32px;font-variant-numeric:tabular-nums}#level{display:block;width:110px;height:8px;border-radius:4px;background:var(--line);overflow:hidden}#level i{display:block;height:100%;width:0;background:var(--gfill);transition:width .2s}@media(prefers-reduced-motion:reduce){#level i{transition:none}}
+#rplay{display:block;width:100%;height:36px}#choose{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 11px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:14px;font-weight:600;cursor:pointer}#choose:hover{border-color:var(--g)}
+#live{color:var(--err);border-color:var(--err);font-weight:650;font-variant-numeric:tabular-nums}#live span{white-space:pre}:not(.shut)>.head>.file:has(:disabled){opacity:.45;pointer-events:none}body:not(.opened) #live:not([hidden]){margin-left:auto}body:not(.opened) #live:not([hidden])+#old{margin-left:0}
+@media(min-width:641px){#tape[data-mode=idle]{flex-flow:row wrap;align-content:center;gap:10px 8px;overflow:auto}#tape[data-mode=idle] :is(.name,.why){display:none}#tape[data-mode=idle] #mic{display:contents}#tape[data-mode=idle] #law{flex:1 0 100%}#tape[data-mode=idle] #rstat{order:-1;flex:1 0 100%}#tape:not([data-mode=idle]) :is(#choose,#law),#tape:is([data-mode=file],[data-mode=shut]) #mic,#tape:not([data-mode=file],[data-mode=shut],[data-mode=idle]) :is(.name,.why,.acts){display:none}}
+#tapes{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:8px}#tapes li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:8px 8px 8px 16px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:14px}#tapes span{flex:1 1 200px}#tapes .sure,#rdiscard.sure{color:var(--err);border-color:var(--err)}
 #stext,#ttext,#tape{height:224px}.two .note{position:relative;box-sizing:border-box;height:68px;margin:-69px 1px 1px;-webkit-line-clamp:3;padding:5px 14px 0;line-height:19px;pointer-events:none}.two .note:not(:empty){border-top:1px solid var(--line);border-bottom:4px solid transparent}
 .two textarea:has(+.note:not(:empty)){border-bottom:69px solid var(--field);outline:1px solid var(--line);outline-offset:-1px}.two textarea:has(+.note:not(:empty)):focus{outline:2px solid var(--g)}.two .over textarea:has(+.note:not(:empty)),.two .over:has(.note:not(:empty)) textarea{border-bottom-color:var(--field);outline-color:var(--gfill)}
 /* What went wrong can take a line more */
 .two .note.bad{height:87px;margin-top:-88px;-webkit-line-clamp:4}.two textarea:has(+.note.bad:not(:empty)){border-bottom-width:88px}
 /* In a low window, such as a tablet on its side, the main button stays in sight */
 @media(max-height:860px){#stext,#ttext,#tape{height:200px}}
-@media(min-width:641px) and (max-width:1000px){#stext{height:120px}#ttext,#tape{height:180px}}
+@media(min-width:1001px) and (max-width:1160px) and (max-height:860px){#stext,#ttext,#tape{height:222px}}
+@media(min-width:641px) and (max-width:1000px){#stext{height:120px}#ttext,#tape{height:240px}}
 .head{display:flex;gap:12px;align-items:center;min-height:36px;margin-bottom:12px}
 .head h2{flex:1;font-size:19px;line-height:28px;font-weight:700}
 /* What is not the next thing to do is only text, until the pointer is on it */
@@ -155,7 +165,7 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
   #input main>.go{position:fixed;z-index:4;left:0;right:0;bottom:0;flex-wrap:wrap;gap:6px 10px;margin:0;padding:6px 16px max(10px,env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
   #input :is(.file,button){min-height:44px}#stext,#tape{height:160px}#ttext{height:192px}.two{grid-template-columns:minmax(0,1fr);gap:10px}#rec::before{display:none}
   /* Cards that open from their name. The press counts on the whole row, with the icon */
-  .plain,#input [data-slot]:not(.open) :is(.file,textarea,.note,#tape){display:none}#input .two .panel{padding-block:4px}#input .two .open{padding-bottom:14px}
+  #recs{display:block}.plain,#input [data-slot]:not(.open) :is(.file,textarea,.note,#tape,#mic,#law,#tapes){display:none}#input .two .panel{padding-block:4px}#input .two .open{padding-bottom:14px}
   .head{position:relative;flex-wrap:wrap;margin:0}.head h2{flex:1 0 calc(100% - 48px)}.shut .head{opacity:1}
   #input .fold{display:flex;gap:10px;width:100%;min-height:50px;padding:0;border:0;border-radius:6px;background:none;justify-content:flex-start;font-size:17px;font-weight:700}.fold::before{content:'';position:absolute;inset:0 -14px auto;height:50px}
   .fold::after{content:'›';width:12px;flex:none;text-align:center;font-size:20px;line-height:1;font-weight:400;color:var(--mut)}.fold[aria-expanded=true]::after{transform:rotate(90deg)}
@@ -163,6 +173,9 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
   #input .head .file{flex:1 0 100%;margin:0 0 10px;border-color:var(--line)}
   /* The box of the recording is a button itself */
   #input #rec .head .file{position:absolute;width:1px;height:1px;min-height:0;margin:0;opacity:0;pointer-events:none}#rec:has(.file :focus-visible) #tape{outline:3px solid var(--g);outline-offset:1px}
+  #recs{text-align:center}#recs #law{margin-top:12px}#recs:not([data-mode=idle]) #law{display:none}#recs #tapes{text-align:left}#tape:not([data-mode=idle]) #choose{display:none}#tape[data-mode=idle] :is(.name,.why){display:none}#choose{width:100%;min-height:44px}#tape[data-mode=idle]{height:auto;padding:0;border:0;background:none}
+  /* The bar has room for one row */
+  #live{padding:0 8px}#live span,#bar:has(#live:not([hidden])) :is(#by,#old){display:none}
   #tape:has(#new:not([hidden])){padding-bottom:56px}
   #input #details{margin-top:10px;padding-block:0}#details summary>span:nth-child(2){font-size:17px;font-weight:700}
   #input .go button{flex:1 1 0;width:auto;padding:0 8px}

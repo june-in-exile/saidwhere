@@ -8,7 +8,7 @@ You need a transcript or a recording. The summary is optional.
 
 - **The summary** goes on the left: paste it, or choose a Markdown or TXT file. Leave it empty and the AI writes one.
 - **The transcript** goes in the middle: paste it, or choose an SRT, VTT, Markdown, JSON or TXT file, with or without times. It is drawn as a sound wave, higher where more is said.
-- **The recording**, on the right, is for when you have no transcript: it is made into one ([see below](#starting-from-a-recording)). So it is one or the other. While there is a transcript, the recording is greyed out, and the other way round. Clear the transcript, or remove the recording, to switch.
+- **The recording**, on the right, is for when you have no transcript: it is made into one ([see below](#starting-from-a-recording)). You can add a file or [record the meeting here](#recording-the-meeting-here). So it is one or the other. While there is a transcript, the recording is greyed out, and the other way round. Clear the transcript, or remove the recording, to switch.
 
 **Start a new meeting**, under Recording, empties the boxes for the next one. The meeting you have now stays under [Meetings](#earlier-meetings). When it can't be kept, the page says so and asks once more.
 
@@ -64,6 +64,20 @@ Exports don't carry the flags. To export only what you have checked, choose **Ch
 If the times of the transcript and the recording are too far apart, a note in amber on top says that they may be from different meetings. You can go on all the same, or load another one. Times of day, such as 14:00, can't be compared.
 
 The recording is still there when you go back (the arrow at the top right) and open the summary again, until you reload the page.
+
+## Recording the meeting here
+
+**Record**, in the Recording box, records with your microphone. It doesn't record what comes out of a video call when you wear headphones. Tell everyone that you are recording. In some places the law requires their consent.
+
+You can pause, and go to another tab meanwhile: the time in the bar on top leads back. On a phone, keep the screen on, because locking it can stop the recording. If the microphone is taken away, for example by a call, the page pauses or stops and keeps what it has.
+
+After **Stop** you can listen to it, and then:
+
+- **Use for Transcript** goes on as with [a recording you add](#starting-from-a-recording). Its date becomes the date of the meeting.
+- **Download** saves it as a file.
+- **Discard** deletes it, after asking once. Nothing else does: **Remove**, or a new meeting, only puts it into the list below the boxes.
+
+A recording is only in this tab, so a reload loses it. Download it if you want to keep it. Until you have stopped and chosen, the other boxes are locked, except the summary and the details.
 
 ## Starting from a recording
 

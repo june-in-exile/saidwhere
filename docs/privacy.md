@@ -9,3 +9,5 @@ Every meeting you open, with its transcript, its summary, your ticks and edits a
 When you open `index.html` from disk, the browser lets every other HTML file opened from your computer read that storage. So the API keys are then kept only in the tab, until you close it, and **Meetings** has a switch that does the same with your meetings. Such a file could also turn that switch back on. The meetings of a tab that is open stay in it all the same, until you turn the switch on there yourself. But a tab you open after that keeps new meetings where every file can read them, so look at the switch first when a meeting is confidential.
 
 **Said Where?** sends the whole transcript to whoever runs the service, unless it is a machine of your own.
+
+**A recording you make here** stays in the tab, in memory only, until you download or discard it or close the tab. The microphone is on from **Record** until **Stop**, also while paused. The sound is sent only when you use it for a transcript, like any recording you add, and its file name, which has the date and time, goes along.

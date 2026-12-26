@@ -2,14 +2,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cardStates } from '../src/cards.js';
 
-const none = { text: '', read: false, summary: '', given: false, recording: false, wrong: {} }, on = o => cardStates({ ...none, ...o });
+const none = { text: '', read: false, summary: '', given: false, recording: false, own: false, runs: '', wrong: {} }, on = o => cardStates({ ...none, ...o });
 
 test('a closed card says what is in it', () => {
-  assert.deepEqual(on({}), { recording: '', transcript: '', summary: '' });
-  assert.deepEqual(on({ text: 'x', read: true, summary: 'y' }), { recording: '', transcript: 'added', summary: 'added' });
+  assert.deepEqual(on({}), { record: '', recording: '', transcript: '', summary: '' });
+  assert.deepEqual(on({ text: 'x', read: true, summary: 'y' }), { record: '', recording: '', transcript: 'added', summary: 'added' });
   assert.equal(on({ given: true }).summary, 'added'); assert.equal(on({ summary: ' \n' }).summary, '');
-  assert.deepEqual(on({ recording: true }), { recording: 'added', transcript: 'from the recording', summary: '' });
+  assert.deepEqual(on({ recording: true }), { record: '', recording: 'added', transcript: 'from the recording', summary: '' });
   assert.equal(on({ recording: true, text: 'x', read: true }).recording, 'added');
+});
+test('a closed card tells a recording made here from one that was added', () => {
+  const o = on({ recording: true, own: true }); assert.deepEqual([o.record, o.recording, o.transcript], ['recorded', '', 'from the recording']); assert.equal(on({ runs: 'paused' }).record, 'paused');
 });
 test('a closed card says when something went wrong in it', () => {
   assert.equal(on({ text: 'x' }).transcript, 'can’t be read');

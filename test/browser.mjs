@@ -64,7 +64,7 @@ async function flow(url, browser, tmp) {
   p.on('console', m => { if (['error', 'warning'].includes(m.type())) noise.push(m.text()) }); p.on('pageerror', e => noise.push(e.message));
   ctx.on('request', r => { if (!/^(data|blob|about):/.test(r.url()) && !r.url().startsWith(ai.at)) asked.push(r.url()) });
   const { v, off, pick, dropped, says } = helpers(p);
-  const boxes = (all = '') => p.evaluate(all => JSON.stringify([...document.querySelectorAll('#input :is(button,.file,textarea,summary,h2,p)')].filter(e => !e.closest('#dhint') && !e.matches('.two .note,#tape button,.fold') && (all || !e.closest('.fields'))).map(e => { const r = e.getBoundingClientRect(); return [r.x, r.y + (getComputedStyle(e.closest('.go') || e).position === 'fixed' || !r.width ? 0 : scrollY), r.width, r.height] })), all);
+  const boxes = (all = '') => p.evaluate(all => JSON.stringify([...document.querySelectorAll('#input :is(button,.file,textarea,summary,h2,p)')].filter(e => !e.closest('#dhint') && !e.matches('.two .note,#tape *,.fold') && (all || !e.closest('.fields'))).map(e => { const r = e.getBoundingClientRect(); return [r.x, r.y + (getComputedStyle(e.closest('.go') || e).position === 'fixed' || !r.width ? 0 : scrollY), r.width, r.height] })), all);
   const saved = async (id, at = p) => { const [d] = await Promise.all([p.waitForEvent('download'), at.locator(id).click()]); return [d.suggestedFilename(), readFileSync(await d.path(), 'utf8')] };
   const copied = async (id, at = p) => { await p.evaluate(() => navigator.clipboard.writeText('')); await at.locator(id).click(); return p.evaluate(async () => { for (let i = 0; i < 50; i++) { const t = await navigator.clipboard.readText(); if (t) return t; await new Promise(f => setTimeout(f, 20)) } }) };
   const card = n => v.locator('.cl').nth(n), opened = () => v.locator('.cl').first().waitFor();
@@ -444,7 +444,7 @@ async function firstTime(url, browser) {
     /* Once there is a summary for what is in the boxes, Open Summary stands out instead of Said Where?, and nothing moves. Another summary turns it back, and the older one can still be opened */
     const row = () => p.evaluate(() => ['mind', 'anote', 'go'].map(i => { const { x, y, width, height } = document.getElementById(i).getBoundingClientRect(); return [x, y + (innerWidth < 641 ? 0 : scrollY), width, height] })), looks = () => p.evaluate(() => ['mind', 'go'].map(i => getComputedStyle(document.getElementById(i)).backgroundColor)), size = p.viewportSize();
     for (const width of [1280, 700, 390, 320]) {
-      const put = async (k, t) => { await helpers(p).card(k); await p.fill(k === 'summary' ? '#stext' : '#ttext', t) }; await p.setViewportSize({ width, height: 800 }); await p.waitForFunction(w => (document.querySelector('.two').firstElementChild.dataset.slot === 'recording') === w < 641, width); await put('transcript', ''); await put('summary', ''); const at = await row(), [main, plain] = await looks(); assert.notEqual(main, plain); assert.equal(at[0][2], at[2][2]); assert.equal(at[0][3], at[2][3]);
+      const put = async (k, t) => { await helpers(p).card(k); await p.fill(k === 'summary' ? '#stext' : '#ttext', t) }; await p.setViewportSize({ width, height: 800 }); await p.waitForFunction(w => !!document.querySelector('#recs #mic') === w < 641, width); await put('transcript', ''); await put('summary', ''); const at = await row(), [main, plain] = await looks(); assert.notEqual(main, plain); assert.equal(at[0][2], at[2][2]); assert.equal(at[0][3], at[2][3]);
       await put('transcript', TALK); assert.deepEqual(await looks(), [plain, main]); assert.deepEqual(await row(), at); assert.equal(await p.isDisabled('#mind'), false);
       await put('summary', 'Other'); assert.deepEqual(await looks(), [main, plain]); assert.deepEqual(await row(), at); assert.equal(await p.isDisabled('#go'), false); assert.match(await p.textContent('#anote'), /^Finds where each point of your summary/);
       await put('summary', ''); assert.deepEqual(await looks(), [plain, main]);
@@ -831,10 +831,12 @@ async function losses(url, browser) {
       const long = A + '\n' + Array.from({ length: 400 }, (_, i) => `[01:${String(i % 60).padStart(2, '0')}] Ann: Filler sentence number ${i} about crates.`).join('\n'); await enter(p, long, FRUIT, 'Fruit'); for (let i = 0; i < 2; i++) { await p.click('#old'); await row(p, 'Shed').locator('.to').click(); await helpers(p).says('knote', /There is no room to keep the meeting you have now/); await p.keyboard.press('Escape') }
     }],
   };
-  const only = process.env.CASE, failed = (await Promise.all(Object.entries(cases).filter(([k]) => !only || k.includes(only)).map(async ([name, [at, f]]) => {
+  const only = process.env.CASE, todo = Object.entries(cases).filter(([k]) => !only || k.includes(only)), said = [], run = async ([name, [at, f]]) => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } }), p = await ctx.newPage(), noise = []; p.on('pageerror', e => noise.push(e.message)); p.setDefaultTimeout(8000);
     try { await p.goto(at); await f(p, ctx); assert.deepEqual(noise, []) } catch (e) { return `${name}: ${String(e.message).split('\n').filter(Boolean).slice(0, 5).join(' ').slice(0, 330)}` } finally { await ctx.close() }
-  }))).filter(Boolean);
+  };
+  /* A dozen at a time: with all of them at once a busy computer is too slow for the time limits */
+  await Promise.all(Array.from({ length: 12 }, async () => { for (let c; (c = todo.shift());) said.push(await run(c)) })); const failed = said.filter(Boolean);
   assert.equal(failed.length, 0, '\n' + failed.map(x => '- ' + x).join('\n')); console.log('ok losses', url.slice(0, 7));
 }
 /* The input screen on a phone: one card open at a time, and the way to the next meeting */
@@ -844,15 +846,15 @@ async function cards(url, browser) {
   const tap = (p, k) => p.click(k === 'details' ? '#details summary' : `[data-slot=${k}] .fold`), back = async p => { await tap(p, 'transcript'); await p.fill('#ttext', A); await p.reload() }, ordered = (p, L) => p.waitForFunction(L => [...document.querySelectorAll('#input [data-slot],#details,#input .go')].map(e => e.dataset.slot || e.id || 'go').join() === L, L.join());
   const cases = {
     'the cards are closed, in the order of the screen, and one opens at a time': async p => {
-      assert.deepEqual(await slots(p), ['recording', 'transcript', 'summary', 'details', 'go']); assert.deepEqual(await shown(p), []); for (const id of ['#ttext', '#stext', '#tape', '#title', '#wave']) assert.equal(await p.isVisible(id), false, id);
-      assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('.fold')].map(b => b.innerText.trim())), ['Upload a recording', 'Transcript', 'Summary']); const y = await p.evaluate(() => [...document.querySelectorAll('.fold,#details summary')].map(b => b.getBoundingClientRect()).map(r => [r.y, r.height])); assert.ok(y.every(([, h]) => h >= 44)); assert.deepEqual(y.map(r => r[0]), y.map(r => r[0]).sort((a, b) => a - b));
-      for (const k of ['transcript', 'summary', 'details', 'recording']) { await tap(p, k); await p.waitForFunction(() => document.querySelectorAll('.two [aria-expanded=true],#details[open]').length === 1); assert.deepEqual(await shown(p), [k]) } await tap(p, 'recording'); assert.deepEqual(await shown(p), []);
+      assert.deepEqual(await slots(p), ['record', 'recording', 'transcript', 'summary', 'details', 'go']); assert.deepEqual(await shown(p), []); for (const id of ['#ttext', '#stext', '#tape', '#record', '#title', '#wave']) assert.equal(await p.isVisible(id), false, id);
+      assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('.fold')].map(b => b.innerText.trim())), ['Record', 'Upload a recording', 'Transcript', 'Summary']); const y = await p.evaluate(() => [...document.querySelectorAll('.fold,#details summary')].map(b => b.getBoundingClientRect()).map(r => [r.y, r.height])); assert.ok(y.every(([, h]) => h >= 44)); assert.deepEqual(y.map(r => r[0]), y.map(r => r[0]).sort((a, b) => a - b));
+      for (const k of ['transcript', 'summary', 'details', 'record', 'recording']) { await tap(p, k); await p.waitForFunction(() => document.querySelectorAll('.two [aria-expanded=true],#details[open]').length === 1); assert.deepEqual(await shown(p), [k]) } await tap(p, 'recording'); assert.deepEqual(await shown(p), []);
     },
     'the buttons stay at the bottom, and the last card is not under them': async p => {
       for (const width of [320, 375, 640]) { await p.setViewportSize({ width, height: 640 }); if (!(await shown(p)).includes('details')) await tap(p, 'details'); for (const y of [0, 9999]) { await p.evaluate(y => scrollTo(0, y), y); const r = await p.evaluate(() => { const g = document.querySelector('#input .go').getBoundingClientRect(), d = document.getElementById('details').getBoundingClientRect(); return [Math.round(g.bottom), d.bottom <= g.top, document.documentElement.scrollWidth] }); assert.equal(r[0], 640); assert.equal(r[2], width); if (y) assert.equal(r[1], true) } }
     },
     'a closed card says what is in it': async p => {
-      await tap(p, 'transcript'); await p.fill('#ttext', A); await tap(p, 'summary'); await p.fill('#stext', '- June'); await tap(p, 'details'); assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('.fold .state')].map(e => e.textContent)), ['', 'added', 'added']);
+      await tap(p, 'transcript'); await p.fill('#ttext', A); await tap(p, 'summary'); await p.fill('#stext', '- June'); await tap(p, 'details'); assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('.fold .state')].map(e => e.textContent)), ['', '', 'added', 'added']);
     },
     'what went wrong opens its card': async p => {
       await tap(p, 'summary'); await helpers(p).dropped('broken.srt', '{"a":1}'); await helpers(p).says('tnote', /./); assert.deepEqual(await shown(p), ['transcript']); await tap(p, 'summary'); assert.deepEqual(await shown(p), ['summary']);
@@ -864,8 +866,8 @@ async function cards(url, browser) {
       await p.fill('#ttext', A); await tap(p, 'details'); await p.fill('#wtime', '09:30'); await tap(p, 'details'); await p.evaluate(() => { document.getElementById('stext').value = '' }); await helpers(p).dropped('c.json', JSON.stringify([{ topic: 'A', claims: [{ text: 'June', cites: [[1, 'in June']] }] }])); await p.click('#go'); assert.deepEqual(await shown(p), ['details']); assert.equal(await p.evaluate(() => document.activeElement.id), 'wday');
     },
     'turning the phone keeps the text, the focus and the order of the screen': async p => {
-      await tap(p, 'transcript'); await p.fill('#ttext', A); await p.setViewportSize({ width: 900, height: 400 }); await ordered(p, ['summary', 'transcript', 'recording', 'go', 'details']); assert.equal(await p.inputValue('#ttext'), A); assert.equal(await p.evaluate(() => document.activeElement.id), 'ttext'); assert.equal(await p.isVisible('#stext'), true); assert.equal(await p.isVisible('.fold'), false);
-      await p.setViewportSize(phone); await ordered(p, ['recording', 'transcript', 'summary', 'details', 'go']); assert.deepEqual(await shown(p), ['transcript']);
+      await tap(p, 'transcript'); await p.fill('#ttext', A); await p.setViewportSize({ width: 900, height: 400 }); await ordered(p, ['record', 'summary', 'transcript', 'recording', 'go', 'details']); assert.equal(await p.inputValue('#ttext'), A); assert.equal(await p.evaluate(() => document.activeElement.id), 'ttext'); assert.equal(await p.isVisible('#stext'), true); assert.equal(await p.isVisible('.fold'), false);
+      await p.setViewportSize(phone); await ordered(p, ['record', 'recording', 'transcript', 'summary', 'details', 'go']); assert.deepEqual(await shown(p), ['transcript']);
     },
     'who comes back gets to a new meeting with two taps, and the old one is kept': async p => {
       await back(p); assert.equal(await p.inputValue('#ttext'), A); assert.deepEqual(await shown(p), []); await tap(p, 'recording'); await p.click('#new'); assert.equal(await p.inputValue('#ttext'), ''); assert.equal(await p.isDisabled('#pickrec'), false); assert.equal(await p.isVisible('#new'), false);
@@ -873,7 +875,7 @@ async function cards(url, browser) {
     },
     'what can not be kept is only left behind when the button is pressed again': async p => {
       for (const width of [1280, 375]) {
-        await p.setViewportSize({ width, height: 800 }); await p.waitForFunction(w => (document.querySelector('.two').firstElementChild.dataset.slot === 'recording') === w < 641, width); if (width < 641) await tap(p, 'transcript'); await p.fill('#ttext', '{"a":1}'); if (width < 641) await tap(p, 'recording'); await p.click('#new'); await helpers(p).says('anote', /not a meeting yet and would be lost\. Press again/); assert.equal(await p.inputValue('#ttext'), '{"a":1}');
+        await p.setViewportSize({ width, height: 800 }); await p.waitForFunction(w => !!document.querySelector('#recs #mic') === w < 641, width); if (width < 641) await tap(p, 'transcript'); await p.fill('#ttext', '{"a":1}'); if (width < 641) await tap(p, 'recording'); await p.click('#new'); await helpers(p).says('anote', /not a meeting yet and would be lost\. Press again/); assert.equal(await p.inputValue('#ttext'), '{"a":1}');
         await p.locator('#new').blur(); await p.click('#old'); await p.click('#meets .x'); await p.click('#new'); assert.equal(await p.inputValue('#ttext'), '{"a":1}', 'asks anew'); await p.click('#new'); assert.equal(await p.inputValue('#ttext'), '');
       }
     },
@@ -884,7 +886,59 @@ async function cards(url, browser) {
   }))).filter(Boolean);
   assert.equal(failed.length, 0, '\n' + failed.map(x => '- ' + x).join('\n')); console.log('ok cards', url.slice(0, 7));
 }
+/* Recording. The sound comes from a tone, because the browser's own pretended microphone doesn't start everywhere */
+async function recording(url, browser) {
+  const disk = url.startsWith('file:'), A = '[00:05] Ann: Apricots sell best in June.\n[00:20] Ben: We ordered forty crates.';
+  const mic = () => { const o = window.mic = { tracks: [], quiet: false }; navigator.mediaDevices.getUserMedia = async c => { o.asked = c; if (o.refuse) throw new DOMException('x', 'NotAllowedError'); if (o.wait) await o.wait; const x = new AudioContext(), n = x.createOscillator(), g = x.createGain(), d = x.createMediaStreamDestination(); d.channelCount = 1; g.gain.value = o.quiet ? 0 : .3; n.connect(g).connect(d); n.start(); await x.resume(); o.tracks.push(d.stream.getTracks()[0]); return d.stream } };
+  const seen = (p, id) => p.waitForFunction(id => document.getElementById(id)?.offsetHeight, id), rec = async (p, ms = 1500) => { await helpers(p).card('record'); await p.click('#record'); await seen(p, 'rstop'); await p.waitForTimeout(ms) }, stop = async p => { await p.click('#rstop'); await seen(p, 'ruse') };
+  const live = p => p.evaluate(() => mic.tracks.map(t => t.readyState)), at = p => p.evaluate(() => document.activeElement.id), service = async (p, status = 200) => { const got = []; await p.route(/ear\.example/, r => { got.push(r.request().postDataBuffer()?.length); r.fulfill({ status, headers: { 'Access-Control-Allow-Origin': '*' }, contentType: 'application/json', body: JSON.stringify(status === 200 ? { segments: [{ start: 0, end: 1, text: 'Good morning.' }, { start: 1, end: 2, text: 'Bye.' }] } : {}) }) }); await p.click('#gear'); await p.click('#svc'); for (const [k, v] of Object.entries({ url: 'https://ear.example/v1', key: 'K', model: 'm', aiurl: 'https://ear.example/v1', aikey: 'K', aimodel: 'm' })) await p.fill('#' + k, v); await p.click('#saveset'); return got };
+  const LOCKED = ['ttext', 'old', 'mind', 'go', 'pickrec'];
+  const cases = {
+    'a recording can be paused, heard, used, and tried again when the service fails': async p => {
+      const got = await service(p, 401); await rec(p); assert.equal(await at(p), 'rstop'); await helpers(p).says('live', /^Recording 0:0/); await p.click('#rpause'); await helpers(p).says('live', /^Paused/); assert.equal(await at(p), 'rresume'); assert.match(await p.textContent('#rhint'), /microphone is still on/i); const t = await p.textContent('#rtime'); await p.waitForTimeout(1200); assert.equal(await p.textContent('#rtime'), t); await p.click('#rresume'); await stop(p);
+      assert.equal(await at(p), 'ruse'); assert.deepEqual(await live(p), ['ended']); assert.equal(await p.isVisible('#live'), false); const long = await p.evaluate(() => new Promise(r => { const a = document.getElementById('rplay'); if (a.duration) r(a.duration); a.onloadedmetadata = () => r(a.duration) })); assert.ok(long > 1 && long < 5, `${long}`);
+      await p.click('#ruse'); assert.match(await p.textContent('#which'), /^recording-\d{14}\.(m4a|webm)$/); await p.click('#start'); await helpers(p).says('hnote', /API key/); await p.click('#stop'); assert.match(await p.textContent('#rstat'), /^recording-/); assert.match(await p.inputValue('#when'), /^\d{4}-\d\d-\d\d \d\d:\d\d$/); assert.equal(await p.isDisabled('#ttext'), true); assert.equal(await p.isDisabled('#mind'), false);
+      const when = await p.inputValue('#when'); await p.unroute(/ear\.example/); await service(p); await p.click('#mind'); await p.click('#start'); await p.waitForFunction(() => document.getElementById('ttext').value.includes('Good morning')); await p.keyboard.press('Escape'); assert.ok(got[0] > 1000); assert.equal(await p.inputValue('#when'), when); assert.equal(await p.inputValue('#title'), '');
+    },
+    'while a recording runs, nothing else can take its place': async p => {
+      await rec(p); for (const id of LOCKED) assert.equal(await p.isDisabled('#' + id), true, id); await helpers(p).says('anote', /^Finish the recording first/); assert.equal(await p.isDisabled('#stext'), false); await helpers(p).card('summary'); await p.fill('#stext', '- June');
+      await helpers(p).dropped('other.srt', A); await helpers(p).dropped('c.json', '[{"topic":"A","claims":[{"text":"x","cites":[[1,"y"]]}]}]'); await p.evaluate(() => document.getElementById('demo').click()); await p.waitForTimeout(200); assert.equal(await p.inputValue('#ttext'), ''); assert.equal(await p.inputValue('#stext'), '- June'); assert.equal(p.url(), url);
+      await p.evaluate(() => { Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); delete document.visibilityState; document.dispatchEvent(new Event('visibilitychange')) }); assert.deepEqual(await live(p), ['live']);
+      await p.click('#live'); assert.equal(await p.isVisible('#rstop'), true); await stop(p); for (const id of LOCKED) assert.equal(await p.isDisabled('#' + id), true, id); await p.click('#rdiscard'); assert.equal(await p.isVisible('#ruse'), true); await p.click('#rdiscard'); await seen(p, 'record'); assert.equal(await at(p), 'record'); assert.equal(await p.isDisabled('#ttext'), false); assert.equal(await p.locator('#tapes li').count(), 0);
+    },
+    'a refusal, a cancel and an interruption say what happened': async p => {
+      await helpers(p).card('record'); await p.evaluate(() => { mic.refuse = true }); await p.click('#record'); await helpers(p).says('rstat', /not allowed/); assert.equal(await at(p), 'record'); await p.evaluate(() => { mic.refuse = false; mic.wait = new Promise(r => { mic.go = r }) }); await p.click('#record'); await p.click('#rcancel'); assert.equal(await at(p), 'record'); await p.evaluate(() => mic.go()); await p.waitForFunction(() => mic.tracks[0]?.readyState === 'ended'); assert.equal(await p.isVisible('#rstop'), false);
+      await rec(p); await p.evaluate(() => { const t = mic.tracks.at(-1); t.stop(); t.onended() }); await seen(p, 'ruse'); await helpers(p).says('rstat', /^Recording stopped at 0:0\d \(the microphone was interrupted\)\. What was recorded is kept\.$/);
+      await p.click('#rdiscard'); await p.click('#rdiscard'); await rec(p, 300); await p.evaluate(() => mic.tracks.at(-1).onmute()); await seen(p, 'rresume'); await helpers(p).says('rstat', /paused/);
+    },
+    'a browser that only records WebM still shows how long it is': async p => {
+      await p.evaluate(() => { const can = MediaRecorder.isTypeSupported; MediaRecorder.isTypeSupported = t => /webm/.test(t) && can.call(MediaRecorder, t) }); await service(p); await rec(p, 2500); await stop(p); const long = await p.evaluate(() => new Promise(r => { const a = document.getElementById('rplay'), go = () => r(a.duration); if (a.readyState) go(); else a.onloadedmetadata = go })); assert.ok(long > 2 && long < 5, `${long}`);
+      await p.click('#ruse'); assert.match(await p.textContent('#which'), /\.webm$/); await p.click('#stop'); await p.click('#rdrop'); assert.equal(await p.inputValue('#when'), '', 'the date goes with it');
+    },
+    'a large file that can not be cut up is not sent': async p => { const got = await service(p); await helpers(p).pick('recording', { name: 'long.mp3', mimeType: 'audio/mpeg', buffer: Buffer.alloc(25e6, 7) }); await p.click('#start'); await helpers(p).says('hnote', /can’t read this recording/); assert.equal(got.length, 0) },
+    'silence is noticed': async p => { await p.evaluate(() => { mic.quiet = true }); await rec(p, 0); await helpers(p).says('rhint', /No sound from the microphone/) },
+    'removing a recording does not delete it, and neither does the next meeting': async p => {
+      await service(p); await rec(p); await stop(p); await p.click('#ruse'); await p.click('#stop'); await p.click('#rdrop'); assert.match(await p.textContent('#tapes li'), /^Unsaved recording, [A-Z][a-z]{2} \d+ \d\d:\d\d, \d+ sec/); assert.equal(await p.isDisabled('#ttext'), false);
+      const [d] = await Promise.all([p.waitForEvent('download'), p.locator('#tapes button', { hasText: 'Download' }).click()]); assert.match(d.suggestedFilename(), /^recording-\d{14}\./); assert.ok(readFileSync(await d.path()).length > 1000); assert.equal(await p.locator('#tapes li').count(), 1);
+      await p.locator('#tapes button', { hasText: 'Use' }).click(); await p.click('#start'); await p.waitForFunction(() => document.getElementById('ttext').value.includes('Good morning')); await p.keyboard.press('Escape'); await helpers(p).card('record'); await p.click('#new2'); assert.equal(await p.inputValue('#ttext'), ''); assert.equal(await p.locator('#tapes li').count(), 1);
+    },
+    'leaving the page warns while a recording is only in memory': async p => {
+      const asks = async () => { const d = p.waitForEvent('dialog', { timeout: 1500 }).then(async d => { await d.dismiss(); return d.type() }, () => ''); p.evaluate(() => location.reload()).catch(() => { }); return d }; await rec(p); assert.equal(await asks(), 'beforeunload'); await stop(p); assert.equal(await asks(), 'beforeunload'); await p.click('#rdiscard'); await p.click('#rdiscard'); assert.equal(await asks(), '');
+    },
+    'everything of it fits, also on the narrowest phone': async p => {
+      for (const [width, height] of [[320, 640], [390, 800], [641, 800], [820, 1100], [1001, 760], [1280, 800], [1280, 1000]]) {
+        await p.setViewportSize({ width, height }); await p.waitForFunction(w => !!document.querySelector('#recs #mic') === w < 641, width); const fits = async what => { const r = await p.evaluate(() => { const box = document.querySelector('#mic').parentElement, b = box.getBoundingClientRect(); return [document.documentElement.scrollWidth, box.scrollHeight - box.clientHeight, [...box.querySelectorAll('button,p,audio')].filter(e => e.offsetHeight).filter(e => { const r = e.getBoundingClientRect(); return r.left < b.left || r.right > b.right || innerWidth < 641 && e.matches('#mic button') && r.height < 44 }).map(e => e.id)] }); assert.deepEqual(r, [width, r[1] > 1 ? 'cut off' : r[1], []], `${what} at ${width}x${height}`) };
+        await helpers(p).card('record'); await fits('idle'); await rec(p, 300); await fits('recording'); assert.equal(await p.evaluate(() => document.getElementById('bar').offsetHeight < 60), true, 'the bar has one row'); await p.click('#rpause'); await fits('paused'); await p.click('#rresume'); await stop(p); await fits('stopped'); await p.click('#rdiscard'); await p.click('#rdiscard');
+      }
+    },
+  };
+  const only = process.env.CASE, failed = []; for (const width of [1280, 375]) failed.push(...await Promise.all(Object.entries(cases).filter(([k]) => (!only || k.includes(only)) && (width > 641 || !/^(everything|silence|leaving|a large|a browser)/.test(k))).map(async ([name, f]) => {
+    const ctx = await browser.newContext({ viewport: { width, height: 800 } }), p = await ctx.newPage(), noise = []; p.on('pageerror', e => noise.push(e.message)); p.setDefaultTimeout(8000); await p.addInitScript(mic);
+    try { await p.goto(url); await f(p); assert.deepEqual(noise, []) } catch (e) { return `${name} (${width}): ${String(e.message).split('\n').filter(Boolean).slice(0, 6).join(' ').slice(0, 400)}` } finally { await ctx.close() }
+  })));
+  const bad = failed.filter(Boolean); assert.equal(bad.length, 0, '\n' + bad.map(x => '- ' + x).join('\n')); console.log('ok recording', url.slice(0, 7));
+}
 /* At the same time, each in a browser of its own, because they use the clipboard. ONLY=lengths,flow runs just those */
 const disk = pathToFileURL(join(root, 'index.html')).href, alone = async (f, url) => { if (process.env.ONLY && !process.env.ONLY.split(',').includes(f.name)) return; const c = await chromium.launch({ channel: 'chrome' }); try { await f(url, c, mkdtempSync(join(tmp, 'run-'))) } finally { await c.close() } };
-const done = await Promise.allSettled([alone(firstTime, disk), alone(transcribing, disk), alone(lengths, disk), alone(splitting, disk), alone(aloud, disk), alone(meetings, disk), alone(stored, disk), alone(stored, `http://127.0.0.1:${server.address().port}/`), alone(losses, `http://127.0.0.1:${server.address().port}/`), alone(cards, `http://127.0.0.1:${server.address().port}/`), alone(flow, disk), alone(flow, `http://127.0.0.1:${server.address().port}/`)]);
+const done = await Promise.allSettled([alone(firstTime, disk), alone(transcribing, disk), alone(lengths, disk), alone(splitting, disk), alone(aloud, disk), alone(meetings, disk), alone(stored, disk), alone(stored, `http://127.0.0.1:${server.address().port}/`), alone(losses, `http://127.0.0.1:${server.address().port}/`), alone(cards, `http://127.0.0.1:${server.address().port}/`), alone(recording, `http://127.0.0.1:${server.address().port}/`), alone(flow, disk), alone(flow, `http://127.0.0.1:${server.address().port}/`)]);
 server.close(); rmSync(tmp, { recursive: true }); { const bad = done.filter(r => r.reason); for (const r of bad.slice(1)) console.error(r.reason); if (bad.length) throw bad[0].reason }
