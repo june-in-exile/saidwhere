@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<!-- Nothing may be loaded. The only things ever sent are a recording, the prompt and a request for the list of models, to the services the reader chose, or to this site's free one when they chose that. The page shown inside this one may send nothing at all, see src/viewer.js -->
+<!-- Nothing may be loaded. The microphone is used only after Record, and what it records stays here. The only things ever sent are a recording, the prompt and a request for the list of models, to the services the reader chose, or to this site's free one when they chose that. The page shown inside this one may send nothing at all, see src/viewer.js -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; media-src blob: 'self'; connect-src https: http:; base-uri 'none'; form-action 'none'">
 <title>Saidwhere</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cstyle%3Esvg%7Bcolor%3A%23141414%7D%40media(prefers-color-scheme%3Adark)%7Bsvg%7Bcolor%3A%23f5f2ec%7D%7D%3C%2Fstyle%3E%3Cg%20fill%3D%22currentColor%22%20opacity%3D%22.6%22%3E%3Crect%20x%3D%222%22%20y%3D%2228%22%20width%3D%2210%22%20height%3D%2218%22%20rx%3D%225%22%2F%3E%3Crect%20x%3D%2218%22%20y%3D%2218%22%20width%3D%2210%22%20height%3D%2238%22%20rx%3D%225%22%2F%3E%3Crect%20x%3D%2252%22%20y%3D%2224%22%20width%3D%2210%22%20height%3D%2226%22%20rx%3D%225%22%2F%3E%3C%2Fg%3E%3Cpath%20fill%3D%22%23DC6831%22%20d%3D%22M40%202A9.5%209.5%200%200%201%2045%2019.6V57A5%205%200%200%201%2035%2057V19.6A9.5%209.5%200%200%201%2040%202Z%22%2F%3E%3C%2Fsvg%3E">
@@ -88,23 +88,33 @@ button:disabled{opacity:.45;cursor:default}
 /* The summary, and then either a transcript or a recording, with an "or" on the gap between the two. The summary has a row of its own when three don't fit */
 .two{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 #rec{position:relative}#rec::before{content:'or';position:absolute;z-index:1;left:-23px;top:50%;translate:0 -50%;box-sizing:border-box;width:28px;height:28px;border:1px solid var(--line);border-radius:50%;background:var(--bg);color:var(--mut);font-size:13px;line-height:25px;text-align:center}
-#tape{position:relative;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:12px 15px;border:1px dashed var(--line);border-radius:8px;background:var(--field);text-align:center;font-size:15px;line-height:21px;cursor:pointer}
+#tape{position:relative;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:12px 15px;border:1px dashed var(--line);border-radius:8px;background:var(--field);text-align:center;font-size:15px;line-height:21px}
 #tape .name{overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}#tape .name.has{font-weight:600}#tape .why{color:var(--mut);font-size:14px}#tape .acts{position:absolute;bottom:8px;display:flex;gap:4px}#tape:has(#new:not([hidden])){padding-bottom:52px}#new{color:var(--g)}
 /* Closed, because the other one is there. What says why stays easy to read */
-.shut .head{opacity:.45}.shut textarea,.shut #tape{background:none;border-style:dashed;color:var(--mut);cursor:default}.shut .file{pointer-events:none}#rec:has(#drop:not(:disabled)) #tape{cursor:default}
+.shut .head{opacity:.45}.shut textarea,.shut #tape{background:none;border-style:dashed;color:var(--mut);cursor:default}.shut .file{pointer-events:none}
 @media(min-width:641px) and (max-width:1000px){.two{grid-template-columns:repeat(2,minmax(0,1fr))}.two [data-slot=summary]{grid-column:1/-1}}
 /* Every line keeps its height, empty or not, so nothing moves when something is added or can't be read */
 textarea{font:inherit;font-size:16px;line-height:1.5;color:inherit;display:block;width:100%;resize:none;background:var(--field);border:1px solid var(--line);border-radius:8px;padding:12px 15px}
 textarea:focus{outline:2px solid var(--g);outline-offset:-1px}
 textarea::placeholder,.fields input::placeholder{color:var(--mut);opacity:1}
 /* The note lies in the lowest lines of its box, which gives them up only while there is a note. So no empty room is kept below the box, and nothing moves when a note comes */
+/* Recording. The box shows either this or the file that was added (data-mode, see record-page.js) */
+#recs{display:none}#mic{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%}#mic .row{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}#mic .row:not(:has(>:not([hidden]))),#mic p:empty{display:none}
+#mic p,#law{font-size:13px;line-height:17px;color:var(--mut);overflow-wrap:anywhere}#mic #rstat{font-size:15px;line-height:20px;color:var(--ink)}#mic #rstat.bad{color:var(--err)}#mic #rhint.warn{color:var(--warn);font-weight:600}
+:is(#record,#rstop,#ruse,#rresume){background:var(--g);border-color:var(--g);color:var(--on);font-weight:650}#record::before,#live::before{content:'';width:10px;height:10px;margin-right:8px;border-radius:50%;background:currentColor}
+#meter{display:flex;align-items:center;gap:12px}#rtime{font-size:26px;line-height:32px;font-variant-numeric:tabular-nums}#level{display:block;width:110px;height:8px;border-radius:4px;background:var(--line);overflow:hidden}#level i{display:block;height:100%;width:0;background:var(--gfill);transition:width .2s}@media(prefers-reduced-motion:reduce){#level i{transition:none}}
+#rplay{display:block;width:100%;height:36px}#choose{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 11px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:14px;font-weight:600;cursor:pointer}#choose:hover{border-color:var(--g)}
+#live{color:var(--err);border-color:var(--err);font-weight:650;font-variant-numeric:tabular-nums}#live span{white-space:pre}:not(.shut)>.head>.file:has(:disabled){opacity:.45;pointer-events:none}body:not(.opened) #live:not([hidden]){margin-left:auto}body:not(.opened) #live:not([hidden])+#old{margin-left:0}
+@media(min-width:641px){#tape[data-mode=idle]{flex-flow:row wrap;align-content:center;gap:10px 8px;overflow:auto}#tape[data-mode=idle] :is(.name,.why){display:none}#tape[data-mode=idle] #mic{display:contents}#tape[data-mode=idle] #law{flex:1 0 100%}#tape[data-mode=idle] #rstat{order:-1;flex:1 0 100%}#tape:not([data-mode=idle]) :is(#choose,#law),#tape:is([data-mode=file],[data-mode=shut]) #mic,#tape:not([data-mode=file],[data-mode=shut],[data-mode=idle]) :is(.name,.why,.acts){display:none}}
+#tapes{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:8px}#tapes li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:8px 8px 8px 16px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:14px}#tapes span{flex:1 1 200px}#tapes .sure,#rdiscard.sure{color:var(--err);border-color:var(--err)}
 #stext,#ttext,#tape{height:224px}.two .note{position:relative;box-sizing:border-box;height:68px;margin:-69px 1px 1px;-webkit-line-clamp:3;padding:5px 14px 0;line-height:19px;pointer-events:none}.two .note:not(:empty){border-top:1px solid var(--line);border-bottom:4px solid transparent}
 .two textarea:has(+.note:not(:empty)){border-bottom:69px solid var(--field);outline:1px solid var(--line);outline-offset:-1px}.two textarea:has(+.note:not(:empty)):focus{outline:2px solid var(--g)}.two .over textarea:has(+.note:not(:empty)),.two .over:has(.note:not(:empty)) textarea{border-bottom-color:var(--field);outline-color:var(--gfill)}
 /* What went wrong can take a line more */
 .two .note.bad{height:87px;margin-top:-88px;-webkit-line-clamp:4}.two textarea:has(+.note.bad:not(:empty)){border-bottom-width:88px}
 /* In a low window, such as a tablet on its side, the main button stays in sight */
 @media(max-height:860px){#stext,#ttext,#tape{height:200px}}
-@media(min-width:641px) and (max-width:1000px){#stext{height:120px}#ttext,#tape{height:180px}}
+@media(min-width:1001px) and (max-width:1160px) and (max-height:860px){#stext,#ttext,#tape{height:222px}}
+@media(min-width:641px) and (max-width:1000px){#stext{height:120px}#ttext,#tape{height:240px}}
 .head{display:flex;gap:12px;align-items:center;min-height:36px;margin-bottom:12px}
 .head h2{flex:1;font-size:19px;line-height:28px;font-weight:700}
 /* What is not the next thing to do is only text, until the pointer is on it */
@@ -193,7 +203,7 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
   #input main>.go{position:fixed;z-index:4;left:0;right:0;bottom:0;flex-wrap:wrap;gap:6px 10px;margin:0;padding:6px 16px max(10px,env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
   #input :is(.file,button){min-height:44px}#stext,#tape{height:160px}#ttext{height:192px}.two{grid-template-columns:minmax(0,1fr);gap:10px}#rec::before{display:none}
   /* Cards that open from their name. The press counts on the whole row, with the icon */
-  .plain,#input [data-slot]:not(.open) :is(.file,textarea,.note,#tape){display:none}#input .two .panel{padding-block:4px}#input .two .open{padding-bottom:14px}
+  #recs{display:block}.plain,#input [data-slot]:not(.open) :is(.file,textarea,.note,#tape,#mic,#law,#tapes){display:none}#input .two .panel{padding-block:4px}#input .two .open{padding-bottom:14px}
   .head{position:relative;flex-wrap:wrap;margin:0}.head h2{flex:1 0 calc(100% - 48px)}.shut .head{opacity:1}
   #input .fold{display:flex;gap:10px;width:100%;min-height:50px;padding:0;border:0;border-radius:6px;background:none;justify-content:flex-start;font-size:17px;font-weight:700}.fold::before{content:'';position:absolute;inset:0 -14px auto;height:50px}
   .fold::after{content:'›';width:12px;flex:none;text-align:center;font-size:20px;line-height:1;font-weight:400;color:var(--mut)}.fold[aria-expanded=true]::after{transform:rotate(90deg)}
@@ -201,6 +211,9 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
   #input .head .file{flex:1 0 100%;margin:0 0 10px;border-color:var(--line)}
   /* The box of the recording is a button itself */
   #input #rec .head .file{position:absolute;width:1px;height:1px;min-height:0;margin:0;opacity:0;pointer-events:none}#rec:has(.file :focus-visible) #tape{outline:3px solid var(--g);outline-offset:1px}
+  #recs{text-align:center}#recs #law{margin-top:12px}#recs:not([data-mode=idle]) #law{display:none}#recs #tapes{text-align:left}#tape:not([data-mode=idle]) #choose{display:none}#tape[data-mode=idle] :is(.name,.why){display:none}#choose{width:100%;min-height:44px}#tape[data-mode=idle]{height:auto;padding:0;border:0;background:none}
+  /* The bar has room for one row */
+  #live{padding:0 8px}#live span,#bar:has(#live:not([hidden])) :is(#by,#old){display:none}
   #tape:has(#new:not([hidden])){padding-bottom:56px}
   #input #details{margin-top:10px;padding-block:0}#details summary>span:nth-child(2){font-size:17px;font-weight:700}
   #input .go button{flex:1 1 0;width:auto;padding:0 8px}
@@ -215,7 +228,7 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
 
 </style></head><body>
 <!-- The icons, drawn with the line of the element that uses them -->
-<svg hidden fill="none" stroke="currentColor"><symbol id="i-wave" viewBox="0 0 24 24"><path d="M4 10v4M8 6.5v11M12 3.5v17M16 7.5v9M20 10v4"/></symbol><symbol id="i-ai" viewBox="0 0 24 24"><path d="M10 6l1.7 4.3L16 12l-4.3 1.7L10 18l-1.7-4.3L4 12l4.3-1.7z"/><path d="M18.5 3v4M16.5 5h4M18.5 17v4M16.5 19h4"/></symbol><symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13.5a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7l-1.5 1.5M14 10.5a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7l1.5-1.5"/></symbol><symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15.5" r="4.7"/><path d="M11.4 12.1L20 3.5M16.5 7l3 3M13.8 9.7l2.2 2.2"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></symbol><symbol id="i-hid" viewBox="0 0 24 24"><path d="M9.8 5.8A9 9 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.8 3.5M6.3 7.2A16.5 16.5 0 0 0 2.5 12S6 18.5 12 18.5a9 9 0 0 0 4.4-1.2M10 10a2.8 2.8 0 0 0 4 4M4 4l16 16"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="M6.5 9.5l5.5 5.5 5.5-5.5"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.8"/><path d="M12 11v5M12 7.8v.1"/></symbol><symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3.5h8l4 4v13H6zM9 12h6M9 15.5h6"/></symbol><symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 4.5h14a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-7L7.5 20.5v-4H5A1.5 1.5 0 0 1 3.5 15V6A1.5 1.5 0 0 1 5 4.5zM8 9h8M8 12.5h5"/></symbol><symbol id="i-old" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5M4 4v4.5h4.5M12 7.8V12l3 2"/></symbol><symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 2.8V6.5M16 2.8V6.5"/></symbol></svg>
+<svg hidden fill="none" stroke="currentColor"><symbol id="i-wave" viewBox="0 0 24 24"><path d="M4 10v4M8 6.5v11M12 3.5v17M16 7.5v9M20 10v4"/></symbol><symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></symbol><symbol id="i-ai" viewBox="0 0 24 24"><path d="M10 6l1.7 4.3L16 12l-4.3 1.7L10 18l-1.7-4.3L4 12l4.3-1.7z"/><path d="M18.5 3v4M16.5 5h4M18.5 17v4M16.5 19h4"/></symbol><symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13.5a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7l-1.5 1.5M14 10.5a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7l1.5-1.5"/></symbol><symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15.5" r="4.7"/><path d="M11.4 12.1L20 3.5M16.5 7l3 3M13.8 9.7l2.2 2.2"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></symbol><symbol id="i-hid" viewBox="0 0 24 24"><path d="M9.8 5.8A9 9 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.8 3.5M6.3 7.2A16.5 16.5 0 0 0 2.5 12S6 18.5 12 18.5a9 9 0 0 0 4.4-1.2M10 10a2.8 2.8 0 0 0 4 4M4 4l16 16"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="M6.5 9.5l5.5 5.5 5.5-5.5"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.8"/><path d="M12 11v5M12 7.8v.1"/></symbol><symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3.5h8l4 4v13H6zM9 12h6M9 15.5h6"/></symbol><symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 4.5h14a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-7L7.5 20.5v-4H5A1.5 1.5 0 0 1 3.5 15V6A1.5 1.5 0 0 1 5 4.5zM8 9h8M8 12.5h5"/></symbol><symbol id="i-old" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5M4 4v4.5h4.5M12 7.8V12l3 2"/></symbol><symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 2.8V6.5M16 2.8V6.5"/></symbol></svg>
 <!-- One bar for every screen: the logo, the name and the light/dark button never move -->
 <header id="bar">
   <span id="logo" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><g fill="currentColor" opacity=".6"><rect x="2" y="28" width="10" height="18" rx="5"/><rect x="18" y="18" width="10" height="38" rx="5"/><rect x="52" y="24" width="10" height="26" rx="5"/></g><path fill="#DC6831" d="M40 2A9.5 9.5 0 0 1 45 19.6V57A5 5 0 0 1 35 57V19.6A9.5 9.5 0 0 1 40 2Z"/></svg></span><h1>Saidwhere</h1>
@@ -224,6 +237,8 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
   <!-- Back and Export show only once a summary is open, so they sit left of the buttons that are always there, which then never move -->
   <button id="back" class="res ic" aria-label="Back" data-tip="Back. Everything you entered is still there"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4.5M11 5.5L4.5 12l6.5 6.5"/></svg></button>
   <button id="out" class="res ic" aria-label="Export" data-tip="Export" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7.5 8.3L12 3.8l4.5 4.5M4.5 13v5A2.5 2.5 0 0 0 7 20.5h10a2.5 2.5 0 0 0 2.5-2.5v-5"/></svg></button>
+  <!-- Only while a recording runs: the way back to it -->
+  <button id="live" hidden><span></span><b></b></button>
   <button id="old" class="ic" data-tip="Meetings kept in this browser" aria-haspopup="dialog" aria-label="Meetings"><svg class="i" aria-hidden="true"><use href="#i-old"/></svg></button>
   <button id="gear" class="ic" aria-label="Settings" data-tip="Settings" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.1"/><path d="M19.2 14.8a1.5 1.5 0 0 0 .3 1.7l.1.1a1.9 1.9 0 1 1-2.7 2.7l-.1-.1a1.5 1.5 0 0 0-2.6 1.1v.2a1.9 1.9 0 0 1-3.8 0v-.1a1.5 1.5 0 0 0-2.7-1.1l-.1.1a1.9 1.9 0 1 1-2.7-2.7l.1-.1a1.5 1.5 0 0 0-1.1-2.6h-.2a1.9 1.9 0 0 1 0-3.8h.1a1.5 1.5 0 0 0 1.1-2.7l-.1-.1a1.9 1.9 0 1 1 2.7-2.7l.1.1a1.5 1.5 0 0 0 1.7.3 1.5 1.5 0 0 0 .9-1.4v-.2a1.9 1.9 0 0 1 3.8 0v.1a1.5 1.5 0 0 0 2.6 1.1l.1-.1a1.9 1.9 0 1 1 2.7 2.7l-.1.1a1.5 1.5 0 0 0 1.1 2.6h.2a1.9 1.9 0 0 1 0 3.8h-.1a1.5 1.5 0 0 0-1.3.9z"/></svg></button>
   <a id="by" href="https://github.com/june-in-exile/saidwhere" target="_blank" rel="noopener" aria-label="Saidwhere on GitHub" data-tip="Opens the Saidwhere repository on GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.4-5.27 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg></a>
@@ -246,6 +261,10 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
     <div id="intake"><h2 id="h9">Your meeting</h2><p id="need">Add a transcript or a recording. The summary can be left out.</p></div>
     <!-- In the order of the screen with the result: the summary left, what it is checked against right. On a phone each is a card that opens from its name, in another order (arrange in app.js) -->
     <div class="two">
+      <!-- Recording has a card of its own on a phone. On a wide screen what is in it (#mic, #law) stands in the box of the recording, see arrange in app.js -->
+      <section class="panel" id="recs" aria-labelledby="h10" data-slot="record">
+        <div class="head"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-mic"/></svg></span><h2 id="h10"><button class="fold" aria-expanded="false"><span>Record</span><span class="state"></span></button></h2></div>
+      </section>
       <section class="panel" aria-labelledby="h2" data-slot="summary">
         <div class="head"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-doc"/></svg></span><h2 id="h2"><span class="plain">Summary</span><button class="fold" aria-expanded="false"><span>Summary</span><span class="state"></span></button></h2><label class="file">Choose File<input type="file" accept=".md,.markdown,.txt,.json" aria-label="Choose the summary file"></label></div>
         <textarea id="stext" aria-label="Summary" aria-describedby="mnote" spellcheck="false" autocomplete="off" placeholder="Paste the summary to check, or leave it empty and AI writes one"></textarea>
@@ -258,10 +277,23 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
       </section>
       <!-- Either a transcript or a recording: while there is one, the other is closed and says why. With a transcript, the recording is loaded in the summary, to listen along -->
       <section class="panel" id="rec" aria-labelledby="h7" data-slot="recording">
-        <div class="head"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-wave"/></svg></span><h2 id="h7"><span class="plain">Recording</span><button class="fold" aria-expanded="false"><span>Upload a recording</span><span class="state"></span></button></h2><label class="file">Choose File<input type="file" id="pickrec" accept="audio/*,video/*" aria-label="Choose the recording" aria-describedby="tape"></label></div>
-        <label id="tape" for="pickrec"><span class="name" role="status"></span><span class="why"></span><span class="acts"><button id="drop" disabled>Remove</button><button id="new" hidden>Start a new meeting</button></span></label>
+        <div class="head"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-wave"/></svg></span><h2 id="h7"><span class="plain">Recording</span><button class="fold" aria-expanded="false"><span>Upload a recording</span><span class="state"></span></button></h2><label class="file">Choose File<input type="file" id="pickrec" accept="audio/*,video/*" aria-label="Choose the recording"></label></div>
+        <div id="tape">
+          <div id="mic">
+            <button id="record">Record</button>
+            <p id="rstat" role="status"></p>
+            <div id="meter" hidden><b id="rtime">0:00</b><i id="level" aria-hidden="true"><i></i></i></div>
+            <audio id="rplay" controls hidden aria-label="The recording"></audio>
+            <div class="row"><button id="rcancel" hidden>Cancel</button><button id="rresume" hidden>Resume</button><button id="rpause" hidden>Pause</button><button id="rstop" hidden>Stop</button><button id="ruse" hidden>Use for Transcript</button><button id="rdrop" hidden>Remove</button><button id="rsave" hidden>Download</button><button id="rdiscard" hidden>Discard</button><button id="new2" hidden>Start a new meeting</button></div>
+            <p id="rhint"></p>
+          </div>
+          <label id="choose" for="pickrec">Choose or drop a file</label>
+          <p id="law"></p>
+          <span class="name" role="status"></span><span class="why"></span><span class="acts"><button id="drop" disabled>Remove</button><button id="new" hidden>Start a new meeting</button></span></div>
       </section>
     </div>
+    <!-- Recordings made here that are not in the box: nothing recorded goes away unless the reader discards it -->
+    <ul id="tapes" aria-label="Recordings" hidden></ul>
     <!-- The note says what the button will do, and afterwards what came of it -->
     <div class="go"><button id="mind" class="main" disabled>Said Where?</button><p class="note" id="anote" role="status"></p><button id="go" disabled>Open Summary</button></div>
     <!-- Last on the screen, so opening it moves nothing else -->
@@ -1028,14 +1060,92 @@ function page(template, data) {
 }
 
 /* What a closed card of the input screen says about what is in it, on a phone, where one is open at a time.
-   text: what is in the transcript's box, read: whether that is a transcript, given: a summary with its sources was added, wrong: the kind of note under each box, 'bad', 'warn' or nothing */
-function cardStates({ text, read, summary, given, recording, wrong }) {
+   text: what is in the transcript's box, read: whether that is a transcript, own: the recording was made here, runs: what a recording that is under way is doing, given: a summary with its sources was added, wrong: the kind of note under each box, 'bad', 'warn' or nothing */
+function cardStates({ text, read, summary, given, recording, own, runs, wrong }) {
   const full = !!text.trim(), missed = 'file not added';
   return {
-    recording: recording ? 'added' : '',
+    record: runs || (own ? 'recorded' : ''),
+    recording: recording && !own ? 'added' : '',
     transcript: full && !read ? 'can’t be read' : wrong.transcript === 'bad' ? missed : full ? wrong.transcript === 'warn' ? 'added, with a note' : 'added' : recording ? 'from the recording' : '',
     summary: wrong.summary === 'bad' ? missed : summary.trim() || given ? 'added' : '',
   };
+}
+
+/* Records the microphone. It knows nothing of the page: what it says goes to on(state, {why, tape}), and every piece of sound to keep(tape, n, blob) as soon as it is there.
+   Its states are idle, requesting, recording, paused and, until the file is ready, stopping. 'stopped' is only told once, with the finished recording, and then it is ready for the next */
+const FORMATS = ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'];
+function format(can) {
+  const mime = FORMATS.find(can); if (!mime) return null;
+  const type = mime.split(';')[0]; return { mime, type, ext: type === 'audio/mp4' ? 'm4a' : 'webm' };
+}
+/* One number after the word, so that it is not taken for the title of the meeting (named in app.js) */
+const nameOf = (d, ext) => { const p = x => String(x).padStart(2, '0'); return `recording-${d.getFullYear()}${[d.getMonth() + 1, d.getDate(), d.getHours(), d.getMinutes(), d.getSeconds()].map(p).join('')}.${ext}` };
+
+/* A browser writes a WebM recording without its length, because it isn't known at the start. Without it players show no end and no progress. bytes: the beginning of the file. When it isn't what is expected it comes back as it is */
+function withDuration(bytes, ms) {
+  const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength), OPEN = -1;
+  const size = at => { const b = bytes[at], n = Math.clz32(b) - 23; if (!b || at + n > bytes.length) return null; let x = b & (0xff >> n), ones = x === 0xff >> n; for (let i = 1; i < n; i++) { x = x * 256 + bytes[at + i]; ones &&= bytes[at + i] === 0xff } return [n, ones ? OPEN : x] };
+  const id = at => { const n = Math.clz32(bytes[at]) - 23; let x = 0; if (!bytes[at] || n > 4 || at + n > bytes.length) return null; for (let i = 0; i < n; i++) x = x * 256 + bytes[at + i]; return [n, x] };
+  /* [what it is, where its size stands, where it begins, where it ends] */
+  const part = at => { const i = at < bytes.length && id(at), s = i && size(at + i[0]); return s ? [i[1], at + i[0], at + i[0] + s[0], s[1] === OPEN ? OPEN : at + i[0] + s[0] + s[1]] : null };
+  const head = part(0), body = head?.[0] === 0x1A45DFA3 && head[3] !== OPEN ? part(head[3]) : null; if (body?.[0] !== 0x18538067 || body[3] !== OPEN) return bytes;
+  let info = part(body[2]); while (info && info[0] !== 0x1549A966 && info[0] !== 0x1F43B675 && info[3] !== OPEN) info = part(info[3]);
+  if (info?.[0] !== 0x1549A966 || info[3] === OPEN || info[3] > bytes.length) return bytes;
+  let scale = 1e6, old = null;
+  for (let at = info[2], p; at < info[3] && (p = part(at)) && p[3] !== OPEN; at = p[3]) { if (p[0] === 0x2AD7B1) scale = [...bytes.subarray(p[2], p[3])].reduce((n, b) => n * 256 + b, 0) || scale; if (p[0] === 0x4489) old = p }
+  const long = ms * 1e6 / scale;
+  if (old) { const out = bytes.slice(), w = new DataView(out.buffer), n = old[3] - old[2]; if (n === 8) w.setFloat64(old[2], long); else if (n === 4) w.setFloat32(old[2], long); return out }
+  const out = new Uint8Array(info[1] + 8 + (info[3] - info[2]) + 11 + bytes.length - info[3]), w = new DataView(out.buffer), end = info[1] + 8 + info[3] - info[2];
+  out.set(bytes.subarray(0, info[1])); w.setBigUint64(info[1], (1n << 56n) + BigInt(info[3] - info[2] + 11)); out.set(bytes.subarray(info[2], info[3]), info[1] + 8);
+  out.set([0x44, 0x89, 0x88], end); w.setFloat64(end + 3, long); out.set(bytes.subarray(info[3]), end + 11); return out;
+}
+/* The file of a recording, the same each time it is made from the same pieces. tape: {name, type, startedAt, length in ms} */
+async function fileOf(tape, parts) {
+  const all = new Blob(parts), HEAD = 4096, head = tape.type === 'audio/webm' ? [withDuration(new Uint8Array(await all.slice(0, HEAD).arrayBuffer()), tape.length), all.slice(HEAD)] : [all];
+  return new File(head, tape.name, { type: tape.type, lastModified: tape.startedAt });
+}
+
+/* How a recording is named in a list: Dec 26 14:02, 23 min */
+function tapeLine({ startedAt, length }) {
+  const d = new Date(startedAt), p = x => String(x).padStart(2, '0'), s = Math.round(length / 1000);
+  return `${'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[d.getMonth()]} ${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}, ${s < 60 ? `${s} sec` : `${Math.round(s / 60)} min`}`;
+}
+
+const REFUSED = { NotAllowedError: 'The microphone is not allowed. Allow it for this page in the browser, then try again.', NotFoundError: 'No microphone was found.' };
+/* Speech needs little: an hour is about 15 MB, and stays below what services take at once for longer */
+const BITS = 32000, SLICE_MS = 3000;
+function recorder({ media, Recorder, now, date = () => new Date(), on, keep = () => { } }) {
+  let state = 'idle', stream = null, rec = null, tape = null, parts = [], why = '', turn = 0, before = 0, from = null;
+  const time = () => before + (from === null ? 0 : now() - from), hold = () => { before = time(); from = null };
+  const go = (to, more = {}) => { state = to === 'stopped' ? 'idle' : to; on(to, more) };
+  const release = s => { for (const t of s?.getTracks() ?? []) { t.onended = t.onmute = null; t.stop() } };
+  const cut = reason => { hold(); const s = Math.floor(before / 1000), p = x => String(x).padStart(2, '0'), at = s >= 3600 ? `${Math.floor(s / 3600)}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}` : `${Math.floor(s / 60)}:${p(s % 60)}`; why ||= `Recording stopped at ${at} (${reason}). What was recorded is kept.` };
+  async function finish() {
+    hold(); release(stream); stream = null; const t = { ...tape, length: before }, got = parts, said = why; tape = rec = null; parts = [];
+    if (!got.some(b => b.size)) { go('idle', { why: 'Nothing was recorded. Check the microphone, then try again.' }); return }
+    go('stopped', { why: said, tape: { ...t, file: await fileOf(t, got) } });
+  }
+  async function start() {
+    if (state !== 'idle') return;
+    const me = ++turn; go('requesting'); let s;
+    try { s = await media.getUserMedia({ audio: { channelCount: 1 } }) } catch (e) { if (me === turn) go('idle', { why: REFUSED[e?.name] ?? 'The microphone could not be used. Another app may have it.' }); return }
+    /* Cancelled while the browser was asking */
+    if (me !== turn) { release(s); return }
+    const f = format(t => Recorder.isTypeSupported(t)); stream = s; parts = []; why = ''; before = 0; from = null;
+    try {
+      rec = new Recorder(s, { mimeType: f.mime, audioBitsPerSecond: BITS }); const d = date(); tape = { id: `${+d}-${Math.random().toString(36).slice(2, 8)}`, name: nameOf(d, f.ext), type: f.type, startedAt: Math.floor(+d) };
+      rec.ondataavailable = e => { if (e.data?.size) { parts.push(e.data); keep({ ...tape, length: time() }, parts.length - 1, e.data) } }; rec.onstop = finish; rec.onerror = () => cut('the browser could not go on'); rec.start(SLICE_MS);
+    } catch (e) { release(s); stream = rec = tape = null; go('idle', { why: 'This browser can’t record. Record with another app and add the file.' }); return }
+    from = now();
+    for (const t of s.getAudioTracks()) { t.onended = () => { cut('the microphone was interrupted'); if (rec && rec.state !== 'inactive') rec.stop() }; t.onmute = () => pause('The microphone was taken away for a moment, so the recording is paused. Press Resume to go on.') }
+    go('recording', { stream: s });
+  }
+  function pause(why = '') { if (state !== 'recording') return; rec.pause(); hold(); go('paused', { why }) }
+  function resume() { if (state !== 'paused') return; rec.resume(); from = now(); go('recording', { stream }) }
+  function stop() { if (state === 'requesting') { turn++; go('idle') } else if (rec && rec.state !== 'inactive') { hold(); state = 'stopping'; rec.stop() } }
+  /* A microphone that went away while the page could not be told */
+  const check = () => { const t = stream?.getAudioTracks()[0]; if (t?.readyState === 'ended') t.onended?.() };
+  return { start, pause, resume, stop, check, time, get state() { return state } };
 }
 
 
@@ -1142,6 +1252,9 @@ function save(text, type, file) { const a = el('a'), u = URL.createObjectURL(new
 /* transcript: {name, J, id}; claims: the answer's JSON; recording: the File that the transcript is made from. null when there is none, or it can't be read */
 const have = { transcript: null, claims: null, recording: null }, BOX = { transcript: $('ttext'), summary: $('stext') };
 /* late: a recording that came while there was a transcript already. crowd: several came at once. played: what was loaded in the summary, to have it there again after Back */
+/* Recording here, see record-page.js. From when the microphone is asked for until the reader has said what to do with the recording, nothing else may take its place */
+let mic = { state: 'idle', time: () => 0, start() { }, stop() { }, check() { } }, tapes = [], shown = null, painted = false;
+const busy = () => mic.state !== 'idle' || !!shown, FINISH = 'Finish the recording first';
 let late = '', crowd = false, played = [];
 /* Is the text in the box still the one made from the recording, also after its words or some of its lines were changed? */
 const made = text => !!heard && (!!corrected(text) || heard.some(s => text.includes(asLine(s) + s.text)));
@@ -1152,7 +1265,7 @@ const kept = k => json(store.get(k)), keep = (k, v) => store.set(k, JSON.stringi
 const tell = (id, text, bad = false) => { const n = $(id); delete n.dataset.claims; n.textContent = text; n.title = n.scrollHeight > n.clientHeight ? text : ''; n.classList.toggle('bad', bad === true); n.classList.toggle('warn', bad === 'warn'); if (NOTES[id]) { states(); if (bad === true) unfold(NOTES[id]) } };
 
 /* ---------- On a phone: one card open at a time ---------- */
-const PHONE = matchMedia('(max-width:640px)'), NOTES = { tnote: 'transcript', mnote: 'summary' }, CARDS = ['recording', 'transcript', 'summary'];
+const PHONE = matchMedia('(max-width:640px)'), NOTES = { tnote: 'transcript', mnote: 'summary' }, CARDS = ['record', 'recording', 'transcript', 'summary'];
 /* The card that is open, '' for none. What went wrong opens its card, and so does whatever puts the focus into it. On a wide screen it has no effect */
 let unfolded = '';
 function unfold(k) {
@@ -1160,7 +1273,7 @@ function unfold(k) {
   if (PHONE.matches) $('details').open = k === 'details';
 }
 function states() {
-  const kind = id => ['bad', 'warn'].find(c => $(id).classList.contains(c)), S = cardStates({ text: BOX.transcript.value, read: !!have.transcript, summary: BOX.summary.value, given: given && !!have.claims, recording: !!have.recording, wrong: { transcript: kind('tnote'), summary: kind('mnote') } });
+  const kind = id => ['bad', 'warn'].find(c => $(id).classList.contains(c)), S = cardStates({ text: BOX.transcript.value, read: !!have.transcript, summary: BOX.summary.value, given: given && !!have.claims, recording: !!have.recording, own: tapes.some(t => t.file === have.recording), runs: mic.state === 'recording' || mic.state === 'paused' ? mic.state : shown ? 'recorded' : '', wrong: { transcript: kind('tnote'), summary: kind('mnote') } });
   for (const c of CARDS) slot(c).querySelector('.state').textContent = S[c];
 }
 /* The order on the screen is the order in the page, so that the keyboard and a screen reader follow it too */
@@ -1168,7 +1281,7 @@ function arrange() {
   const phone = PHONE.matches, two = document.querySelector('.two'), row = $('mind').parentElement, at = document.activeElement, on = at?.closest('.two [data-slot]')?.dataset.slot, inside = $('input').contains(at);
   /* First, because what happens on leaving a box needs all of them in their place */
   if (inside) at.blur();
-  two.append(...(phone ? CARDS : ['summary', 'transcript', 'recording']).map(slot)); if (phone) $('details').after(row); else two.after(row);
+  two.append(...(phone ? CARDS : ['record', 'summary', 'transcript', 'recording']).map(slot)); if (phone) $('recs').append($('mic'), $('law'), $('tapes')); else { $('tape').prepend($('mic')); $('choose').after($('law')); two.after($('tapes')) } if (phone) $('details').after(row); else $('tapes').after(row);
   if (phone) unfold(on || ($('details').open ? 'details' : '')); if (inside) at.focus({ preventScroll: true });
 }
 for (const c of CARDS) slot(c).querySelector('.fold').onclick = () => unfold(unfolded === c ? '' : c);
@@ -1267,34 +1380,34 @@ function measure() {
 /* A recording makes the transcript. Beside one that is there already it isn't needed, and is only named */
 function record(f, several = false) {
   if (f && BOX.transcript.value.trim()) { late = several ? 'The recordings' : f.name; ready(); unfold('recording'); return }
-  if (f) { BOX.transcript.blur(); unfold('recording') } have.recording = f; late = ''; crowd = several; played = []; ready(); if (f) hear();
+  if (f) { BOX.transcript.blur(); unfold(tapes.some(t => t.file === f) ? 'record' : 'recording') } have.recording = f; late = ''; crowd = several; played = []; ready(); if (f) hear();
 }
 /* Either the transcript or the recording. The other one is closed, but never while the reader is writing in it */
 function either(t, r, blank) {
-  const rec = slot('recording'), box = BOX.transcript, off = !!r && blank && document.activeElement !== box, shut = !r && !blank;
-  rec.classList.toggle('shut', shut); slot('transcript').classList.toggle('shut', off); box.disabled = slot('transcript').querySelector('input[type=file]').disabled = off; $('pickrec').disabled = shut || !!r && !blank; $('drop').disabled = !r; $('new').hidden = blank;
+  const rec = slot('recording'), box = BOX.transcript, off = !!r && blank && document.activeElement !== box, shut = !r && !blank, own = tapes.some(t => t.file === r), hold = busy();
+  rec.classList.toggle('shut', shut); slot('transcript').classList.toggle('shut', off); box.disabled = slot('transcript').querySelector('input[type=file]').disabled = off || hold; $('pickrec').disabled = shut || hold || own || !!r && !blank; $('drop').disabled = !r; $('new').hidden = blank; for (const id of ['new', 'new2', 'old']) $(id).disabled = hold;
   box.placeholder = off ? 'Comes from the recording. To paste one instead, remove the recording' : PASTE;
   const next = late ? `${late} can be loaded on the next screen` : 'You can load the recording on the next screen';
   const n = rec.querySelector('.name'); n.classList.toggle('has', !!r);
-  n.textContent = n.title = r ? r.name : !shut ? 'Choose or drop a recording' : t?.J.timed === false ? 'A recording needs a transcript with times' : played.length ? 'The recording is loaded on the next screen' : next;
-  rec.querySelector('.why').textContent = r ? blank ? crowd ? 'One track makes the transcript. Load all of them on the next screen' : 'Makes the transcript' : late ? next : t?.J.timed === false ? 'The transcript has no times. Clear it to redo it' : 'The transcript was made from it' : shut ? 'Start a new meeting to add a recording' : 'Speech to Text makes the transcript';
+  n.textContent = n.title = hold ? FINISH : own ? 'You recorded this meeting. Remove that recording to add another one' : r ? r.name : !shut ? 'Choose or drop a recording' : t?.J.timed === false ? 'A recording needs a transcript with times' : played.length ? 'The recording is loaded on the next screen' : next;
+  rec.querySelector('.why').textContent = hold || own ? '' : r ? blank ? crowd ? 'One track makes the transcript. Load all of them on the next screen' : 'Makes the transcript' : late ? next : t?.J.timed === false ? 'The transcript has no times. Clear it to redo it' : 'The transcript was made from it' : shut ? 'Start a new meeting to add a recording' : 'Speech to Text makes the transcript';
 }
 const PASTE = BOX.transcript.placeholder;
 function ready() {
   risky = false; measure();
   const { transcript: t, claims: c, recording: r } = have, sum = !!BOX.summary.value.trim();
-  $('go').disabled = !t || !c;
+  $('go').disabled = !t || !c || busy();
   /* The button to press next stands out: Open Summary once there is one for what is in the boxes. An older one can still be opened */
   const fits = !!c && about() === asked, next = !!t && fits; $('go').classList.toggle('main', next); $('mind').classList.toggle('main', !next);
-  const blank = !BOX.transcript.value.trim(), first = blank && !!r; $('mind').disabled = !t && !first;
+  const blank = !BOX.transcript.value.trim(), first = blank && !!r; $('mind').disabled = !t && !first || busy();
   if (t || first) delete $('mind').dataset.tip; else $('mind').dataset.tip = blank ? 'Add a transcript or a recording first' : 'The transcript can’t be read yet';
   either(t, r, blank);
-  tell('anote', fault || (fits && (!first || given) ? size + (t ? ' Ready to open.' : first ? ' The recording makes the transcript.' : ' Now add a transcript or a recording.') : first ? `Makes the transcript first, then ${sum ? 'checks your' : 'writes the'} summary.` : sum ? 'Finds where each point of your summary was said.' : 'AI writes a summary and finds where each point was said.'), !!fault);
+  tell('anote', busy() ? FINISH : fault || (fits && (!first || given) ? size + (t ? ' Ready to open.' : first ? ' The recording makes the transcript.' : ' Now add a transcript or a recording.') : first ? `Makes the transcript first, then ${sum ? 'checks your' : 'writes the'} summary.` : sum ? 'Finds where each point of your summary was said.' : 'AI writes a summary and finds where each point was said.'), !!fault && !busy());
   /* A summary with sources isn't shown in the box, so the line below it says that it is there */
   /* Only over an empty line or its own: a message about a file that was just added stays */
   const m = $('mnote'), held = given && !!c && !sum;
   if (held && (!m.textContent || m.dataset.claims)) { tell('mnote', `${claimsFrom || 'A summary with sources'}, ${size}`); m.dataset.claims = '1' } else if (!held && m.dataset.claims) tell('mnote', '');
-  wave(); states();
+  wave(); states(); if (painted) paintMic();
 }
 BOX.transcript.oninput = () => readTranscript();
 /* A summary that has its sources already needs no AI. It is not shown as text, the line below the boxes says what is in it */
@@ -1307,6 +1420,7 @@ const TAKES = 'SRT, VTT, Markdown, JSON or TXT';
 const misfit = (k, f) => { const x = /\.([a-z][a-z0-9]*)$/i.exec(f.name); return x && !slot(k).querySelector('input[type=file]').accept.split(',').includes(x[0].toLowerCase()) };
 
 async function load(k, f) {
+  if (busy() && k !== 'summary') { tell('anote', FINISH, 'warn'); return }
   const media = isMedia(f);
   /* A recording goes to its box, wherever it comes in */
   if (media || k === 'recording') { if (media || !f.type) record(f); return }
@@ -1354,6 +1468,7 @@ addEventListener('drop', async e => {
   if (!carries(e)) return;
   e.preventDefault(); over(false);
   if (!$('result').hidden || job) return;
+  if (busy()) { tell('anote', FINISH, 'warn'); return }
   const l = [...e.dataTransfer.files], to = e.target.closest?.('[data-slot]')?.dataset.slot;
   /* On a box it goes there */
   if (l.length === 1 && BOX[to]) { load(to, l[0]); return }
@@ -1483,7 +1598,7 @@ function remember(f, S) { anew.delete(mark(f)); for (const l = [[mark(f), S], ..
 const anew = new Set(); function again() { const h = heard && JSON.stringify(heard), old = h && past().find(([, S]) => JSON.stringify(S) === h); if (old) anew.add(old[0]) }
 /* The recording comes along for playback, but only together with its transcript */
 function take(f, S, name = f.name) {
-  asSubtitles({ segments: S }); heard = S; origin = name;
+  asSubtitles({ segments: S }); heard = S; origin = name; tapes = tapes.map(t => t.file === f ? { ...t, made: true } : t);
   BOX.transcript.value = S.map(s => asLine(s) + s.text).join('\n'); BOX.transcript.scrollTop = 0; readTranscript(true); have.recording = f; ready();
 }
 const NEED_EAR = 'Speech to Text makes the transcript. The AI then writes the summary.', NEED_AI = 'To ask the AI, fill in its service first.';
@@ -1516,10 +1631,13 @@ async function heardIn(to, key, model, f, signal) {
 }
 /* Most services take only so much at once, so a long recording goes in pieces. 16000 samples a second is what speech models work with, and five minutes of it are 10 MB */
 const WHOLE = 600, BIG = 24e6, RATE = 16000;
-/* The recording cut at quiet places, or null when it can go as it is or the browser can't read it */
+/* Cutting takes the whole sound in memory, 230 MB for an hour with one channel. A phone closes a tab that takes too much, without a word */
+const ROOM = 600e6, UNCUT = 'Your browser can’t read this recording, so it can’t be sent in parts, and it is too large to send at once. Convert it to MP3 and try again.';
+/* The recording cut at quiet places, or null when it can go as it is */
 async function pieces(f) {
   if (!(lasts > WHOLE) && f.size <= BIG) return null;
-  let a; try { a = await new OfflineAudioContext(1, 1, RATE).decodeAudioData(await f.arrayBuffer()) } catch (e) { return null }
+  if (lasts * RATE * 4 > ROOM && matchMedia('(pointer:coarse)').matches) throw new TraceError('This recording is too long for a phone to cut into parts. Add it on a computer.');
+  let a; try { a = await new OfflineAudioContext(1, 1, RATE).decodeAudioData(await f.arrayBuffer()) } catch (e) { if (f.size > BIG) throw new TraceError(UNCUT); return null }
   if (a.duration <= WHOLE && f.size <= BIG) return null;
   const C = Array.from({ length: a.numberOfChannels }, (_, i) => a.getChannelData(i)), mix = (from, to) => { const x = new Float32Array(Math.max(0, Math.min(a.length, to) - from)); for (const c of C) for (let i = 0; i < x.length; i++) x[i] += c[from + i] / C.length; return x };
   const loud = t => mix(Math.round(t * RATE), Math.round((t + .5) * RATE)).reduce((n, v) => n + v * v, 0), at = [0, ...cuts(a.duration, loud), a.duration], name = f.name.replace(/\.[^.]*$/, '');
@@ -1786,8 +1904,8 @@ function forget(id, m) {
 }
 function clear() { entry = known = null; if (data) back(); have.recording = opened = null; played = []; for (const k in BOX) BOX[k].value = ''; readClaims(''); typed.clear(); for (const k of FIELDS) $(k).value = ''; showWhen(); dated(); brief(); heard = null; readTranscript() }
 /* The boxes for the next meeting, with this one kept under Meetings. risky: it can't be kept, and the reader was told so (ready takes that back) */
-$('new').onclick = () => { if (!risky && !stash()) { risky = true; tell('anote', loss(), 'warn'); return } clear(); unfold('recording'); $('pickrec').focus() };
-$('new').onblur = () => { if (risky) ready() };
+$('new').onclick = $('new2').onclick = () => { if (!risky && !stash()) { risky = true; tell('anote', loss(), 'warn'); return } const own = PHONE.matches && unfolded === 'record'; clear(); unfold(own ? 'record' : 'recording'); $(own ? 'record' : 'pickrec').focus() };
+$('new').onblur = $('new2').onblur = () => { if (risky) ready() };
 /* After deleting there may be room again for what could not be kept */
 function settled() { if (tight) { const now = entry && kept(slotOf(entry[0])), ok = !entry || now?.text && now.on >= entry[1].on || enter(...entry); room(ok); if (ok) rewrite() } loose = !stash(); listMeetings(); $('h8').focus() }
 $('stay').hidden = !DISK;
@@ -1834,6 +1952,96 @@ if (DEMO) {
     open(); document.body.classList.remove('demo');
   }).catch(() => { document.body.classList.remove('demo'); tell('anote', 'The demo could not be loaded. Reload the page to try again.', true) });
 }
+
+/* ---------- Recording on the page ---------- */
+/* mic, tapes and shown are in app.js, because the whole input screen looks at them. tapes: every recording made here that was not discarded. shown: the one that was just finished, until the reader says what to do with it */
+const RECORDS = !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder === 'function', SILENT = 5000;
+let meter = null, awake = null, beating = 0, loudAt = 0, micWhy = '';
+const live = () => mic.state !== 'idle', runs = () => mic.state === 'recording' || mic.state === 'paused' || mic.state === 'stopping';
+const usedTape = () => have.recording ? tapes.find(t => t.file === have.recording) : undefined;
+const noted = (id, more) => { tapes = tapes.map(t => t.id === id ? { ...t, ...more } : t); if (shown?.id === id) shown = tapes.find(t => t.id === id) };
+/* The focus goes on to the next thing to press, but only from a button that has just gone. Whoever writes elsewhere keeps writing */
+function micFocus(id) { const at = document.activeElement; if (!at || at === document.body || $('mic').contains(at) && !at.offsetHeight) { if (PHONE.matches && unfolded !== 'record') return; $(id).focus() } }
+
+if (RECORDS) mic = recorder({ media: navigator.mediaDevices, Recorder: MediaRecorder, now: () => performance.now(), on: heardFrom });
+function heardFrom(state, { why = '', tape, stream } = {}) {
+  micWhy = why; if (stream) listen(stream);
+  if (tape) { tapes = [...tapes, tape]; shown = tape; lengths.set(tape.file, tape.length / 1000); $('rplay').src = URL.createObjectURL(tape.file) }
+  if (state === 'idle' || tape) hushed(); wake(); if (why || tape) unfold('record');
+  ready(); micFocus({ requesting: 'rcancel', recording: 'rstop', paused: 'rresume', stopped: 'ruse', idle: 'record' }[state]);
+}
+/* How loud it is, for the bar and to notice a microphone that gives nothing */
+function listen(stream) {
+  hushed(); loudAt = performance.now();
+  try { const x = new AudioContext(), a = x.createAnalyser(); a.fftSize = 1024; x.createMediaStreamSource(stream).connect(a); meter = { x, a, b: new Float32Array(a.fftSize) } } catch (e) { meter = null }
+  beating = setInterval(beat, 200); beat();
+}
+function hushed() { clearInterval(beating); meter?.x.close().catch(() => { }); meter = null }
+function beat() {
+  const time = clock(Math.floor(mic.time() / 1000)), on = mic.state === 'recording'; let loud = 0;
+  if (meter && on) { meter.a.getFloatTimeDomainData(meter.b); loud = Math.sqrt(meter.b.reduce((n, v) => n + v * v, 0) / meter.b.length) }
+  if (loud > .0005 || !on || meter?.x.state !== 'running') loudAt = performance.now();
+  $('rtime').textContent = time; const word = mic.state === 'paused' ? 'Paused' : 'Recording'; $('live').firstChild.textContent = word + ' '; $('live').lastChild.textContent = time; $('live').setAttribute('aria-label', `${word} ${time}. Go to the recording`); $('level').firstChild.style.width = `${Math.min(100, Math.round(Math.sqrt(loud) * 160))}%`; micHint();
+}
+/* The screen would go dark, and a phone stops the microphone with it */
+async function wake() {
+  if (mic.state === 'recording' && !awake && document.visibilityState === 'visible') { try { awake = await navigator.wakeLock?.request('screen'); awake?.addEventListener('release', () => { awake = null }) } catch (e) { awake = null } }
+  if (mic.state !== 'recording' && awake) { awake.release().catch(() => { }); awake = null }
+}
+/* Going to another tab, such as the meeting's own, doesn't stop anything */
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && live()) { mic.check(); wake() } });
+
+function micHint() {
+  const quiet = mic.state === 'recording' && performance.now() - loudAt > SILENT, own = usedTape(), touch = matchMedia('(pointer:coarse)').matches;
+  const text = mic.state === 'requesting' ? 'The browser asks whether this page may use the microphone.' : mic.state === 'paused' ? 'The microphone is still on.' : mic.state === 'recording' ? quiet ? 'No sound from the microphone' : touch ? 'Keep the screen on. Locking the phone can stop the recording.' : 'You can go to another tab meanwhile.'
+    : shown ? [unsafe(shown) && 'A reload loses this recording. Download it.', !DISK && !ear().url && 'The free option has a length limit.'].filter(Boolean).join(' ') : own ? have.transcript ? 'The transcript was made from it' : 'Makes the transcript' : '';
+  if ($('rhint').textContent !== text) $('rhint').textContent = text; $('rhint').classList.toggle('warn', quiet);
+}
+const unsafe = t => !t.saved;
+/* What the box shows: idle, live, done (just finished), used (it makes the transcript), file (one that was added) or shut (there is a transcript already) */
+const micMode = () => live() ? 'live' : shown ? 'done' : usedTape() ? 'used' : have.recording ? 'file' : BOX.transcript.value.trim() ? 'shut' : 'idle';
+function paintMic() {
+  const mode = micMode(), own = usedTape(), text = !!BOX.transcript.value.trim(), show = (id, on) => { $(id).hidden = !on };
+  $('tape').dataset.mode = $('recs').dataset.mode = mode;
+  show('record', mode === 'idle' || mode === 'file' || mode === 'shut'); $('record').disabled = mode !== 'idle' || !RECORDS || !!job;
+  show('meter', runs()); show('rcancel', mic.state === 'requesting'); show('rpause', mic.state === 'recording'); show('rresume', mic.state === 'paused'); show('rstop', mic.state === 'recording' || mic.state === 'paused');
+  show('rplay', mode === 'done'); show('ruse', mode === 'done'); for (const id of ['rsave', 'rdiscard']) show(id, mode === 'done' || mode === 'used'); show('rdrop', mode === 'used'); show('new2', text && (mode === 'used' || mode === 'shut')); show('live', runs());
+  const said = micWhy || (mode === 'used' ? own.name : !RECORDS ? 'This browser can’t record here. Add a file instead.' : mode === 'file' ? 'Remove the recording you added to record a new one' : mode === 'shut' ? 'Start a new meeting to record' : mic.state === 'requesting' ? 'Waiting for the microphone' : { recording: 'Recording', paused: 'Paused' }[mic.state] ?? (mode === 'done' ? `Recorded ${tapeLine(shown)}` : ''));
+  if ($('rstat').textContent !== said) $('rstat').textContent = said; $('rstat').classList.toggle('bad', !!micWhy && mode === 'idle');
+  $('law').textContent = `Tell everyone you’re recording. In some places the law requires their consent. It stays in this tab until you download it, and is only sent to make the transcript${ear().url ? '' : `, which needs an API key${DISK ? '' : ' or a free code'}`}.`;
+  micHint(); listTapes();
+}
+/* Those that are not in the box above */
+let listed = '';
+function listTapes() {
+  const L = tapes.filter(t => t !== shown && t.file !== have.recording), off = busy() || !!have.recording || !!BOX.transcript.value.trim(), key = JSON.stringify([L.map(t => [t.id, t.made]), off]); if (key === listed) return; listed = key;
+  $('tapes').hidden = !L.length; $('tapes').replaceChildren(...L.map(t => {
+    const li = el('li'), name = `${t.made ? 'Recording' : 'Unsaved recording'}, ${tapeLine(t)}`, use = el('button', 'Use'), get = el('button', 'Download'), rid = el('button', 'Discard', 'rid'); use.disabled = off; use.onclick = () => useTape(t); get.onclick = () => saveTape(t); sure(rid, 'Discard?', () => dropTape(t));
+    for (const b of [use, get, rid]) b.setAttribute('aria-label', `${b.textContent} ${name}`); li.append(el('span', name), use, get, rid); return li;
+  }));
+}
+const saveTape = t => { save(t.file, t.type, t.name); noted(t.id, { saved: Date.now() }); micHint() };
+const whenOf = t => { const d = new Date(t.startedAt), p = x => String(x).padStart(2, '0'); return `${day(t.startedAt)} ${p(d.getHours())}:${p(d.getMinutes())}` };
+/* The date of the recording is that of the meeting, unless the reader wrote one. It goes again with the recording */
+const setWhen = v => { $('when').value = v; if (v) typed.add('when'); else typed.delete('when'); showWhen(); dated(); brief() };
+const unsetWhen = t => { if (t && !have.transcript && $('when').value === whenOf(t)) setWhen('') };
+function useTape(t) {
+  shown = null; micWhy = ''; $('rplay').removeAttribute('src');
+  if (!$('when').value) setWhen(whenOf(t));
+  record(t.file);
+}
+function dropTape(t) {
+  tapes = tapes.filter(x => x.id !== t.id); micWhy = ''; if (shown?.id === t.id) { shown = null; $('rplay').removeAttribute('src') } if (have.recording === t.file) { have.recording = null; unsetWhen(t) }
+  ready(); const at = document.activeElement; if (!at || at === document.body || !at.offsetHeight) if (!$('record').disabled && $('record').offsetHeight) $('record').focus();
+}
+$('record').onclick = () => { micWhy = ''; mic.start() }; $('rcancel').onclick = $('rstop').onclick = () => mic.stop(); $('rpause').onclick = () => mic.pause(); $('rresume').onclick = () => mic.resume();
+$('ruse').onclick = () => useTape(shown); $('rsave').onclick = () => saveTape(shown ?? usedTape()); sure($('rdiscard'), 'Discard?', () => dropTape(shown ?? usedTape()));
+$('rdrop').onclick = () => { unsetWhen(usedTape()); record(null); ready(); if ($('record').offsetHeight) $('record').focus() };
+$('live').onclick = () => { unfold('record'); $('mic').scrollIntoView({ block: 'center' }); $(mic.state === 'paused' ? 'rresume' : 'rstop').focus({ preventScroll: true }) };
+$('demo').addEventListener('click', e => { if (busy()) { e.preventDefault(); e.stopImmediatePropagation(); tell('anote', FINISH, 'warn') } }, true);
+addEventListener('beforeunload', e => { if (runs() || tapes.some(unsafe)) e.preventDefault() });
+addEventListener('pagehide', e => { if (!e.persisted) mic.stop() });
+painted = true; ready();
 
 /* ---------- The free option on the page ---------- */
 /* Offered only when a service is missing in the settings and this site has a free one. Whether it has is asked at that moment, so the page still sends nothing by itself */
