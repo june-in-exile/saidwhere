@@ -599,16 +599,16 @@ async function meetings(url, browser) {
   /* What can't be kept isn't dropped with one press */
   await p.fill('#ttext', ''); await p.fill('#stext', '- Mine alone'); await p.click('#old'); await row('Fruit').locator('.to').click(); await says('knote', /would be lost/); assert.equal(await p.inputValue('#stext'), '- Mine alone'); await row('Fruit').locator('.to').click(); await v.locator('.cl').first().waitFor();
 
-  /* Deleting asks once, takes the ticks along and leaves the other meetings and the services alone */
+  /* Deleting takes the ticks along and leaves the other meetings and the services alone */
   await p.evaluate(() => localStorage.setItem('saidwhere:ai', '{"url":"https://a.example/v1","key":"k","model":"m"}')); const all = () => p.evaluate(() => JSON.stringify(localStorage));
-  await p.click('#old'); await row('Fruit').locator('.rid').click(); assert.equal(await row('Fruit').locator('.rid').innerText(), 'Delete?'); assert.match(await all(), /Apricots/); await row('Fruit').locator('.rid').click();
+  await p.click('#old'); assert.match(await all(), /Apricots/); await row('Fruit').locator('.rid').click();
   assert.equal((await rows()).includes('Fruit'), false); assert.doesNotMatch(await all(), /Apricots|Fruit/); assert.match(await all(), /Bicycles/); assert.equal(await p.inputValue('#ttext'), ''); assert.equal(await p.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('trace-')).length), 0);
 
   /* When the browser has no room left, both screens say so. Deleting makes room, and what could not be kept is kept then */
   await row('Shed').locator('.to').click(); await v.locator('.cl').first().waitFor();
   await p.evaluate(() => { let n = 0; for (const k of [1e6, 1e5, 1e4, 1e3, 100, 10, 1]) for (; ;) try { localStorage.setItem('saidwhere:file:' + 'f'.repeat(40 - String(n).length) + n, JSON.stringify({ title: 'Filler ' + n, x: 'x'.repeat(k) })); n++ } catch (e) { break } let z = ''; for (; ;) try { localStorage.setItem('z', z); z += 'z' } catch (e) { break } });
   await v.locator('.ck').click(); await says('sum', /storage is full/); await p.click('#old'); await says('knote', /storage is full/); assert.equal(await p.evaluate(() => document.getElementById('old').classList.contains('full')), true);
-  await p.evaluate(() => [...document.querySelectorAll('#kept li')].find(l => l.querySelector('b').textContent === 'Filler 0').querySelector('.rid').id = 'one'); await p.click('#one'); await p.click('#one'); await says('knote', /^Kept in this browser only/); assert.equal(await p.textContent('#sum'), '');
+  await p.evaluate(() => [...document.querySelectorAll('#kept li')].find(l => l.querySelector('b').textContent === 'Filler 0').querySelector('.rid').id = 'one'); await p.click('#one'); await says('knote', /^Kept in this browser only/); assert.equal(await p.textContent('#sum'), '');
   assert.equal(await p.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('trace-') && localStorage[k].includes('ok')).length), 1);
   await p.click('#wipe'); await p.click('#wipe'); assert.match(await p.textContent('#kept'), /^No meetings yet/); assert.doesNotMatch(await all(), /Bicycles|Candles|Filler/); assert.match(await all(), /a\.example/); await p.keyboard.press('Escape'); assert.equal(await p.isVisible('#input'), true);
   await p.reload(); assert.equal(await p.inputValue('#ttext'), ''); assert.deepEqual(noise, []);
@@ -650,7 +650,7 @@ async function losses(url, browser) {
   const enter = async (p, t, c, title) => { await p.fill('#ttext', t); await p.fill('#stext', c); if (title) { if (!await p.isVisible('#title')) await p.click('#details summary'); await p.fill('#title', title) } await open(p) };
   const open = async p => { await p.click('#go'); await helpers(p).v.locator('.cl').first().waitFor() }, rows = p => p.locator('#kept .to b').allTextContents(), row = (p, name) => p.locator('#kept li', { hasText: name });
   const all = (p, s = 'localStorage') => p.evaluate(s => JSON.stringify(window[s]), s), record = (p, word) => p.evaluate(w => { const k = Object.keys(localStorage).find(k => k.startsWith('saidwhere:file:') && localStorage[k].includes(w)); return k ? JSON.parse(localStorage[k]) : null }, word);
-  const fill = (p, s = 'localStorage') => p.evaluate(s => { let n = 0; for (let z = 1e6; z >= 1; z = Math.floor(z / 10)) for (; ;) try { window[s].setItem('z' + n, 'x'.repeat(z)); n++ } catch (e) { break } }, s), away = async (p, name) => { await row(p, name).locator('.rid').click(); await row(p, name).locator('.rid').click() };
+  const fill = (p, s = 'localStorage') => p.evaluate(s => { let n = 0; for (let z = 1e6; z >= 1; z = Math.floor(z / 10)) for (; ;) try { window[s].setItem('z' + n, 'x'.repeat(z)); n++ } catch (e) { break } }, s), away = async (p, name) => { await row(p, name).locator('.rid').click() };
   const five = points(...[1, 2, 3, 4, 5].map(i => ['Point ' + i, 1, 'Apricots arrive'])), tab = async ctx => { const q = await ctx.newPage(); q.setDefaultTimeout(8000); await q.goto(disk); return q }, turn = async (p, on) => { await p.click('#old'); await p.locator('#stays').click(); assert.equal(await p.isChecked('#stays'), on); await p.keyboard.press('Escape') };
   /* The other tab has noticed the switch: it has its meetings to itself now (went), or keeps them until the switch is used there too (waits) */
   const went = p => p.waitForFunction(() => Object.keys(sessionStorage).some(k => k.startsWith('saidwhere:file:'))), waits = p => p.waitForFunction(() => document.getElementById('old').classList.contains('full'));
@@ -673,7 +673,7 @@ async function losses(url, browser) {
     'a delete button that was pressed once forgets it, also without focus': [url, async p => {
       await enter(p, A, FRUIT, 'Fruit'); await p.evaluate(() => addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault() }, true)); const armed = () => p.locator('#meets .sure').count();
       for (const close of [() => p.keyboard.press('Escape'), () => p.click('#meets .x')]) { await p.click('#old'); await p.click('#wipe'); assert.equal(await armed(), 1); await close(); await p.click('#old'); assert.equal(await armed(), 0); assert.equal(await p.innerText('#wipe'), 'Delete All'); await p.keyboard.press('Escape') }
-      await p.click('#old'); await p.click('#wipe'); await row(p, 'Fruit').locator('.rid').click(); assert.equal(await armed(), 1, 'only the last one'); await p.click('#h8'); assert.equal(await armed(), 0); assert.deepEqual(await rows(p), ['Fruit']);
+      await p.click('#old'); await p.click('#wipe'); assert.equal(await armed(), 1); await p.click('#h8'); assert.equal(await armed(), 0); assert.deepEqual(await rows(p), ['Fruit']);
     }],
     'a deleted transcript is not what the page starts with next time': [url, async p => {
       await enter(p, A, FRUIT, 'Fruit'); await p.click('#back'); await p.fill('#ttext', SHED); await p.click('#old'); await away(p, 'Fruit'); assert.doesNotMatch(await all(p), /Apricots/); await p.reload(); assert.equal(await p.inputValue('#ttext'), '');
@@ -895,6 +895,8 @@ async function recording(url, browser) {
   const LOCKED = ['ttext', 'old', 'mind', 'go', 'pickrec'];
   /* What the browser has of recordings: [recordings, pieces] */
   const inside = p => p.evaluate(async () => { if (!(await indexedDB.databases()).some(d => d.name === 'saidwhere')) return [0, 0]; const d = await new Promise(r => { const q = indexedDB.open('saidwhere'); q.onsuccess = () => r(q.result) }), t = d.transaction(['tapes', 'parts']), n = s => new Promise(r => { const q = t.objectStore(s).count(); q.onsuccess = () => r(q.result) }); const out = [await n('tapes'), await n('parts')]; d.close(); return out });
+  /* Written to the end: only then does the browser know how long it is, and leaving the page is safe */
+  const whole = async p => { for (let i = 0; i < 60; i++) { if (await p.evaluate(async () => { if (!(await indexedDB.databases()).some(d => d.name === 'saidwhere')) return false; const d = await new Promise(r => { const q = indexedDB.open('saidwhere'); q.onsuccess = () => r(q.result) }), all = await new Promise(r => { const q = d.transaction('tapes').objectStore('tapes').getAll(); q.onsuccess = () => r(q.result) }); d.close(); return all.length > 0 && all.every(t => t.length > 0) })) { await p.waitForTimeout(100); return } await p.waitForTimeout(100) } throw new Error('the recording was not kept') };
   const leaves = p => p.on('dialog', d => d.accept()), rows = (p, n) => p.waitForFunction(n => document.querySelectorAll('#tapes li').length === n, n), empty = async p => { for (let i = 0; i < 40; i++) { if ((await inside(p)).join() === '0,0') return; await p.waitForTimeout(100) } assert.deepEqual(await inside(p), [0, 0]) };
   const says = async p => { await p.waitForFunction(() => document.getElementById('ttext').value.includes('Good morning')); await p.keyboard.press('Escape') }, sure = async b => { await b.click(); await b.click() };
   const cases = {
@@ -908,12 +910,12 @@ async function recording(url, browser) {
       await rec(p); for (const id of LOCKED) assert.equal(await p.isDisabled('#' + id), true, id); await helpers(p).says('anote', /^Finish the recording first/); assert.equal(await p.isDisabled('#stext'), false); await helpers(p).card('summary'); await p.fill('#stext', '- June');
       await helpers(p).dropped('other.srt', A); await helpers(p).dropped('c.json', '[{"topic":"A","claims":[{"text":"x","cites":[[1,"y"]]}]}]'); await p.evaluate(() => document.getElementById('demo').click()); await p.waitForTimeout(200); assert.equal(await p.inputValue('#ttext'), ''); assert.equal(await p.inputValue('#stext'), '- June'); assert.equal(p.url(), url);
       await p.evaluate(() => { Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); delete document.visibilityState; document.dispatchEvent(new Event('visibilitychange')) }); assert.deepEqual(await live(p), ['live']);
-      await p.click('#live'); assert.equal(await p.isVisible('#rstop'), true); await stop(p); for (const id of LOCKED) assert.equal(await p.isDisabled('#' + id), true, id); await p.click('#rdiscard'); assert.equal(await p.isVisible('#ruse'), true); await p.click('#rdiscard'); await seen(p, 'record'); assert.equal(await at(p), 'record'); assert.equal(await p.isDisabled('#ttext'), false); assert.equal(await p.locator('#tapes li').count(), 0);
+      await p.click('#live'); assert.equal(await p.isVisible('#rstop'), true); await stop(p); for (const id of LOCKED) assert.equal(await p.isDisabled('#' + id), true, id); await p.click('#rdiscard'); await seen(p, 'record'); assert.equal(await at(p), 'record'); assert.equal(await p.isDisabled('#ttext'), false); assert.equal(await p.locator('#tapes li').count(), 0);
     },
     'a refusal, a cancel and an interruption say what happened': async p => {
       await helpers(p).card('record'); await p.evaluate(() => { mic.refuse = true }); await p.click('#record'); await helpers(p).says('rstat', /not allowed/); assert.equal(await at(p), 'record'); await p.evaluate(() => { mic.refuse = false; mic.wait = new Promise(r => { mic.go = r }) }); await p.click('#record'); await p.click('#rcancel'); assert.equal(await at(p), 'record'); await p.evaluate(() => mic.go()); await p.waitForFunction(() => mic.tracks[0]?.readyState === 'ended'); assert.equal(await p.isVisible('#rstop'), false);
       await rec(p); await p.evaluate(() => { const t = mic.tracks.at(-1); t.stop(); t.onended() }); await seen(p, 'ruse'); await helpers(p).says('rstat', /^Recording stopped at 0:0\d \(the microphone was interrupted\)\. What was recorded is kept\.$/);
-      await p.click('#rdiscard'); await p.click('#rdiscard'); await rec(p, 300); await p.evaluate(() => mic.tracks.at(-1).onmute()); await seen(p, 'rresume'); await helpers(p).says('rstat', /paused/);
+      await p.click('#rdiscard'); await rec(p, 300); await p.evaluate(() => mic.tracks.at(-1).onmute()); await seen(p, 'rresume'); await helpers(p).says('rstat', /paused/);
     },
     'a reload in the middle of it brings the recording back, also after it was sent': async p => {
       leaves(p); const got = await service(p); await rec(p, 2600); await p.reload(); await rows(p, 1); await helpers(p).card('record'); assert.match(await p.textContent('#tapes li'), /^Unsaved recording, [A-Z][a-z]{2} \d+ \d\d:\d\d, [1-3] sec.*until [A-Z][a-z]{2} \d/); assert.equal(await p.isDisabled('#record'), false);
@@ -923,45 +925,66 @@ async function recording(url, browser) {
       await p.evaluate(() => { const t = document.getElementById('ttext'); t.value = ''; t.oninput() }); await rows(p, 0);
     },
     'what was stopped comes back too, and the page can be left': async p => {
-      let asked = 0; p.on('dialog', d => { asked++; d.accept() }); await rec(p); await stop(p); await helpers(p).says('rhint', /until [A-Z]/); await p.reload(); assert.equal(asked, 0); await rows(p, 1); await helpers(p).card('record'); const [d] = await Promise.all([p.waitForEvent('download'), p.locator('#tapes button', { hasText: 'Download' }).click()]); assert.ok(readFileSync(await d.path()).length > 1000); assert.equal((await inside(p))[0], 1);
-      await sure(p.locator('#tapes .rid')); await rows(p, 0); await empty(p);
+      let asked = 0; p.on('dialog', d => { asked++; d.accept() }); await rec(p); await stop(p); await whole(p); await p.reload(); assert.equal(asked, 0); await rows(p, 1); await helpers(p).card('record'); const [d] = await Promise.all([p.waitForEvent('download'), p.locator('#tapes button', { hasText: 'Download' }).click()]); assert.ok(readFileSync(await d.path()).length > 1000); assert.equal((await inside(p))[0], 1);
+      await p.click('#tapes .rid'); await rows(p, 0); await empty(p);
     },
     'another tab neither shows nor deletes a recording that is in use': async (p, ctx) => {
       leaves(p); await service(p); await rec(p, 1500); const q = await ctx.newPage(); q.setDefaultTimeout(8000); await q.goto(url); const wipe = async () => { await helpers(q).card('transcript'); await q.fill('#ttext', A); await q.click('#old'); await sure(q.locator('#wipe')); await helpers(q).says('knote', /in another tab/); await q.keyboard.press('Escape'); assert.equal(await q.locator('#tapes li').count(), 0); assert.equal((await inside(q))[0], 1) };
-      await wipe(); await stop(p); await wipe(); await p.click('#ruse'); await wipe(); await p.click('#start'); await says(p); await wipe(); await p.close(); await q.click('#old'); await q.waitForSelector('#ktapes li'); await q.click('#ktapes .rid'); await q.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await q.waitForTimeout(400); assert.equal(await q.textContent('#ktapes .rid'), 'Delete?', 'a look at what is there does not take the question back'); await q.click('#ktapes .rid'); await empty(q);
+      await wipe(); await stop(p); await wipe(); await p.click('#ruse'); await wipe(); await p.click('#start'); await says(p); await wipe(); await p.close(); await q.click('#old'); await q.waitForSelector('#ktapes li'); await q.click('#ktapes .rid'); await empty(q);
     },
     'Delete All is there for whoever only recorded, and a deleted meeting takes its recording along': async p => {
       leaves(p); await service(p); await rec(p); await stop(p); await p.reload(); await rows(p, 1); await p.click('#old'); await sure(p.locator('#wipe')); await p.keyboard.press('Escape'); await rows(p, 0); await empty(p);
-      await rec(p); await stop(p); await p.click('#ruse'); await p.click('#start'); await says(p); await helpers(p).card('transcript'); await p.fill('#ttext', (await p.inputValue('#ttext')).replace('morning', 'evening')); await p.click('#old'); assert.equal(await p.locator('#ktapes li').count(), 1); await sure(p.locator('#kept .rid').first()); await p.waitForFunction(() => !document.querySelector('#ktapes li')); await empty(p);
+      await rec(p); await stop(p); await p.click('#ruse'); await p.click('#start'); await says(p); await helpers(p).card('transcript'); await p.fill('#ttext', (await p.inputValue('#ttext')).replace('morning', 'evening')); await p.click('#old'); assert.equal(await p.locator('#ktapes li').count(), 1); await p.locator('#kept .rid').first().click(); await p.waitForFunction(() => !document.querySelector('#ktapes li')); await empty(p);
     },
     /* Safari gives a button no focus when it is clicked, so there is no blur either */
-    'a Discard that was pressed once forgets it when something else is pressed': async p => {
-      leaves(p); await service(p); await p.evaluate(() => addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault() }, true)); await rec(p); await stop(p); await p.click('#rdiscard'); assert.equal(await p.textContent('#rdiscard'), 'Discard?'); await p.click('#ruse'); await p.click('#stop'); assert.equal(await p.textContent('#rdiscard'), 'Discard'); await p.click('#rdiscard'); assert.equal((await inside(p))[0], 1);
+    'Discard deletes at once, in the box and in the list': async p => {
+      leaves(p); await rec(p); await stop(p); await whole(p); await p.click('#rdiscard'); await empty(p); await seen(p, 'record');
+      await rec(p); await stop(p); await whole(p); await p.reload(); await rows(p, 1); await helpers(p).card('record'); await p.click('#tapes .rid'); await rows(p, 0); await empty(p);
+    },
+    'a transcript that was stopped can be made after all, from the box of the recording': async p => {
+      leaves(p); const got = await service(p); await rec(p); await stop(p); await p.click('#ruse'); await p.waitForSelector('#ask[open]'); await p.click('#stop'); await p.waitForSelector('#ask', { state: 'hidden' });
+      assert.equal(await p.textContent('#ruse'), 'Make Transcript'); assert.equal(await p.isVisible('#ruse'), true); assert.match(await p.textContent('#rhint'), /No transcript yet/); assert.equal(got.length, 0);
+      await p.click('#ruse'); await p.waitForSelector('#ask[open]'); await p.click('#start'); await says(p); await helpers(p).card('record'); assert.equal(await p.isVisible('#ruse'), false);
+      /* The same for a file that was added, and a new recording says Use again */
+      await p.click('#new2'); await helpers(p).card('recording'); await p.setInputFiles('#pickrec', { name: 'talk.wav', mimeType: 'audio/wav', buffer: Buffer.alloc(4000, 1) }); await p.waitForSelector('#ask[open]'); await p.click('#stop'); await p.waitForSelector('#ask', { state: 'hidden' });
+      assert.equal(await p.isVisible('#make'), true); assert.match(await p.textContent('#tape .why'), /No transcript yet/); await p.click('#make'); await p.waitForSelector('#ask[open]'); assert.equal(await p.textContent('#which'), 'talk.wav'); await p.click('#stop');
+      await p.click('#drop'); assert.equal(await p.isVisible('#make'), false); await rec(p, 600); await stop(p); assert.equal(await p.textContent('#ruse'), 'Use for Transcript');
     },
     'deleting a meeting leaves the recording of another one': async p => {
-      leaves(p); await service(p); await rec(p); await stop(p); await p.click('#ruse'); await p.click('#start'); await says(p); await helpers(p).card('transcript'); await p.fill('#ttext', A); await p.click('#old'); assert.equal(await p.locator('#kept .to').count(), 1); await sure(p.locator('#kept .rid').first()); await p.waitForTimeout(400); assert.equal((await inside(p))[0], 1); assert.equal(await p.locator('#ktapes li').count(), 1);
+      leaves(p); await service(p); await rec(p); await stop(p); await p.click('#ruse'); await p.click('#start'); await says(p); await helpers(p).card('transcript'); await p.fill('#ttext', A); await p.click('#old'); assert.equal(await p.locator('#kept .to').count(), 1); await p.locator('#kept .rid').first().click(); await p.waitForTimeout(400); assert.equal((await inside(p))[0], 1); assert.equal(await p.locator('#ktapes li').count(), 1);
+    },
+    'Delete in Meetings deletes at once, and a double click only one': async p => {
+      const n = () => p.locator('#kept .to').count();
+      for (const w of ['Apples', 'Pears', 'Plums']) { await helpers(p).card('transcript'); await p.fill('#ttext', `[00:01] Ann: ${w} are ripe.`); await p.locator('#new:visible,#new2:visible,#new3:visible').first().click().catch(async () => { await helpers(p).card('record'); await p.click('#new2') }) }
+      await p.click('#old'); assert.equal(await n(), 3); await p.locator('#kept .rid').first().click(); assert.equal(await n(), 2); await p.waitForTimeout(600);
+      /* The next one moves up to where the pointer is */
+      await p.locator('#kept .rid').first().dblclick(); assert.equal(await n(), 1);
     },
     'a recording that two meetings were made from stays until both are deleted': async p => {
       leaves(p); await service(p); await rec(p); await stop(p); await p.click('#ruse'); await p.click('#start'); await says(p); await p.click('#old'); await p.keyboard.press('Escape');
       await p.route(/ear\.example.*transcriptions/, r => r.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': '*' }, contentType: 'application/json', body: JSON.stringify({ segments: [{ start: 0, end: 1, text: 'Good morning everybody.' }, { start: 1, end: 2, text: 'Farewell.' }] }) }));
       await helpers(p).card('transcript'); await p.fill('#ttext', ''); await p.click('#mind'); await p.click('#start'); await p.waitForFunction(() => document.getElementById('ttext').value.includes('Farewell')); await p.keyboard.press('Escape');
-      await p.click('#old'); assert.equal(await p.locator('#kept .to').count(), 2); await sure(p.locator('#kept .at .rid')); await p.waitForTimeout(400); assert.equal((await inside(p))[0], 1); await sure(p.locator('#kept .rid').first()); await empty(p);
+      await p.click('#old'); assert.equal(await p.locator('#kept .to').count(), 2); await p.locator('#kept .at .rid').click(); await p.waitForTimeout(400); assert.equal((await inside(p))[0], 1); await p.locator('#kept .rid').first().click(); await empty(p);
     },
     'pressing Use twice is not another tab': async p => {
       leaves(p); await service(p); await rec(p); await stop(p); await p.reload(); await rows(p, 1); await helpers(p).card('record'); await p.evaluate(() => { const b = document.querySelector('#tapes button'); b.click(); b.click() }); await p.waitForSelector('#ask[open]'); await p.waitForTimeout(300); assert.doesNotMatch(await p.textContent('#anote'), /another tab/);
     },
     'deleting a meeting says so when its recording is in use in another tab': async (p, ctx) => {
       leaves(p); await service(p); await rec(p); await stop(p); await p.click('#ruse'); await p.click('#start'); await says(p); await p.click('#old'); await p.keyboard.press('Escape');
-      const q = await ctx.newPage(); q.setDefaultTimeout(8000); await q.goto(url); await q.click('#old'); await sure(q.locator('#kept .rid').first()); await helpers(q).says('knote', /recording.*another tab/); assert.equal((await inside(q))[0], 1);
+      const q = await ctx.newPage(); q.setDefaultTimeout(8000); await q.goto(url); await q.click('#old'); await q.locator('#kept .rid').first().click(); await helpers(q).says('knote', /recording.*another tab/); assert.equal((await inside(q))[0], 1);
     },
     'a recording that could not be deleted is still there, and the page says so': async p => {
-      leaves(p); await rec(p); await stop(p); await p.waitForFunction(() => /until/.test(document.getElementById('rhint').textContent)); await p.evaluate(() => { const real = IDBObjectStore.prototype.delete; IDBObjectStore.prototype.delete = () => { throw new DOMException('x', 'UnknownError') }; window.mend = () => { IDBObjectStore.prototype.delete = real } });
-      await sure(p.locator('#rdiscard')); await helpers(p).says('anote', /could not be deleted/); await rows(p, 1); await p.evaluate(() => mend()); await sure(p.locator('#tapes .rid')); await empty(p); await rows(p, 0);
+      leaves(p); await rec(p); await stop(p); await whole(p); await p.evaluate(() => { const real = IDBObjectStore.prototype.delete; IDBObjectStore.prototype.delete = () => { throw new DOMException('x', 'UnknownError') }; window.mend = () => { IDBObjectStore.prototype.delete = real } });
+      await p.click('#rdiscard'); await helpers(p).says('anote', /could not be deleted/); await rows(p, 1); await p.evaluate(() => mend()); await p.click('#tapes .rid'); await empty(p); await rows(p, 0);
     },
     'a meeting that was kept without its text takes its recording along too': async p => {
       leaves(p); await service(p); await helpers(p).card('summary'); await p.fill('#stext', JSON.stringify([{ topic: 'Hello', claims: [{ text: 'They greet', cites: [[1, 'Good morning']] }] }])); await rec(p); await stop(p); await p.click('#ruse');
       await p.evaluate(() => { const real = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k.startsWith('saidwhere:file:') && v.includes('"heard"')) throw new DOMException('x', 'QuotaExceededError'); real.call(this, k, v) } });
-      await p.click('#start'); await p.waitForSelector('#view iframe'); await p.click('#back'); await p.click('#old'); assert.match(await p.textContent('#kept'), /add its transcript again/); await sure(p.locator('#kept .rid').first()); await empty(p);
+      await p.click('#start'); await p.waitForSelector('#view iframe'); await p.click('#back'); await p.click('#old'); assert.match(await p.textContent('#kept'), /add its transcript again/); await p.locator('#kept .rid').first().click(); await empty(p);
+    },
+    'what to do with a recording: Use for Transcript above, Download and Discard below it side by side': async p => {
+      await rec(p, 1200); await stop(p); const [use, save, rid] = await p.evaluate(() => ['ruse', 'rsave', 'rdiscard'].map(id => { const e = document.getElementById(id), r = e.getBoundingClientRect(); return { x: r.x, y: r.y, end: r.bottom, right: r.right, w: r.width, over: e.scrollWidth > e.clientWidth } })), at = JSON.stringify([use, save, rid]);
+      assert.ok(use.end < save.y && Math.abs(save.y - rid.y) < 1 && save.right < rid.x && Math.abs(save.w - rid.w) < 1 && Math.abs(use.x - save.x) < 1 && Math.abs(use.right - rid.right) < 1 && !use.over && !save.over && !rid.over, at);
     },
     'the three ways to start stand below each other, all in sight': async p => {
       for (const width of [641, 800, 1001, 1160, 1280, 1600]) for (const height of [700, 900]) {
@@ -973,7 +996,7 @@ async function recording(url, browser) {
     'online every recording is kept; from disk nothing is written': async (p, ctx) => {
       /* What an earlier version of the page may have saved changes nothing */
       await p.evaluate(() => localStorage.setItem('saidwhere:backup', '0')); await p.reload(); await helpers(p).card('record'); assert.equal(await p.locator('#mic input').count(), 0); assert.doesNotMatch(await p.textContent('#rec'), /unencrypted|law requires/);
-      await rec(p, 1500); await stop(p); await helpers(p).says('rhint', /Kept in this browser until/); assert.equal((await inside(p))[0], 1);
+      await rec(p, 1500); await stop(p); await whole(p); assert.doesNotMatch(await p.textContent('#mic'), /until|Kept/); assert.equal((await inside(p))[0], 1);
       const q = await (await ctx.browser().newContext({ permissions: ['microphone'] })).newPage(); q.setDefaultTimeout(8000); await q.addInitScript(mic); await q.goto(disk); await helpers(q).card('record'); await rec(q, 1500); await stop(q); await helpers(q).says('rhint', /reload loses/); assert.deepEqual(await inside(q), [0, 0]);
     },
     'an old recording goes, and one that can not be kept says so': async p => {
@@ -982,22 +1005,22 @@ async function recording(url, browser) {
     },
     'a browser that only records WebM still shows how long it is': async p => {
       await p.evaluate(() => { const can = MediaRecorder.isTypeSupported; MediaRecorder.isTypeSupported = t => /webm/.test(t) && can.call(MediaRecorder, t) }); await service(p); await rec(p, 2500); await stop(p); const long = await p.evaluate(() => new Promise(r => { const a = document.getElementById('rplay'), go = () => r(a.duration); if (a.readyState) go(); else a.onloadedmetadata = go })); assert.ok(long > 2 && long < 5, `${long}`);
-      await p.click('#ruse'); assert.match(await p.textContent('#which'), /\.webm$/); await p.click('#stop'); await p.click('#rdrop'); assert.equal(await p.inputValue('#when'), '', 'the date goes with it');
+      await p.click('#ruse'); assert.match(await p.textContent('#which'), /\.webm$/); await p.click('#stop'); assert.equal(await p.locator('#mic button:visible', { hasText: 'Remove' }).count(), 0); await p.click('#rdiscard'); assert.equal(await p.inputValue('#when'), '', 'the date goes with it');
     },
     'a large file that can not be cut up is not sent': async p => { const got = await service(p); await helpers(p).pick('recording', { name: 'long.mp3', mimeType: 'audio/mpeg', buffer: Buffer.alloc(25e6, 7) }); await p.click('#start'); await helpers(p).says('hnote', /can’t read this recording/); assert.equal(got.length, 0) },
     'silence is noticed': async p => { await p.evaluate(() => { mic.quiet = true }); await rec(p, 0); await helpers(p).says('rhint', /No sound from the microphone/) },
-    'removing a recording does not delete it, and neither does the next meeting': async p => {
-      await service(p); await rec(p); await stop(p); await p.click('#ruse'); await p.click('#stop'); await p.click('#rdrop'); assert.match(await p.textContent('#tapes li'), /^Unsaved recording, [A-Z][a-z]{2} \d+ \d\d:\d\d, \d+ sec/); assert.equal(await p.isDisabled('#ttext'), false);
+    'a reload does not delete a recording, and neither does the next meeting': async p => {
+      await service(p); await rec(p); await stop(p); await p.click('#ruse'); await p.click('#stop'); await whole(p); await p.reload(); await rows(p, 1); assert.match(await p.textContent('#tapes li'), /^Unsaved recording, [A-Z][a-z]{2} \d+ \d\d:\d\d, \d+ sec/); assert.equal(await p.isDisabled('#ttext'), false);
       const [d] = await Promise.all([p.waitForEvent('download'), p.locator('#tapes button', { hasText: 'Download' }).click()]); assert.match(d.suggestedFilename(), /^recording-\d{14}\./); assert.ok(readFileSync(await d.path()).length > 1000); assert.equal(await p.locator('#tapes li').count(), 1);
       await p.locator('#tapes button', { hasText: 'Use' }).click(); await p.click('#start'); await p.waitForFunction(() => document.getElementById('ttext').value.includes('Good morning')); await p.keyboard.press('Escape'); await helpers(p).card('record'); await p.click('#new2'); assert.equal(await p.inputValue('#ttext'), ''); assert.equal(await p.locator('#tapes li').count(), 0); await p.click('#old'); assert.match(await p.textContent('#ktapes li'), /[A-Z][a-z]{2} \d+ \d\d:\d\d, \d+ sec.*kB.*until/);
     },
     'leaving the page warns while a recording is only in memory': async p => {
-      await p.goto(disk); await helpers(p).card('record'); const asks = async () => { const d = p.waitForEvent('dialog', { timeout: 1500 }).then(async d => { await d.dismiss(); return d.type() }, () => ''); p.evaluate(() => location.reload()).catch(() => { }); return d }; await rec(p); assert.equal(await asks(), 'beforeunload'); await stop(p); assert.equal(await asks(), 'beforeunload'); await p.click('#rdiscard'); await p.click('#rdiscard'); assert.equal(await asks(), '');
+      await p.goto(disk); await helpers(p).card('record'); const asks = async () => { const d = p.waitForEvent('dialog', { timeout: 1500 }).then(async d => { await d.dismiss(); return d.type() }, () => ''); p.evaluate(() => location.reload()).catch(() => { }); return d }; await rec(p); assert.equal(await asks(), 'beforeunload'); await stop(p); assert.equal(await asks(), 'beforeunload'); await p.click('#rdiscard'); assert.equal(await asks(), '');
     },
     'everything of it fits, also on the narrowest phone': async p => {
       for (const [width, height] of [[320, 640], [390, 800], [641, 800], [820, 1100], [1001, 760], [1280, 800], [1280, 1000]]) {
         await p.setViewportSize({ width, height }); await p.waitForFunction(w => !!document.querySelector('#recs #mic') === w < 641, width); const fits = async what => { const r = await p.evaluate(() => { const box = document.querySelector('#mic').parentElement, b = box.getBoundingClientRect(); return [document.documentElement.scrollWidth, box.scrollHeight - box.clientHeight, [...box.querySelectorAll('button,p,audio')].filter(e => e.offsetHeight).filter(e => { const r = e.getBoundingClientRect(); return r.left < b.left || r.right > b.right || innerWidth < 641 && e.matches('#mic button') && r.height < 44 }).map(e => e.id)] }); assert.deepEqual(r, [width, r[1] > 1 ? 'cut off' : r[1], []], `${what} at ${width}x${height}`) };
-        await helpers(p).card('record'); await fits('idle'); await rec(p, 300); await fits('recording'); assert.equal(await p.evaluate(() => document.getElementById('bar').offsetHeight < 60), true, 'the bar has one row'); await p.click('#rpause'); await fits('paused'); await p.click('#rresume'); await stop(p); await fits('stopped'); await p.click('#rdiscard'); await p.click('#rdiscard');
+        await helpers(p).card('record'); await fits('idle'); await rec(p, 300); await fits('recording'); assert.equal(await p.evaluate(() => document.getElementById('bar').offsetHeight < 60), true, 'the bar has one row'); await p.click('#rpause'); await fits('paused'); await p.click('#rresume'); await stop(p); await fits('stopped'); await p.click('#rdiscard');
       }
     },
   };

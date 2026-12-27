@@ -8,7 +8,7 @@ You need a transcript or a recording. The summary is optional.
 
 - **The summary** goes on the left: paste it, or choose a Markdown or TXT file. Leave it empty and the AI writes one.
 - **The transcript** goes in the middle: paste it, or choose an SRT, VTT, Markdown, JSON or TXT file, with or without times. It is drawn as a sound wave, higher where more is said.
-- **The recording**, on the right, is for when you have no transcript: it is made into one ([see below](#starting-from-a-recording)). You can add a file or [record the meeting here](#recording-the-meeting-here), or [import a podcast](#importing-a-podcast). So it is one or the other. While there is a transcript, the recording is greyed out, and the other way round. Clear the transcript, or remove the recording, to switch.
+- **The recording**, on the right, is for when you have no transcript: it is made into one ([see below](#starting-from-a-recording)). You can add a file or [record the meeting here](#recording-the-meeting-here), or [import a podcast](#importing-a-podcast). So it is one or the other. While there is a transcript, the recording is greyed out, and the other way round. Clear the transcript, or remove or discard the recording, to switch.
 
 **Start a new meeting**, under Recording, empties the boxes for the next one. The meeting you have now stays under [Meetings](#earlier-meetings). When it can't be kept, the page says so and asks once more.
 
@@ -73,9 +73,9 @@ You can pause, and go to another tab meanwhile: the time in the bar on top leads
 
 After **Stop** you can listen to it, and then:
 
-- **Use for Transcript** goes on as with [a recording you add](#starting-from-a-recording). Its date becomes the date of the meeting.
+- **Use for Transcript** goes on as with [a recording you add](#starting-from-a-recording). Its date becomes the date of the meeting. If you stop it before there is a transcript, **Make Transcript** starts it again.
 - **Download** saves it as a file.
-- **Discard** deletes it, after asking once. Nothing else does: **Remove**, or a new meeting, only puts it into the list below the boxes.
+- **Discard** deletes it at once. There is no way to get it back.
 
 The recording is written to this browser every second, unencrypted. After a reload or a crash it is listed again, up to the last second or so, and can be used, but not continued. Recordings go after 7 days, and the list shows the date. Once a recording has become a transcript, you find it under **Meetings**, **Recordings**. Deleting the meeting deletes it too, and **Delete All** deletes every recording. **Use for playback** loads it for the meeting it belongs to.
 

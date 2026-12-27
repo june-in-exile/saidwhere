@@ -48,7 +48,7 @@
       <!-- So has a podcast (#import, #podhas) -->
       <section class="panel" id="pods" aria-labelledby="h15" data-slot="podcast">
         <div class="head"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-pod"/></svg></span><h2 id="h15"><button class="fold" aria-expanded="false"><span>Import a podcast</span><span class="state"></span></button></h2></div>
-        <div id="podhas" hidden><p id="pname"></p><p id="phint"></p><div class="row"><button id="pdrop">Remove</button><button id="psave2">Download</button><button id="new3" hidden>Start a new meeting</button></div></div>
+        <div id="podhas" hidden><p id="pname"></p><p id="phint"></p><div class="row"><button id="make2" hidden>Make Transcript</button><button id="pdrop">Remove</button><button id="psave2">Download</button><button id="new3" hidden>Start a new meeting</button></div></div>
       </section>
       <section class="panel" aria-labelledby="h2" data-slot="summary">
         <div class="head"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-doc"/></svg></span><h2 id="h2"><span class="plain">Summary</span><button class="fold" aria-expanded="false"><span>Summary</span><span class="state"></span></button></h2><label class="file">Choose File<input type="file" accept=".md,.markdown,.txt,.json" aria-label="Choose the summary file"></label></div>
@@ -69,12 +69,12 @@
             <p id="rstat" role="status"></p>
             <div id="meter" hidden><b id="rtime">0:00</b><i id="level" aria-hidden="true"><i></i></i></div>
             <audio id="rplay" controls hidden aria-label="The recording"></audio>
-            <div class="row"><button id="rcancel" hidden>Cancel</button><button id="rresume" hidden>Resume</button><button id="rpause" hidden>Pause</button><button id="rstop" hidden>Stop</button><button id="ruse" hidden>Use for Transcript</button><button id="rdrop" hidden>Remove</button><button id="rsave" hidden>Download</button><button id="rdiscard" hidden>Discard</button><button id="new2" hidden>Start a new meeting</button></div>
+            <div class="row"><button id="rcancel" hidden>Cancel</button><button id="rresume" hidden>Resume</button><button id="rpause" hidden>Pause</button><button id="rstop" hidden>Stop</button><button id="ruse" hidden>Use for Transcript</button><button id="rsave" hidden>Download</button><button id="rdiscard" hidden>Discard</button><button id="new2" hidden>Start a new meeting</button></div>
             <p id="rhint"></p>
           </div>
           <label id="choose" for="pickrec"><svg class="i" aria-hidden="true"><use href="#i-wave"/></svg><span>Choose or drop a file</span></label>
           <button id="import"><svg class="i" aria-hidden="true"><use href="#i-pod"/></svg><span>Import a podcast</span></button>
-          <span class="name" role="status"></span><span class="why"></span><span class="acts"><button id="drop" disabled>Remove</button><button id="psave" hidden>Download</button><button id="new" hidden>Start a new meeting</button></span></div>
+          <span class="name" role="status"></span><span class="why"></span><button id="make" hidden>Make Transcript</button><span class="acts"><button id="drop" disabled>Remove</button><button id="psave" hidden>Download</button><button id="new" hidden>Start a new meeting</button></span></div>
       </section>
     </div>
     <!-- Recordings made here that are not in the box: nothing recorded goes away unless the reader discards it -->

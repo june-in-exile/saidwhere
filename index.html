@@ -99,14 +99,14 @@ textarea:focus{outline:2px solid var(--g);outline-offset:-1px}
 textarea::placeholder,.fields input::placeholder{color:var(--mut);opacity:1}
 /* The note lies in the lowest lines of its box, which gives them up only while there is a note. So no empty room is kept below the box, and nothing moves when a note comes */
 /* Recording. The box shows either this or the file that was added (data-mode, see record-page.js) */
-#recs,#pods{display:none}#pbar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}#pbar i{display:block;height:100%;width:0;border-radius:3px;background:var(--g)}#pbar:not([aria-valuenow]) i{width:30%;animation:along 1.6s ease-in-out infinite alternate}#pod .main{width:auto}#pback{margin-right:auto}#pfind{display:block;font-size:14px;font-weight:600}#pfind input,#pq{display:block;box-sizing:border-box;width:100%;height:42px;margin-top:6px;padding:0 11px;font-size:16px;font-weight:400;color:var(--ink);background:var(--field);border:1px solid color-mix(in srgb,var(--mut) 85%,var(--card));border-radius:8px;appearance:none}:is(#plink,#pq)::placeholder{color:var(--mut);opacity:1}#pq{margin:8px 0}#peps{list-style:none;margin:0;padding:0;display:grid;gap:6px}#peps button{display:block;width:100%;height:auto;text-align:left;padding:9px 12px;white-space:normal;overflow-wrap:anywhere}:is(#peps,#pone) :is(b,small),#phow small{display:block}:is(#peps,#pone) small{font-size:13px;color:var(--mut);font-weight:400}#pmore{margin-top:8px}#pone b{overflow-wrap:anywhere}#phow{margin:12px 0 0;padding:0;border:0;min-width:0;display:grid;gap:8px}#phow[hidden]{display:none}#phow legend{font-weight:600;margin-bottom:6px}#phow label{display:flex;gap:9px;align-items:flex-start;font-size:15px}#phow input{flex:none;width:18px;height:18px;margin:2px 0 0;accent-color:var(--gfill)}@media(prefers-reduced-motion:reduce){#pbar:not([aria-valuenow]) i{animation:none;width:100%;opacity:.35}}#mic{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%}#mic .row{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}#mic .row:not(:has(>:not([hidden]))),#mic p:empty{display:none}
+#recs,#pods{display:none}#pbar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}#pbar i{display:block;height:100%;width:0;border-radius:3px;background:var(--g)}#pbar:not([aria-valuenow]) i{width:30%;animation:along 1.6s ease-in-out infinite alternate}#pod .main{width:auto}#pback{margin-right:auto}#pfind{display:block;font-size:14px;font-weight:600}#pfind input,#pq{display:block;box-sizing:border-box;width:100%;height:42px;margin-top:6px;padding:0 11px;font-size:16px;font-weight:400;color:var(--ink);background:var(--field);border:1px solid color-mix(in srgb,var(--mut) 85%,var(--card));border-radius:8px;appearance:none}:is(#plink,#pq)::placeholder{color:var(--mut);opacity:1}#pq{margin:8px 0}#peps{list-style:none;margin:0;padding:0;display:grid;gap:6px}#peps button{display:block;width:100%;height:auto;text-align:left;padding:9px 12px;white-space:normal;overflow-wrap:anywhere}:is(#peps,#pone) :is(b,small),#phow small{display:block}:is(#peps,#pone) small{font-size:13px;color:var(--mut);font-weight:400}#pmore{margin-top:8px}#pone b{overflow-wrap:anywhere}#phow{margin:12px 0 0;padding:0;border:0;min-width:0;display:grid;gap:8px}#phow[hidden]{display:none}#phow legend{font-weight:600;margin-bottom:6px}#phow label{display:flex;gap:9px;align-items:flex-start;font-size:15px}#phow input{flex:none;width:18px;height:18px;margin:2px 0 0;accent-color:var(--gfill)}@media(prefers-reduced-motion:reduce){#pbar:not([aria-valuenow]) i{animation:none;width:100%;opacity:.35}}#mic{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%}#mic .row{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}#mic .row:has(#ruse:not([hidden])){width:100%;max-width:270px}#mic .row:has(#ruse:not([hidden]))>button:not(#ruse){flex:1 1 0;padding-inline:4px}#ruse{flex:1 0 100%}#tape:has(#make:not([hidden])){padding-bottom:52px}#make{margin-top:8px}#mic .row:not(:has(>:not([hidden]))),#mic p:empty{display:none}
 #mic p{font-size:13px;line-height:17px;color:var(--mut);overflow-wrap:anywhere}#mic #rstat{font-size:15px;line-height:20px;color:var(--ink)}#mic #rstat.bad{color:var(--err)}#mic #rhint.warn{color:var(--warn);font-weight:600}
-:is(#record,#rstop,#ruse,#rresume){background:var(--g);border-color:var(--g);color:var(--on);font-weight:650}#record::before,#live::before{content:'';width:10px;height:10px;margin-right:8px;border-radius:50%;background:currentColor}
+:is(#record,#rstop,#ruse,#rresume,#make,#make2){background:var(--g);border-color:var(--g);color:var(--on);font-weight:650}#record::before,#live::before{content:'';width:10px;height:10px;margin-right:8px;border-radius:50%;background:currentColor}
 #meter{display:flex;align-items:center;gap:12px}#rtime{font-size:26px;line-height:32px;font-variant-numeric:tabular-nums}#level{display:block;width:110px;height:8px;border-radius:4px;background:var(--line);overflow:hidden}#level i{display:block;height:100%;width:0;background:var(--gfill);transition:width .2s}@media(prefers-reduced-motion:reduce){#level i{transition:none}}
 @media(max-width:640px){:is(#choose,#import) .i{display:none}}#rplay{display:block;width:100%;height:36px}#choose,#import{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 11px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:14px;font-weight:600;cursor:pointer}#import:disabled{cursor:default}:is(#choose,#import:enabled):hover{border-color:var(--g)}
 #live{color:var(--err);border-color:var(--err);font-weight:650;font-variant-numeric:tabular-nums}#live span{white-space:pre}:not(.shut)>.head>.file:has(:disabled){opacity:.45;pointer-events:none}body:not(.opened) #live:not([hidden]){margin-left:auto}body:not(.opened) #live:not([hidden])+#old{margin-left:0}
 @media(min-width:641px){#tape[data-mode=idle]{gap:8px;overflow:auto}#tape[data-mode=idle] :is(.name,.why){display:none}#tape[data-mode=idle] #mic{display:contents}#tape[data-mode=idle] #rstat{order:-1}#tape[data-mode=idle] :is(#record,#choose,#import){box-sizing:border-box;flex:none;width:100%;max-width:230px;height:40px;gap:8px;font-size:14px}#tape[data-mode=idle] #record::before{margin:0}#tape:not([data-mode=idle]) :is(#choose,#import),#tape:is([data-mode=file],[data-mode=shut]) #mic,#tape:not([data-mode=file],[data-mode=shut],[data-mode=idle]) :is(.name,.why,.acts){display:none}}
-#tapes{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:8px}#tapes li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:8px 8px 8px 16px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:14px}#tapes span{flex:1 1 200px}#tapes small{color:var(--mut);font-size:13px}#tapes .sure,#rdiscard.sure{color:var(--err);border-color:var(--err)}
+#tapes{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:8px}#tapes li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:8px 8px 8px 16px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:14px}#tapes span{flex:1 1 200px}#tapes small{color:var(--mut);font-size:13px}
 #stext,#ttext,#tape{height:224px}.two .note{position:relative;box-sizing:border-box;height:68px;margin:-69px 1px 1px;-webkit-line-clamp:3;padding:5px 14px 0;line-height:19px;pointer-events:none}.two .note:not(:empty){border-top:1px solid var(--line);border-bottom:4px solid transparent}
 .two textarea:has(+.note:not(:empty)){border-bottom:69px solid var(--field);outline:1px solid var(--line);outline-offset:-1px}.two textarea:has(+.note:not(:empty)):focus{outline:2px solid var(--g)}.two .over textarea:has(+.note:not(:empty)),.two .over:has(.note:not(:empty)) textarea{border-bottom-color:var(--field);outline-color:var(--gfill)}
 /* What went wrong can take a line more */
@@ -268,7 +268,7 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
       <!-- So has a podcast (#import, #podhas) -->
       <section class="panel" id="pods" aria-labelledby="h15" data-slot="podcast">
         <div class="head"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-pod"/></svg></span><h2 id="h15"><button class="fold" aria-expanded="false"><span>Import a podcast</span><span class="state"></span></button></h2></div>
-        <div id="podhas" hidden><p id="pname"></p><p id="phint"></p><div class="row"><button id="pdrop">Remove</button><button id="psave2">Download</button><button id="new3" hidden>Start a new meeting</button></div></div>
+        <div id="podhas" hidden><p id="pname"></p><p id="phint"></p><div class="row"><button id="make2" hidden>Make Transcript</button><button id="pdrop">Remove</button><button id="psave2">Download</button><button id="new3" hidden>Start a new meeting</button></div></div>
       </section>
       <section class="panel" aria-labelledby="h2" data-slot="summary">
         <div class="head"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-doc"/></svg></span><h2 id="h2"><span class="plain">Summary</span><button class="fold" aria-expanded="false"><span>Summary</span><span class="state"></span></button></h2><label class="file">Choose File<input type="file" accept=".md,.markdown,.txt,.json" aria-label="Choose the summary file"></label></div>
@@ -289,12 +289,12 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
             <p id="rstat" role="status"></p>
             <div id="meter" hidden><b id="rtime">0:00</b><i id="level" aria-hidden="true"><i></i></i></div>
             <audio id="rplay" controls hidden aria-label="The recording"></audio>
-            <div class="row"><button id="rcancel" hidden>Cancel</button><button id="rresume" hidden>Resume</button><button id="rpause" hidden>Pause</button><button id="rstop" hidden>Stop</button><button id="ruse" hidden>Use for Transcript</button><button id="rdrop" hidden>Remove</button><button id="rsave" hidden>Download</button><button id="rdiscard" hidden>Discard</button><button id="new2" hidden>Start a new meeting</button></div>
+            <div class="row"><button id="rcancel" hidden>Cancel</button><button id="rresume" hidden>Resume</button><button id="rpause" hidden>Pause</button><button id="rstop" hidden>Stop</button><button id="ruse" hidden>Use for Transcript</button><button id="rsave" hidden>Download</button><button id="rdiscard" hidden>Discard</button><button id="new2" hidden>Start a new meeting</button></div>
             <p id="rhint"></p>
           </div>
           <label id="choose" for="pickrec"><svg class="i" aria-hidden="true"><use href="#i-wave"/></svg><span>Choose or drop a file</span></label>
           <button id="import"><svg class="i" aria-hidden="true"><use href="#i-pod"/></svg><span>Import a podcast</span></button>
-          <span class="name" role="status"></span><span class="why"></span><span class="acts"><button id="drop" disabled>Remove</button><button id="psave" hidden>Download</button><button id="new" hidden>Start a new meeting</button></span></div>
+          <span class="name" role="status"></span><span class="why"></span><button id="make" hidden>Make Transcript</button><span class="acts"><button id="drop" disabled>Remove</button><button id="psave" hidden>Download</button><button id="new" hidden>Start a new meeting</button></span></div>
       </section>
     </div>
     <!-- Recordings made here that are not in the box: nothing recorded goes away unless the reader discards it -->
@@ -1548,12 +1548,12 @@ function record(f, several = false) {
 /* Either the transcript or the recording. The other one is closed, but never while the reader is writing in it */
 function either(t, r, blank) {
   const rec = slot('recording'), box = BOX.transcript, off = !!r && blank && document.activeElement !== box, shut = !r && !blank, pod = episodeHere(), own = tapes.some(t => t.file === r), hold = busy();
-  rec.classList.toggle('shut', shut); slot('transcript').classList.toggle('shut', off); box.disabled = slot('transcript').querySelector('input[type=file]').disabled = off || hold; $('pickrec').disabled = shut || hold || own || !!r && !blank; $('drop').disabled = !r && !(bound && played.length); $('import').disabled = shut || hold || !!r || !!job; $('podhas').hidden = !pod && blank; $('new3').hidden = blank; $('pdrop').hidden = $('psave').hidden = $('psave2').hidden = !pod; $('pname').textContent = pod ? pod.name : 'Start a new meeting to import an episode'; $('phint').textContent = pod ? `${wordless.has(r) && blank ? NO_WORDS + ' ' : ''}A reload loses the audio. Download it to keep it` : ''; $('new').hidden = blank; for (const id of ['new', 'new2', 'new3', 'old']) $(id).disabled = hold;
-  box.placeholder = off ? 'Comes from the recording. To paste one instead, remove the recording' : PASTE;
+  rec.classList.toggle('shut', shut); slot('transcript').classList.toggle('shut', off); box.disabled = slot('transcript').querySelector('input[type=file]').disabled = off || hold; $('pickrec').disabled = shut || hold || own || !!r && !blank; $('drop').disabled = !r && !(bound && played.length); $('import').disabled = shut || hold || !!r || !!job; $('podhas').hidden = !pod && blank; $('new3').hidden = blank; $('pdrop').hidden = $('psave').hidden = $('psave2').hidden = !pod; $('pname').textContent = pod ? pod.name : 'Start a new meeting to import an episode'; $('phint').textContent = pod ? `${wordless.has(r) && blank ? NO_WORDS + ' ' : ''}A reload loses the audio. Download it to keep it` : ''; $('new').hidden = blank; $('make').hidden = $('make2').hidden = !r || !blank || own || hold; for (const id of ['new', 'new2', 'new3', 'old']) $(id).disabled = hold;
+  box.placeholder = off ? `Comes from the recording. To paste one instead, ${own ? 'discard' : 'remove'} the recording` : PASTE;
   const next = late ? `${late} can be loaded on the next screen` : 'You can load the recording on the next screen';
   const n = rec.querySelector('.name'); n.classList.toggle('has', !!r);
-  n.textContent = n.title = hold ? FINISH : own ? 'You recorded this meeting. Remove that recording to add another one' : pod && PHONE.matches ? 'You imported a podcast. Remove it to add another recording' : pod && !r ? pod.name : r ? r.name : !shut ? 'Choose or drop a recording' : t?.J.timed === false ? 'A recording needs a transcript with times' : played.length ? 'The recording is loaded on the next screen' : next;
-  rec.querySelector('.why').textContent = hold || own || pod && PHONE.matches ? '' : pod && !r ? 'Plays on the next screen. A reload loses it' : r ? blank ? crowd ? 'One track makes the transcript. Load all of them on the next screen' : wordless.has(r) ? NO_WORDS : 'Makes the transcript' : late ? next : t?.J.timed === false ? 'The transcript has no times. Clear it to redo it' : 'The transcript was made from it' : shut ? 'Start a new meeting to add a recording' : 'Speech to Text makes the transcript';
+  n.textContent = n.title = hold ? FINISH : own ? 'You recorded this meeting. Discard that recording to add another one' : pod && PHONE.matches ? 'You imported a podcast. Remove it to add another recording' : pod && !r ? pod.name : r ? r.name : !shut ? 'Choose or drop a recording' : t?.J.timed === false ? 'A recording needs a transcript with times' : played.length ? 'The recording is loaded on the next screen' : next;
+  rec.querySelector('.why').textContent = hold || own || pod && PHONE.matches ? '' : pod && !r ? 'Plays on the next screen. A reload loses it' : r ? blank ? crowd ? 'One track makes the transcript. Load all of them on the next screen' : wordless.has(r) ? NO_WORDS : 'No transcript yet' : late ? next : t?.J.timed === false ? 'The transcript has no times. Clear it to redo it' : 'The transcript was made from it' : shut ? 'Start a new meeting to add a recording' : 'Speech to Text makes the transcript';
 }
 const PASTE = BOX.transcript.placeholder;
 function ready() {
@@ -1877,7 +1877,7 @@ async function start() {
 }
 /* The click on Said Where? is all it takes, unless the service is still missing */
 function askAI() { if (!mind().url) { offer(NEED_AI, 'aiurl', askAI); return } const no = doubt(mind(), 'aikey', 'aiurl'); if (no) { settings(...no, askAI); return } show('mind'); start() }
-$('mind').onclick = () => { if (have.transcript) askAI(); else hear(true) }; $('toset').onclick = () => settings('', hears() ? 'url' : 'aiurl');
+$('mind').onclick = () => { if (have.transcript) askAI(); else hear(true) }; $('make').onclick = $('make2').onclick = () => hear(); $('toset').onclick = () => settings('', hears() ? 'url' : 'aiurl');
 $('start').onclick = start; $('stop').onclick = () => $('ask').close();
 $('ask').onclose = () => { job?.abort(); job = null; $('ask').classList.remove('busy'); if (mode === 'free') freeLeave() };
 
@@ -2029,6 +2029,8 @@ function stash() {
   const ok = keep(slotOf(t), next); known = [t.id, next, ok]; if (!ok) room(false); return ok;
 }
 /* Nothing is lost with one press: the first one only asks. Whatever else is pressed takes the question back. Not only a blur: Safari gives a clicked button no focus to lose */
+/* The rows below move up when one is deleted, so the second half of a double click would delete the next one */
+const once = f => e => { if (e.detail < 2) f() };
 let calm = () => { };
 const sure = (b, ask, f) => { const was = b.textContent; b.onclick = () => { const on = b.classList.contains('sure'); calm(); if (on) { f(); return } b.classList.add('sure'); b.textContent = ask; calm = () => { b.classList.remove('sure'); b.textContent = was; calm = () => { } } }; b.onblur = () => { if (b.classList.contains('sure')) calm() } };
 $('meets').addEventListener('close', () => calm()); addEventListener('pointerdown', e => { if (!e.target.closest?.('.sure')) calm() });
@@ -2048,7 +2050,7 @@ function listMeetings() {
       if (loose) { loose = false; tell('knote', loss(), 'warn'); return }
       change(m);
     };
-    rid.setAttribute('aria-label', `Delete ${title}`); sure(rid, 'Delete?', () => { forget(id, m); settled() }); li.append(to, rid); return li;
+    rid.setAttribute('aria-label', `Delete ${title}`); rid.onclick = once(() => { forget(id, m); settled() }); li.append(to, rid); return li;
   }));
   if (!L.length) $('kept').append(el('li', 'No meetings yet. Each one you open is kept here.', 'none')); $('wipe').hidden = !L.length; if (painted) listKept();
   tell('knote', tight ? 'Browser storage is full, so nothing new is kept. Delete meetings you no longer need.' : waits() ? 'Another page turned the switch on. The meetings of this tab stay here, and are gone when you close it, until you turn it on here too.' : (lone() ? 'Kept in this tab until you close it.' : 'Kept in this browser only, unencrypted.') + ' An exported page has only the meeting it is made from.', tight || waits() && 'warn');
@@ -2162,7 +2164,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 function micHint() {
   const quiet = mic.state === 'recording' && performance.now() - loudAt > SILENT, own = usedTape(), touch = matchMedia('(pointer:coarse)').matches;
   const text = mic.state === 'requesting' ? 'The browser asks whether this page may use the microphone.' : mic.state === 'paused' ? 'The microphone is still on.' : mic.state === 'recording' ? failing ? 'This recording can’t be kept in the browser any more. Stop and download it.' : quiet ? 'No sound from the microphone' : touch ? 'Keep the screen on. Locking the phone can stop the recording.' : 'You can go to another tab meanwhile.'
-    : shown ? [shown.kept ? `Kept in this browser until ${until(shown)}.` : (!shelf || failing) && 'A reload loses this recording. Download it.', !DISK && !ear().url && 'The free option has a length limit.'].filter(Boolean).join(' ') : own ? have.transcript ? 'The transcript was made from it' : 'Makes the transcript' : '';
+    : shown ? [!shown.kept && (!shelf || failing) && 'A reload loses this recording. Download it.', !DISK && !ear().url && 'The free option has a length limit.'].filter(Boolean).join(' ') : own ? have.transcript ? 'The transcript was made from it' : 'No transcript yet' : '';
   if ($('rhint').textContent !== text) $('rhint').textContent = text; $('rhint').classList.toggle('warn', quiet || !!failing && live());
 }
 const unsafe = t => !t.downloadedAt && !t.kept;
@@ -2173,7 +2175,7 @@ function paintMic() {
   $('tape').dataset.mode = $('recs').dataset.mode = mode;
   show('record', mode === 'idle' || mode === 'file' || mode === 'shut'); $('record').disabled = mode !== 'idle' || !RECORDS || !!job;
   show('meter', runs()); show('rcancel', mic.state === 'requesting'); show('rpause', mic.state === 'recording'); show('rresume', mic.state === 'paused'); show('rstop', mic.state === 'recording' || mic.state === 'paused');
-  show('rplay', mode === 'done'); show('ruse', mode === 'done'); for (const id of ['rsave', 'rdiscard']) show(id, mode === 'done' || mode === 'used'); show('rdrop', mode === 'used'); show('new2', text && (mode === 'used' || mode === 'shut')); show('live', runs());
+  show('rplay', mode === 'done'); show('ruse', mode === 'done' || mode === 'used' && !text); $('ruse').textContent = mode === 'used' ? 'Make Transcript' : 'Use for Transcript'; for (const id of ['rsave', 'rdiscard']) show(id, mode === 'done' || mode === 'used'); show('new2', text && (mode === 'used' || mode === 'shut')); show('live', runs());
   const said = micWhy || (mode === 'used' ? own.name : !RECORDS ? 'This browser can’t record here. Add a file instead.' : mode === 'file' ? 'Remove the recording you added to record a new one' : mode === 'shut' ? 'Start a new meeting to record' : mic.state === 'requesting' ? 'Waiting for the microphone' : { recording: 'Recording', paused: 'Paused' }[mic.state] ?? (mode === 'done' ? `Recorded ${tapeLine(shown)}` : ''));
   if ($('rstat').textContent !== said) $('rstat').textContent = said; $('rstat').classList.toggle('bad', !!micWhy && mode === 'idle');
   micHint(); listTapes();
@@ -2247,7 +2249,7 @@ function listTapes() {
   const L = aside(), off = busy() || !!have.recording || !!BOX.transcript.value.trim(), key = JSON.stringify([L.map(t => [t.id, t.transcripts, t.kept]), off]); if (key === listed) return; listed = key;
   $('tapes').hidden = !L.length; $('tapes').replaceChildren(...L.map(t => {
     const li = el('li'), again = !!t.transcripts?.length, name = `${again ? 'Recording' : 'Unsaved recording'}, ${tapeLine(t)}`, use = el('button', again ? 'Use for playback' : 'Use'), get = el('button', 'Download'), rid = el('button', 'Discard', 'rid'), text = el('span', name);
-    use.disabled = !again && off; use.onclick = () => again ? playTape(t) : useTape(t); get.onclick = () => saveTape(t); sure(rid, 'Discard?', () => dropTape(t)); text.append(el('small', t.kept ? ` kept until ${until(t)}` : ' only in this tab'));
+    use.disabled = !again && off; use.onclick = () => again ? playTape(t) : useTape(t); get.onclick = () => saveTape(t); rid.onclick = once(() => dropTape(t)); text.append(el('small', t.kept ? ` kept until ${until(t)}` : ' only in this tab'));
     for (const b of [use, get, rid]) b.setAttribute('aria-label', `${b.textContent} ${name}`); li.append(text, use, get, rid); return li;
   }));
 }
@@ -2259,7 +2261,7 @@ function listKept() {
   const key = JSON.stringify(L.map(t => [t.id, t.kept, size(t)])); if (key === listedKept) return; listedKept = key;
   $('krec').hidden = !L.length; $('ktapes').replaceChildren(...L.map(t => {
     const li = el('li'), text = el('span', undefined, 'to'), get = el('button', 'Download', 'get'), rid = el('button', 'Delete', 'rid'); text.append(el('b', tapeLine(t)), el('small', `${size(t)} · ${t.kept ? `kept until ${until(t)}` : 'only in this tab'}`));
-    get.onclick = () => saveTape(t); sure(rid, 'Delete?', () => { dropTape(t); listMeetings(); $('h8').focus() }); for (const b of [get, rid]) b.setAttribute('aria-label', `${b.textContent} the recording of ${tapeLine(t)}`); li.append(text, get, rid); return li;
+    get.onclick = () => saveTape(t); rid.onclick = once(() => { dropTape(t); listMeetings(); $('h8').focus() }); for (const b of [get, rid]) b.setAttribute('aria-label', `${b.textContent} the recording of ${tapeLine(t)}`); li.append(text, get, rid); return li;
   }));
 }
 
@@ -2281,8 +2283,7 @@ function dropTape(t) {
   ready(); const at = document.activeElement; if (!$('meets').open && (!at || at === document.body || !at.offsetHeight) && !$('record').disabled && $('record').offsetHeight) $('record').focus();
 }
 $('record').onclick = () => { micWhy = failing = ''; mic.start() }; $('rcancel').onclick = $('rstop').onclick = () => mic.stop(); $('rpause').onclick = () => mic.pause(); $('rresume').onclick = () => mic.resume();
-$('ruse').onclick = () => useTape(shown); $('rsave').onclick = () => saveTape(shown ?? usedTape()); sure($('rdiscard'), 'Discard?', () => dropTape(shown ?? usedTape()));
-$('rdrop').onclick = () => { unsetWhen(usedTape()); record(null); ready(); if ($('record').offsetHeight) $('record').focus() };
+$('ruse').onclick = () => { if (shown) useTape(shown); else hear() }; $('rsave').onclick = () => saveTape(shown ?? usedTape()); $('rdiscard').onclick = () => dropTape(shown ?? usedTape());
 $('live').onclick = () => { unfold('record'); $('mic').scrollIntoView({ block: 'center' }); $(mic.state === 'paused' ? 'rresume' : 'rstop').focus({ preventScroll: true }) };
 $('demo').addEventListener('click', e => { if (busy()) { e.preventDefault(); e.stopImmediatePropagation(); tell('anote', FINISH, 'warn') } }, true);
 addEventListener('beforeunload', e => { if (runs() || tapes.some(unsafe)) e.preventDefault() });
