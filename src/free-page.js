@@ -23,13 +23,19 @@ async function freeTooLong(code, most) {
   if (have.transcript || !(lasts < Infinity) || lasts <= most * 60) return 0;
   const u = await freely.uses(code, AbortSignal.timeout(4000)), own = u ? u.maxMinutes ?? most : Infinity; return lasts > own * 60 ? own : 0;
 }
+/* An answer that is late isn't the same as a site without a free option, so it is waited for and the page says so */
+const FREE_WAIT = 20000, FREE_LATE = 'The free option didn’t answer. Close this and try again, or fill in your own service.';
+async function freeStatus() {
+  const signal = AbortSignal.timeout(FREE_WAIT), note = setTimeout(() => tell('anote', 'Checking the free option…'), 400); freeAsking = true;
+  try { return { s: await freely.status(signal), late: signal.aborted } } finally { freeAsking = false; clearTimeout(note); ready() }
+}
 /* Instead of the settings when a service is missing: both ways to go on */
 async function offer(why, id, next, wrong = '') {
   if (DISK) { settings(why, id, next); return }
   if (freeAsking) return;
-  freeAsking = true; const s = await freely.status(AbortSignal.timeout(4000)); freeAsking = false;
+  const { s, late } = await freeStatus();
   if (document.querySelector('dialog[open]') || data || !have.transcript && !have.recording) return;
-  if (!s) { settings(wrong || why, id, next); return }
+  if (!s) { settings(wrong || (late ? FREE_LATE : why), id, next); return }
   freeLeft = s.left;
   $('fcode').value = String(kept(FREE)?.code || ''); tell('fnote', wrong || FREE_SENT, !!wrong);
   $('fown').onclick = () => { $('free').close(); settings(why, id, next) };

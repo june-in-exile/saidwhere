@@ -41,7 +41,7 @@
     <div id="intake"><h2 id="h9">Your meeting</h2><p id="need">Add a transcript or a recording. The summary can be left out.</p></div>
     <!-- In the order of the screen with the result: the summary left, what it is checked against right. On a phone each is a card that opens from its name, in another order (arrange in app.js) -->
     <div class="two">
-      <!-- Recording has a card of its own on a phone. On a wide screen what is in it (#mic, #law) stands in the box of the recording, see arrange in app.js -->
+      <!-- Recording has a card of its own on a phone. On a wide screen what is in it (#mic) stands in the box of the recording, see arrange in app.js -->
       <section class="panel" id="recs" aria-labelledby="h13" data-slot="record">
         <div class="head"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-mic"/></svg></span><h2 id="h13"><button class="fold" aria-expanded="false"><span>Record</span><span class="state"></span></button></h2></div>
       </section>
@@ -66,16 +66,14 @@
         <div id="tape">
           <div id="mic">
             <button id="record">Record</button>
-            <label id="backup" hidden><input type="checkbox"> <span>Keep a backup in this browser <small>For 7 days, unencrypted</small></span></label>
             <p id="rstat" role="status"></p>
             <div id="meter" hidden><b id="rtime">0:00</b><i id="level" aria-hidden="true"><i></i></i></div>
             <audio id="rplay" controls hidden aria-label="The recording"></audio>
             <div class="row"><button id="rcancel" hidden>Cancel</button><button id="rresume" hidden>Resume</button><button id="rpause" hidden>Pause</button><button id="rstop" hidden>Stop</button><button id="ruse" hidden>Use for Transcript</button><button id="rdrop" hidden>Remove</button><button id="rsave" hidden>Download</button><button id="rdiscard" hidden>Discard</button><button id="new2" hidden>Start a new meeting</button></div>
             <p id="rhint"></p>
           </div>
-          <label id="choose" for="pickrec">Choose or drop a file</label>
-          <button id="import">Import a podcast</button>
-          <p id="law"></p>
+          <label id="choose" for="pickrec"><svg class="i" aria-hidden="true"><use href="#i-wave"/></svg><span>Choose or drop a file</span></label>
+          <button id="import"><svg class="i" aria-hidden="true"><use href="#i-pod"/></svg><span>Import a podcast</span></button>
           <span class="name" role="status"></span><span class="why"></span><span class="acts"><button id="drop" disabled>Remove</button><button id="psave" hidden>Download</button><button id="new" hidden>Start a new meeting</button></span></div>
       </section>
     </div>

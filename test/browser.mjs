@@ -963,9 +963,18 @@ async function recording(url, browser) {
       await p.evaluate(() => { const real = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k.startsWith('saidwhere:file:') && v.includes('"heard"')) throw new DOMException('x', 'QuotaExceededError'); real.call(this, k, v) } });
       await p.click('#start'); await p.waitForSelector('#view iframe'); await p.click('#back'); await p.click('#old'); assert.match(await p.textContent('#kept'), /add its transcript again/); await sure(p.locator('#kept .rid').first()); await empty(p);
     },
-    'nothing is written from disk, or without the backup': async (p, ctx) => {
-      await helpers(p).card('record'); await p.uncheck('#backup input'); await p.reload(); await helpers(p).card('record'); assert.equal(await p.isChecked('#backup input'), false); await rec(p, 1500); await stop(p); await helpers(p).says('rhint', /reload loses/); assert.deepEqual(await inside(p), [0, 0]);
-      const q = await ctx.newPage(); q.setDefaultTimeout(8000); await q.addInitScript(mic); await q.goto(disk); await helpers(q).card('record'); assert.equal(await q.isVisible('#backup'), false); await rec(q, 1500); await stop(q); await helpers(q).says('rhint', /reload loses/); assert.deepEqual(await inside(q), [0, 0]);
+    'the three ways to start stand below each other, all in sight': async p => {
+      for (const width of [641, 800, 1001, 1160, 1280, 1600]) for (const height of [700, 900]) {
+        await p.setViewportSize({ width, height }); await p.waitForFunction(() => !!document.querySelector('#tape #record'));
+        const [box, ...B] = await p.evaluate(() => ['tape', 'record', 'choose', 'import'].map(id => { const e = document.getElementById(id), r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, end: r.bottom, over: e.scrollWidth > e.clientWidth || e.scrollHeight > e.clientHeight } })), at = `${width}×${height}: ${JSON.stringify([box, ...B])}`;
+        assert.ok(!box.over && B[0].y > box.y && B[2].end < box.end, at); for (const [i, b] of B.entries()) assert.ok(b.w > 0 && !b.over && Math.abs(b.x - B[0].x) < 1 && Math.abs(b.w - B[0].w) < 1 && (!i || b.y > B[i - 1].end), at);
+      }
+    },
+    'online every recording is kept; from disk nothing is written': async (p, ctx) => {
+      /* What an earlier version of the page may have saved changes nothing */
+      await p.evaluate(() => localStorage.setItem('saidwhere:backup', '0')); await p.reload(); await helpers(p).card('record'); assert.equal(await p.locator('#mic input').count(), 0); assert.doesNotMatch(await p.textContent('#rec'), /unencrypted|law requires/);
+      await rec(p, 1500); await stop(p); await helpers(p).says('rhint', /Kept in this browser until/); assert.equal((await inside(p))[0], 1);
+      const q = await (await ctx.browser().newContext({ permissions: ['microphone'] })).newPage(); q.setDefaultTimeout(8000); await q.addInitScript(mic); await q.goto(disk); await helpers(q).card('record'); await rec(q, 1500); await stop(q); await helpers(q).says('rhint', /reload loses/); assert.deepEqual(await inside(q), [0, 0]);
     },
     'an old recording goes, and one that can not be kept says so': async p => {
       leaves(p); await rec(p); await stop(p); await p.evaluate(async () => { const d = await new Promise(r => { const q = indexedDB.open('saidwhere'); q.onsuccess = () => r(q.result) }), t = d.transaction('tapes', 'readwrite'), s = t.objectStore('tapes'); await new Promise(r => { s.getAll().onsuccess = e => { for (const x of e.target.result) s.put({ ...x, expiresAt: Date.now() - 1 }) }; t.oncomplete = r }); d.close() }); await p.reload(); await empty(p); await rows(p, 0);
@@ -983,7 +992,7 @@ async function recording(url, browser) {
       await p.locator('#tapes button', { hasText: 'Use' }).click(); await p.click('#start'); await p.waitForFunction(() => document.getElementById('ttext').value.includes('Good morning')); await p.keyboard.press('Escape'); await helpers(p).card('record'); await p.click('#new2'); assert.equal(await p.inputValue('#ttext'), ''); assert.equal(await p.locator('#tapes li').count(), 0); await p.click('#old'); assert.match(await p.textContent('#ktapes li'), /[A-Z][a-z]{2} \d+ \d\d:\d\d, \d+ sec.*kB.*until/);
     },
     'leaving the page warns while a recording is only in memory': async p => {
-      await p.uncheck('#backup input'); const asks = async () => { const d = p.waitForEvent('dialog', { timeout: 1500 }).then(async d => { await d.dismiss(); return d.type() }, () => ''); p.evaluate(() => location.reload()).catch(() => { }); return d }; await rec(p); assert.equal(await asks(), 'beforeunload'); await stop(p); assert.equal(await asks(), 'beforeunload'); await p.click('#rdiscard'); await p.click('#rdiscard'); assert.equal(await asks(), '');
+      await p.goto(disk); await helpers(p).card('record'); const asks = async () => { const d = p.waitForEvent('dialog', { timeout: 1500 }).then(async d => { await d.dismiss(); return d.type() }, () => ''); p.evaluate(() => location.reload()).catch(() => { }); return d }; await rec(p); assert.equal(await asks(), 'beforeunload'); await stop(p); assert.equal(await asks(), 'beforeunload'); await p.click('#rdiscard'); await p.click('#rdiscard'); assert.equal(await asks(), '');
     },
     'everything of it fits, also on the narrowest phone': async p => {
       for (const [width, height] of [[320, 640], [390, 800], [641, 800], [820, 1100], [1001, 760], [1280, 800], [1280, 1000]]) {

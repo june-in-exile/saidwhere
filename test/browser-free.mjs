@@ -21,7 +21,7 @@ const site = createServer((q, r) => {
     if (q.url === '/own/v1/chat/completions') { S.chats++; out(200, { choices: [{ message: { content: JSON.stringify(CLAIMS) } }] }); return }
     if (!q.url.startsWith('/free/v1')) { out(404); return }
     S.calls.push({ is: `${q.method} ${p}`, auth: q.headers.authorization, body }); 
-    if (p === '/status') out(...S.status ? [200, S.status] : [404]);
+    if (p === '/status') { if (S.late === Infinity) return; setTimeout(() => out(...S.status ? [200, S.status] : [404]), S.late) }
     else if (p === '/code') { const code = JSON.parse(body).code, left = S.codes[code]; out(...left === undefined ? [401, { error: { code: 'bad_code' } }] : [200, { left, maxMinutes: S.minutes?.[code] ?? 60 }]) }
     else if (p === '/meetings') { if (S.refuse) { out(429, { error: { code: S.refuse, message: 'inside' } }); return } S.needs = JSON.parse(body).needs; setTimeout(() => out(201, { ticket: 'T'.repeat(43) }), S.slow) }
     else if (q.method === 'PUT') { if (S.hold) return; S.stage = { stage: 'transcribed', segments: SEGMENTS }; if (S.needs === 'transcript') S.stage.stage = 'done'; out(204) }
@@ -32,7 +32,7 @@ const site = createServer((q, r) => {
 await new Promise(f => site.listen(0, '127.0.0.1', f)); const at = `http://127.0.0.1:${site.address().port}`;
 const browser = await chromium.launch({ channel: 'chrome' }), did = m => S.calls.filter(c => c.is === m).length;
 async function fresh(f, { url = `${at}/`, talk = TALK, status = { available: true, left: 5, maxMinutes: 60 } } = {}) {
-  Object.assign(S, { calls: [], status, stage: null, next: null, refuse: null, hold: false, slow: 0, chats: 0, codes: {}, minutes: {} });
+  Object.assign(S, { calls: [], status, stage: null, next: null, refuse: null, hold: false, slow: 0, late: 0, chats: 0, codes: {}, minutes: {} });
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } }), p = await ctx.newPage(), noise = []; p.setDefaultTimeout(9000); p.on('pageerror', e => noise.push(e.message));
   await p.goto(url); if (talk) await p.fill('#ttext', talk);
   const opened = () => p.frameLocator('#view iframe').locator('.cl').first().waitFor(), says = (id, re) => p.waitForFunction(([i, s]) => new RegExp(s).test(document.getElementById(i).textContent), [id, re.source]).catch(async () => { throw new Error(`#${id} says “${await p.textContent('#' + id)}”, not ${re}`) });
@@ -140,6 +140,13 @@ const cases = {
     await p.evaluate(() => localStorage.setItem('saidwhere:free', '{"code":"ann-secret-code"}')); await p.keyboard.press('Escape'); await p.click('#mind'); await p.waitForSelector('#free[open]'); await says('fnow', /^18 free uses left today$/);
   }),
   'the own way leads to the settings': () => fresh(async ({ p }) => { await p.click('#mind'); await p.waitForSelector('#free[open]'); await p.click('#fown'); assert.equal(await p.isVisible('#set'), true); assert.equal(await p.isVisible('#free'), false) }),
+  'a free service that is slow to answer is waited for, and the page says so': () => fresh(async ({ p, says }) => {
+    S.late = 6000; await p.click('#mind'); await says('anote', /^Checking the free option…$/); await p.waitForSelector('#free[open]'); assert.equal(await p.isVisible('#set'), false); assert.doesNotMatch(await p.textContent('#anote'), /Checking/);
+  }),
+  'one that never answers: the settings, which say why': () => fresh(async ({ p }) => {
+    await p.evaluate(() => { const real = AbortSignal.timeout.bind(AbortSignal); AbortSignal.timeout = ms => real(ms / 10) }); S.late = Infinity;
+    await p.click('#mind'); await p.waitForSelector('#set[open]'); assert.match(await p.textContent('#snote'), /The free option didn’t answer/); assert.doesNotMatch(await p.textContent('#anote'), /Checking/);
+  }),
   'no free service, or one that is away: only the settings': async () => { for (const status of [null, { available: false, maxMinutes: 60 }]) await fresh(async ({ p }) => { await p.click('#mind'); await p.waitForSelector('#set[open]'); assert.equal(await p.isVisible('#free'), false) }, { status }) },
   'a page from disk never asks': () => fresh(async ({ p }) => { await p.click('#mind'); assert.equal(await p.isVisible('#set'), true); assert.equal(S.calls.length, 0) }, { url: pathToFileURL(join(root, 'index.html')).href }),
 };
