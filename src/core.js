@@ -605,15 +605,17 @@ export function renamed(J, C, o, data) {
 }
 /* What the page keeps of its meetings: a record each (FILE and the transcript's id) with a key, and under that key the ticks, the changed points (key:doc:…) and when either was last changed (key:at). LAST is what is in the boxes, HEARD what the last recordings became */
 export const FILE = 'saidwhere:file:', LAST = 'saidwhere:last', HEARD = 'saidwhere:heard';
+/* The record of a meeting. Its key names what is read, written and deleted with it, and from disk another file can have put anything there. So a key that isn't one of a meeting's ticks is left out */
+export const sane = m => { if (!isObj(m) || m.key === undefined || typeof m.key === 'string' && /^trace-[\w-]+$/.test(m.key)) return m; const { key, ...rest } = m; return rest };
 /* All of that goes from one storage to the other, or, without room, none of it: then this gives null. When the other one has the same meeting, the ticks and points changed last win, whole, and a record that was opened wins over one that wasn't. Otherwise gives the keys for which the other one's were newer */
 export function carry(from, to) {
-  const keys = b => Array.from({ length: b.length }, (_, i) => b.key(i)), read = (b, k) => { try { return JSON.parse(b.getItem(k)) } catch (e) { return null } }, records = b => keys(b).filter(k => k.startsWith(FILE));
+  const keys = b => Array.from({ length: b.length }, (_, i) => b.key(i)), read = (b, k) => { try { return JSON.parse(b.getItem(k)) } catch (e) { return null } }, one = (b, k) => sane(read(b, k)), records = b => keys(b).filter(k => k.startsWith(FILE));
   const group = (b, key) => key ? keys(b).filter(k => k === key || k === key + ':at' || k.startsWith(key + ':doc:')) : [], changed = (b, key) => key && (+b.getItem(key + ':at') || +!['{}', null].includes(b.getItem(key))) || 0, since = (b, m) => Math.max(m.on || m.at || 0, changed(b, m.key));
   const put = new Map(), drop = new Set(), leave = new Set(), newer = new Set(), lost = new Set(), M = records(from);
   const bring = key => { const there = group(to, key), wins = !there.length || changed(from, key) > changed(to, key); if (!wins) newer.add(key); for (const k of group(from, key)) if (wins || k.includes(':doc:') && !there.includes(k)) put.set(k, from.getItem(k)) };
   for (const k of M) {
-    leave.add(k); const a = read(from, k) || {}, b = read(to, k); for (const x of group(from, a.key)) leave.add(x);
-    if (!b) { put.set(k, from.getItem(k)); bring(a.key); continue }
+    leave.add(k); const a = one(from, k) || {}, b = one(to, k); for (const x of group(from, a.key)) leave.add(x);
+    if (!b) { put.set(k, JSON.stringify(a)); bring(a.key); continue }
     /* Under two names, ticks win over none. Kept before the times were (:at), they count as older than any */
     const x = changed(from, a.key), y = changed(to, b.key), wins = !a.key !== !b.key ? !!a.key : a.key !== b.key && x !== y ? x > y : since(from, a) > since(to, b); put.set(k, JSON.stringify(wins ? { ...b, ...a } : { ...a, ...b }));
     if (a.key === b.key) bring(a.key);
@@ -621,7 +623,7 @@ export function carry(from, to) {
     else { bring(a.key); lost.add(b.key) }
   }
   /* What no record names any more could never be deleted */
-  const names = new Set([...new Set([...records(to), ...M])].map(k => (put.has(k) ? JSON.parse(put.get(k)) : read(to, k))?.key)); for (const key of lost) if (key && !names.has(key)) for (const k of group(to, key)) drop.add(k);
+  const names = new Set([...new Set([...records(to), ...M])].map(k => (put.has(k) ? JSON.parse(put.get(k)) : one(to, k))?.key)); for (const key of lost) if (key && !names.has(key)) for (const k of group(to, key)) drop.add(k);
   if (from.getItem(LAST) !== null) { leave.add(LAST); if (from.getItem(LAST)) put.set(LAST, from.getItem(LAST)) }
   if (from.getItem(HEARD) !== null) { leave.add(HEARD); const all = [from, to].flatMap(b => { const l = read(b, HEARD); return Array.isArray(l) ? l.filter(Array.isArray) : [] }); put.set(HEARD, JSON.stringify(all.filter(([x], i) => all.findIndex(([y]) => x === y) === i).slice(0, 5))) }
   const was = [...new Set([...put.keys(), ...drop])].map(k => [k, to.getItem(k)]);

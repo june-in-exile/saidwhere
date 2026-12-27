@@ -44,7 +44,7 @@ const used=(c,k)=>c.c.findIndex(([i,q])=>i===c.alt[k][0]&&q===c.alt[k][1]);
 const why=c=>V[c.id]?.u?'Unticked: the text changed':ed&&done(c)?'Changing the text clears the tick':'';
 const under=(c,on)=>on&&why(c)?'<p class="why" role="status">'+why(c)+'</p>':'';
 const notes=(n,c)=>{const b=n.querySelector('.why');if(b&&b.textContent!==why(c))b.textContent=why(c)};
-const offers=c=>(c.alt||[]).map(([i],k)=>'<button class="alt" data-use="'+k+'">'+(used(c,k)<0?'Use '+(D.timed?tl(by[i]):'Sentence '+i)+' Instead':'Undo')+'</button>').join('');
+const offers=c=>(c.alt||[]).map(([i],k)=>'<button class="alt" data-use="'+k+'">'+(used(c,k)<0?'Use '+(D.timed?tl(by[i]):'Sentence '+E(i))+' Instead':'Undo')+'</button>').join('');
 /* Takes the offered sentence as a source, and a second time gives it back */
 function use(c,k){if(!c?.alt?.[k])return;const at=used(c,k);if(at<0)c.c.push([...c.alt[k]]);else c.c.splice(at,1);keep();const n=used(c,k);pick(c,Math.max(0,n),n>=0);undo(at<0?'Added the source':'Removed the source')}
 /* An opened point is not left under the player. When it is too tall for that, its first line stays in sight below the heading, which doesn't scroll away */
@@ -72,6 +72,20 @@ const REC = "addEventListener('DOMContentLoaded',()=>{const R=[...document.query
 /* Several tracks of one meeting (a microphone and the computer's sound, or one per person) play as one recording. The longest is the player itself, which the rest follow: play, pause, seek and speed. Each can be muted.
    off: how many seconds after the player a track starts, negative if it started before. A track is quiet before its start and after its end */
 const TRACKS = "const TRK=[];async function tracks(L,p){const len=f=>new Promise(r=>{const a=new Audio(),u=f.url||URL.createObjectURL(f);a.preload='metadata';a.onloadedmetadata=a.onerror=()=>{const d=a.duration;a.removeAttribute('src');a.load();URL.revokeObjectURL(u);r(isFinite(d)?d:0)};a.src=u});const d=L.length>1?await Promise.all(L.map(len)):[0],o=L.map((f,i)=>[f,d[i]]).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);for(const a of TRK.splice(0)){URL.revokeObjectURL(a.src);a.remove()}if(p.src)URL.revokeObjectURL(p.src);p.muted=false;p.src=o[0].url||URL.createObjectURL(o[0]);p.dataset.name=o[0].name;for(const f of o.slice(1)){const a=document.createElement('audio');a.preload='auto';a.src=f.url||URL.createObjectURL(f);a.dataset.name=f.name;a.off=+f.off||0;a.defaultPlaybackRate=a.playbackRate=p.playbackRate;(TRK.at(-1)||p).after(a);TRK.push(a)}window.saidwhere.recs=o;window.saidwhere.offs=()=>[0,...TRK.map(a=>a.off)];listed();return o[0]}\nconst align=(hard)=>{const p=$('player');for(const a of TRK){const t=p.currentTime-a.off,on=t>=0&&(!isFinite(a.duration)||t<a.duration);a.playbackRate=p.playbackRate;if(!on){if(!a.paused)a.pause();if(hard)a.currentTime=Math.max(0,Math.min(t,a.duration||0));continue}if(hard||a.paused||Math.abs(a.currentTime-t)>.3)a.currentTime=t;if(!p.paused&&a.paused)a.play().catch(()=>{})}};\n{const p=$('player');p.addEventListener('play',()=>align(true));p.addEventListener('seeked',()=>align(true));p.addEventListener('pause',()=>TRK.forEach(a=>a.pause()));p.addEventListener('ratechange',()=>TRK.forEach(a=>a.playbackRate=p.playbackRate));p.addEventListener('timeupdate',()=>{if(!p.paused)align(false)})}\nfunction listed(){const b=$('trk'),m=$('trm'),A=[$('player'),...TRK];$('tp').hidden=b.hidden=!TRK.length;m.hidden=true;b.setAttribute('aria-expanded','false');b.textContent=A.length+' tracks';m.innerHTML='<p>Click a track to mute it. Seconds: when it starts after the first one</p>'+A.map((a,i)=>{const n=E(a.dataset.name||'Track '+(i+1));return `<div class=\"tr\"><button data-i=\"${i}\" aria-pressed=\"${!a.muted}\" title=\"Click to mute or unmute\">${n}</button>`+(i?`<label><input type=\"number\" step=\"0.1\" data-i=\"${i}\" value=\"${a.off}\" aria-label=\"Start of ${n}, in seconds after the first track\">s</label>`:'<span>leads</span>')+'</div>'}).join('')}\n$('trk').onclick=()=>{const m=$('trm'),o=m.hidden;m.hidden=!o;$('trk').setAttribute('aria-expanded',o)};$('trm').onclick=e=>{const x=e.target.closest('button');if(!x)return;const a=[$('player'),...TRK][+x.dataset.i];a.muted=!a.muted;x.setAttribute('aria-pressed',!a.muted)};$('trm').oninput=e=>{const x=e.target.closest('input');if(!x)return;const v=parseFloat(x.value);TRK[+x.dataset.i-1].off=isFinite(v)?v:0;align(true)};document.addEventListener('pointerdown',e=>{if(!e.target.closest('#tp')){$('trm').hidden=true;$('trk').setAttribute('aria-expanded','false')}});\n";
+
+/* What the reader changed is read back from the browser's storage. When the page was opened from disk, any other HTML file on the computer can have written there, and the viewer puts ids into its HTML. So it only comes back in the form that the viewer writes, with sources that are in this transcript (has). Otherwise null, and the summary is shown as the AI gave it. Runs inside the viewer */
+export function sound(o, has) {
+  const obj = x => x !== null && typeof x === 'object' && !Array.isArray(x), str = x => typeof x === 'string', opt = (x, f) => x === undefined || x === null || f(x), id = x => str(x) && /^[A-Za-z0-9_-]+$/.test(x), level = x => Number.isSafeInteger(x) && x >= 0;
+  const cites = l => Array.isArray(l) && l.every(q => Array.isArray(q) && q.length === 2 && Number.isSafeInteger(q[0]) && has(q[0]) && str(q[1]));
+  const point = c => obj(c) && id(c.id) && str(c.x) && cites(c.c) && opt(c.alt, cites) && (c.alt0 === 0 || opt(c.alt0, cites)) && opt(c.f, str) && opt(c.f0, str) && opt(c.l, level) && opt(c.n, level);
+  const heading = t => obj(t) && id(t.id) && str(t.topic) && Array.isArray(t.claims) && t.claims.every(point) && opt(t.o, o => obj(o) && point(o.c) && obj(o.was) && Object.values(o.was).every(level));
+  return obj(o) && Array.isArray(o.top) && o.top.every(heading) ? o : null;
+}
+/* The same for the ticks, the reworded points and the details. What has another form is left out */
+export function ticks(V) {
+  const obj = x => x !== null && typeof x === 'object' && !Array.isArray(x);
+  return obj(V) ? Object.fromEntries(Object.entries(V).filter(([, v]) => ['string', 'number'].includes(typeof v) || obj(v) && ['undefined', 'string'].includes(typeof v.fix))) : null;
+}
 
 /* logo: an SVG, icon: a <link> for the tab, both '' when there is no logo */
 export function viewer(template, { logo = '', icon = '' } = {}) {
@@ -102,9 +116,9 @@ export function viewer(template, { logo = '', icon = '' } = {}) {
   sub("$('nr').onclick=()=>{$('ask').close();hush2(true);point(true)};", "$('nr').onclick=()=>{$('ask').close();point(true)};");
   /* The page around the viewer says where the ticks and edits are kept (bin). */
   /* A saved file starts with the summary as it was then (now), until the reader changes something in it. Without storage it still has that */
-  sub("const KEY=D.key,", "const bin=()=>window.frameElement?.bin?.()||localStorage,got=k=>{try{return JSON.parse(bin().getItem(k))}catch(e){return null}},KEY=D.key,");
-  sub('const o=JSON.parse(localStorage.getItem(DOC));', 'const o=got(DOC)||D.now?.[0];');
-  sub('let V={};try{V=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}', 'let V=got(KEY)||D.now?.[1]||{};');
+  sub("const KEY=D.key,", `const bin=()=>window.frameElement?.bin?.()||localStorage,got=k=>{try{return JSON.parse(bin().getItem(k))}catch(e){return null}},sound=${sound},ticks=${ticks},KEY=D.key,`);
+  sub('const o=JSON.parse(localStorage.getItem(DOC));', 'const o=sound(got(DOC),i=>Object.hasOwn(by,i))||D.now?.[0];');
+  sub('let V={};try{V=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}', 'let V=ticks(got(KEY))||D.now?.[1]||{};');
 
   /* When the browser has no more room, the page around the viewer says so. It also notes when something was changed, not merely written once more */
   sub("const store=()=>{try{localStorage.setItem(DOC,JSON.stringify({top:D.top,v:3}))}catch(e){}}", "let sd=JSON.stringify(D.top);const store=()=>{const t=JSON.stringify(D.top);try{bin().setItem(DOC,JSON.stringify({top:D.top,v:3}));if(t!==sd){sd=t;window.saidwhere.changed?.()}}catch(e){window.saidwhere.full?.()}}");

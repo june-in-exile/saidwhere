@@ -5,7 +5,7 @@ import { CASES, file, load } from './cases.mjs';
 import { valid } from './schema.mjs';
 import { build } from '../build.mjs';
 import { LOOKS } from '../src/brand.js';
-import { viewer } from '../src/viewer.js';
+import { sound, ticks, viewer } from '../src/viewer.js';
 import { FILE, HEARD, LAST, TO_ANSWER, apart, asSubtitles, askAgain, carry, check, checkSegments, clock, covered, cuts, decode, deltas, endpoint, fillPrompt, lastStart, lastThought, numbered, outline, page, parseTranscript, promptBody, readAnswer, review, sha1, stranger, validWhen, wav } from '../src/core.js';
 
 const text = p => file(p).toString(), claims = JSON.parse(text('docs/claims.schema.json')), segments = JSON.parse(text('docs/segments.schema.json'));
@@ -89,6 +89,20 @@ test('a changed template is noticed', () => {
   assert.ok(!/--p:\d/.test(viewer(t))); assert.ok(!viewer(t).includes("'meeting-trace:"));
 });
 
+/* From disk, any other HTML file can write what the viewer reads back */
+test('kept changes come back only when they have the form the viewer gives them', () => {
+  const has = i => [1, 2].includes(i), point = o => ({ id: 'a1', x: 'Fruit', c: [[1, 'it']], ...o }), kept = (c, t) => ({ v: 3, top: [{ id: 't0', topic: 'Plan', claims: [c], ...t }] }), ok = (c, t) => sound(kept(c, t), has);
+  const rich = kept(point({ alt: [[2, 'b']], f: 'odd', f0: null, alt0: 0, l: 1, n: 2, me: 1 }), { h: 1, p: 1, o: { c: point(), was: { a1: 1 } } });
+  assert.equal(sound(rich, has), rich); assert.ok(ok(point({ id: 'b-2' }))); assert.ok(ok(point(), { id: 'hc' })); assert.ok(sound({ top: [] , v: 3 }, has));
+  const bad = '"><img src=x onerror=alert(1)>';
+  for (const o of [{ id: bad }, { id: 7 }, { id: '' }, { x: {} }, { c: [[bad, 'q']] }, { c: [[3, 'q']] }, { c: [[1, {}]] }, { c: 'x' }, { alt: [[bad, 'q']] }, { alt0: [[bad, 'q']] }, { f: {} }, { f0: {} }, { l: bad }, { l: -1 }, { n: bad }]) assert.equal(ok(point(o)), null, JSON.stringify(o));
+  for (const o of [{ id: bad }, { topic: 1 }, { claims: {} }, { o: { c: point({ id: bad }), was: {} } }, { o: { c: point(), was: { a1: bad } } }]) assert.equal(ok(point(), o), null, JSON.stringify(o));
+  for (const o of [null, 1, 'x', [], {}, { top: {} }, { top: [null] }]) assert.equal(sound(o, has), null, JSON.stringify(o));
+});
+test('kept ticks that have another form are left out', () => {
+  const V = { a: 'ok', b: { fix: 'New', k: 1 }, c: { u: 1 }, '@title': 'T', '@manual': 1 }; assert.deepEqual(ticks(V), V);
+  assert.deepEqual(ticks({ a: 'ok', b: { fix: {} }, c: [1], d: null }), { a: 'ok' }); for (const x of [null, 'x', 3, []]) assert.equal(ticks(x), null);
+});
 test('a JSON transcript with the wrong keys says which ones are needed and which were found', () => {
   const says = (j, ...res) => assert.throws(() => parseTranscript(JSON.stringify(j)), e => { for (const re of [/needs “text” and “start_ms” \(the start in milliseconds\); “speaker” is optional/, ...res]) assert.match(e.message, re); return true });
   says([{ name: 'Ann', time: '00:00:00', content: "Let's start." }], /Line 1 has “name”, “time”, “content”\./);
@@ -177,6 +191,13 @@ test('meetings go from one storage to the other, and the newer ticks win', () =>
   for (const at of [3, 0]) { r = go({ [F]: rec({ key: 'trace-b', on: 99 }) }, side(rec(), 'A', at)); assert.deepEqual([JSON.parse(r[2][F]).key, r[2]['trace-a']], ['trace-a', 'A']) }
   r = go(side(rec({ key: 'trace-b' }), 'x', 0, { 'trace-b': 'B', 'trace-b:at': '9' }), { ...side(rec(), 'A', 2), [FILE + '2']: rec() }); assert.deepEqual([JSON.parse(r[2][F]).key, r[2]['trace-a'], r[2]['trace-b']], ['trace-b', 'A', 'B']);
   const heard = (...l) => ({ [HEARD]: JSON.stringify(l.map(x => [x, []])) }); assert.deepEqual(JSON.parse(go(heard('a', 'b', 'c'), heard('b', 'd', 'e', 'f'))[2][HEARD]).map(x => x[0]), ['a', 'b', 'c', 'd', 'e']);
+});
+test('a record that names something else than its own ticks takes nothing else along', () => {
+  const box = o => { const m = new Map(Object.entries(o)); return { get length() { return m.size }, key: i => [...m.keys()][i] ?? null, getItem: k => m.get(k) ?? null, setItem: (k, v) => void m.set(k, String(v)), removeItem: k => void m.delete(k), all: () => Object.fromEntries(m) } };
+  for (const key of ['saidwhere:ai', 'trace-1:doc:2', '', 7, {}]) {
+    const from = box({ [FILE + 'x']: JSON.stringify({ key, text: 'hi' }), 'saidwhere:ai': 'EVIL', 'saidwhere:ai:at': '9e15' }), to = box({ 'saidwhere:ai': 'MINE' }); assert.ok(carry(from, to));
+    assert.equal(to.getItem('saidwhere:ai'), 'MINE'); assert.equal(to.getItem('saidwhere:ai:at'), null); assert.equal(from.getItem('saidwhere:ai'), 'EVIL'); assert.deepEqual(JSON.parse(to.getItem(FILE + 'x')), { text: 'hi' });
+  }
 });
 test('moving the meetings changes everything or nothing', () => {
   let seed = 7, full = 0, moved = 0; const rnd = n => (seed = seed * 1103515245 + 12345 & 0x7fffffff) % n;

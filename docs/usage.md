@@ -35,7 +35,7 @@ What is sent, and what is kept for how long, is under [Privacy](privacy.md).
 
 A browser gives a page only so much room, about 5 million characters. An hour's meeting can take 80,000, most of it the transcript. When it is full, the page says that changes are no longer kept, until you delete a meeting.
 
-When you opened the page from disk, other HTML files you open from your computer could read the meetings kept in this browser. Turn off **Keep Meetings After This Tab Is Closed** in the list to have them only in this tab. They survive a reload, and are gone once you close the tab. Turning it on again before that keeps them.
+When you opened the page from disk, other HTML files you open from your computer could read the meetings kept in this browser. Turn off **Keep Meetings After This Tab Is Closed** in the list to have them only in this tab. They survive a reload, and are gone once you close the tab. Turning it on again before that keeps them. Turning it off takes the other open tabs along. Turning it on doesn't: each tab keeps its meetings to itself until you turn it on there, too.
 
 ## Listening
 

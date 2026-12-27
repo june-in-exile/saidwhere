@@ -172,7 +172,16 @@ const T=t=>{const h=t/3600|0,m=(t%3600)/60|0,s=String(t%60).padStart(2,'0');retu
 const CX=D.top.map(t=>t.topic+t.claims.map(c=>c.x).join('')).join(''),CL=/[\u3040-\u30ff]/.test(CX)?'ja':/[\u4e00-\u9fff]/.test(CX)?'zh-Hant':'en';for(const i of['hd','list','seg','dg','um'])$(i).lang=CL;
 const tl=s=>D.timed?(s.ap?'~':'')+T(s.t):'#'+s.id;
 /* The user's edits to points and topics live in the browser, one copy per version of the content, so they never overwrite each other */
-const bin=()=>window.frameElement?.bin?.()||localStorage,got=k=>{try{return JSON.parse(bin().getItem(k))}catch(e){return null}},KEY=D.key,SIG=(s=>{let h=0;for(let i=0;i<s.length;i++)h=h*31+s.charCodeAt(i)|0;return s.length+'.'+h})(JSON.stringify(D.top,(k,v)=>k==='l'?undefined:v)),DOC=KEY+':doc:'+SIG;
+const bin=()=>window.frameElement?.bin?.()||localStorage,got=k=>{try{return JSON.parse(bin().getItem(k))}catch(e){return null}},sound=function sound(o, has) {
+  const obj = x => x !== null && typeof x === 'object' && !Array.isArray(x), str = x => typeof x === 'string', opt = (x, f) => x === undefined || x === null || f(x), id = x => str(x) && /^[A-Za-z0-9_-]+$/.test(x), level = x => Number.isSafeInteger(x) && x >= 0;
+  const cites = l => Array.isArray(l) && l.every(q => Array.isArray(q) && q.length === 2 && Number.isSafeInteger(q[0]) && has(q[0]) && str(q[1]));
+  const point = c => obj(c) && id(c.id) && str(c.x) && cites(c.c) && opt(c.alt, cites) && (c.alt0 === 0 || opt(c.alt0, cites)) && opt(c.f, str) && opt(c.f0, str) && opt(c.l, level) && opt(c.n, level);
+  const heading = t => obj(t) && id(t.id) && str(t.topic) && Array.isArray(t.claims) && t.claims.every(point) && opt(t.o, o => obj(o) && point(o.c) && obj(o.was) && Object.values(o.was).every(level));
+  return obj(o) && Array.isArray(o.top) && o.top.every(heading) ? o : null;
+},ticks=function ticks(V) {
+  const obj = x => x !== null && typeof x === 'object' && !Array.isArray(x);
+  return obj(V) ? Object.fromEntries(Object.entries(V).filter(([, v]) => ['string', 'number'].includes(typeof v) || obj(v) && ['undefined', 'string'].includes(typeof v.fix))) : null;
+},KEY=D.key,SIG=(s=>{let h=0;for(let i=0;i<s.length;i++)h=h*31+s.charCodeAt(i)|0;return s.length+'.'+h})(JSON.stringify(D.top,(k,v)=>k==='l'?undefined:v)),DOC=KEY+':doc:'+SIG;
 /* Sources always go by time, and by position within the same sentence */
 const byTime=([a,p],[b,q])=>by[a].t-by[b].t||a-b||by[a].x.indexOf(p)-by[b].x.indexOf(q);
 /* D.top is one flat list of headings, like a document: t.h=1 is a large heading, otherwise a small one, and everything up to the next large heading belongs to it. Both can hold points. Conclusion, actions and summary are only the headings a new page starts with (build.py marks them b='c', 'a' or nothing); after that the user can rename, move, convert or delete them */
@@ -183,7 +192,7 @@ const lv=c=>c.l||0,span=(a,k)=>{let n=1;while(a[k+n]&&lv(a[k+n])>lv(a[k]))n++;re
 const blocks=top=>{if(!D.blk)return top;const big=(b,o)=>({id:'h'+b,topic:LB[b],h:1,claims:[],...o}),c=top.find(t=>t.b==='c'),rest=b=>top.filter(t=>t.b===b).map(({b,...t})=>t);
   for(const x of c?.claims||[])if(!lv(x))x.n=2;return[big('c',{p:1,claims:c?.claims||[],id:c?.id||'hc'}),big('a'),...rest('a'),big('s'),...rest(undefined)]};
 /* Versions saved before levels existed: add this build's level when the same main point still comes before it */
-let saved3=false;const OPEN=D.blk?['hc','ha','hs',...D.top.filter(t=>t.b).map(t=>t.id)]:[D.top[0]?.id];{const up={};D.top.forEach(t=>{norm(t.claims);const s=[];t.claims.forEach(c=>{s.length=lv(c);up[c.id]=s.at(-1);s.push(c.id)})});try{const o=got(DOC)||D.now?.[0];if(o){D.top=o.top;saved3=o.v>2;if(!o.v)D.top.forEach(t=>t.claims.forEach((c,i)=>{const j=up[c.id]?t.claims.findIndex(p=>p.id===up[c.id]):-1;if(j>=0&&j<i&&j+span(t.claims,j)===i)level(c,lv(t.claims[j])+1)}))}}catch(e){}if(!saved3)D.top=blocks(D.top)}
+let saved3=false;const OPEN=D.blk?['hc','ha','hs',...D.top.filter(t=>t.b).map(t=>t.id)]:[D.top[0]?.id];{const up={};D.top.forEach(t=>{norm(t.claims);const s=[];t.claims.forEach(c=>{s.length=lv(c);up[c.id]=s.at(-1);s.push(c.id)})});try{const o=sound(got(DOC),i=>Object.hasOwn(by,i))||D.now?.[0];if(o){D.top=o.top;saved3=o.v>2;if(!o.v)D.top.forEach(t=>t.claims.forEach((c,i)=>{const j=up[c.id]?t.claims.findIndex(p=>p.id===up[c.id]):-1;if(j>=0&&j<i&&j+span(t.claims,j)===i)level(c,lv(t.claims[j])+1)}))}}catch(e){}if(!saved3)D.top=blocks(D.top)}
 /* kids: how many small headings a large one holds; par: the large heading a small one is under, or -1 */
 const kids=i=>{let n=0;if(D.top[i].h)while(D.top[i+n+1]&&!D.top[i+n+1].h)n++;return n},par=i=>{if(D.top[i].h)return-1;while(--i>=0&&!D.top[i].h);return i};
 /* labs: points with sub-points but no source of their own, such as an owner's name. They only group, so there is nothing to check */
@@ -191,7 +200,7 @@ const kids=i=>{let n=0;if(D.top[i].h)while(D.top[i+n+1]&&!D.top[i+n+1].h)n++;ret
 const nums=a=>{const w=[];return a.map(c=>{const l=lv(c);w.length=l+1;return w[l]=c.n===1?(w[l]||0)+1:0})};let nos=new Map();
 let C=[],back={},labs=new Set();const index=()=>{C=[];nos=new Map();back={};labs=new Set();D.top.forEach((t,i)=>{norm(t.claims);for(const c of t.claims)if(lv(c)&&c.n===2)delete c.n;const no=nums(t.claims);t.claims.forEach((c,k)=>{c.ti=i;if(no[k])nos.set(c,no[k]);C.push(c);if(!c.c.length&&!c.f&&t.claims[k+1]&&lv(t.claims[k+1])>lv(c))labs.add(c);c.c.sort(byTime).forEach(([s])=>{(back[s]=back[s]||[]).includes(c)||back[s].push(c)})})});};index();
 let sd=JSON.stringify(D.top);const store=()=>{const t=JSON.stringify(D.top);try{bin().setItem(DOC,JSON.stringify({top:D.top,v:3}));if(t!==sd){sd=t;window.saidwhere.changed?.()}}catch(e){window.saidwhere.full?.()}},keep=()=>{index();store();commit()};let nid=0;const uid=()=>'u'+Date.now().toString(36)+(nid++),fresh=t=>({id:uid(),x:'',c:[],me:1,...(n=>n?{n}:{})(t.claims.length?t.claims.findLast(c=>!lv(c))?.n:t.p&&2)});
-let V=got(KEY)||D.now?.[1]||{};
+let V=ticks(got(KEY))||D.now?.[1]||{};
 for(const k in V){const v=V[k];if(v?.fix&&v.k===undefined)V[k]=v.ok?'ok':{fix:v.fix,k:1}}
 const fix=c=>V[c.id]?.fix,done=c=>V[c.id]==='ok'||!!V[c.id]?.k,say=c=>fix(c)||c.x;
 /* Added by Saidwhere, see src/viewer.js.
@@ -200,7 +209,7 @@ const used=(c,k)=>c.c.findIndex(([i,q])=>i===c.alt[k][0]&&q===c.alt[k][1]);
 const why=c=>V[c.id]?.u?'Unticked: the text changed':ed&&done(c)?'Changing the text clears the tick':'';
 const under=(c,on)=>on&&why(c)?'<p class="why" role="status">'+why(c)+'</p>':'';
 const notes=(n,c)=>{const b=n.querySelector('.why');if(b&&b.textContent!==why(c))b.textContent=why(c)};
-const offers=c=>(c.alt||[]).map(([i],k)=>'<button class="alt" data-use="'+k+'">'+(used(c,k)<0?'Use '+(D.timed?tl(by[i]):'Sentence '+i)+' Instead':'Undo')+'</button>').join('');
+const offers=c=>(c.alt||[]).map(([i],k)=>'<button class="alt" data-use="'+k+'">'+(used(c,k)<0?'Use '+(D.timed?tl(by[i]):'Sentence '+E(i))+' Instead':'Undo')+'</button>').join('');
 /* Takes the offered sentence as a source, and a second time gives it back */
 function use(c,k){if(!c?.alt?.[k])return;const at=used(c,k);if(at<0)c.c.push([...c.alt[k]]);else c.c.splice(at,1);keep();const n=used(c,k);pick(c,Math.max(0,n),n>=0);undo(at<0?'Added the source':'Removed the source')}
 /* An opened point is not left under the player. When it is too tall for that, its first line stays in sight below the heading, which doesn't scroll away */
@@ -276,16 +285,16 @@ function list(){
   reading()
 }
 const DOTS='<svg viewBox="0 0 10 16" aria-hidden="true"><path d="M2.5 3h.01M7.5 3h.01M2.5 8h.01M7.5 8h.01M2.5 13h.01M7.5 13h.01" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
-const grip=(k,i)=>flag?'':`<button class="grip" data-grip="${k}" data-gi="${i}" title="Drag to move, click to change its format" aria-label="${k==='c'?'Drag to reorder, to the right to nest, or onto another point to merge. Or use the arrow keys. Click to change its format':'Drag to reorder, or use the up and down arrows. Click to change its format'}">${DOTS}</button>`;
+const grip=(k,i)=>flag?'':`<button class="grip" data-grip="${k}" data-gi="${E(i)}" title="Drag to move, click to change its format" aria-label="${k==='c'?'Drag to reorder, to the right to nest, or onto another point to merge. Or use the arrow keys. Click to change its format':'Drag to reorder, or use the up and down arrows. Click to change its format'}">${DOTS}</button>`;
 /* Reading aloud uses a speaker, not a triangle: a triangle looks like expand and collapse */
 const PLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5v5h3.5L12 19V5L6.5 9.5z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M16 8.8a4.6 4.6 0 0 1 0 6.4M19 5.8a8.8 8.8 0 0 1 0 12.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',PAUSE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6v12M16 6v12" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>';
-const rp=k=>`<button class="rp" tabindex="-1" data-read="${k}" aria-label="Read Aloud from Here" title="Read Aloud from Here">${PLAY}</button>`;
+const rp=k=>`<button class="rp" tabindex="-1" data-read="${E(k)}" aria-label="Read Aloud from Here" title="Read Aloud from Here">${PLAY}</button>`;
 const head=(t,i,o)=>ren===t.id?`<div class="top${t.h?' big':''}" id="top${i}" aria-expanded="${o}"><input id="tn" value="${E(t.topic)}" placeholder="Heading" aria-label="Heading"></div>`:
   `<div class="top${t.h?' big':''}${ts===t.id?' on':''}" role="button" tabindex="0" id="top${i}" data-top="${i}" aria-expanded="${o}"${ts===t.id?' title="Double-click or Enter to rename, Delete to remove"':''}>${grip('t',i)}${rp('t:'+t.id)}<span role="heading" aria-level="${t.h?2:3}">${E(t.topic)}</span><i aria-hidden="true">›</i><span class="ed tch"><button data-ren="${i}">Rename</button><button data-deltop="${i}">Delete</button></span></div>`;
 const BLANK='New Point';
 const hh=(c,on)=>`<div class="h" role="button" tabindex="0" aria-expanded="${on}"${on?' title="Double-click or Enter to edit, Delete to remove"':''}><span class="say${say(c).trim()?'':' nil'}">${E(say(c).trim()?say(c):c.me?BLANK:'(no text)')}</span></div>`;
 function card(c){const on=c===sel;
-  return `<article class="cl${on?' on':''}${labs.has(c)?' lab':''}" id="c${c.id}" data-c="${c.id}"${lv(c)&&!flag?` data-l="${lv(c)}" style="--l:${lv(c)}"`:''}${nos.has(c)?` data-n="${nos.get(c)}"`:c.n===2?'':' data-b="1"'}>${grip('c',c.id)}${rp('c:'+c.id)}${on&&ed?`<textarea id="fx" rows="1" aria-label="Point" placeholder="Write the point">${E(say(c))}</textarea>`:hh(c,on)}<span class="bd" data-k="${bk(c)}">${badge(c)}</span>`+under(c,on)+
+  return `<article class="cl${on?' on':''}${labs.has(c)?' lab':''}" id="c${E(c.id)}" data-c="${E(c.id)}"${lv(c)&&!flag?` data-l="${lv(c)}" style="--l:${lv(c)}"`:''}${nos.has(c)?` data-n="${nos.get(c)}"`:c.n===2?'':' data-b="1"'}>${grip('c',c.id)}${rp('c:'+c.id)}${on&&ed?`<textarea id="fx" rows="1" aria-label="Point" placeholder="Write the point">${E(say(c))}</textarea>`:hh(c,on)}<span class="bd" data-k="${bk(c)}">${badge(c)}</span>`+under(c,on)+
   (on?`<div class="ev">${c.c.map(([i,q],n)=>`<div role="button" tabindex="0" class="q${qs&&n===qi?' cur':''}" title="Delete to remove this source" data-q="${n}"><span class="t">${tl(by[i])}</span><span>“${E(q)}”</span>${link?`<button class="x" data-x="${n}" aria-label="Remove This Source">Remove</button>`:''}</div>`).join('')}${c.c.length?'':'<p class="tip">Drag a sentence here from the right to add a source, or leave it without one.</p>'}${c.f?`<p class="warn">${E(c.f)}</p>`:''}${offers(c)}<div class="act tch"><button class="tch" data-fix="1">Edit</button><button class="tch" data-link="1" aria-pressed="${link}">${link?'Done':c.c.length?'Change Sources':'Add Source'}</button><button class="tch" data-del="1">Delete</button></div></div>`:'')+'</article>'}
 
 function segs(){
@@ -327,7 +336,7 @@ function rail(){const M=$('map'),h=M.clientHeight,mw=M.clientWidth;if(!h)return;
   if(a!==null){const y=Y(a,h),z=Math.max(y+8,Y(timeAt(b.scrollTop+bh),h));g+=`<rect id="view" x="0" y="${y.toFixed(1)}" width="16" height="${(z-y).toFixed(1)}" fill="var(--gfill)" fill-opacity="${rd?.75:.45}"/>`}
   for(const i in back)g+=`<rect x="0" y="${Y(by[i].t,h)-1}" width="16" height="2" fill="var(--ink)" opacity=".6"/>`;
   if(sel)sel.c.forEach(([i],k)=>g+=`<rect x="0" y="${Y(by[i].t,h)-3}" width="${qs&&k===qi?22:18}" height="6" fill="var(--gfill)"/>`);
-  const u=D.timed?60:1,st=[1,2,5,10,15,20,30,50,100,200,500,1000].find(x=>D.end/u/x<=8)||5000;for(let m=0;m*u<=D.end;m+=st)g+=`<text x="${mw-2}" y="${Y(m*u,h)+4}" text-anchor="end" font-size="13" fill="var(--mut)">${m}${D.timed?'m':''}</text>`;
+  const u=D.timed?60:1,st=[1,2,5,10,15,20,30,50,100,200,500,1000].find(x=>D.end/u/x<=8)||10**Math.ceil(Math.log10(D.end/u/8));for(let m=0;m*u<=D.end;m+=st)g+=`<text x="${mw-2}" y="${Y(m*u,h)+4}" text-anchor="end" font-size="13" fill="var(--mut)">${m}${D.timed?'m':''}</text>`;
   M.setAttribute('viewBox',`0 0 ${mw} ${h}`);M.innerHTML=g;
 }
 let rf2=0;const railLater=()=>{if(!rf2)rf2=requestAnimationFrame(()=>{rf2=0;rail()})};
