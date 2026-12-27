@@ -8,7 +8,7 @@ You need a transcript or a recording. The summary is optional.
 
 - **The summary** goes on the left: paste it, or choose a Markdown or TXT file. Leave it empty and the AI writes one.
 - **The transcript** goes in the middle: paste it, or choose an SRT, VTT, Markdown, JSON or TXT file, with or without times. It is drawn as a sound wave, higher where more is said.
-- **The recording**, on the right, is for when you have no transcript: it is made into one ([see below](#starting-from-a-recording)). You can add a file or [record the meeting here](#recording-the-meeting-here). So it is one or the other. While there is a transcript, the recording is greyed out, and the other way round. Clear the transcript, or remove the recording, to switch.
+- **The recording**, on the right, is for when you have no transcript: it is made into one ([see below](#starting-from-a-recording)). You can add a file or [record the meeting here](#recording-the-meeting-here), or [import a podcast](#importing-a-podcast). So it is one or the other. While there is a transcript, the recording is greyed out, and the other way round. Clear the transcript, or remove the recording, to switch.
 
 **Start a new meeting**, under Recording, empties the boxes for the next one. The meeting you have now stays under [Meetings](#earlier-meetings). When it can't be kept, the page says so and asks once more.
 
@@ -84,6 +84,22 @@ While one tab works on a recording, other tabs don't show it and can't delete it
 Without the backup, and always when the page was opened from disk, a recording is only in this tab, and a reload loses it. Download it if you want to keep it. The page warns you before you leave.
 
 Until you have stopped and chosen, the other boxes are locked, except the summary and the details.
+
+## Importing a podcast
+
+**Import a podcast**, in the Recording box, takes a link from Apple Podcasts or the address of a show's RSS feed. A link to an episode goes straight to it, and a link to a show lists its episodes. Apple gives the latest 200, a feed all that are in it. Links from Spotify and YouTube don't work, because those sites don't let other pages read them.
+
+The page downloads the episode into this tab and then goes on as with [a recording you add](#starting-from-a-recording). Its title and date go under **Meeting Details**. The next import replaces them, but nothing you wrote yourself. A reload loses the audio, so choose **Download** if you want to keep it.
+
+Many shows don't let web pages read their audio. The page then says so: download the episode from the show's site or a podcast app, and choose the file as your recording.
+
+Some shows publish a transcript of their own. **Transcribe the audio** is still what is chosen for you, because its times always match. **Use the show's transcript** costs nothing, but ads are often added to the audio later, and then its times are off. The summary keeps saying so, also after a reload and in an exported page. If that transcript can't be read, or its times can't be right, the audio is transcribed instead.
+
+Importing the same episode again brings its transcript back without paying for it twice. If the audio has another size by then, a note says that the times may be off. To make a new one, clear the transcript and press **Said Where?**.
+
+An exported page includes the audio of the episode. Check that you may share it, or choose the **HTML Page** marked **Without Recording**.
+
+A long recording has to be cut into parts, which takes a lot of memory. On a phone or tablet the page asks you to use a computer instead: from about two and a half hours with one channel, or an hour and a quarter with two.
 
 ## Starting from a recording
 
