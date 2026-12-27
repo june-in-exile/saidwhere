@@ -184,6 +184,8 @@ function measure() {
 }
 /* A recording makes the transcript. Beside one that is there already it isn't needed, and is only named */
 function record(f, several = false) {
+  /* Another recording is another meeting, and doesn't get the title and the date of the episode */
+  if (f && have.recording && episodes.has(have.recording) && !have.transcript) unimport();
   if (f && BOX.transcript.value.trim()) { late = several ? 'The recordings' : f.name; ready(); unfold('recording'); return }
   if (f) { BOX.transcript.blur(); unfold(tapes.some(t => t.file === f) ? 'record' : episodes.has(f) ? 'podcast' : 'recording') } have.recording = f; bound = null; timing = ''; late = ''; crowd = several; played = []; ready(); if (f) hear();
 }
@@ -634,7 +636,7 @@ addEventListener('pointerdown', e => { if (!e.target.closest?.('#menu,#out,#gear
 
 /* ---------- The meetings kept in this browser ---------- */
 /* Each has a record of its own under slotOf: what was in the boxes, the AI's answer, the details, and the name its ticks and edits are stored under. shown, points and at are for the list */
-const SLOT = FILE, boxes = () => ({ name: origin, text: BOX.transcript.value, heard: heardFor(), summary: BOX.summary.value, ...(timing ? { timing } : {}) });
+const SLOT = FILE, boxes = () => ({ name: origin, text: BOX.transcript.value, heard: heardFor(), summary: BOX.summary.value, timing });
 const meetings = () => store.keys().filter(k => k.startsWith(SLOT)).map(k => [k.slice(SLOT.length), sane(kept(k))]).filter(([, m]) => m && typeof m === 'object').sort(([, a], [, b]) => (b.at || 0) - (a.at || 0));
 /* What was written last, to try again once there is room */
 let entry = null;

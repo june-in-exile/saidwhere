@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { channels, fileNameOf, fits, fromLookup, linkOf, lookupUrl, matching, pickTranscript, publisherSegments, readUpTo, safeUrl, soundType, tidyText } from '../src/podcast.js';
+import { parseTranscript } from '../src/core.js';
 
 test('a link to Apple Podcasts or a feed is taken, others say why not', () => {
   assert.deepEqual(linkOf('https://podcasts.apple.com/tw/podcast/web3-%E5%A4%A7/id1663696379?i=1000808951419'), { apple: '1663696379', country: 'tw', episode: '1000808951419' });
@@ -48,4 +49,19 @@ test('a download stops at its limit, whatever length was promised', async () => 
   const body = n => new Response(new ReadableStream({ pull(c) { if (n-- > 0) c.enqueue(new Uint8Array(1000)); else c.close() } })), seen = [];
   assert.equal((await readUpTo(body(5), 5000, (got, all) => seen.push([got, all]))).size, 5000); assert.deepEqual(seen.at(-1), [5000, 0]); await assert.rejects(readUpTo(body(1e9), 5000), /too large/);
   await assert.rejects(readUpTo(new Response('x', { headers: { 'content-length': '9000' } }), 5000), /too large/);
+});
+
+/* Each of these took from seconds to minutes, and the page can't be used meanwhile */
+const soon = f => { const T = performance.now(); f(); const ms = performance.now() - T; assert.ok(ms < 1500, `${Math.round(ms)} ms`) };
+test('a transcript made to keep the page busy is read at once', async t => {
+  await t.test('nothing but stars', () => soon(() => assert.throws(() => parseTranscript(tidyText('*'.repeat(20000))), /No usable text/)));
+  await t.test('tags that never end', () => soon(() => parseTranscript(tidyText('1\n00:00:01,000 --> 00:00:04,000\n' + '<a'.repeat(100000) + '\n'))));
+  await t.test('words without an end', () => soon(() => publisherSegments(JSON.stringify({ segments: Array.from({ length: 50000 }, () => ({ startTime: 0, body: '!)a' })) }))));
+  await t.test('the same, hidden in JSON', () => soon(() => { const S = publisherSegments(`{"segments":[{"startTime":0,"endTime":1,"body":"${'\\u003ca'.repeat(100000)}"}]}`); parseTranscript(`1\n00:00:01,000 --> 00:00:04,000\n${S[0].text}\n`) }));
+});
+test('words that never end are not all put in one line', () => {
+  const S = publisherSegments(JSON.stringify({ segments: Array.from({ length: 5000 }, () => ({ startTime: 0, body: 'word' })) })); assert.ok(S.every(s => s.text.length < 700), `${S[0].text.length}`); assert.equal(S.map(s => s.text).join(' ').split(' ').length, 5000);
+});
+test('what a transcript says is still there after that', () => {
+  assert.equal(tidyText('<v Kim>5 < 6, <i>so</i> **this** holds'), '<v Kim>5 < 6, <i>so</i> **this** holds');
 });

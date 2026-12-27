@@ -59,10 +59,10 @@ function podImport() {
     if (signal.aborted) return; podTake(f, e, words, missed);
   }, 'one');
 }
-/* Only now does anything change in the boxes */
+/* Only now does anything change in the boxes. The episode is known by a hash, because this is kept in the browser and the address of a private show has the reader's own key in it */
 function podTake(f, e, words, missed) {
   podJob = null; $('pod').close(); if (busy() || have.recording || BOX.transcript.value.trim()) return;
-  episodes.add(f); sameAs.set(f, `podcast|${e.guid}|${e.url}`); importFields({ title: e.title, when: podDay(e) });
+  episodes.add(f); sameAs.set(f, 'podcast|' + sha1(JSON.stringify([e.guid, e.url]))); importFields({ title: e.title, when: podDay(e) });
   if (words) { heard = words[1]; origin = f.name; timing = 'publisher'; BOX.transcript.value = words[0]; BOX.transcript.scrollTop = 0; readTranscript(); if (have.transcript) { playWith([f]); ready(); unfold('podcast'); $('mind').focus(); return } BOX.transcript.value = ''; readTranscript(); importFields({ title: e.title, when: podDay(e) }) }
   if (missed || words) wordless.add(f); record(f);
 }

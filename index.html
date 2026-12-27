@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<!-- Nothing may be loaded. The microphone is used only after Record, and what it records stays here. The only things ever sent are a recording, the prompt and a request for the list of models, to the services the reader chose, or to this site's free one when they chose that. Importing a podcast asks Apple, the show's feed and the servers of its audio and transcript, and sends them nothing but the address asked for. The page shown inside this one may send nothing at all, see src/viewer.js -->
+<!-- Nothing may be loaded. The microphone is used only after Record, and what it records stays here. The only things ever sent are a recording, the prompt and a request for the list of models, to the services the reader chose, or to this site's free one when they chose that. Importing a podcast asks Apple, the show's feed and the servers of its audio and transcript, and sends them no cookies and nothing of the meeting. The page shown inside this one may send nothing at all, see src/viewer.js -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; media-src blob: 'self'; connect-src https: http:; base-uri 'none'; form-action 'none'">
 <title>Saidwhere</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cstyle%3Esvg%7Bcolor%3A%23141414%7D%40media(prefers-color-scheme%3Adark)%7Bsvg%7Bcolor%3A%23f5f2ec%7D%7D%3C%2Fstyle%3E%3Cg%20fill%3D%22currentColor%22%20opacity%3D%22.6%22%3E%3Crect%20x%3D%222%22%20y%3D%2228%22%20width%3D%2210%22%20height%3D%2218%22%20rx%3D%225%22%2F%3E%3Crect%20x%3D%2218%22%20y%3D%2218%22%20width%3D%2210%22%20height%3D%2238%22%20rx%3D%225%22%2F%3E%3Crect%20x%3D%2252%22%20y%3D%2224%22%20width%3D%2210%22%20height%3D%2226%22%20rx%3D%225%22%2F%3E%3C%2Fg%3E%3Cpath%20fill%3D%22%23DC6831%22%20d%3D%22M40%202A9.5%209.5%200%200%201%2045%2019.6V57A5%205%200%200%201%2035%2057V19.6A9.5%209.5%200%200%201%2040%202Z%22%2F%3E%3C%2Fsvg%3E">
@@ -1233,9 +1233,10 @@ const spell = x => { const p = String(x).trim().split(':').map(Number); return p
 /* doc: the feed, read as XML */
 function fromFeed(doc) {
   const ITUNES = 'http://www.itunes.com/dtds/podcast-1.0.dtd', channel = doc.getElementsByTagName('channel')[0]; if (!channel || doc.getElementsByTagName('parsererror').length) throw new TraceError('There is no podcast feed at this address.');
+  /* Only what is directly in an episode is its own. Episodes inside episodes, each with all that is in them, would never come to an end */
   const own = (n, name) => [...n.children].find(c => c.nodeName === name)?.textContent ?? '';
-  return { show: str(own(channel, 'title')), feed: '', episodes: [...channel.getElementsByTagName('item')].map(n => episode({ title: own(n, 'title'), guid: own(n, 'guid'), url: n.getElementsByTagName('enclosure')[0]?.getAttribute('url'), at: own(n, 'pubDate'), seconds: spell(n.getElementsByTagNameNS(ITUNES, 'duration')[0]?.textContent ?? ''),
-    transcripts: [...n.getElementsByTagNameNS('*', 'transcript')].map(t => ({ url: t.getAttribute('url') ?? '', type: t.getAttribute('type') ?? '' })) })).filter(e => e.url) };
+  return { show: str(own(channel, 'title')), feed: '', episodes: [...channel.children].filter(n => n.nodeName === 'item').map(n => { const C = [...n.children]; return episode({ title: own(n, 'title'), guid: own(n, 'guid'), url: C.find(c => c.nodeName === 'enclosure')?.getAttribute('url'), at: own(n, 'pubDate'), seconds: spell(C.find(c => c.namespaceURI === ITUNES && c.localName === 'duration')?.textContent ?? ''),
+    transcripts: C.filter(c => c.localName === 'transcript').slice(0, 20).map(t => ({ url: t.getAttribute('url') ?? '', type: t.getAttribute('type') ?? '' })) }) }).filter(e => e.url) };
 }
 const fold = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 const matching = (L, q) => L.filter(e => fold(e.title).includes(fold(q.trim())));
@@ -1279,8 +1280,8 @@ function pickTranscript(L = []) {
   for (const [kind, type, end] of KINDS) for (const t of L) { const url = safeUrl(t.url); if (url && (type.test(t.type) || end.test(new URL(url).pathname))) return { kind, url } }
   return null;
 }
-/* A run of blanks as one, line by line, so that a file of nothing but blanks is read at once */
-const tidyText = t => t.replace(/\r\n?/g, '\n').replace(/[^\S\n]+/g, ' ').replace(/\n(?: ?\n)+/g, '\n\n');
+/* A run of blanks as one, line by line, a run of stars as two, and no tag that never ends: parseTranscript takes minutes over long ones, and a show's transcript could be made for that */
+const tidyText = t => t.replace(/\*{3,}/g, '**').replace(/<(?=\/?[a-z][^<>]*(?:<|$))/gi, '').replace(/\r\n?/g, '\n').replace(/[^\S\n]+/g, ' ').replace(/\n(?: ?\n)+/g, '\n\n');
 /* Are these times of an episode of that length? Ten minutes more are let through, for ads that this copy doesn't have */
 const fits = (times, seconds) => times.length > 0 && times.every(t => Number.isFinite(t) && t >= 0 && (!(seconds > 0) || t <= seconds + 600));
 const CJK = /[\u3000-\u30ff\u3400-\u9fff\uff00-\uffef]/, joined = (a, b) => !a || /^[,.!?;:%)\]’”…]/.test(b) || CJK.test(a.at(-1)) && CJK.test(b[0]) ? a + b : `${a} ${b}`;
@@ -1290,10 +1291,10 @@ function publisherSegments(text) {
   let j; try { j = JSON.parse(text) } catch (e) { no() } if (!Array.isArray(j?.segments)) no();
   let who = ''; const L = j.segments.filter(s => typeof s?.body === 'string' && str(s.body)).map((s, i, all) => {
     who = str(s.speaker) || who; const start = s.startTime, end = Number.isFinite(s.endTime) && s.endTime >= start ? s.endTime : Number.isFinite(all[i + 1]?.startTime) ? Math.max(start, all[i + 1].startTime) : start;
-    if (!Number.isFinite(start) || start < 0) no(); return { start, end, text: s.body.replace(/\s+/g, ' ').trim(), speaker: who };
+    if (!Number.isFinite(start) || start < 0) no(); return { start, end, text: tidyText(s.body).replace(/\s+/g, ' ').trim(), speaker: who };
   });
   if (!L.length) no();
-  const out = []; for (const s of L) { const a = out.at(-1); if (a && a.speaker === s.speaker && !/[.!?。！？…]["”’」』)]*$/.test(a.text) && s.start - a.end < 2 && s.end - a.start < 30) out[out.length - 1] = { ...a, end: Math.max(a.end, s.end), text: joined(a.text, s.text) }; else out.push(s) }
+  const out = []; for (const s of L) { const a = out.at(-1); if (a && a.speaker === s.speaker && a.text.length < 600 && !/[.!?。！？…]["”’」』)]*$/.test(a.text.slice(-20)) && s.start - a.end < 2 && s.end - a.start < 30) out[out.length - 1] = { ...a, end: Math.max(a.end, s.end), text: joined(a.text, s.text) }; else out.push(s) }
   return out.map(({ speaker, ...s }) => speaker ? { ...s, speaker } : s);
 }
 
@@ -1543,6 +1544,8 @@ function measure() {
 }
 /* A recording makes the transcript. Beside one that is there already it isn't needed, and is only named */
 function record(f, several = false) {
+  /* Another recording is another meeting, and doesn't get the title and the date of the episode */
+  if (f && have.recording && episodes.has(have.recording) && !have.transcript) unimport();
   if (f && BOX.transcript.value.trim()) { late = several ? 'The recordings' : f.name; ready(); unfold('recording'); return }
   if (f) { BOX.transcript.blur(); unfold(tapes.some(t => t.file === f) ? 'record' : episodes.has(f) ? 'podcast' : 'recording') } have.recording = f; bound = null; timing = ''; late = ''; crowd = several; played = []; ready(); if (f) hear();
 }
@@ -1993,7 +1996,7 @@ addEventListener('pointerdown', e => { if (!e.target.closest?.('#menu,#out,#gear
 
 /* ---------- The meetings kept in this browser ---------- */
 /* Each has a record of its own under slotOf: what was in the boxes, the AI's answer, the details, and the name its ticks and edits are stored under. shown, points and at are for the list */
-const SLOT = FILE, boxes = () => ({ name: origin, text: BOX.transcript.value, heard: heardFor(), summary: BOX.summary.value, ...(timing ? { timing } : {}) });
+const SLOT = FILE, boxes = () => ({ name: origin, text: BOX.transcript.value, heard: heardFor(), summary: BOX.summary.value, timing });
 const meetings = () => store.keys().filter(k => k.startsWith(SLOT)).map(k => [k.slice(SLOT.length), sane(kept(k))]).filter(([, m]) => m && typeof m === 'object').sort(([, a], [, b]) => (b.at || 0) - (a.at || 0));
 /* What was written last, to try again once there is room */
 let entry = null;
@@ -2355,10 +2358,10 @@ function podImport() {
     if (signal.aborted) return; podTake(f, e, words, missed);
   }, 'one');
 }
-/* Only now does anything change in the boxes */
+/* Only now does anything change in the boxes. The episode is known by a hash, because this is kept in the browser and the address of a private show has the reader's own key in it */
 function podTake(f, e, words, missed) {
   podJob = null; $('pod').close(); if (busy() || have.recording || BOX.transcript.value.trim()) return;
-  episodes.add(f); sameAs.set(f, `podcast|${e.guid}|${e.url}`); importFields({ title: e.title, when: podDay(e) });
+  episodes.add(f); sameAs.set(f, 'podcast|' + sha1(JSON.stringify([e.guid, e.url]))); importFields({ title: e.title, when: podDay(e) });
   if (words) { heard = words[1]; origin = f.name; timing = 'publisher'; BOX.transcript.value = words[0]; BOX.transcript.scrollTop = 0; readTranscript(); if (have.transcript) { playWith([f]); ready(); unfold('podcast'); $('mind').focus(); return } BOX.transcript.value = ''; readTranscript(); importFields({ title: e.title, when: podDay(e) }) }
   if (missed || words) wordless.add(f); record(f);
 }
