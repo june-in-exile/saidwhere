@@ -56,6 +56,8 @@ const soon = f => { const T = performance.now(); f(); const ms = performance.now
 test('a transcript made to keep the page busy is read at once', async t => {
   await t.test('nothing but stars', () => soon(() => assert.throws(() => parseTranscript(tidyText('*'.repeat(20000))), /No usable text/)));
   await t.test('tags that never end', () => soon(() => parseTranscript(tidyText('1\n00:00:01,000 --> 00:00:04,000\n' + '<a'.repeat(100000) + '\n'))));
+  for (const x of ['<<a', '<<<a', '</<a', '<<', '< <a']) await t.test(`${x} over and over`, () => soon(() => parseTranscript(tidyText('1\n00:00:01,000 --> 00:00:04,000\nHi ' + x.repeat(100000) + '\n'))));
+  await t.test('<<a hidden in JSON', () => soon(() => { const S = publisherSegments(`{"segments":[{"startTime":0,"endTime":1,"body":"${'\\u003c\\u003ca'.repeat(100000)}"}]}`); parseTranscript(`1\n00:00:01,000 --> 00:00:04,000\n${S[0].text}\n`) }));
   await t.test('words without an end', () => soon(() => publisherSegments(JSON.stringify({ segments: Array.from({ length: 50000 }, () => ({ startTime: 0, body: '!)a' })) }))));
   await t.test('the same, hidden in JSON', () => soon(() => { const S = publisherSegments(`{"segments":[{"startTime":0,"endTime":1,"body":"${'\\u003ca'.repeat(100000)}"}]}`); parseTranscript(`1\n00:00:01,000 --> 00:00:04,000\n${S[0].text}\n`) }));
 });

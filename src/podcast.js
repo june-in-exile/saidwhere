@@ -82,8 +82,8 @@ export function pickTranscript(L = []) {
   for (const [kind, type, end] of KINDS) for (const t of L) { const url = safeUrl(t.url); if (url && (type.test(t.type) || end.test(new URL(url).pathname))) return { kind, url } }
   return null;
 }
-/* A run of blanks as one, line by line, a run of stars as two, and no tag that never ends: parseTranscript takes minutes over long ones, and a show's transcript could be made for that */
-export const tidyText = t => t.replace(/\*{3,}/g, '**').replace(/<(?=\/?[a-z][^<>]*(?:<|$))/gi, '').replace(/\r\n?/g, '\n').replace(/[^\S\n]+/g, ' ').replace(/\n(?: ?\n)+/g, '\n\n');
+/* A run of blanks as one, line by line, a run of stars as two, and no tag that never ends (a blank takes the place of its <, or what is left could be a tag again): parseTranscript takes minutes over long ones, and a show's transcript could be made for that */
+export const tidyText = t => t.replace(/\*{3,}/g, '**').replace(/<(?=\/?[a-z][^<>]*(?:<|$))/gi, ' ').replace(/\r\n?/g, '\n').replace(/[^\S\n]+/g, ' ').replace(/\n(?: ?\n)+/g, '\n\n');
 /* Are these times of an episode of that length? Ten minutes more are let through, for ads that this copy doesn't have */
 export const fits = (times, seconds) => times.length > 0 && times.every(t => Number.isFinite(t) && t >= 0 && (!(seconds > 0) || t <= seconds + 600));
 const CJK = /[\u3000-\u30ff\u3400-\u9fff\uff00-\uffef]/, joined = (a, b) => !a || /^[,.!?;:%)\]’”…]/.test(b) || CJK.test(a.at(-1)) && CJK.test(b[0]) ? a + b : `${a} ${b}`;
