@@ -127,9 +127,9 @@ scene({name:'Saidwhere',beats:[1.6,1.4,1.6],overlap:.5,vb:'50 60 1520 500',
 
 /* 3 ─ how to use it */
 scene({name:'How to use it',beats:[1.8,1.2,1.4],vb:'40 60 1540 480',
- says:[['Start with whatever you have.','A recording is enough, and so is a transcript. If you already have a summary, add it too.'],
+ says:[['Start with whatever you have.','Record the meeting, import a podcast, or add a recording or a transcript. If you already have a summary, add it too.'],
        ['Then press Said Where?','AI writes what is missing, and finds where each point was said.'],
-       ['And check each point beside its source.','It is one web page with nothing to install, and nothing leaves your computer until you press Said Where?']],
+       ['And check each point beside its source.','It is one web page with nothing to install, and your meeting stays on your computer until you press Said Where?']],
  draw(sv){
   const hA={head:1,c:INK,w:2.5};
   const step=(x,w,n,title,sub,draw)=>{const g=G(sv);box(g,x,80,w,330);const c=G(g);R(c,RC.circle(x+44,124,52,{stroke:INK,strokeWidth:2,roughness:.7,seed:SEED++}));T(c,x+44,126,n,{s:32,a:'middle'});
