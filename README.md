@@ -18,7 +18,7 @@ The summary is on the left, the transcript on the right, and lines lead from eac
 
 ## How to use it
 
-1. **Open [saidwhere.vercel.app](https://saidwhere.vercel.app)** and add a recording or a transcript, or record the meeting there. If you already have a summary, add it too. Otherwise AI writes one.
+1. **Open [saidwhere.vercel.app](https://saidwhere.vercel.app)** and add a recording or a transcript, record the meeting there, or import a podcast. If you already have a summary, add it too. Otherwise AI writes one.
 2. **Press Said Where?**, and choose your own [AI service](docs/ai-services.md) with an API key, or a free code if you have one.
 3. **Go through the points.** Click one to see and hear where it was said, correct it if needed, and tick it when it is right.
 

@@ -33,10 +33,10 @@ export function build() {
   const core = read('src/core.js').replace(/^export /gm, '');
   const tip = read('src/tips.js').replace(/^export /gm, '');
   const cards = read('src/cards.js').replace(/^export /gm, '');
-  const rec = ['recorder', 'tape-store'].map(f => read(`src/${f}.js`).replace(/^export /gm, '')).join('\n');
+  const rec = ['recorder', 'tape-store', 'podcast'].map(f => read(`src/${f}.js`).replace(/^import .*\n/gm, '').replace(/^export /gm, '')).join('\n');
   const free = read('src/free.js').replace(/^import .*\n/gm, '').replace(/^export /gm, '');
   /* The free option's part of the page comes last: it uses what app.js sets up */
-  const app = read('src/app.js').replace(/^import .*\n/gm, '') + '\n' + read('src/record-page.js') + '\n' + read('src/free-page.js');
+  const app = read('src/app.js').replace(/^import .*\n/gm, '') + '\n' + ['record-page', 'podcast-page', 'free-page'].map(f => read(`src/${f}.js`)).join('\n');
   if (/^\s*(?:import|export)\b/m.test(tip + core + cards + rec + free + app)) throw new Error('An import or export is left in the inlined script');
   /* The two prompt files are the only source of the prompts. Their introduction, above the line, is for whoever reads the files */
   const prompts = Object.fromEntries(['new-summary', 'add-sources'].map(k => [k, promptBody(read(`prompts/${k}.md`))]));
