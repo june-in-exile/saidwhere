@@ -36,10 +36,12 @@ async function wake() {
 /* Going to another tab, such as the meeting's own, doesn't stop anything */
 document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') return; if (live()) { mic.check(); wake() } else lookUp() });
 
+/* The recording that was just made is only in this tab. Otherwise the player and, once it is in use, the box offer the download */
+const loses = () => !!shown && !shown.kept && (!shelf || !!failing);
 function micHint() {
   const quiet = mic.state === 'recording' && performance.now() - loudAt > SILENT, own = usedTape(), touch = matchMedia('(pointer:coarse)').matches;
   const text = mic.state === 'requesting' ? 'The browser asks whether this page may use the microphone.' : mic.state === 'paused' ? 'The microphone is still on.' : mic.state === 'recording' ? failing ? 'This recording can’t be kept in the browser any more. Stop and download it.' : quiet ? 'No sound from the microphone' : touch ? 'Keep the screen on. Locking the phone can stop the recording.' : 'You can go to another tab meanwhile.'
-    : shown ? [!shown.kept && (!shelf || failing) && 'A reload loses this recording. Download it.', !DISK && !ear().url && 'The free option has a length limit.'].filter(Boolean).join(' ') : own ? have.transcript ? 'The transcript was made from it' : 'No transcript yet' : '';
+    : shown ? loses() ? 'A reload loses this recording. Download it.' : '' : own ? have.transcript ? 'The transcript was made from it' : 'No transcript yet' : '';
   if ($('rhint').textContent !== text) $('rhint').textContent = text; $('rhint').classList.toggle('warn', quiet || !!failing && live());
 }
 const unsafe = t => !t.downloadedAt && !t.kept;
@@ -50,7 +52,7 @@ function paintMic() {
   $('tape').dataset.mode = $('recs').dataset.mode = mode;
   show('record', mode === 'idle' || mode === 'file' || mode === 'shut'); $('record').disabled = mode !== 'idle' || !RECORDS || !!job;
   show('meter', runs()); show('rcancel', mic.state === 'requesting'); show('rpause', mic.state === 'recording'); show('rresume', mic.state === 'paused'); show('rstop', mic.state === 'recording' || mic.state === 'paused');
-  show('rplay', mode === 'done'); show('ruse', mode === 'done' || mode === 'used' && !text); $('ruse').textContent = mode === 'used' ? 'Make Transcript' : 'Use for Transcript'; for (const id of ['rsave', 'rdiscard']) show(id, mode === 'done' || mode === 'used'); show('new2', text && (mode === 'used' || mode === 'shut')); show('live', runs());
+  show('rplay', mode === 'done'); show('ruse', mode === 'done' || mode === 'used' && !text); show('rdiscard', mode === 'done' || mode === 'used'); show('rsave', mode === 'used' || mode === 'done' && loses()); show('new2', text && (mode === 'used' || mode === 'shut')); show('live', runs());
   const said = micWhy || (mode === 'used' ? own.name : !RECORDS ? 'This browser can’t record here. Add a file instead.' : mode === 'file' ? 'Remove the recording you added to record a new one' : mode === 'shut' ? 'Start a new meeting to record' : mic.state === 'requesting' ? 'Waiting for the microphone' : { recording: 'Recording', paused: 'Paused' }[mic.state] ?? (mode === 'done' ? `Recorded ${tapeLine(shown)}` : ''));
   if ($('rstat').textContent !== said) $('rstat').textContent = said; $('rstat').classList.toggle('bad', !!micWhy && mode === 'idle');
   micHint(); listTapes();
