@@ -626,7 +626,7 @@ const alike = (a, b) => { if (!a || !b) return false; const x = said(a), y = sai
 function enter(t, m) {
   entry = [t, m]; const ok = keep(slotOf(t), m); known = [t.id, m, ok];
   /* Without room for the transcript, at least what was always kept. But not in place of a record that has it all */
-  const less = kept(slotOf(t)); if (!ok && !(less?.text && less.answer)) { const { text, heard, summary, ...rest } = m; keep(slotOf(t), rest) }
+  const less = kept(slotOf(t)); if (!ok && !(less?.text && less.answer)) { const { text, heard, summary, ...rest } = m; keep(slotOf(t), heard ? { ...rest, from: sha1(JSON.stringify(heard)) } : rest) }
   /* A transcript with some words corrected is the same meeting, and has the same name for its ticks: only the new one stays */
   else if (ok) for (const [id, o] of meetings()) if (id !== t.id && o.key && o.key === m.key && alike(o.text, m.text)) store.drop(SLOT + id);
   return ok;
