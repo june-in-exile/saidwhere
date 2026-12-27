@@ -50,6 +50,8 @@ async function brain() {
   return b;
 }
 const helpers = p => ({
+  /* On a phone the box is in a card that may be closed */
+  card: async k => { const b = p.locator(`[data-slot=${k}] .fold`); if (await b.isVisible() && await b.getAttribute('aria-expanded') !== 'true') await b.click() },
   v: p.frameLocator('#view iframe'), off: id => p.isDisabled(id), pick: (k, f) => p.setInputFiles(k === 'recording' ? '#pickrec' : `[data-slot=${k}] input[type=file]`, f),
   /* A summary that has its sources already has no box. Dropping it anywhere is enough */
   dropped: (name, x) => p.evaluate(([name, x]) => { const d = new DataTransfer(); d.items.add(new File([x], name)); document.body.dispatchEvent(new DragEvent('drop', { dataTransfer: d, bubbles: true, cancelable: true })) }, [name, x]),
@@ -62,7 +64,7 @@ async function flow(url, browser, tmp) {
   p.on('console', m => { if (['error', 'warning'].includes(m.type())) noise.push(m.text()) }); p.on('pageerror', e => noise.push(e.message));
   ctx.on('request', r => { if (!/^(data|blob|about):/.test(r.url()) && !r.url().startsWith(ai.at)) asked.push(r.url()) });
   const { v, off, pick, dropped, says } = helpers(p);
-  const boxes = (all = '') => p.evaluate(all => JSON.stringify([...document.querySelectorAll('#input :is(button,.file,textarea,summary,h2,p)')].filter(e => !e.closest('#dhint') && !e.matches('.two .note') && (all || !e.closest('.fields'))).map(e => { const r = e.getBoundingClientRect(); return [r.x, r.y + scrollY, r.width, r.height] })), all);
+  const boxes = (all = '') => p.evaluate(all => JSON.stringify([...document.querySelectorAll('#input :is(button,.file,textarea,summary,h2,p)')].filter(e => !e.closest('#dhint') && !e.matches('.two .note,#tape button,.fold') && (all || !e.closest('.fields'))).map(e => { const r = e.getBoundingClientRect(); return [r.x, r.y + (getComputedStyle(e.closest('.go') || e).position === 'fixed' || !r.width ? 0 : scrollY), r.width, r.height] })), all);
   const saved = async (id, at = p) => { const [d] = await Promise.all([p.waitForEvent('download'), at.locator(id).click()]); return [d.suggestedFilename(), readFileSync(await d.path(), 'utf8')] };
   const copied = async (id, at = p) => { await p.evaluate(() => navigator.clipboard.writeText('')); await at.locator(id).click(); return p.evaluate(async () => { for (let i = 0; i < 50; i++) { const t = await navigator.clipboard.readText(); if (t) return t; await new Promise(f => setTimeout(f, 20)) } }) };
   const card = n => v.locator('.cl').nth(n), opened = () => v.locator('.cl').first().waitFor();
@@ -256,7 +258,7 @@ async function flow(url, browser, tmp) {
   assert.deepEqual(asked.filter(u => !u.endsWith('saved.html') && u !== url && u !== `${url}free/v1/status`), []); assert.deepEqual(noise, []);
 
   /* On a phone: the bar is the same everywhere, nothing moves and nothing runs off the side */
-  await p.setViewportSize({ width: 390, height: 800 }); await p.click('#back'); const small = await brand(), rest = await boxes();
+  await p.setViewportSize({ width: 390, height: 800 }); await p.click('#back'); await helpers(p).card('transcript'); const small = await brand(), rest = await boxes();
   await refused(PARTLY.slice(0, 200), /incomplete/); assert.equal(await boxes(), rest); assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390);
   /* The credit stays inside the bar, clear of its buttons, however far the page is scrolled. Below the bar it would lie over the page and take its taps */
   /* A warning in the bar, long enough for two lines, starts clear of the credit */
@@ -342,7 +344,7 @@ async function transcribing(url, browser) {
     await p.click('#gear'); await v.locator('#sv').click(); assert.equal(await p.inputValue('#aimodel'), 'm1'); await p.fill('#model', 'better'); await p.click('#saveset'); await p.click('#back');
     const spoken = await p.inputValue('#ttext'); await p.fill('#ttext', ''); await pick('transcript', wav); assert.equal(await p.isVisible('#ask'), true); await p.click('#stop'); await p.click('#drop'); await p.fill('#ttext', spoken); await p.click('#gear'); await p.click('#svc'); assert.equal(await p.inputValue('#model'), 'better'); await p.fill('#model', ''); await p.click('#unset'); await p.click('#gear'); await p.click('#svc'); assert.equal(await p.inputValue('#model'), 'better'); await p.click('#unset'); await p.click('#go'); await shown();
     /* On a phone the window fits */
-    await p.click('#back'); await p.setViewportSize({ width: 390, height: 800 }); const words = await p.inputValue('#ttext'); await p.fill('#ttext', ''); await pick('recording', { ...third, name: 'fourth.wav' }); assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390); await says(/^The recording goes to/); assert.equal(await p.evaluate(() => { const n = document.getElementById('hnote'); return n.scrollHeight <= n.clientHeight }), true); await p.click('#stop'); await p.click('#drop'); await p.fill('#ttext', words);
+    await p.click('#back'); await p.setViewportSize({ width: 390, height: 800 }); const words = await p.inputValue('#ttext'); await helpers(p).card('transcript'); await p.fill('#ttext', ''); await pick('recording', { ...third, name: 'fourth.wav' }); assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390); await says(/^The recording goes to/); assert.equal(await p.evaluate(() => { const n = document.getElementById('hnote'); return n.scrollHeight <= n.clientHeight }), true); await p.click('#stop'); await p.click('#drop'); await p.fill('#ttext', words);
     await p.click('#gear'); await p.click('#svc'); assert.equal(await p.evaluate(() => { const n = document.getElementById('snote'); return n.scrollHeight <= n.clientHeight && document.documentElement.scrollWidth === 390 }), true);
     /* The service's models can be picked, the likely ones first. Any other name can be typed, and nothing is asked before the list is opened */
     await p.setViewportSize({ width: 1280, height: 900 }); await p.click('#unset'); await p.click('#gear'); await p.click('#svc'); assert.equal(looked.length, 0); const names = () => p.locator('#models [role=option]').allTextContents(), listed = () => p.locator('#models [role=option]').first().waitFor();
@@ -362,7 +364,7 @@ async function transcribing(url, browser) {
     await p.click('[data-models=model]'); await p.setViewportSize({ width: 1280, height: 760 }); await p.waitForTimeout(100); assert.equal(await p.isVisible('#models'), true, 'a keyboard that opens must not close the list');
     await p.click('#set .x'); assert.equal(await p.isVisible('#set'), false); await p.waitForFunction(() => document.getElementById('key').type === 'password'); await p.click('#gear'); await p.click('#svc'); assert.equal(await p.getAttribute('#key', 'type'), 'password'); assert.equal(await p.inputValue('#aimodel'), 'm1'); assert.equal(await p.isVisible('[data-eye=aikey]'), true);
     /* The name of a card never runs into its buttons */
-    await p.click('#set .x'); for (const width of [320, 360, 375, 389, 390, 641, 861, 999, 1000, 1024, 1160, 1161, 1280]) { await p.setViewportSize({ width, height: 900 }); assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('#input .head')].filter(h => { const n = h.querySelector('h2'), r = document.createRange(); r.selectNodeContents(n); const a = r.getBoundingClientRect(), k = [...h.querySelectorAll('button,.file')].map(e => e.getBoundingClientRect()).filter(b => b.width); return a.height > 30 || k.some(b => b.left < a.right && b.top < a.bottom && b.bottom > a.top) }).map(h => h.textContent.trim().slice(0, 12))), [], `at ${width}px`) }
+    await p.click('#set .x'); for (const width of [320, 360, 375, 389, 390, 641, 861, 999, 1000, 1024, 1160, 1161, 1280]) { await p.setViewportSize({ width, height: 900 }); assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('#input .head')].filter(h => { const n = h.querySelector(innerWidth < 641 ? '.fold span' : 'h2'), r = document.createRange(); r.selectNodeContents(n); const a = r.getBoundingClientRect(), k = [...h.querySelectorAll('button:not(.fold),.file')].map(e => e.getBoundingClientRect()).filter(b => b.width); return a.height > 30 || k.some(b => b.left < a.right && b.top < a.bottom && b.bottom > a.top) }).map(h => h.textContent.trim().slice(0, 12))), [], `at ${width}px`) }
     await p.setViewportSize({ width: 1024, height: 800 }); assert.ok(await p.locator('#mind').evaluate(e => scrollY + e.getBoundingClientRect().bottom <= innerHeight), 'the main button is in sight on a tablet');
     await p.click('#gear'); await p.click('#svc');
     /* Speech to Text says that it is optional, and it is */
@@ -440,12 +442,12 @@ async function firstTime(url, browser) {
     await again(); await title('Old'); await p.fill('#ttext', ''); await p.click('#details summary'); await p.fill('#wday', '2026-02-03'); await p.click('#details summary'); await p.fill('#ttext', KIM); assert.deepEqual([await p.inputValue('#title'), await p.inputValue('#when')], ['', '2026-02-03']);
     await again(); await p.fill('#stext', '- Boxes'); await p.fill('#ttext', '[00:01] Kim: We move the office in June.\n[00:09] Lee: Boxes arrive on Monday.'); assert.equal(await p.inputValue('#stext'), '- Boxes'); await p.fill('#ttext', TALK); await p.click('#go'); await v.locator('.cl').first().waitFor(); await p.click('#back'); await dropped('next.json', JSON.stringify([{ topic: 'A', claims: [{ text: 'June', cites: [[1, 'in June']] }] }])); await p.fill('#ttext', '[00:01] Kim: We move the office in June.\n[00:09] Lee: Boxes arrive on Monday.'); await says('anote', /1 point with 1 quote\. Ready/); await p.fill('#stext', ''); await p.fill('#ttext', TALK); await p.fill('#stext', 'Mine');
     /* Once there is a summary for what is in the boxes, Open Summary stands out instead of Said Where?, and nothing moves. Another summary turns it back, and the older one can still be opened */
-    const row = () => p.evaluate(() => ['mind', 'anote', 'go'].map(i => { const { x, y, width, height } = document.getElementById(i).getBoundingClientRect(); return [x, y + scrollY, width, height] })), looks = () => p.evaluate(() => ['mind', 'go'].map(i => getComputedStyle(document.getElementById(i)).backgroundColor)), size = p.viewportSize();
+    const row = () => p.evaluate(() => ['mind', 'anote', 'go'].map(i => { const { x, y, width, height } = document.getElementById(i).getBoundingClientRect(); return [x, y + (innerWidth < 641 ? 0 : scrollY), width, height] })), looks = () => p.evaluate(() => ['mind', 'go'].map(i => getComputedStyle(document.getElementById(i)).backgroundColor)), size = p.viewportSize();
     for (const width of [1280, 700, 390, 320]) {
-      await p.setViewportSize({ width, height: 800 }); await p.fill('#ttext', ''); await p.fill('#stext', ''); const at = await row(), [main, plain] = await looks(); assert.notEqual(main, plain); assert.equal(at[0][2], at[2][2]); assert.equal(at[0][3], at[2][3]);
-      await p.fill('#ttext', TALK); assert.deepEqual(await looks(), [plain, main]); assert.deepEqual(await row(), at); assert.equal(await p.isDisabled('#mind'), false);
-      await p.fill('#stext', 'Other'); assert.deepEqual(await looks(), [main, plain]); assert.deepEqual(await row(), at); assert.equal(await p.isDisabled('#go'), false); assert.match(await p.textContent('#anote'), /^Finds where each point of your summary/);
-      await p.fill('#stext', ''); assert.deepEqual(await looks(), [plain, main]);
+      const put = async (k, t) => { await helpers(p).card(k); await p.fill(k === 'summary' ? '#stext' : '#ttext', t) }; await p.setViewportSize({ width, height: 800 }); await p.waitForFunction(w => (document.querySelector('.two').firstElementChild.dataset.slot === 'recording') === w < 641, width); await put('transcript', ''); await put('summary', ''); const at = await row(), [main, plain] = await looks(); assert.notEqual(main, plain); assert.equal(at[0][2], at[2][2]); assert.equal(at[0][3], at[2][3]);
+      await put('transcript', TALK); assert.deepEqual(await looks(), [plain, main]); assert.deepEqual(await row(), at); assert.equal(await p.isDisabled('#mind'), false);
+      await put('summary', 'Other'); assert.deepEqual(await looks(), [main, plain]); assert.deepEqual(await row(), at); assert.equal(await p.isDisabled('#go'), false); assert.match(await p.textContent('#anote'), /^Finds where each point of your summary/);
+      await put('summary', ''); assert.deepEqual(await looks(), [plain, main]);
     }
     await p.setViewportSize(size); await p.fill('#stext', 'Mine');
     /* After a reload the last meeting is back */
@@ -835,7 +837,54 @@ async function losses(url, browser) {
   }))).filter(Boolean);
   assert.equal(failed.length, 0, '\n' + failed.map(x => '- ' + x).join('\n')); console.log('ok losses', url.slice(0, 7));
 }
+/* The input screen on a phone: one card open at a time, and the way to the next meeting */
+async function cards(url, browser) {
+  const A = '[00:05] Ann: Apricots sell best in June.\n[00:20] Ben: We ordered forty crates.', phone = { width: 375, height: 740 };
+  const slots = p => p.evaluate(() => [...document.querySelectorAll('#input [data-slot],#details,#input .go')].map(e => e.dataset.slot || e.id || 'go')), shown = p => p.evaluate(() => [...document.querySelectorAll('.two [aria-expanded=true]')].map(b => b.closest('[data-slot]').dataset.slot).concat(document.getElementById('details').open ? 'details' : []));
+  const tap = (p, k) => p.click(k === 'details' ? '#details summary' : `[data-slot=${k}] .fold`), back = async p => { await tap(p, 'transcript'); await p.fill('#ttext', A); await p.reload() }, ordered = (p, L) => p.waitForFunction(L => [...document.querySelectorAll('#input [data-slot],#details,#input .go')].map(e => e.dataset.slot || e.id || 'go').join() === L, L.join());
+  const cases = {
+    'the cards are closed, in the order of the screen, and one opens at a time': async p => {
+      assert.deepEqual(await slots(p), ['recording', 'transcript', 'summary', 'details', 'go']); assert.deepEqual(await shown(p), []); for (const id of ['#ttext', '#stext', '#tape', '#title', '#wave']) assert.equal(await p.isVisible(id), false, id);
+      assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('.fold')].map(b => b.innerText.trim())), ['Upload a recording', 'Transcript', 'Summary']); const y = await p.evaluate(() => [...document.querySelectorAll('.fold,#details summary')].map(b => b.getBoundingClientRect()).map(r => [r.y, r.height])); assert.ok(y.every(([, h]) => h >= 44)); assert.deepEqual(y.map(r => r[0]), y.map(r => r[0]).sort((a, b) => a - b));
+      for (const k of ['transcript', 'summary', 'details', 'recording']) { await tap(p, k); await p.waitForFunction(() => document.querySelectorAll('.two [aria-expanded=true],#details[open]').length === 1); assert.deepEqual(await shown(p), [k]) } await tap(p, 'recording'); assert.deepEqual(await shown(p), []);
+    },
+    'the buttons stay at the bottom, and the last card is not under them': async p => {
+      for (const width of [320, 375, 640]) { await p.setViewportSize({ width, height: 640 }); if (!(await shown(p)).includes('details')) await tap(p, 'details'); for (const y of [0, 9999]) { await p.evaluate(y => scrollTo(0, y), y); const r = await p.evaluate(() => { const g = document.querySelector('#input .go').getBoundingClientRect(), d = document.getElementById('details').getBoundingClientRect(); return [Math.round(g.bottom), d.bottom <= g.top, document.documentElement.scrollWidth] }); assert.equal(r[0], 640); assert.equal(r[2], width); if (y) assert.equal(r[1], true) } }
+    },
+    'a closed card says what is in it': async p => {
+      await tap(p, 'transcript'); await p.fill('#ttext', A); await tap(p, 'summary'); await p.fill('#stext', '- June'); await tap(p, 'details'); assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('.fold .state')].map(e => e.textContent)), ['', 'added', 'added']);
+    },
+    'what went wrong opens its card': async p => {
+      await tap(p, 'summary'); await helpers(p).dropped('broken.srt', '{"a":1}'); await helpers(p).says('tnote', /./); assert.deepEqual(await shown(p), ['transcript']); await tap(p, 'summary'); assert.deepEqual(await shown(p), ['summary']);
+      await helpers(p).pick('summary', docx); await helpers(p).says('mnote', /Word files/); await tap(p, 'recording'); await helpers(p).pick('summary', docx); await p.waitForFunction(() => document.getElementById('stext').offsetHeight); assert.deepEqual(await shown(p), ['summary']);
+    },
+    'the focus never goes to a closed card': async p => {
+      await p.route(/example/, r => r.abort()); await helpers(p).pick('recording', wav); await p.waitForFunction(() => document.querySelector('dialog[open]')); await p.keyboard.press('Escape'); assert.deepEqual(await shown(p), ['recording']); assert.equal(await p.textContent('#tape .name'), 'meeting.wav');
+      await p.click('#drop'); assert.deepEqual(await shown(p), ['transcript']); assert.equal(await p.evaluate(() => document.activeElement.id), 'ttext');
+      await p.fill('#ttext', A); await tap(p, 'details'); await p.fill('#wtime', '09:30'); await tap(p, 'details'); await p.evaluate(() => { document.getElementById('stext').value = '' }); await helpers(p).dropped('c.json', JSON.stringify([{ topic: 'A', claims: [{ text: 'June', cites: [[1, 'in June']] }] }])); await p.click('#go'); assert.deepEqual(await shown(p), ['details']); assert.equal(await p.evaluate(() => document.activeElement.id), 'wday');
+    },
+    'turning the phone keeps the text, the focus and the order of the screen': async p => {
+      await tap(p, 'transcript'); await p.fill('#ttext', A); await p.setViewportSize({ width: 900, height: 400 }); await ordered(p, ['summary', 'transcript', 'recording', 'go', 'details']); assert.equal(await p.inputValue('#ttext'), A); assert.equal(await p.evaluate(() => document.activeElement.id), 'ttext'); assert.equal(await p.isVisible('#stext'), true); assert.equal(await p.isVisible('.fold'), false);
+      await p.setViewportSize(phone); await ordered(p, ['recording', 'transcript', 'summary', 'details', 'go']); assert.deepEqual(await shown(p), ['transcript']);
+    },
+    'who comes back gets to a new meeting with two taps, and the old one is kept': async p => {
+      await back(p); assert.equal(await p.inputValue('#ttext'), A); assert.deepEqual(await shown(p), []); await tap(p, 'recording'); await p.click('#new'); assert.equal(await p.inputValue('#ttext'), ''); assert.equal(await p.isDisabled('#pickrec'), false); assert.equal(await p.isVisible('#new'), false);
+      await p.click('#old'); assert.equal(await p.locator('#kept .to').count(), 1); await p.locator('#kept .to').click(); assert.equal(await p.inputValue('#ttext'), A);
+    },
+    'what can not be kept is only left behind when the button is pressed again': async p => {
+      for (const width of [1280, 375]) {
+        await p.setViewportSize({ width, height: 800 }); await p.waitForFunction(w => (document.querySelector('.two').firstElementChild.dataset.slot === 'recording') === w < 641, width); if (width < 641) await tap(p, 'transcript'); await p.fill('#ttext', '{"a":1}'); if (width < 641) await tap(p, 'recording'); await p.click('#new'); await helpers(p).says('anote', /not a meeting yet and would be lost\. Press again/); assert.equal(await p.inputValue('#ttext'), '{"a":1}');
+        await p.locator('#new').blur(); await p.click('#old'); await p.click('#meets .x'); await p.click('#new'); assert.equal(await p.inputValue('#ttext'), '{"a":1}', 'asks anew'); await p.click('#new'); assert.equal(await p.inputValue('#ttext'), '');
+      }
+    },
+  };
+  const only = process.env.CASE, failed = (await Promise.all(Object.entries(cases).filter(([k]) => !only || k.includes(only)).map(async ([name, f]) => {
+    const ctx = await browser.newContext({ viewport: phone }), p = await ctx.newPage(), noise = []; p.on('pageerror', e => noise.push(e.message)); p.setDefaultTimeout(6000);
+    try { await p.goto(url); await f(p); assert.deepEqual(noise, []) } catch (e) { return `${name}: ${String(e.message).split('\n').filter(Boolean).slice(0, 5).join(' ').slice(0, 330)}` } finally { await ctx.close() }
+  }))).filter(Boolean);
+  assert.equal(failed.length, 0, '\n' + failed.map(x => '- ' + x).join('\n')); console.log('ok cards', url.slice(0, 7));
+}
 /* At the same time, each in a browser of its own, because they use the clipboard. ONLY=lengths,flow runs just those */
 const disk = pathToFileURL(join(root, 'index.html')).href, alone = async (f, url) => { if (process.env.ONLY && !process.env.ONLY.split(',').includes(f.name)) return; const c = await chromium.launch({ channel: 'chrome' }); try { await f(url, c, mkdtempSync(join(tmp, 'run-'))) } finally { await c.close() } };
-const done = await Promise.allSettled([alone(firstTime, disk), alone(transcribing, disk), alone(lengths, disk), alone(splitting, disk), alone(aloud, disk), alone(meetings, disk), alone(stored, disk), alone(stored, `http://127.0.0.1:${server.address().port}/`), alone(losses, `http://127.0.0.1:${server.address().port}/`), alone(flow, disk), alone(flow, `http://127.0.0.1:${server.address().port}/`)]);
+const done = await Promise.allSettled([alone(firstTime, disk), alone(transcribing, disk), alone(lengths, disk), alone(splitting, disk), alone(aloud, disk), alone(meetings, disk), alone(stored, disk), alone(stored, `http://127.0.0.1:${server.address().port}/`), alone(losses, `http://127.0.0.1:${server.address().port}/`), alone(cards, `http://127.0.0.1:${server.address().port}/`), alone(flow, disk), alone(flow, `http://127.0.0.1:${server.address().port}/`)]);
 server.close(); rmSync(tmp, { recursive: true }); { const bad = done.filter(r => r.reason); for (const r of bad.slice(1)) console.error(r.reason); if (bad.length) throw bad[0].reason }

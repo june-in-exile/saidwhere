@@ -51,7 +51,7 @@ button:disabled{opacity:.45;cursor:default}
 .two{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 #rec{position:relative}#rec::before{content:'or';position:absolute;z-index:1;left:-23px;top:50%;translate:0 -50%;box-sizing:border-box;width:28px;height:28px;border:1px solid var(--line);border-radius:50%;background:var(--bg);color:var(--mut);font-size:13px;line-height:25px;text-align:center}
 #tape{position:relative;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:12px 15px;border:1px dashed var(--line);border-radius:8px;background:var(--field);text-align:center;font-size:15px;line-height:21px;cursor:pointer}
-#tape .name{overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}#tape .name.has{font-weight:600}#tape .why{color:var(--mut);font-size:14px}#tape #drop{position:absolute;bottom:8px}
+#tape .name{overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}#tape .name.has{font-weight:600}#tape .why{color:var(--mut);font-size:14px}#tape .acts{position:absolute;bottom:8px;display:flex;gap:4px}#tape:has(#new:not([hidden])){padding-bottom:52px}#new{color:var(--g)}
 /* Closed, because the other one is there. What says why stays easy to read */
 .shut .head{opacity:.45}.shut textarea,.shut #tape{background:none;border-style:dashed;color:var(--mut);cursor:default}.shut .file{pointer-events:none}#rec:has(#drop:not(:disabled)) #tape{cursor:default}
 @media(min-width:641px) and (max-width:1000px){.two{grid-template-columns:repeat(2,minmax(0,1fr))}.two [data-slot=summary]{grid-column:1/-1}}
@@ -70,9 +70,10 @@ textarea::placeholder,.fields input::placeholder{color:var(--mut);opacity:1}
 .head{display:flex;gap:12px;align-items:center;min-height:36px;margin-bottom:12px}
 .head h2{flex:1;font-size:19px;line-height:28px;font-weight:700}
 /* What is not the next thing to do is only text, until the pointer is on it */
-#input :is(.file,#drop){background:none;border-color:transparent;font-weight:600}#input :is(.file,#drop):is(:hover:not(:disabled)){background:var(--soft)}
+#input :is(.file,.acts button){background:none;border-color:transparent;font-weight:600}#input :is(.file,.acts button):is(:hover:not(:disabled)){background:var(--soft)}
 .file{margin-right:-11px}
-#input :is(#drop,#go):disabled{visibility:hidden}
+#go:disabled{visibility:hidden}#drop:disabled{display:none}
+.fold{display:none}
 .note{margin-top:8px;font-size:14px;line-height:20px;height:40px;color:var(--mut);overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 #anote{flex:1;margin:0;display:flex;align-items:center;font-size:15px}@media(max-width:860px){#anote{height:60px;margin-block:-8px;font-size:14px}}
 #hnote{white-space:pre-line}.note.bad{color:var(--err)}.note.warn{color:var(--warn)}
@@ -148,10 +149,22 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
   #bar #au{left:52px;top:28px}
   /* Second row in the viewer: what was found, the meetings, export */
   #gear,#by{order:1}.opened #sum{order:2;flex:1 0 calc(100% - 114px);width:0;font-size:13px;line-height:17px;height:36px;max-height:none;display:flex;align-items:center;margin-top:0}#out,.opened #old{order:3;margin-top:0!important}
-  #input{padding:0 16px 28px}#claim{padding:24px 0 0}#intake{margin-top:28px}#wave{height:60px}
-  .note{height:60px;-webkit-line-clamp:3}#input .go{flex-wrap:wrap;gap:16px 10px}#anote{order:-1;flex:1 0 100%;height:auto;min-height:40px;margin-block:0}
-  #input :is(.file,button){min-height:44px}#stext,#tape{height:160px}#ttext{height:192px}.two{grid-template-columns:minmax(0,1fr)}#rec::before{left:50%;top:-23px;translate:-50%}
-  #details{padding-block:0}
+  #input{padding:0 16px 160px}#claim{padding:24px 0 0}#intake{margin-top:28px}#wave,#ends{display:none}
+  .note{height:60px;-webkit-line-clamp:3}#anote{order:-1;flex:1 0 100%;height:auto;min-height:40px;max-height:60px;margin-block:0}
+  /* The buttons stay in sight at the bottom, and the page ends above them */
+  #input main>.go{position:fixed;z-index:4;left:0;right:0;bottom:0;flex-wrap:wrap;gap:6px 10px;margin:0;padding:6px 16px max(10px,env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
+  #input :is(.file,button){min-height:44px}#stext,#tape{height:160px}#ttext{height:192px}.two{grid-template-columns:minmax(0,1fr);gap:10px}#rec::before{display:none}
+  /* Cards that open from their name. The press counts on the whole row, with the icon */
+  .plain,#input [data-slot]:not(.open) :is(.file,textarea,.note,#tape){display:none}#input .two .panel{padding-block:4px}#input .two .open{padding-bottom:14px}
+  .head{position:relative;flex-wrap:wrap;margin:0}.head h2{flex:1 0 calc(100% - 48px)}.shut .head{opacity:1}
+  #input .fold{display:flex;gap:10px;width:100%;min-height:50px;padding:0;border:0;border-radius:6px;background:none;justify-content:flex-start;font-size:17px;font-weight:700}.fold::before{content:'';position:absolute;inset:0 -14px auto;height:50px}
+  .fold::after{content:'›';width:12px;flex:none;text-align:center;font-size:20px;line-height:1;font-weight:400;color:var(--mut)}.fold[aria-expanded=true]::after{transform:rotate(90deg)}
+  .state{flex:1;text-align:right;font-size:14px;font-weight:400;color:var(--mut);overflow:hidden;text-overflow:ellipsis}.fold[aria-expanded=true] .state{visibility:hidden}
+  #input .head .file{flex:1 0 100%;margin:0 0 10px;border-color:var(--line)}
+  /* The box of the recording is a button itself */
+  #input #rec .head .file{position:absolute;width:1px;height:1px;min-height:0;margin:0;opacity:0;pointer-events:none}#rec:has(.file :focus-visible) #tape{outline:3px solid var(--g);outline-offset:1px}
+  #tape:has(#new:not([hidden])){padding-bottom:56px}
+  #input #details{margin-top:10px;padding-block:0}#details summary>span:nth-child(2){font-size:17px;font-weight:700}
   #input .go button{flex:1 1 0;width:auto;padding:0 8px}
   .fields,dialog .fields{grid-template-columns:minmax(0,1fr)}.panel,dialog .panel{padding:14px}.cap,dialog .go{padding:12px 14px}.body{padding:14px;gap:14px}#meets>.info{margin:0 14px 14px}.head h2{font-size:17px}dialog .note{height:80px;-webkit-line-clamp:4}
   /* Room for Try Again on the narrowest phones */
