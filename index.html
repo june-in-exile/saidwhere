@@ -268,7 +268,7 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
       <!-- So has a podcast (#import, #podhas) -->
       <section class="panel" id="pods" aria-labelledby="h15" data-slot="podcast">
         <div class="head"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-pod"/></svg></span><h2 id="h15"><button class="fold" aria-expanded="false"><span>Import a podcast</span><span class="state"></span></button></h2></div>
-        <div id="podhas" hidden><p id="pname"></p><p id="phint"></p><div class="row"><button id="make2" hidden>Make Transcript</button><button id="pdrop">Remove</button><button id="psave2">Download</button><button id="new3" hidden>Start a new meeting</button></div></div>
+        <div id="podhas" hidden><p id="pname"></p><p id="phint"></p><div class="row"><button id="make2" hidden>Transcribe</button><button id="pdrop">Remove</button><button id="psave2">Download</button><button id="new3" hidden>Start a new meeting</button></div></div>
       </section>
       <section class="panel" aria-labelledby="h2" data-slot="summary">
         <div class="head"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-doc"/></svg></span><h2 id="h2"><span class="plain">Summary</span><button class="fold" aria-expanded="false"><span>Summary</span><span class="state"></span></button></h2><label class="file">Choose File<input type="file" accept=".md,.markdown,.txt,.json" aria-label="Choose the summary file"></label></div>
@@ -289,12 +289,12 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
             <p id="rstat" role="status"></p>
             <div id="meter" hidden><b id="rtime">0:00</b><i id="level" aria-hidden="true"><i></i></i></div>
             <audio id="rplay" controls hidden aria-label="The recording"></audio>
-            <div class="row"><button id="rcancel" hidden>Cancel</button><button id="rresume" hidden>Resume</button><button id="rpause" hidden>Pause</button><button id="rstop" hidden>Stop</button><button id="ruse" hidden>Use for Transcript</button><button id="rsave" hidden>Download</button><button id="rdiscard" hidden>Discard</button><button id="new2" hidden>Start a new meeting</button></div>
+            <div class="row"><button id="rcancel" hidden>Cancel</button><button id="rresume" hidden>Resume</button><button id="rpause" hidden>Pause</button><button id="rstop" hidden>Stop</button><button id="ruse" hidden>Transcribe</button><button id="rsave" hidden>Download</button><button id="rdiscard" hidden>Discard</button><button id="new2" hidden>Start a new meeting</button></div>
             <p id="rhint"></p>
           </div>
           <label id="choose" for="pickrec"><svg class="i" aria-hidden="true"><use href="#i-wave"/></svg><span>Choose or drop a file</span></label>
           <button id="import"><svg class="i" aria-hidden="true"><use href="#i-pod"/></svg><span>Import a podcast</span></button>
-          <span class="name" role="status"></span><span class="why"></span><button id="make" hidden>Make Transcript</button><span class="acts"><button id="drop" disabled>Remove</button><button id="psave" hidden>Download</button><button id="new" hidden>Start a new meeting</button></span></div>
+          <span class="name" role="status"></span><span class="why"></span><button id="make" hidden>Transcribe</button><span class="acts"><button id="drop" disabled>Remove</button><button id="psave" hidden>Download</button><button id="new" hidden>Start a new meeting</button></span></div>
       </section>
     </div>
     <!-- Recordings made here that are not in the box: nothing recorded goes away unless the reader discards it -->
@@ -2173,10 +2173,12 @@ async function wake() {
 /* Going to another tab, such as the meeting's own, doesn't stop anything */
 document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') return; if (live()) { mic.check(); wake() } else lookUp() });
 
+/* The recording that was just made is only in this tab. Otherwise the player and, once it is in use, the box offer the download */
+const loses = () => !!shown && !shown.kept && (!shelf || !!failing);
 function micHint() {
   const quiet = mic.state === 'recording' && performance.now() - loudAt > SILENT, own = usedTape(), touch = matchMedia('(pointer:coarse)').matches;
   const text = mic.state === 'requesting' ? 'The browser asks whether this page may use the microphone.' : mic.state === 'paused' ? 'The microphone is still on.' : mic.state === 'recording' ? failing ? 'This recording can’t be kept in the browser any more. Stop and download it.' : quiet ? 'No sound from the microphone' : touch ? 'Keep the screen on. Locking the phone can stop the recording.' : 'You can go to another tab meanwhile.'
-    : shown ? [!shown.kept && (!shelf || failing) && 'A reload loses this recording. Download it.', !DISK && !ear().url && 'The free option has a length limit.'].filter(Boolean).join(' ') : own ? have.transcript ? 'The transcript was made from it' : 'No transcript yet' : '';
+    : shown ? loses() ? 'A reload loses this recording. Download it.' : '' : own ? have.transcript ? 'The transcript was made from it' : 'No transcript yet' : '';
   if ($('rhint').textContent !== text) $('rhint').textContent = text; $('rhint').classList.toggle('warn', quiet || !!failing && live());
 }
 const unsafe = t => !t.downloadedAt && !t.kept;
@@ -2187,7 +2189,7 @@ function paintMic() {
   $('tape').dataset.mode = $('recs').dataset.mode = mode;
   show('record', mode === 'idle' || mode === 'file' || mode === 'shut'); $('record').disabled = mode !== 'idle' || !RECORDS || !!job;
   show('meter', runs()); show('rcancel', mic.state === 'requesting'); show('rpause', mic.state === 'recording'); show('rresume', mic.state === 'paused'); show('rstop', mic.state === 'recording' || mic.state === 'paused');
-  show('rplay', mode === 'done'); show('ruse', mode === 'done' || mode === 'used' && !text); $('ruse').textContent = mode === 'used' ? 'Make Transcript' : 'Use for Transcript'; for (const id of ['rsave', 'rdiscard']) show(id, mode === 'done' || mode === 'used'); show('new2', text && (mode === 'used' || mode === 'shut')); show('live', runs());
+  show('rplay', mode === 'done'); show('ruse', mode === 'done' || mode === 'used' && !text); show('rdiscard', mode === 'done' || mode === 'used'); show('rsave', mode === 'used' || mode === 'done' && loses()); show('new2', text && (mode === 'used' || mode === 'shut')); show('live', runs());
   const said = micWhy || (mode === 'used' ? own.name : !RECORDS ? 'This browser can’t record here. Add a file instead.' : mode === 'file' ? 'Remove the recording you added to record a new one' : mode === 'shut' ? 'Start a new meeting to record' : mic.state === 'requesting' ? 'Waiting for the microphone' : { recording: 'Recording', paused: 'Paused' }[mic.state] ?? (mode === 'done' ? `Recorded ${tapeLine(shown)}` : ''));
   if ($('rstat').textContent !== said) $('rstat').textContent = said; $('rstat').classList.toggle('bad', !!micWhy && mode === 'idle');
   micHint(); listTapes();
