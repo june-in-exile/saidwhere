@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cardStates } from '../src/cards.js';
@@ -19,4 +20,8 @@ test('a closed card says when something went wrong in it', () => {
   assert.equal(on({ text: 'x', read: true, wrong: { transcript: 'bad' } }).transcript, 'file not added');
   assert.equal(on({ text: 'x', read: true, wrong: { transcript: 'warn' } }).transcript, 'added, with a note');
   assert.equal(on({ wrong: { summary: 'bad' } }).summary, 'file not added'); assert.equal(on({ summary: 'y', wrong: { summary: 'bad' } }).summary, 'file not added');
+});
+test('every name in the page is given once, and a label that is pointed to is there', () => {
+  const h = readFileSync(new URL('../src/app.html', import.meta.url), 'utf8'), ids = [...h.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]); assert.deepEqual(ids.filter((x, i) => ids.indexOf(x) !== i), []);
+  for (const [, l] of h.matchAll(/aria-(?:labelledby|describedby)="([^"]+)"/g)) for (const x of l.split(' ')) assert.ok(ids.includes(x), x);
 });

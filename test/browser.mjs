@@ -934,6 +934,22 @@ async function recording(url, browser) {
       leaves(p); await service(p); await rec(p); await stop(p); await p.reload(); await rows(p, 1); await p.click('#old'); await sure(p.locator('#wipe')); await p.keyboard.press('Escape'); await rows(p, 0); await empty(p);
       await rec(p); await stop(p); await p.click('#ruse'); await p.click('#start'); await says(p); await helpers(p).card('transcript'); await p.fill('#ttext', (await p.inputValue('#ttext')).replace('morning', 'evening')); await p.click('#old'); assert.equal(await p.locator('#ktapes li').count(), 1); await sure(p.locator('#kept .rid').first()); await p.waitForFunction(() => !document.querySelector('#ktapes li')); await empty(p);
     },
+    /* Safari gives a button no focus when it is clicked, so there is no blur either */
+    'a Discard that was pressed once forgets it when something else is pressed': async p => {
+      leaves(p); await service(p); await p.evaluate(() => addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault() }, true)); await rec(p); await stop(p); await p.click('#rdiscard'); assert.equal(await p.textContent('#rdiscard'), 'Discard?'); await p.click('#ruse'); await p.click('#stop'); assert.equal(await p.textContent('#rdiscard'), 'Discard'); await p.click('#rdiscard'); assert.equal((await inside(p))[0], 1);
+    },
+    'deleting a meeting leaves the recording of another one': async p => {
+      leaves(p); await service(p); await rec(p); await stop(p); await p.click('#ruse'); await p.click('#start'); await says(p); await helpers(p).card('transcript'); await p.fill('#ttext', A); await p.click('#old'); assert.equal(await p.locator('#kept .to').count(), 1); await sure(p.locator('#kept .rid').first()); await p.waitForTimeout(400); assert.equal((await inside(p))[0], 1); assert.equal(await p.locator('#ktapes li').count(), 1);
+    },
+    'a recording that two meetings were made from stays until both are deleted': async p => {
+      leaves(p); await service(p); await rec(p); await stop(p); await p.click('#ruse'); await p.click('#start'); await says(p); await p.click('#old'); await p.keyboard.press('Escape');
+      await p.route(/ear\.example.*transcriptions/, r => r.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': '*' }, contentType: 'application/json', body: JSON.stringify({ segments: [{ start: 0, end: 1, text: 'Good morning everybody.' }, { start: 1, end: 2, text: 'Farewell.' }] }) }));
+      await helpers(p).card('transcript'); await p.fill('#ttext', ''); await p.click('#mind'); await p.click('#start'); await p.waitForFunction(() => document.getElementById('ttext').value.includes('Farewell')); await p.keyboard.press('Escape');
+      await p.click('#old'); assert.equal(await p.locator('#kept .to').count(), 2); await sure(p.locator('#kept .at .rid')); await p.waitForTimeout(400); assert.equal((await inside(p))[0], 1); await sure(p.locator('#kept .rid').first()); await empty(p);
+    },
+    'pressing Use twice is not another tab': async p => {
+      leaves(p); await service(p); await rec(p); await stop(p); await p.reload(); await rows(p, 1); await helpers(p).card('record'); await p.evaluate(() => { const b = document.querySelector('#tapes button'); b.click(); b.click() }); await p.waitForSelector('#ask[open]'); await p.waitForTimeout(300); assert.doesNotMatch(await p.textContent('#anote'), /another tab/);
+    },
     'nothing is written from disk, or without the backup': async (p, ctx) => {
       await helpers(p).card('record'); await p.uncheck('#backup input'); await p.reload(); await helpers(p).card('record'); assert.equal(await p.isChecked('#backup input'), false); await rec(p, 1500); await stop(p); await helpers(p).says('rhint', /reload loses/); assert.deepEqual(await inside(p), [0, 0]);
       const q = await ctx.newPage(); q.setDefaultTimeout(8000); await q.addInitScript(mic); await q.goto(disk); await helpers(q).card('record'); assert.equal(await q.isVisible('#backup'), false); await rec(q, 1500); await stop(q); await helpers(q).says('rhint', /reload loses/); assert.deepEqual(await inside(q), [0, 0]);

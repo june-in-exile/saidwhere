@@ -47,6 +47,8 @@ const busy = () => mic.state !== 'idle' || !!shown, FINISH = 'Finish the recordi
 let late = '', crowd = false, played = [];
 /* Is the text in the box still the one made from the recording, also after its words or some of its lines were changed? */
 const made = text => !!heard && (!!corrected(text) || heard.some(s => text.includes(asLine(s) + s.text)));
+/* What is kept with a meeting. A transcript pasted over the one from a recording has nothing to do with that recording */
+const heardFor = () => made(BOX.transcript.value) ? heard : null;
 const MEDIA = /\.(mp3|m4a|m4b|wav|aac|ogg|oga|opus|flac|aiff?|mp4|m4v|mov|webm|mkv|avi)$/i, isMedia = f => /^(audio|video)\//.test(f.type) || MEDIA.test(f.name);
 const json = text => { try { return JSON.parse(text) } catch (e) { return undefined } };
 const kept = k => json(store.get(k)), keep = (k, v) => store.set(k, JSON.stringify(v));
@@ -62,7 +64,7 @@ function unfold(k) {
   if (PHONE.matches) $('details').open = k === 'details';
 }
 function states() {
-  const kind = id => ['bad', 'warn'].find(c => $(id).classList.contains(c)), S = cardStates({ text: BOX.transcript.value, read: !!have.transcript, summary: BOX.summary.value, given: given && !!have.claims, recording: !!have.recording, own: tapes.some(t => t.file === have.recording), runs: mic.state === 'recording' || mic.state === 'paused' ? mic.state : shown ? 'recorded' : !have.recording && tapes.some(t => !t.transcriptId) ? 'unsaved' : '', wrong: { transcript: kind('tnote'), summary: kind('mnote') } });
+  const kind = id => ['bad', 'warn'].find(c => $(id).classList.contains(c)), S = cardStates({ text: BOX.transcript.value, read: !!have.transcript, summary: BOX.summary.value, given: given && !!have.claims, recording: !!have.recording, own: tapes.some(t => t.file === have.recording), runs: mic.state === 'recording' || mic.state === 'paused' ? mic.state : shown ? 'recorded' : !have.recording && tapes.some(t => !t.transcripts?.length) ? 'unsaved' : '', wrong: { transcript: kind('tnote'), summary: kind('mnote') } });
   for (const c of CARDS) slot(c).querySelector('.state').textContent = S[c];
 }
 /* The order on the screen is the order in the page, so that the keyboard and a screen reader follow it too */
@@ -102,7 +104,7 @@ const settle = () => { given = false; opened = { ...have.transcript, summary: BO
 /* made: the transcript came from the recording here. Then the summary that was in sight stays, because it is what the reader wants checked */
 function leave(made, was) { const o = opened; opened = null; played = []; for (const k of was ? FIELDS : stale) typed.delete(k); if (!made && BOX.summary.value === o.summary) BOX.summary.value = ''; if (!given) readClaims('') }
 /* When it can't be kept, the one before it must not come back in its place */
-const keepLast = () => { if (have.transcript && !keep(LAST, { name: origin, text: BOX.transcript.value, heard, summary: BOX.summary.value })) { store.set(LAST, ''); room(false) } };
+const keepLast = () => { if (have.transcript && !keep(LAST, { name: origin, text: BOX.transcript.value, heard: heardFor(), summary: BOX.summary.value })) { store.set(LAST, ''); room(false) } };
 function readTranscript(own = false) {
   const text = BOX.transcript.value, name = origin, was = have.transcript?.id;
   have.transcript = null; tell('mnote', '');
@@ -614,7 +616,7 @@ addEventListener('pointerdown', e => { if (!e.target.closest?.('#menu,#out,#gear
 
 /* ---------- The meetings kept in this browser ---------- */
 /* Each has a record of its own under slotOf: what was in the boxes, the AI's answer, the details, and the name its ticks and edits are stored under. shown, points and at are for the list */
-const SLOT = FILE, boxes = () => ({ name: origin, text: BOX.transcript.value, heard, summary: BOX.summary.value });
+const SLOT = FILE, boxes = () => ({ name: origin, text: BOX.transcript.value, heard: heardFor(), summary: BOX.summary.value });
 const meetings = () => store.keys().filter(k => k.startsWith(SLOT)).map(k => [k.slice(SLOT.length), sane(kept(k))]).filter(([, m]) => m && typeof m === 'object').sort(([, a], [, b]) => (b.at || 0) - (a.at || 0));
 /* What was written last, to try again once there is room */
 let entry = null;
@@ -653,7 +655,7 @@ function stash() {
 /* Nothing is lost with one press: the first one only asks. Whatever else is pressed takes the question back. Not only a blur: Safari gives a clicked button no focus to lose */
 let calm = () => { };
 const sure = (b, ask, f) => { const was = b.textContent; b.onclick = () => { const on = b.classList.contains('sure'); calm(); if (on) { f(); return } b.classList.add('sure'); b.textContent = ask; calm = () => { b.classList.remove('sure'); b.textContent = was; calm = () => { } } }; b.onblur = () => { if (b.classList.contains('sure')) calm() } };
-$('meets').addEventListener('close', () => calm()); $('meets').addEventListener('pointerdown', e => { if (!e.target.closest('.sure')) calm() });
+$('meets').addEventListener('close', () => calm()); addEventListener('pointerdown', e => { if (!e.target.closest?.('.sure')) calm() });
 const day = t => { const d = new Date(t), p = x => String(x).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}` };
 let loose = false;
 const loss = () => tight ? 'There is no room to keep the meeting you have now, so it would be lost. Delete an old one, or press again to go on without it.' : have.transcript ? 'The summary you added is not kept with a meeting yet and would be lost. Press again to go on without it.' : 'What is in the boxes now is not a meeting yet and would be lost. Press again to go on without it.';
