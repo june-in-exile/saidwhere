@@ -27,7 +27,7 @@ On the [hosted copy](https://saidwhere.vercel.app), **Said Where?** offers two w
 - **API Key**, recommended, opens the settings.
 - **Free Code** is for a code you were given. It works for a limited number of meetings a day, and the window shows how many are left with the code you enter. The page remembers the last code you entered.
 
-The window then shows how many people are ahead of you and what is being done. You can reload the page meanwhile. Closing the window cancels the job and deletes it. The use doesn't count then, unless the transcript of your recording was already done or you cancel many times a day. Once a recording has been sent, a reload goes on without it, so load it again in the summary to listen along. Recordings can be up to 60 minutes long. For longer meetings, use your own key.
+The window then shows how many people are ahead of you and what is being done. You can reload the page meanwhile. Closing the window cancels the job and deletes it. The use doesn't count then, unless the transcript of your recording was already done or you cancel many times a day. Once a recording has been sent, a reload goes on without it, so load it again in the summary to listen along. One you [recorded on the page](#recording-the-meeting-here) with a backup comes back by itself. Recordings can be up to 60 minutes long. For longer meetings, use your own key.
 
 What is sent, and what is kept for how long, is under [Privacy](privacy.md).
 
@@ -77,7 +77,13 @@ After **Stop** you can listen to it, and then:
 - **Download** saves it as a file.
 - **Discard** deletes it, after asking once. Nothing else does: **Remove**, or a new meeting, only puts it into the list below the boxes.
 
-A recording is only in this tab, so a reload loses it. Download it if you want to keep it. Until you have stopped and chosen, the other boxes are locked, except the summary and the details.
+**Keep a backup in this browser**, on unless you turn it off, writes the recording to this browser every second. After a reload or a crash it is listed again, up to the last second or so, and can be used, but not continued. Backups go after 7 days, and the list shows the date. Once a recording has become a transcript, you find it under **Meetings**, **Recordings**. Deleting the meeting deletes it too, and **Delete All** deletes every recording. **Use for playback** loads it for the meeting it belongs to.
+
+While one tab works on a recording, other tabs don't show it and can't delete it. If the browser runs out of room, the page asks you to stop and download.
+
+Without the backup, and always when the page was opened from disk, a recording is only in this tab, and a reload loses it. Download it if you want to keep it. The page warns you before you leave.
+
+Until you have stopped and chosen, the other boxes are locked, except the summary and the details.
 
 ## Starting from a recording
 

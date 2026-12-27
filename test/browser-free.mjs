@@ -69,6 +69,12 @@ const cases = {
   'a reload before the transcript is back brings it all the same': () => fresh(async ({ p, opened, says, rec }) => {
     await rec(); await p.waitForSelector('#free[open]'); S.stage = null; const was = S.status; await p.route('**/free/v1/meeting', r => r.fulfill({ json: { stage: 'transcribing', part: 1, parts: 1 } })); await use(p); await says('hnote', /^Transcribing…/); await p.reload(); await says('hnote', /^Transcribing…/); await p.unroute('**/free/v1/meeting'); await opened(); assert.ok(was); assert.equal(did('POST /meetings'), 1); await p.click('#back'); assert.match(await p.inputValue('#ttext'), /forty crates/);
   }, { talk: '' }),
+  'a reload while a recording made here is worked on has it again to listen to': () => fresh(async ({ p, opened, says }) => {
+    await p.evaluate(() => { navigator.mediaDevices.getUserMedia = async () => { const x = new AudioContext(), n = x.createOscillator(), d = x.createMediaStreamDestination(); n.connect(d); n.start(); await x.resume(); return d.stream } });
+    await p.click('#record'); await p.waitForSelector('#rstop:not([hidden])'); await p.waitForTimeout(1500); await p.click('#rstop'); await p.waitForFunction(() => /until/.test(document.getElementById('rhint').textContent)); await p.click('#ruse'); await p.waitForSelector('#free[open]');
+    await p.route('**/free/v1/meeting', r => r.fulfill({ json: { stage: 'transcribing', part: 1, parts: 1 } })); await use(p); await says('hnote', /^Transcribing…/); await p.reload(); await says('hnote', /^Transcribing…/); await p.unroute('**/free/v1/meeting'); await opened();
+    await p.waitForFunction(() => document.querySelector('#view iframe').contentDocument.getElementById('player').dataset.name?.startsWith('recording-'));
+  }, { talk: '' }),
   'after a reload Try Again sends the same code': () => fresh(async ({ p, opened, says }) => {
     const sent = () => S.calls.filter(c => c.is === 'POST /meetings').map(c => JSON.parse(c.body).code);
     await p.click('#mind'); await p.waitForSelector('#free[open]'); S.next = { stage: 'summarizing' }; await use(p); await says('hnote', /^Writing/); await p.reload(); await says('hnote', /^Writing/);
@@ -139,4 +145,5 @@ const cases = {
 };
 let bad = 0; const only = process.argv[2];
 for (const [name, f] of Object.entries(cases)) if (!only || name.includes(only)) try { await f(); console.log('ok   ' + name) } catch (e) { bad++; console.log(`FAIL ${name}\n     ${String(e.stack).split('\n').slice(0, 6).join('\n     ')}`) }
-await browser.close(); site.closeAllConnections(); site.close(); process.exitCode = bad ? 1 : 0;
+/* Chrome sometimes takes a minute to close */
+await Promise.race([browser.close(), new Promise(r => setTimeout(r, 5000))]); process.exit(bad ? 1 : 0);

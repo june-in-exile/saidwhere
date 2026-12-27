@@ -40,7 +40,7 @@ export function tapeLine({ startedAt, length }) {
 
 const REFUSED = { NotAllowedError: 'The microphone is not allowed. Allow it for this page in the browser, then try again.', NotFoundError: 'No microphone was found.' };
 /* Speech needs little: an hour is about 15 MB, and stays below what services take at once for longer */
-const BITS = 32000, SLICE_MS = 3000;
+const BITS = 32000, SLICE_MS = 1000;
 export function recorder({ media, Recorder, now, date = () => new Date(), on, keep = () => { } }) {
   let state = 'idle', stream = null, rec = null, tape = null, parts = [], why = '', turn = 0, before = 0, from = null;
   const time = () => before + (from === null ? 0 : now() - from), hold = () => { before = time(); from = null };

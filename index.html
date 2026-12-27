@@ -106,15 +106,15 @@ textarea::placeholder,.fields input::placeholder{color:var(--mut);opacity:1}
 #rplay{display:block;width:100%;height:36px}#choose{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 11px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:14px;font-weight:600;cursor:pointer}#choose:hover{border-color:var(--g)}
 #live{color:var(--err);border-color:var(--err);font-weight:650;font-variant-numeric:tabular-nums}#live span{white-space:pre}:not(.shut)>.head>.file:has(:disabled){opacity:.45;pointer-events:none}body:not(.opened) #live:not([hidden]){margin-left:auto}body:not(.opened) #live:not([hidden])+#old{margin-left:0}
 @media(min-width:641px){#tape[data-mode=idle]{flex-flow:row wrap;align-content:center;gap:10px 8px;overflow:auto}#tape[data-mode=idle] :is(.name,.why){display:none}#tape[data-mode=idle] #mic{display:contents}#tape[data-mode=idle] #law{flex:1 0 100%}#tape[data-mode=idle] #rstat{order:-1;flex:1 0 100%}#tape:not([data-mode=idle]) :is(#choose,#law),#tape:is([data-mode=file],[data-mode=shut]) #mic,#tape:not([data-mode=file],[data-mode=shut],[data-mode=idle]) :is(.name,.why,.acts){display:none}}
-#tapes{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:8px}#tapes li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:8px 8px 8px 16px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:14px}#tapes span{flex:1 1 200px}#tapes .sure,#rdiscard.sure{color:var(--err);border-color:var(--err)}
+#tapes{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:8px}#tapes li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:8px 8px 8px 16px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:14px}#tapes span{flex:1 1 200px}#tapes small{color:var(--mut);font-size:13px}#backup{display:flex;align-items:center;gap:7px;font-size:13px;line-height:18px;cursor:pointer}#backup{text-align:left}#backup small{display:block;color:var(--mut)}#backup input{flex:none;width:16px;height:16px;margin:0;accent-color:var(--gfill)}#tapes .sure,#rdiscard.sure{color:var(--err);border-color:var(--err)}
 #stext,#ttext,#tape{height:224px}.two .note{position:relative;box-sizing:border-box;height:68px;margin:-69px 1px 1px;-webkit-line-clamp:3;padding:5px 14px 0;line-height:19px;pointer-events:none}.two .note:not(:empty){border-top:1px solid var(--line);border-bottom:4px solid transparent}
 .two textarea:has(+.note:not(:empty)){border-bottom:69px solid var(--field);outline:1px solid var(--line);outline-offset:-1px}.two textarea:has(+.note:not(:empty)):focus{outline:2px solid var(--g)}.two .over textarea:has(+.note:not(:empty)),.two .over:has(.note:not(:empty)) textarea{border-bottom-color:var(--field);outline-color:var(--gfill)}
 /* What went wrong can take a line more */
 .two .note.bad{height:87px;margin-top:-88px;-webkit-line-clamp:4}.two textarea:has(+.note.bad:not(:empty)){border-bottom-width:88px}
 /* In a low window, such as a tablet on its side, the main button stays in sight */
-@media(max-height:860px){#stext,#ttext,#tape{height:200px}}
+@media(max-height:860px){#stext,#ttext,#tape{height:200px}}@media(min-width:641px) and (max-height:860px){#tape[data-mode=idle]{gap:5px 8px;padding-block:4px}}
 @media(min-width:1001px) and (max-width:1160px) and (max-height:860px){#stext,#ttext,#tape{height:222px}}
-@media(min-width:641px) and (max-width:1000px){#stext{height:120px}#ttext,#tape{height:240px}}
+@media(min-width:641px) and (max-width:1000px){#stext{height:120px}#ttext,#tape{height:250px}}
 .head{display:flex;gap:12px;align-items:center;min-height:36px;margin-bottom:12px}
 .head h2{flex:1;font-size:19px;line-height:28px;font-weight:700}
 /* What is not the next thing to do is only text, until the pointer is on it */
@@ -179,10 +179,10 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
 #models>*{padding:7px 10px;border-radius:6px;line-height:20px;overflow-wrap:anywhere}#models p{color:var(--mut)}#models p.bad{color:var(--err)}#models [role=option]{cursor:pointer}#models small{display:block;font-size:12px;line-height:16px;font-weight:400;color:var(--mut)}#models .at{background:var(--soft)}#models [aria-selected=true]{color:var(--g);font-weight:650}
 
 /* The meetings kept in this browser */
-#kept{list-style:none;margin:0;padding:0;display:grid;gap:8px}#kept li{display:flex;align-items:center;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:4px}#kept li.at{border-color:var(--gfill)}
-#kept .to{flex:1;display:block;text-align:left;border-color:transparent;background:none;padding:6px 10px}#kept .to:hover:enabled{background:var(--soft)}#kept .to:disabled{opacity:1}#kept .to>*{display:block;overflow:hidden;text-overflow:ellipsis}#kept .to b{font-size:15px;line-height:21px;font-weight:650}#kept .to small{font-size:13px;line-height:18px;color:var(--mut)}
+#krec h3{margin:4px 0 8px;font-size:15px}:is(#kept,#ktapes){list-style:none;margin:0;padding:0;display:grid;gap:8px}:is(#kept,#ktapes) li{display:flex;align-items:center;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:4px}#kept li.at{border-color:var(--gfill)}
+#ktapes .to{flex:1;padding:6px 10px}#ktapes .to>*{display:block}#ktapes b{font-size:15px;line-height:21px;font-weight:650}#ktapes small{font-size:13px;line-height:18px;color:var(--mut)}#kept .to{flex:1;display:block;text-align:left;border-color:transparent;background:none;padding:6px 10px}#kept .to:hover:enabled{background:var(--soft)}#kept .to:disabled{opacity:1}#kept .to>*{display:block;overflow:hidden;text-overflow:ellipsis}#kept .to b{font-size:15px;line-height:21px;font-weight:650}#kept .to small{font-size:13px;line-height:18px;color:var(--mut)}
 #stay:not([hidden]){display:flex;gap:10px;align-items:flex-start;padding:2px 10px;cursor:pointer}#stay input{flex:none;width:18px;height:18px;margin:1px 0 0;accent-color:var(--gfill)}#stay b{display:block;font-size:15px;line-height:20px;font-weight:600}#stay small{display:block;font-size:14px;line-height:19px;color:var(--mut)}
-#meets>.info{flex:none;margin:0 16px 16px}#meets .go:has(#wipe[hidden]){display:none}#kept .rid{flex:none;border-color:transparent;background:none;color:var(--mut)}#kept .rid:hover{background:var(--soft);color:var(--ink)}#kept .sure,#wipe.sure{color:var(--err);border-color:var(--err)}#kept .none{border:0;background:none;padding:0;color:var(--mut)}
+#meets>.info{flex:none;margin:0 16px 16px}#meets .go:has(#wipe[hidden]){display:none}#meets :is(.rid,.get){flex:none;border-color:transparent;background:none;color:var(--mut)}#meets :is(.rid,.get):hover{background:var(--soft);color:var(--ink)}#meets .sure{color:var(--err);border-color:var(--err)}#kept .none{border:0;background:none;padding:0;color:var(--mut)}
 
 #result{flex:1;min-height:0;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);background:var(--bg)}
 #view{grid-area:1/1}#view iframe{display:block;width:100%;height:100%;border:0}
@@ -262,8 +262,8 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
     <!-- In the order of the screen with the result: the summary left, what it is checked against right. On a phone each is a card that opens from its name, in another order (arrange in app.js) -->
     <div class="two">
       <!-- Recording has a card of its own on a phone. On a wide screen what is in it (#mic, #law) stands in the box of the recording, see arrange in app.js -->
-      <section class="panel" id="recs" aria-labelledby="h10" data-slot="record">
-        <div class="head"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-mic"/></svg></span><h2 id="h10"><button class="fold" aria-expanded="false"><span>Record</span><span class="state"></span></button></h2></div>
+      <section class="panel" id="recs" aria-labelledby="h13" data-slot="record">
+        <div class="head"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-mic"/></svg></span><h2 id="h13"><button class="fold" aria-expanded="false"><span>Record</span><span class="state"></span></button></h2></div>
       </section>
       <section class="panel" aria-labelledby="h2" data-slot="summary">
         <div class="head"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-doc"/></svg></span><h2 id="h2"><span class="plain">Summary</span><button class="fold" aria-expanded="false"><span>Summary</span><span class="state"></span></button></h2><label class="file">Choose File<input type="file" accept=".md,.markdown,.txt,.json" aria-label="Choose the summary file"></label></div>
@@ -281,6 +281,7 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
         <div id="tape">
           <div id="mic">
             <button id="record">Record</button>
+            <label id="backup" hidden><input type="checkbox"> <span>Keep a backup in this browser <small>For 7 days, unencrypted</small></span></label>
             <p id="rstat" role="status"></p>
             <div id="meter" hidden><b id="rtime">0:00</b><i id="level" aria-hidden="true"><i></i></i></div>
             <audio id="rplay" controls hidden aria-label="The recording"></audio>
@@ -341,6 +342,7 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
   <header class="cap"><h2 id="h8" tabindex="-1">Meetings</h2><button class="x ic" aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></header>
   <div class="body">
     <ul id="kept"></ul>
+    <section id="krec" aria-labelledby="h14" hidden><h3 id="h14">Recordings</h3><ul id="ktapes"></ul></section>
     <label id="stay" hidden><input type="checkbox" id="stays"><span><b>Keep Meetings After This Tab Is Closed</b><small>This page was opened from disk, so other HTML files you open from this computer could read what is kept.</small></span></label>
   </div>
   <!-- Outside the part that scrolls: it may ask before something is lost -->
@@ -1113,7 +1115,7 @@ function tapeLine({ startedAt, length }) {
 
 const REFUSED = { NotAllowedError: 'The microphone is not allowed. Allow it for this page in the browser, then try again.', NotFoundError: 'No microphone was found.' };
 /* Speech needs little: an hour is about 15 MB, and stays below what services take at once for longer */
-const BITS = 32000, SLICE_MS = 3000;
+const BITS = 32000, SLICE_MS = 1000;
 function recorder({ media, Recorder, now, date = () => new Date(), on, keep = () => { } }) {
   let state = 'idle', stream = null, rec = null, tape = null, parts = [], why = '', turn = 0, before = 0, from = null;
   const time = () => before + (from === null ? 0 : now() - from), hold = () => { before = time(); from = null };
@@ -1146,6 +1148,31 @@ function recorder({ media, Recorder, now, date = () => new Date(), on, keep = ()
   /* A microphone that went away while the page could not be told */
   const check = () => { const t = stream?.getAudioTracks()[0]; if (t?.readyState === 'ended') t.onended?.() };
   return { start, pause, resume, stop, check, time, get state() { return state } };
+}
+
+/* Recordings kept in this browser, so that a reload or a crash doesn't lose them. IndexedDB has room for them, localStorage doesn't. tapes: what is known of each, parts: its sound in pieces, under [id, number] */
+const DAYS = 7;
+const expired = (t, now) => t.expiresAt <= now;
+const until = t => { const d = new Date(t.expiresAt); return `${'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[d.getMonth()]} ${d.getDate()}` };
+/* list: [number, sound] in any order. What comes after a gap can't be played */
+const fromStart = list => { const all = new Map(list), out = []; while (all.has(out.length)) out.push(all.get(out.length)); return out };
+
+function tapeStore(idb) {
+  let db = null;
+  const open = () => db ??= new Promise((ok, no) => {
+    const q = idb.open('saidwhere', 1); q.onupgradeneeded = () => { q.result.createObjectStore('tapes', { keyPath: 'id' }); q.result.createObjectStore('parts') };
+    q.onsuccess = () => { q.result.onclose = q.result.onversionchange = () => { q.result.close(); db = null }; ok(q.result) }; q.onerror = () => { db = null; no(q.error) };
+  });
+  /* Done only once it is really written */
+  const run = async (mode, f) => { const d = await open(); return new Promise((ok, no) => { const t = d.transaction(['tapes', 'parts'], mode); let q; t.oncomplete = () => ok(q?.result); t.onerror = t.onabort = () => no(t.error); try { q = f(t.objectStore('tapes'), t.objectStore('parts')) } catch (e) { try { t.abort() } catch (x) { } no(e) } }) };
+  const all = id => IDBKeyRange.bound([id], [id, []]);
+  return {
+    list: () => run('readonly', t => t.getAll()),
+    part: (tape, n, sound) => run('readwrite', (t, p) => { p.put(sound, [tape.id, n]); t.put(tape) }),
+    note: (id, more) => run('readwrite', t => { const q = t.get(id); q.onsuccess = () => { if (q.result) t.put({ ...q.result, ...more }) } }),
+    async parts(id) { let keys; const sounds = await run('readonly', (t, p) => { keys = p.getAllKeys(all(id)); return p.getAll(all(id)) }); return fromStart(sounds.map((s, i) => [keys.result[i][1], s])) },
+    drop: id => run('readwrite', (t, p) => { t.delete(id); p.delete(all(id)) }),
+  };
 }
 
 
@@ -1258,11 +1285,13 @@ const busy = () => mic.state !== 'idle' || !!shown, FINISH = 'Finish the recordi
 let late = '', crowd = false, played = [];
 /* Is the text in the box still the one made from the recording, also after its words or some of its lines were changed? */
 const made = text => !!heard && (!!corrected(text) || heard.some(s => text.includes(asLine(s) + s.text)));
+/* What is kept with a meeting. A transcript pasted over the one from a recording has nothing to do with that recording */
+const heardFor = () => made(BOX.transcript.value) ? heard : null;
 const MEDIA = /\.(mp3|m4a|m4b|wav|aac|ogg|oga|opus|flac|aiff?|mp4|m4v|mov|webm|mkv|avi)$/i, isMedia = f => /^(audio|video)\//.test(f.type) || MEDIA.test(f.name);
 const json = text => { try { return JSON.parse(text) } catch (e) { return undefined } };
 const kept = k => json(store.get(k)), keep = (k, v) => store.set(k, JSON.stringify(v));
 /* bad: true for what went wrong, 'warn' for what still works but is worth knowing */
-const tell = (id, text, bad = false) => { const n = $(id); delete n.dataset.claims; n.textContent = text; n.title = n.scrollHeight > n.clientHeight ? text : ''; n.classList.toggle('bad', bad === true); n.classList.toggle('warn', bad === 'warn'); if (NOTES[id]) { states(); if (bad === true) unfold(NOTES[id]) } };
+const tell = (id, text, bad = false) => { const n = $(id); delete n.dataset.claims; n.textContent = text; n.title = n.scrollHeight > n.clientHeight ? text : ''; n.classList.toggle('bad', bad === true); n.classList.toggle('warn', bad === 'warn'); if (NOTES[id]) { states(); if (bad === true && !busy()) unfold(NOTES[id]) } };
 
 /* ---------- On a phone: one card open at a time ---------- */
 const PHONE = matchMedia('(max-width:640px)'), NOTES = { tnote: 'transcript', mnote: 'summary' }, CARDS = ['record', 'recording', 'transcript', 'summary'];
@@ -1273,7 +1302,7 @@ function unfold(k) {
   if (PHONE.matches) $('details').open = k === 'details';
 }
 function states() {
-  const kind = id => ['bad', 'warn'].find(c => $(id).classList.contains(c)), S = cardStates({ text: BOX.transcript.value, read: !!have.transcript, summary: BOX.summary.value, given: given && !!have.claims, recording: !!have.recording, own: tapes.some(t => t.file === have.recording), runs: mic.state === 'recording' || mic.state === 'paused' ? mic.state : shown ? 'recorded' : '', wrong: { transcript: kind('tnote'), summary: kind('mnote') } });
+  const kind = id => ['bad', 'warn'].find(c => $(id).classList.contains(c)), S = cardStates({ text: BOX.transcript.value, read: !!have.transcript, summary: BOX.summary.value, given: given && !!have.claims, recording: !!have.recording, own: tapes.some(t => t.file === have.recording), runs: mic.state === 'recording' || mic.state === 'paused' ? mic.state : shown ? 'recorded' : !have.recording && tapes.some(t => !t.transcripts?.length) ? 'unsaved' : '', wrong: { transcript: kind('tnote'), summary: kind('mnote') } });
   for (const c of CARDS) slot(c).querySelector('.state').textContent = S[c];
 }
 /* The order on the screen is the order in the page, so that the keyboard and a screen reader follow it too */
@@ -1313,7 +1342,7 @@ const settle = () => { given = false; opened = { ...have.transcript, summary: BO
 /* made: the transcript came from the recording here. Then the summary that was in sight stays, because it is what the reader wants checked */
 function leave(made, was) { const o = opened; opened = null; played = []; for (const k of was ? FIELDS : stale) typed.delete(k); if (!made && BOX.summary.value === o.summary) BOX.summary.value = ''; if (!given) readClaims('') }
 /* When it can't be kept, the one before it must not come back in its place */
-const keepLast = () => { if (have.transcript && !keep(LAST, { name: origin, text: BOX.transcript.value, heard, summary: BOX.summary.value })) { store.set(LAST, ''); room(false) } };
+const keepLast = () => { if (have.transcript && !keep(LAST, { name: origin, text: BOX.transcript.value, heard: heardFor(), summary: BOX.summary.value })) { store.set(LAST, ''); room(false) } };
 function readTranscript(own = false) {
   const text = BOX.transcript.value, name = origin, was = have.transcript?.id;
   have.transcript = null; tell('mnote', '');
@@ -1598,8 +1627,8 @@ function remember(f, S) { anew.delete(mark(f)); for (const l = [[mark(f), S], ..
 const anew = new Set(); function again() { const h = heard && JSON.stringify(heard), old = h && past().find(([, S]) => JSON.stringify(S) === h); if (old) anew.add(old[0]) }
 /* The recording comes along for playback, but only together with its transcript */
 function take(f, S, name = f.name) {
-  asSubtitles({ segments: S }); heard = S; origin = name; tapes = tapes.map(t => t.file === f ? { ...t, made: true } : t);
-  BOX.transcript.value = S.map(s => asLine(s) + s.text).join('\n'); BOX.transcript.scrollTop = 0; readTranscript(true); have.recording = f; ready();
+  asSubtitles({ segments: S }); heard = S; origin = name;
+  BOX.transcript.value = S.map(s => asLine(s) + s.text).join('\n'); BOX.transcript.scrollTop = 0; readTranscript(true); have.recording = f; transcribed(f, S); ready();
 }
 const NEED_EAR = 'Speech to Text makes the transcript. The AI then writes the summary.', NEED_AI = 'To ask the AI, fill in its service first.';
 function hear(go = false) {
@@ -1825,7 +1854,7 @@ addEventListener('pointerdown', e => { if (!e.target.closest?.('#menu,#out,#gear
 
 /* ---------- The meetings kept in this browser ---------- */
 /* Each has a record of its own under slotOf: what was in the boxes, the AI's answer, the details, and the name its ticks and edits are stored under. shown, points and at are for the list */
-const SLOT = FILE, boxes = () => ({ name: origin, text: BOX.transcript.value, heard, summary: BOX.summary.value });
+const SLOT = FILE, boxes = () => ({ name: origin, text: BOX.transcript.value, heard: heardFor(), summary: BOX.summary.value });
 const meetings = () => store.keys().filter(k => k.startsWith(SLOT)).map(k => [k.slice(SLOT.length), sane(kept(k))]).filter(([, m]) => m && typeof m === 'object').sort(([, a], [, b]) => (b.at || 0) - (a.at || 0));
 /* What was written last, to try again once there is room */
 let entry = null;
@@ -1835,7 +1864,7 @@ const alike = (a, b) => { if (!a || !b) return false; const x = said(a), y = sai
 function enter(t, m) {
   entry = [t, m]; const ok = keep(slotOf(t), m); known = [t.id, m, ok];
   /* Without room for the transcript, at least what was always kept. But not in place of a record that has it all */
-  const less = kept(slotOf(t)); if (!ok && !(less?.text && less.answer)) { const { text, heard, summary, ...rest } = m; keep(slotOf(t), rest) }
+  const less = kept(slotOf(t)); if (!ok && !(less?.text && less.answer)) { const { text, heard, summary, ...rest } = m; keep(slotOf(t), heard ? { ...rest, from: sha1(JSON.stringify(heard)) } : rest) }
   /* A transcript with some words corrected is the same meeting, and has the same name for its ticks: only the new one stays */
   else if (ok) for (const [id, o] of meetings()) if (id !== t.id && o.key && o.key === m.key && alike(o.text, m.text)) store.drop(SLOT + id);
   return ok;
@@ -1864,7 +1893,7 @@ function stash() {
 /* Nothing is lost with one press: the first one only asks. Whatever else is pressed takes the question back. Not only a blur: Safari gives a clicked button no focus to lose */
 let calm = () => { };
 const sure = (b, ask, f) => { const was = b.textContent; b.onclick = () => { const on = b.classList.contains('sure'); calm(); if (on) { f(); return } b.classList.add('sure'); b.textContent = ask; calm = () => { b.classList.remove('sure'); b.textContent = was; calm = () => { } } }; b.onblur = () => { if (b.classList.contains('sure')) calm() } };
-$('meets').addEventListener('close', () => calm()); $('meets').addEventListener('pointerdown', e => { if (!e.target.closest('.sure')) calm() });
+$('meets').addEventListener('close', () => calm()); addEventListener('pointerdown', e => { if (!e.target.closest?.('.sure')) calm() });
 const day = t => { const d = new Date(t), p = x => String(x).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}` };
 let loose = false;
 const loss = () => tight ? 'There is no room to keep the meeting you have now, so it would be lost. Delete an old one, or press again to go on without it.' : have.transcript ? 'The summary you added is not kept with a meeting yet and would be lost. Press again to go on without it.' : 'What is in the boxes now is not a meeting yet and would be lost. Press again to go on without it.';
@@ -1883,7 +1912,7 @@ function listMeetings() {
     };
     rid.setAttribute('aria-label', `Delete ${title}`); sure(rid, 'Delete?', () => { forget(id, m); settled() }); li.append(to, rid); return li;
   }));
-  if (!L.length) $('kept').append(el('li', 'No meetings yet. Each one you open is kept here.', 'none')); $('wipe').hidden = !L.length;
+  if (!L.length) $('kept').append(el('li', 'No meetings yet. Each one you open is kept here.', 'none')); $('wipe').hidden = !L.length; if (painted) listKept();
   tell('knote', tight ? 'Browser storage is full, so nothing new is kept. Delete meetings you no longer need.' : waits() ? 'Another page turned the switch on. The meetings of this tab stay here, and are gone when you close it, until you turn it on here too.' : (lone() ? 'Kept in this tab until you close it.' : 'Kept in this browser only, unencrypted.') + ' An exported page has only the meeting it is made from.', tight || waits() && 'warn');
 }
 /* same: it is the one that is open, and only read again */
@@ -1897,6 +1926,7 @@ function change(m, same = false) {
 function forget(id, m) {
   store.drop(SLOT + id); if (m.key && !meetings().some(([, o]) => o.key === m.key)) for (const k of store.keys()) if (k === m.key || k === m.key + ':at' || k.startsWith(m.key + ':doc:')) store.drop(k);
   if (m.heard) { const h = JSON.stringify(m.heard); keep(HEARD, past().filter(([, S]) => JSON.stringify(S) !== h)) }
+  if (painted) dropWith(m);
   /* Nor may it come back: as what is tried again (entry), or as what the page starts with. That can also be this meeting with a word corrected, when the box has something else by now */
   if (entry?.[0].id === id) entry = null; if (known?.[0] === id) known = null;
   const l = kept(LAST); if (l?.text && (l.text === m.text || !have.transcript && alike(l.text, m.text))) store.set(LAST, '');
@@ -1927,8 +1957,8 @@ function along() {
   room(!tight); if ($('meets').open) { $('stays').checked = !lone(); loose = !stash(); listMeetings() }
 }
 addEventListener('storage', e => { if (DISK && e.key === LONE) along() });
-$('old').onclick = () => { if (risky) ready(); $('stays').checked = !lone(); menu(false); loose = !stash(); listMeetings(); $('meets').showModal(); $('h8').focus() };
-sure($('wipe'), 'Delete All?', () => { for (const [id, m] of meetings()) forget(id, m); store.drop(HEARD); clear(); $('wipe').blur(); settled() });
+$('old').onclick = () => { if (risky) ready(); $('stays').checked = !lone(); menu(false); loose = !stash(); listMeetings(); $('meets').showModal(); $('h8').focus(); lookUp() };
+sure($('wipe'), 'Delete All?', () => { for (const [id, m] of meetings()) forget(id, m); store.drop(HEARD); clear(); $('wipe').blur(); settled(); dropAll() });
 
 readClaims('');
 /* The mark went while this tab was closed or reloaded: what it still has stays here, too */
@@ -1963,10 +1993,10 @@ const noted = (id, more) => { tapes = tapes.map(t => t.id === id ? { ...t, ...mo
 /* The focus goes on to the next thing to press, but only from a button that has just gone. Whoever writes elsewhere keeps writing */
 function micFocus(id) { const at = document.activeElement; if (!at || at === document.body || $('mic').contains(at) && !at.offsetHeight) { if (PHONE.matches && unfolded !== 'record') return; $(id).focus() } }
 
-if (RECORDS) mic = recorder({ media: navigator.mediaDevices, Recorder: MediaRecorder, now: () => performance.now(), on: heardFrom });
+if (RECORDS) mic = recorder({ media: navigator.mediaDevices, Recorder: MediaRecorder, now: () => performance.now(), on: heardFrom, keep: (...a) => keepPart(...a) });
 function heardFrom(state, { why = '', tape, stream } = {}) {
-  micWhy = why; if (stream) listen(stream);
-  if (tape) { tapes = [...tapes, tape]; shown = tape; lengths.set(tape.file, tape.length / 1000); $('rplay').src = URL.createObjectURL(tape.file) }
+  calm(); micWhy = why; if (stream) listen(stream);
+  if (tape) { tapes = [...tapes, tape]; shown = tape; lengths.set(tape.file, tape.length / 1000); $('rplay').src = URL.createObjectURL(tape.file); keptAll(tape) }
   if (state === 'idle' || tape) hushed(); wake(); if (why || tape) unfold('record');
   ready(); micFocus({ requesting: 'rcancel', recording: 'rstop', paused: 'rresume', stopped: 'ruse', idle: 'record' }[state]);
 }
@@ -1989,15 +2019,15 @@ async function wake() {
   if (mic.state !== 'recording' && awake) { awake.release().catch(() => { }); awake = null }
 }
 /* Going to another tab, such as the meeting's own, doesn't stop anything */
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && live()) { mic.check(); wake() } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') return; if (live()) { mic.check(); wake() } else lookUp() });
 
 function micHint() {
   const quiet = mic.state === 'recording' && performance.now() - loudAt > SILENT, own = usedTape(), touch = matchMedia('(pointer:coarse)').matches;
-  const text = mic.state === 'requesting' ? 'The browser asks whether this page may use the microphone.' : mic.state === 'paused' ? 'The microphone is still on.' : mic.state === 'recording' ? quiet ? 'No sound from the microphone' : touch ? 'Keep the screen on. Locking the phone can stop the recording.' : 'You can go to another tab meanwhile.'
-    : shown ? [unsafe(shown) && 'A reload loses this recording. Download it.', !DISK && !ear().url && 'The free option has a length limit.'].filter(Boolean).join(' ') : own ? have.transcript ? 'The transcript was made from it' : 'Makes the transcript' : '';
-  if ($('rhint').textContent !== text) $('rhint').textContent = text; $('rhint').classList.toggle('warn', quiet);
+  const text = mic.state === 'requesting' ? 'The browser asks whether this page may use the microphone.' : mic.state === 'paused' ? 'The microphone is still on.' : mic.state === 'recording' ? failing ? 'This recording can’t be kept in the browser any more. Stop and download it.' : quiet ? 'No sound from the microphone' : touch ? 'Keep the screen on. Locking the phone can stop the recording.' : 'You can go to another tab meanwhile.'
+    : shown ? [shown.kept ? `Kept in this browser until ${until(shown)}.` : (!keeping || failing) && 'A reload loses this recording. Download it.', !DISK && !ear().url && 'The free option has a length limit.'].filter(Boolean).join(' ') : own ? have.transcript ? 'The transcript was made from it' : 'Makes the transcript' : '';
+  if ($('rhint').textContent !== text) $('rhint').textContent = text; $('rhint').classList.toggle('warn', quiet || !!failing && live());
 }
-const unsafe = t => !t.saved;
+const unsafe = t => !t.downloadedAt && !t.kept;
 /* What the box shows: idle, live, done (just finished), used (it makes the transcript), file (one that was added) or shut (there is a transcript already) */
 const micMode = () => live() ? 'live' : shown ? 'done' : usedTape() ? 'used' : have.recording ? 'file' : BOX.transcript.value.trim() ? 'shut' : 'idle';
 function paintMic() {
@@ -2008,33 +2038,113 @@ function paintMic() {
   show('rplay', mode === 'done'); show('ruse', mode === 'done'); for (const id of ['rsave', 'rdiscard']) show(id, mode === 'done' || mode === 'used'); show('rdrop', mode === 'used'); show('new2', text && (mode === 'used' || mode === 'shut')); show('live', runs());
   const said = micWhy || (mode === 'used' ? own.name : !RECORDS ? 'This browser can’t record here. Add a file instead.' : mode === 'file' ? 'Remove the recording you added to record a new one' : mode === 'shut' ? 'Start a new meeting to record' : mic.state === 'requesting' ? 'Waiting for the microphone' : { recording: 'Recording', paused: 'Paused' }[mic.state] ?? (mode === 'done' ? `Recorded ${tapeLine(shown)}` : ''));
   if ($('rstat').textContent !== said) $('rstat').textContent = said; $('rstat').classList.toggle('bad', !!micWhy && mode === 'idle');
-  $('law').textContent = `Tell everyone you’re recording. In some places the law requires their consent. It stays in this tab until you download it, and is only sent to make the transcript${ear().url ? '' : `, which needs an API key${DISK ? '' : ' or a free code'}`}.`;
+  show('backup', mode === 'idle' && !!shelf); $('backup').firstChild.checked = backs();
+  $('law').textContent = `Tell everyone you’re recording. In some places the law requires their consent. ${backs() ? '' : 'It stays in this tab only. '}Only sent to make the transcript${ear().url ? '' : `, which needs an API key${DISK ? '' : ' or a free code'}`}.`;
   micHint(); listTapes();
 }
-/* Those that are not in the box above */
-let listed = '';
+/* ---------- Kept in this browser, for a reload or a crash ---------- */
+/* Not from disk: there every other HTML file on the computer could read them. A tab that works on a recording holds its lock until the tab is closed, so no other tab shows or deletes it */
+const LOCK = 'saidwhere:rec:', BACKUP = 'saidwhere:backup', shelf = RECORDS && !DISK && !DEMO && navigator.locks && window.indexedDB ? tapeStore(indexedDB) : null;
+const holds = new Map(), gone = new Set(), backs = () => !!shelf && store.get(BACKUP) !== '0', LOST = 'This recording can’t be read any more.', TAKEN = 'This recording is in use in another tab.';
+/* writing: everything that is still being written, one after the other. failing: the recording that found no room */
+let writing = Promise.resolve(), failing = '', amount = 0, keeping = false;
+/* pendingLocks: the locks that were asked for and not answered yet, so that a second press isn't taken for another tab */
+const pendingLocks = new Map(), claim = id => { if (holds.has(id)) return Promise.resolve(true); if (!pendingLocks.has(id)) pendingLocks.set(id, askLock(id).finally(() => pendingLocks.delete(id))); return pendingLocks.get(id) };
+const askLock = id => new Promise(ok => { navigator.locks.request(LOCK + id, { ifAvailable: true }, l => { if (!l) { ok(false); return undefined } return new Promise(free => { holds.set(id, free); ok(true) }) }).catch(() => ok(false)) });
+const letGo = id => { holds.get(id)?.(); holds.delete(id) };
+function keepPart(tape, n, sound) {
+  if (!keeping) return;
+  amount = (n ? amount : 0) + sound.size; const t = { ...tape, bytes: amount, expiresAt: tape.startedAt + DAYS * 864e5 };
+  writing = writing.then(async () => { if (gone.has(t.id) || failing === t.id) return; if (!n) await claim(t.id); await shelf.part(t, n, await sound.arrayBuffer()) }).catch(() => { failing = t.id; micHint() });
+}
+/* Finished: now its length is known. Only when all of it is written is it safe to leave the page */
+function keptAll(tape) {
+  if (!keeping) return;
+  const more = { length: tape.length, bytes: tape.file.size, expiresAt: tape.startedAt + DAYS * 864e5 };
+  writing = writing.then(async () => { if (gone.has(tape.id) || failing === tape.id) return; const { transcripts, downloadedAt } = tapes.find(t => t.id === tape.id) ?? {}; await shelf.note(tape.id, { ...more, transcripts, downloadedAt }); noted(tape.id, { ...more, kept: true }); ready() }).catch(() => { failing = tape.id; micHint() });
+}
+/* What is there now, without what another tab works on. The one being recorded is not in the list yet */
+async function lookUp() {
+  if (!shelf) return false;
+  let L, held; try { await writing; L = await shelf.list(); held = new Set((await navigator.locks.query()).held.map(l => l.name)) } catch (e) { return false }
+  const others = L.filter(t => !holds.has(t.id) && held.has(LOCK + t.id)), here = L.filter(t => !holds.has(t.id) && !held.has(LOCK + t.id) && !gone.has(t.id)), old = here.filter(t => expired(t, Date.now()));
+  for (const t of old) if (await claim(t.id)) { await shelf.drop(t.id).catch(() => { }); letGo(t.id) }
+  const now = here.filter(t => !old.includes(t) && !holds.has(t.id) && !gone.has(t.id)), files = new Map(tapes.map(t => [t.id, t.file]));
+  tapes = [...tapes.filter(t => !t.kept || holds.has(t.id)), ...now.map(t => ({ ...t, kept: true, file: files.get(t.id) }))].sort((a, b) => a.startedAt - b.startedAt);
+  /* Not ready(): this runs by itself, and a message that was just given stays */
+  states(); paintMic(); if ($('meets').open) listKept(); return others.length > 0;
+}
+/* The file of a recording, null when it is gone */
+async function fileFor(t) {
+  if (t.file) return t.file;
+  let f = null; try { const parts = await shelf.parts(t.id); if (parts.length) f = await fileOf(t, parts) } catch (e) { }
+  if (f) { lengths.set(f, t.length / 1000); noted(t.id, { file: f }) } return f;
+}
+const failed = m => { lookUp().then(() => tell($('meets').open ? 'knote' : 'anote', m, true)) };
+/* What the service sent names the meeting: that stays the same when words of the transcript are corrected */
+let hashed = [null, '']; const nameFor = S => { if (!S) return ''; if (hashed[0] !== S) hashed = [S, sha1(JSON.stringify(S))]; return hashed[1] };
+/* A recording can be transcribed more than once, and each transcript can be a meeting of its own */
+const isFrom = (t, id) => !!id && !!t.transcripts?.includes(id);
+function transcribed(f, S) { const t = tapes.find(t => t.file === f), id = nameFor(S); if (!t || isFrom(t, id)) return; const transcripts = [...t.transcripts ?? [], id]; noted(t.id, { transcripts }); if (t.kept) shelf.note(t.id, { transcripts }).catch(() => { }) }
+/* from: what is left of it in a record that had no room for the text */
+const madeFrom = m => m.heard ? sha1(JSON.stringify(m.heard)) : typeof m.from === 'string' ? m.from : '';
+const ELSEWHERE = 'A recording that is in use in another tab is still there. Discard it in that tab.';
+/* Is the recording of this transcript in use in another tab? */
+async function heldOf(id) { const held = new Set((await navigator.locks.query()).held.map(l => l.name)); return (await shelf.list()).some(t => isFrom(t, id) && !holds.has(t.id) && held.has(LOCK + t.id)) }
+/* The meeting is deleted, and with it its recording, unless another meeting was made from the same one */
+function dropWith(m) {
+  const id = madeFrom(m), left = new Set(meetings().map(([, o]) => madeFrom(o)).filter(Boolean)), now = heardFor(); if (now && nameFor(now) !== id) left.add(nameFor(now));
+  for (const t of tapes.filter(t => isFrom(t, id) && !t.transcripts.some(x => left.has(x)))) dropTape(t);
+  if (shelf && id && !left.has(id)) heldOf(id).then(held => { if (held) tell('knote', ELSEWHERE, 'warn') }, () => { });
+}
+async function dropAll() {
+  await lookUp(); for (const t of tapes) dropTape(t); listKept(); await writing;
+  if (await lookUp()) tell('knote', ELSEWHERE, 'warn');
+}
+/* After a reload, the recording a job was started for is there again to listen to */
+async function bringBack(name) { await lookUp(); const t = tapes.find(t => t.name === name); if (!t || have.recording || !await claim(t.id)) return; const f = await fileFor(t); if (f) { have.recording = f; ready() } }
+
+/* Those that are not in the box above: what has no transcript yet, and the one that the transcript here was made from */
+let listed = '', listedKept = '';
+const aside = () => tapes.filter(t => t !== shown && t.file !== (have.recording ?? 0) && (!t.transcripts?.length || isFrom(t, nameFor(heardFor())) && !have.recording && !!have.transcript?.J.timed && !played.includes(t.file)));
 function listTapes() {
-  const L = tapes.filter(t => t !== shown && t.file !== have.recording), off = busy() || !!have.recording || !!BOX.transcript.value.trim(), key = JSON.stringify([L.map(t => [t.id, t.made]), off]); if (key === listed) return; listed = key;
+  const L = aside(), off = busy() || !!have.recording || !!BOX.transcript.value.trim(), key = JSON.stringify([L.map(t => [t.id, t.transcripts, t.kept]), off]); if (key === listed) return; listed = key;
   $('tapes').hidden = !L.length; $('tapes').replaceChildren(...L.map(t => {
-    const li = el('li'), name = `${t.made ? 'Recording' : 'Unsaved recording'}, ${tapeLine(t)}`, use = el('button', 'Use'), get = el('button', 'Download'), rid = el('button', 'Discard', 'rid'); use.disabled = off; use.onclick = () => useTape(t); get.onclick = () => saveTape(t); sure(rid, 'Discard?', () => dropTape(t));
-    for (const b of [use, get, rid]) b.setAttribute('aria-label', `${b.textContent} ${name}`); li.append(el('span', name), use, get, rid); return li;
+    const li = el('li'), again = !!t.transcripts?.length, name = `${again ? 'Recording' : 'Unsaved recording'}, ${tapeLine(t)}`, use = el('button', again ? 'Use for playback' : 'Use'), get = el('button', 'Download'), rid = el('button', 'Discard', 'rid'), text = el('span', name);
+    use.disabled = !again && off; use.onclick = () => again ? playTape(t) : useTape(t); get.onclick = () => saveTape(t); sure(rid, 'Discard?', () => dropTape(t)); text.append(el('small', t.kept ? ` kept until ${until(t)}` : ' only in this tab'));
+    for (const b of [use, get, rid]) b.setAttribute('aria-label', `${b.textContent} ${name}`); li.append(text, use, get, rid); return li;
   }));
 }
-const saveTape = t => { save(t.file, t.type, t.name); noted(t.id, { saved: Date.now() }); micHint() };
+/* Under Meetings: the recordings that have become a transcript */
+function listKept() {
+  const L = tapes.filter(t => t.transcripts?.length), size = t => { const n = t.bytes ?? t.file?.size ?? 0; return n < 1e6 ? `${Math.ceil(n / 1000)} kB` : `${(n / 1e6).toFixed(1)} MB` };
+  $('wipe').hidden = !tapes.length && !meetings().length;
+  /* Built anew only when it is another list: a Delete that was pressed once would be forgotten */
+  const key = JSON.stringify(L.map(t => [t.id, t.kept, size(t)])); if (key === listedKept) return; listedKept = key;
+  $('krec').hidden = !L.length; $('ktapes').replaceChildren(...L.map(t => {
+    const li = el('li'), text = el('span', undefined, 'to'), get = el('button', 'Download', 'get'), rid = el('button', 'Delete', 'rid'); text.append(el('b', tapeLine(t)), el('small', `${size(t)} · ${t.kept ? `kept until ${until(t)}` : 'only in this tab'}`));
+    get.onclick = () => saveTape(t); sure(rid, 'Delete?', () => { dropTape(t); listMeetings(); $('h8').focus() }); for (const b of [get, rid]) b.setAttribute('aria-label', `${b.textContent} the recording of ${tapeLine(t)}`); li.append(text, get, rid); return li;
+  }));
+}
+
+async function saveTape(t) { const f = await fileFor(t); if (!f) { failed(LOST); return } save(f, t.type, t.name); const downloadedAt = Date.now(); noted(t.id, { downloadedAt }); if (t.kept) shelf.note(t.id, { downloadedAt }).catch(() => { }); micHint() }
 const whenOf = t => { const d = new Date(t.startedAt), p = x => String(x).padStart(2, '0'); return `${day(t.startedAt)} ${p(d.getHours())}:${p(d.getMinutes())}` };
 /* The date of the recording is that of the meeting, unless the reader wrote one. It goes again with the recording */
 const setWhen = v => { $('when').value = v; if (v) typed.add('when'); else typed.delete('when'); showWhen(); dated(); brief() };
 const unsetWhen = t => { if (t && !have.transcript && $('when').value === whenOf(t)) setWhen('') };
-function useTape(t) {
-  shown = null; micWhy = ''; $('rplay').removeAttribute('src');
-  if (!$('when').value) setWhen(whenOf(t));
-  record(t.file);
+async function useTape(t) {
+  if (t.kept && !await claim(t.id)) { failed(TAKEN); return }
+  const f = await fileFor(t); if (!f) { failed(LOST); return }
+  if (live() || have.recording || BOX.transcript.value.trim()) return;
+  shown = null; micWhy = ''; $('rplay').removeAttribute('src'); if (!$('when').value) setWhen(whenOf(t)); record(f);
 }
+async function playTape(t) { if (t.kept && !await claim(t.id)) { failed(TAKEN); return } const f = await fileFor(t); if (!f) { failed(LOST); return } if (isFrom(t, nameFor(heardFor()))) { played = [f]; ready(); $('mind').focus() } }
 function dropTape(t) {
-  tapes = tapes.filter(x => x.id !== t.id); micWhy = ''; if (shown?.id === t.id) { shown = null; $('rplay').removeAttribute('src') } if (have.recording === t.file) { have.recording = null; unsetWhen(t) }
-  ready(); const at = document.activeElement; if (!at || at === document.body || !at.offsetHeight) if (!$('record').disabled && $('record').offsetHeight) $('record').focus();
+  tapes = tapes.filter(x => x.id !== t.id); micWhy = ''; played = played.filter(f => f !== t.file); if (shown?.id === t.id) { shown = null; $('rplay').removeAttribute('src') } if (t.file && have.recording === t.file) { have.recording = null; unsetWhen(t) }
+  if (shelf) { gone.add(t.id); writing = writing.then(async () => { if (await claim(t.id)) { await shelf.drop(t.id); letGo(t.id) } else { gone.delete(t.id); setTimeout(failed, 0, TAKEN) } }).catch(() => { if (!t.kept) return; gone.delete(t.id); letGo(t.id); setTimeout(failed, 0, 'This recording could not be deleted. Try again.') }) }
+  ready(); const at = document.activeElement; if (!$('meets').open && (!at || at === document.body || !at.offsetHeight) && !$('record').disabled && $('record').offsetHeight) $('record').focus();
 }
-$('record').onclick = () => { micWhy = ''; mic.start() }; $('rcancel').onclick = $('rstop').onclick = () => mic.stop(); $('rpause').onclick = () => mic.pause(); $('rresume').onclick = () => mic.resume();
+$('record').onclick = () => { micWhy = failing = ''; keeping = backs(); mic.start() }; $('backup').firstChild.onchange = e => { store.set(BACKUP, e.target.checked ? '1' : '0'); ready() }; $('rcancel').onclick = $('rstop').onclick = () => mic.stop(); $('rpause').onclick = () => mic.pause(); $('rresume').onclick = () => mic.resume();
 $('ruse').onclick = () => useTape(shown); $('rsave').onclick = () => saveTape(shown ?? usedTape()); sure($('rdiscard'), 'Discard?', () => dropTape(shown ?? usedTape()));
 $('rdrop').onclick = () => { unsetWhen(usedTape()); record(null); ready(); if ($('record').offsetHeight) $('record').focus() };
 $('live').onclick = () => { unfold('record'); $('mic').scrollIntoView({ block: 'center' }); $(mic.state === 'paused' ? 'rresume' : 'rstop').focus({ preventScroll: true }) };
@@ -2042,6 +2152,8 @@ $('demo').addEventListener('click', e => { if (busy()) { e.preventDefault(); e.s
 addEventListener('beforeunload', e => { if (runs() || tapes.some(unsafe)) e.preventDefault() });
 addEventListener('pagehide', e => { if (!e.persisted) mic.stop() });
 painted = true; ready();
+/* What a reload or a crash left behind. A tab that is just closing may still hold its lock for a moment */
+lookUp().then(others => { if (!unfolded && aside().some(t => !t.transcripts?.length)) unfold('record'); if (others) setTimeout(lookUp, 1500) });
 
 /* ---------- The free option on the page ---------- */
 /* Offered only when a service is missing in the settings and this site has a free one. Whether it has is asked at that moment, so the page still sends nothing by itself */
@@ -2157,7 +2269,7 @@ async function freeRun() {
 {
   const j = DISK || DEMO ? null : freeJob.get();
   if (j && (!j.sent || have.transcript?.id !== j.id)) { freeLeave(); if (!j.sent) tell('anote', 'The upload was interrupted. Please start again.', true) }
-  else if (j) { if (!BOX.summary.value && j.summary) { BOX.summary.value = j.summary; ready() } freeCode = String(kept(FREE)?.code || ''); freeShow(j.name); freeRun() }
+  else if (j) { if (!BOX.summary.value && j.summary) { BOX.summary.value = j.summary; ready() } freeCode = String(kept(FREE)?.code || ''); freeShow(j.name); if (j.name) bringBack(j.name).finally(() => { if ($('ask').open) freeRun() }); else freeRun() }
 }
 
 })();</script>
