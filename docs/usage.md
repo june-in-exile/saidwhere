@@ -35,7 +35,7 @@ What is sent, and what is kept for how long, is under [Privacy](privacy.md).
 
 **Meetings**, in the bar on top, lists the meetings kept in this browser, the last opened first. Click one to go to it, from the input screen or from an open summary. Its ticks, edits and details come along, and only its recording has to be chosen anew. A transcript you haven't made a summary of yet is kept too when you open the list. A meeting from before the list existed may say that its transcript has to be added again, because it wasn't kept then.
 
-**Delete** takes away the meeting with its ticks and edits, and **Delete All** takes away every one, with the transcripts made from recordings. Both ask once, and can't be undone. Your AI services, the colors and pages you have exported stay.
+**Delete** takes away the meeting with its ticks and edits, and **Delete All** takes away every one, with the transcripts made from recordings. **Delete** acts at once, **Delete All** asks first, and neither can be undone. Your AI services, the colors and pages you have exported stay.
 
 A browser gives a page only so much room, about 5 million characters. An hour's meeting can take 80,000, most of it the transcript. When it is full, the page says that changes are no longer kept, until you delete a meeting.
 
@@ -103,7 +103,7 @@ A long recording has to be cut into parts, which takes a lot of memory. On a pho
 
 ## Starting from a recording
 
-A recording without a transcript goes to the speech-to-text service under **Settings**, **AI Services** ([what it needs](ai-services.md#speech-to-text)), which sends back a transcript with a time for every line. A recording of more than 10 minutes goes in pieces, and the window says which one it is at. If you cancel, or it fails, the recording stays, and **Said Where?** starts it again. Speech to Text takes one track only. You can correct words in the box, and the times stay. If an AI service is filled in too, the summary follows by itself.
+A recording without a transcript goes to the speech-to-text service under **Settings**, **AI Services** ([what it needs](ai-services.md#speech-to-text)), which sends back a transcript with a time for every line. A recording of more than 10 minutes goes in pieces, and the window says which one it is at. If you cancel, or it fails, the recording stays, and **Make Transcript** starts it again. Speech to Text takes one track only. You can correct words in the box, and the times stay. If an AI service is filled in too, the summary follows by itself.
 
 The last five transcripts are kept in this browser, so choosing the same recording again brings its transcript back at once. To make a new one, clear the transcript and add the recording again.
 

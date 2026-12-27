@@ -124,7 +124,7 @@ function listTapes() {
   const L = aside(), off = busy() || !!have.recording || !!BOX.transcript.value.trim(), key = JSON.stringify([L.map(t => [t.id, t.transcripts, t.kept]), off]); if (key === listed) return; listed = key;
   $('tapes').hidden = !L.length; $('tapes').replaceChildren(...L.map(t => {
     const li = el('li'), again = !!t.transcripts?.length, name = `${again ? 'Recording' : 'Unsaved recording'}, ${tapeLine(t)}`, use = el('button', again ? 'Use for playback' : 'Use'), get = el('button', 'Download'), rid = el('button', 'Discard', 'rid'), text = el('span', name);
-    use.disabled = !again && off; use.onclick = () => again ? playTape(t) : useTape(t); get.onclick = () => saveTape(t); rid.onclick = once(() => dropTape(t)); text.append(el('small', t.kept ? ` kept until ${until(t)}` : ' only in this tab'));
+    use.disabled = !again && off; use.onclick = () => again ? playTape(t) : useTape(t); get.onclick = () => saveTape(t); rid.onclick = () => discard(t); text.append(el('small', t.kept ? ` kept until ${until(t)}` : ' only in this tab'));
     for (const b of [use, get, rid]) b.setAttribute('aria-label', `${b.textContent} ${name}`); li.append(text, use, get, rid); return li;
   }));
 }
@@ -132,11 +132,11 @@ function listTapes() {
 function listKept() {
   const L = tapes.filter(t => t.transcripts?.length), size = t => { const n = t.bytes ?? t.file?.size ?? 0; return n < 1e6 ? `${Math.ceil(n / 1000)} kB` : `${(n / 1e6).toFixed(1)} MB` };
   $('wipe').hidden = !tapes.length && !meetings().length;
-  /* Built anew only when it is another list: a Delete that was pressed once would be forgotten */
+  /* Built anew only when it is another list, so the focus stays where it is */
   const key = JSON.stringify(L.map(t => [t.id, t.kept, size(t)])); if (key === listedKept) return; listedKept = key;
   $('krec').hidden = !L.length; $('ktapes').replaceChildren(...L.map(t => {
     const li = el('li'), text = el('span', undefined, 'to'), get = el('button', 'Download', 'get'), rid = el('button', 'Delete', 'rid'); text.append(el('b', tapeLine(t)), el('small', `${size(t)} · ${t.kept ? `kept until ${until(t)}` : 'only in this tab'}`));
-    get.onclick = () => saveTape(t); rid.onclick = once(() => { dropTape(t); listMeetings(); $('h8').focus() }); for (const b of [get, rid]) b.setAttribute('aria-label', `${b.textContent} the recording of ${tapeLine(t)}`); li.append(text, get, rid); return li;
+    get.onclick = () => saveTape(t); rid.onclick = () => { alonePress(); dropTape(t); listMeetings(); $('h8').focus() }; for (const b of [get, rid]) b.setAttribute('aria-label', `${b.textContent} the recording of ${tapeLine(t)}`); li.append(text, get, rid); return li;
   }));
 }
 
@@ -155,10 +155,11 @@ async function playTape(t) { if (t.kept && !await claim(t.id)) { failed(TAKEN); 
 function dropTape(t) {
   tapes = tapes.filter(x => x.id !== t.id); micWhy = ''; played = played.filter(f => f !== t.file); if (shown?.id === t.id) { shown = null; $('rplay').removeAttribute('src') } if (t.file && have.recording === t.file) { have.recording = null; unsetWhen(t) }
   if (shelf) { gone.add(t.id); writing = writing.then(async () => { if (await claim(t.id)) { await shelf.drop(t.id); letGo(t.id) } else { gone.delete(t.id); setTimeout(failed, 0, TAKEN) } }).catch(() => { if (!t.kept) return; gone.delete(t.id); letGo(t.id); setTimeout(failed, 0, 'This recording could not be deleted. Try again.') }) }
-  ready(); const at = document.activeElement; if (!$('meets').open && (!at || at === document.body || !at.offsetHeight) && !$('record').disabled && $('record').offsetHeight) $('record').focus();
+  ready(); const at = document.activeElement; if (!$('meets').open && (!at || at === document.body || !at.offsetHeight)) ['record', 'new2', 'new', 'mind'].map($).find(b => !b.disabled && b.offsetHeight)?.focus();
 }
+const discard = t => { alonePress(); dropTape(t); tell('anote', 'Recording discarded.') };
 $('record').onclick = () => { micWhy = failing = ''; mic.start() }; $('rcancel').onclick = $('rstop').onclick = () => mic.stop(); $('rpause').onclick = () => mic.pause(); $('rresume').onclick = () => mic.resume();
-$('ruse').onclick = () => { if (shown) useTape(shown); else hear() }; $('rsave').onclick = () => saveTape(shown ?? usedTape()); $('rdiscard').onclick = () => dropTape(shown ?? usedTape());
+$('ruse').onclick = () => { alonePress(); if (shown) useTape(shown); else hear() }; $('rsave').onclick = () => saveTape(shown ?? usedTape()); $('rdiscard').onclick = () => discard(shown ?? usedTape());
 $('live').onclick = () => { unfold('record'); $('mic').scrollIntoView({ block: 'center' }); $(mic.state === 'paused' ? 'rresume' : 'rstop').focus({ preventScroll: true }) };
 $('demo').addEventListener('click', e => { if (busy()) { e.preventDefault(); e.stopImmediatePropagation(); tell('anote', FINISH, 'warn') } }, true);
 addEventListener('beforeunload', e => { if (runs() || tapes.some(unsafe)) e.preventDefault() });

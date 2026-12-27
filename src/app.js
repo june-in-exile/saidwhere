@@ -192,7 +192,7 @@ function record(f, several = false) {
 /* Either the transcript or the recording. The other one is closed, but never while the reader is writing in it */
 function either(t, r, blank) {
   const rec = slot('recording'), box = BOX.transcript, off = !!r && blank && document.activeElement !== box, shut = !r && !blank, pod = episodeHere(), own = tapes.some(t => t.file === r), hold = busy();
-  rec.classList.toggle('shut', shut); slot('transcript').classList.toggle('shut', off); box.disabled = slot('transcript').querySelector('input[type=file]').disabled = off || hold; $('pickrec').disabled = shut || hold || own || !!r && !blank; $('drop').disabled = !r && !(bound && played.length); $('import').disabled = shut || hold || !!r || !!job; $('podhas').hidden = !pod && blank; $('new3').hidden = blank; $('pdrop').hidden = $('psave').hidden = $('psave2').hidden = !pod; $('pname').textContent = pod ? pod.name : 'Start a new meeting to import an episode'; $('phint').textContent = pod ? `${wordless.has(r) && blank ? NO_WORDS + ' ' : ''}A reload loses the audio. Download it to keep it` : ''; $('new').hidden = blank; $('make').hidden = $('make2').hidden = !r || !blank || own || hold; for (const id of ['new', 'new2', 'new3', 'old']) $(id).disabled = hold;
+  rec.classList.toggle('shut', shut); slot('transcript').classList.toggle('shut', off); box.disabled = slot('transcript').querySelector('input[type=file]').disabled = off || hold; $('pickrec').disabled = shut || hold || own || !!r && !blank; $('drop').disabled = !r && !(bound && played.length); $('import').disabled = shut || hold || !!r || !!job; $('podhas').hidden = !pod && blank; $('new3').hidden = blank; $('pdrop').hidden = $('psave').hidden = $('psave2').hidden = !pod; $('pname').textContent = pod ? pod.name : 'Start a new meeting to import an episode'; $('phint').textContent = pod ? `${wordless.has(r) && blank ? NO_WORDS + ' ' : blank && r ? 'No transcript yet. ' : ''}A reload loses the audio. Download it to keep it` : ''; $('new').hidden = blank; $('make').hidden = $('make2').hidden = !r || !blank || own || hold; for (const id of ['new', 'new2', 'new3', 'old']) $(id).disabled = hold;
   box.placeholder = off ? `Comes from the recording. To paste one instead, ${own ? 'discard' : 'remove'} the recording` : PASTE;
   const next = late ? `${late} can be loaded on the next screen` : 'You can load the recording on the next screen';
   const n = rec.querySelector('.name'); n.classList.toggle('has', !!r);
@@ -521,9 +521,23 @@ async function start() {
 }
 /* The click on Said Where? is all it takes, unless the service is still missing */
 function askAI() { if (!mind().url) { offer(NEED_AI, 'aiurl', askAI); return } const no = doubt(mind(), 'aikey', 'aiurl'); if (no) { settings(...no, askAI); return } show('mind'); start() }
-$('mind').onclick = () => { if (have.transcript) askAI(); else hear(true) }; $('make').onclick = $('make2').onclick = () => hear(); $('toset').onclick = () => settings('', hears() ? 'url' : 'aiurl');
+$('mind').onclick = () => { if (have.transcript) askAI(); else hear(true) }; $('make').onclick = $('make2').onclick = () => { alonePress(); hear() }; $('toset').onclick = () => settings('', hears() ? 'url' : 'aiurl');
 $('start').onclick = start; $('stop').onclick = () => $('ask').close();
 $('ask').onclose = () => { job?.abort(); job = null; $('ask').classList.remove('busy'); if (mode === 'free') freeLeave() };
+/* Closed before there was a transcript: the button that goes on from here comes into sight, also from behind the bar of a phone. Not when another window follows, or when the reader is somewhere else already */
+function goOn() {
+  const at = document.activeElement, b = ['ruse', 'make', 'make2'].map($).find(b => b.offsetHeight); if (!b || !have.recording || have.transcript || document.querySelector('dialog[open]') || at && at !== document.body && at !== b && at.type !== 'file' && !at.matches('.fold') && at.offsetHeight) return;
+  b.focus({ preventScroll: true }); b.scrollIntoView({ block: PHONE.matches ? 'center' : 'nearest' });
+}
+for (const id of ['ask', 'free', 'set']) $(id).addEventListener('close', goOn);
+/* One press does one thing. The second half of a double click, or a key that is held down, would press whatever has come to that place meanwhile: the next row, or Record. Told by place and time, because not every phone counts the taps. Only after what can't be taken back (alonePress), and only until something else is pressed */
+let lastPress = null, guarded = null; const alonePress = () => { guarded = lastPress };
+addEventListener('click', e => {
+  const b = e.target.closest?.('button,label'), was = guarded === lastPress && guarded; if (!b || !e.detail || e.target.matches('input')) return;
+  if (was && was.b !== b && e.timeStamp - was.t < 500 && Math.hypot(e.clientX - was.x, e.clientY - was.y) < 12) { e.preventDefault(); e.stopImmediatePropagation(); return }
+  lastPress = { b, t: e.timeStamp, x: e.clientX, y: e.clientY };
+}, true);
+addEventListener('keydown', e => { if (e.repeat && e.key === 'Enter' && e.target.closest?.('button')) e.preventDefault() }, true);
 
 /* ---------- The prompt ---------- */
 const prompt = () => { const s = BOX.summary.value; return fillPrompt(PROMPTS[s.trim() ? 'add-sources' : 'new-summary'], numbered(have.transcript.J), s) };
@@ -672,9 +686,7 @@ function stash() {
   next.shown = base.key && base.shown || next.title || named(t) || 'Untitled meeting'; next.at = base.at || Date.now(); if (!base.at || mine.some(k => !['text', 'heard', 'name'].includes(k))) next.on = Date.now();
   const ok = keep(slotOf(t), next); known = [t.id, next, ok]; if (!ok) room(false); return ok;
 }
-/* Nothing is lost with one press: the first one only asks. Whatever else is pressed takes the question back. Not only a blur: Safari gives a clicked button no focus to lose */
-/* The rows below move up when one is deleted, so the second half of a double click would delete the next one */
-const once = f => e => { if (e.detail < 2) f() };
+/* What takes everything away asks first. Whatever else is pressed takes the question back. Not only a blur: Safari gives a clicked button no focus to lose */
 let calm = () => { };
 const sure = (b, ask, f) => { const was = b.textContent; b.onclick = () => { const on = b.classList.contains('sure'); calm(); if (on) { f(); return } b.classList.add('sure'); b.textContent = ask; calm = () => { b.classList.remove('sure'); b.textContent = was; calm = () => { } } }; b.onblur = () => { if (b.classList.contains('sure')) calm() } };
 $('meets').addEventListener('close', () => calm()); addEventListener('pointerdown', e => { if (!e.target.closest?.('.sure')) calm() });
@@ -694,7 +706,7 @@ function listMeetings() {
       if (loose) { loose = false; tell('knote', loss(), 'warn'); return }
       change(m);
     };
-    rid.setAttribute('aria-label', `Delete ${title}`); rid.onclick = once(() => { forget(id, m); settled() }); li.append(to, rid); return li;
+    rid.setAttribute('aria-label', `Delete ${title}`); rid.onclick = () => { alonePress(); forget(id, m); settled() }; li.append(to, rid); return li;
   }));
   if (!L.length) $('kept').append(el('li', 'No meetings yet. Each one you open is kept here.', 'none')); $('wipe').hidden = !L.length; if (painted) listKept();
   tell('knote', tight ? 'Browser storage is full, so nothing new is kept. Delete meetings you no longer need.' : waits() ? 'Another page turned the switch on. The meetings of this tab stay here, and are gone when you close it, until you turn it on here too.' : (lone() ? 'Kept in this tab until you close it.' : 'Kept in this browser only, unencrypted.') + ' An exported page has only the meeting it is made from.', tight || waits() && 'warn');

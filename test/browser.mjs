@@ -960,6 +960,21 @@ async function recording(url, browser) {
       /* The next one moves up to where the pointer is */
       await p.locator('#kept .rid').first().dblclick(); assert.equal(await n(), 1);
     },
+    'one press does one thing: not the button that comes under the pointer, nor what a held key reaches': async p => {
+      leaves(p); await service(p); const spot = async id => { const r = await p.locator(id).boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2] }, asked = () => p.evaluate(() => mic.tracks.length), hold = async id => { await p.focus(id); for (let i = 0; i < 6; i++) await p.keyboard.down('Enter'); await p.keyboard.up('Enter'); await p.waitForTimeout(200) };
+      await rec(p, 600); await stop(p); await p.mouse.dblclick(...await spot('#rdiscard')); await p.waitForTimeout(200); assert.equal(await p.locator('dialog[open]').count(), 0); assert.equal(await asked(), 1);
+      /* Two taps that both say they are the first, as some phones do */
+      await p.waitForTimeout(600); await rec(p, 600); await stop(p); const [x, y] = await spot('#rdiscard'); await p.evaluate(([x, y]) => { for (let i = 0; i < 2; i++) document.elementFromPoint(x, y).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, clientX: x, clientY: y })) }, [x, y]); await p.waitForTimeout(200); assert.equal(await p.locator('dialog[open]').count(), 0); assert.equal(await asked(), 2);
+      await p.waitForTimeout(600); await rec(p, 600); await stop(p); await hold('#rdiscard'); assert.equal(await asked(), 3, 'the microphone stays off'); await rec(p, 600); await stop(p); await p.click('#ruse'); await p.click('#stop'); await hold('#ruse'); assert.equal(await p.isVisible('#start'), true, 'nothing is sent yet'); assert.equal(await p.inputValue('#ttext'), '');
+    },
+    'after the window is closed, the button that goes on is in sight and has the focus': async p => {
+      await service(p); for (const height of [700, 900]) {
+        await p.setViewportSize({ width: p.viewportSize().width, height }); await p.evaluate(() => scrollTo(0, 0)); await helpers(p).card('recording'); await p.evaluate(() => scrollTo(0, 0));
+        await p.setInputFiles('#pickrec', { name: 'a-long-name-of-a-recording-from-the-weekly-planning-meeting-2026.wav', mimeType: 'audio/wav', buffer: Buffer.alloc(4000, 1) }); await p.waitForSelector('#ask[open]'); await p.click('#stop'); await p.waitForFunction(() => document.activeElement?.id === 'make');
+        const o = await p.evaluate(() => { const b = document.getElementById('make').getBoundingClientRect(), n = document.querySelector('#tape .name'), d = document.getElementById('drop').getBoundingClientRect(); return { top: document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)?.id, gap: d.y - b.bottom, lines: n.clientHeight / parseFloat(getComputedStyle(n).lineHeight) } });
+        assert.equal(o.top, 'make'); assert.ok(o.gap >= 4 && o.lines === 2, JSON.stringify(o)); await p.waitForTimeout(500); await p.click('#drop');
+      }
+    },
     'a recording that two meetings were made from stays until both are deleted': async p => {
       leaves(p); await service(p); await rec(p); await stop(p); await p.click('#ruse'); await p.click('#start'); await says(p); await p.click('#old'); await p.keyboard.press('Escape');
       await p.route(/ear\.example.*transcriptions/, r => r.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': '*' }, contentType: 'application/json', body: JSON.stringify({ segments: [{ start: 0, end: 1, text: 'Good morning everybody.' }, { start: 1, end: 2, text: 'Farewell.' }] }) }));
