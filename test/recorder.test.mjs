@@ -57,11 +57,11 @@ test('the computer is asked for before the microphone, and one file has both wit
   assert.equal(s.said.at(-1)[0], 'stopped'); assert.equal(s.said.at(-1)[1].why, ''); assert.ok([...s.tracks, ...s.shared].every(t => t.readyState === 'ended')); assert.equal(s.mixes[0].open, false);
   const alone = studio(); alone.r.start(); await tick(); assert.deepEqual(alone.asked, ['mic']); assert.equal(alone.mixes.length, 0);
 });
-test('a share without sound records nothing. Without a share the microphone is recorded alone, and it says why', async () => {
+test('without the computer’s sound nothing is recorded, and the microphone alone is offered', async () => {
   const no = m => Object.assign(new Error(m), { name: 'NotAllowedError' });
-  const mute = studio({ screen: [0, 1] }); mute.r.start(true); await tick(); assert.equal(mute.r.state, 'idle'); assert.match(mute.said.at(-1)[1].why, /without sound/); assert.ok(!mute.asked.includes('mic')); assert.ok(mute.shared.every(t => t.readyState === 'ended'));
-  for (const [screen, re] of [[no('Permission denied'), /^Only the microphone is recorded, because nothing was shared\.$/], [no('Permission denied by system'), /privacy settings/], [new Error('x'), /could not be used/]]) {
-    const s = studio({ screen }); s.r.start(true); await tick(); assert.equal(s.r.state, 'recording'); assert.match(s.said.at(-1)[1].why, re); assert.equal(s.mixes.length, 0); s.pass(3000); s.r.stop(); await tick(); await tick(); assert.equal(s.said.at(-1)[0], 'stopped'); assert.match(s.said.at(-1)[1].why, re); assert.equal(s.tracks[0].readyState, 'ended');
+  for (const [screen, re] of [[[0, 1], /without sound/], [no('Permission denied'), /^Nothing was shared, so nothing is recorded\.$/], [no('Permission denied by system'), /privacy settings/], [new Error('x'), /could not be used/]]) {
+    const s = studio({ screen }); s.r.start(true); await tick(); assert.equal(s.r.state, 'idle'); assert.match(s.said.at(-1)[1].why, re); assert.equal(s.said.at(-1)[1].alone, true); assert.ok(!s.asked.includes('mic')); assert.ok(s.shared.every(t => t.readyState === 'ended'));
+    s.r.start(); await tick(); assert.equal(s.r.state, 'recording'); assert.equal(s.mixes.length, 0);
   }
   const s = studio({ refuse: 'NotFoundError' }); s.r.start(true); await tick(); assert.match(s.said.at(-1)[1].why, /No microphone/); assert.ok(s.shared.every(t => t.readyState === 'ended'));
   let go; const c = studio({ late: new Promise(r => { go = r }) }); c.r.start(true); await tick(); c.r.stop(); assert.ok(c.shared.every(t => t.readyState === 'ended'), 'Cancel ends the sharing at once'); go(); await tick(); await tick(); assert.equal(c.r.state, 'idle'); assert.equal(c.tracks[0].readyState, 'ended'); assert.equal(c.recs.length, 0);

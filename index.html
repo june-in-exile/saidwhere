@@ -72,7 +72,7 @@ button:disabled{opacity:.45;cursor:default}
 
 #input{max-width:1240px;margin:0 auto;padding:0 34px 28px}
 #claim{font-size:clamp(26px,3.1vw,38px);line-height:1.12;font-weight:750;letter-spacing:-.022em;text-wrap:balance;padding:34px 0 0}
-/* One rhythm on the input screen: 16 between the boxes, the recording, Said Where? and the details, 32 between parts */
+/* One rhythm on the input screen: 16 between the boxes, the recording and Said Where?, 32 between parts */
 #claim{margin-bottom:16px}#intake{margin:32px 0 16px}#h9{font-size:19px;line-height:26px;font-weight:700}#need{margin-top:2px;font-size:15px;line-height:22px;color:var(--mut)}
 #drow{position:relative;display:flex;width:fit-content;max-width:100%;margin-bottom:24px}#demo{display:inline-flex;align-items:center;gap:10px;padding:7px 16px 7px 7px;border:1px solid var(--gfill);border-radius:22px;background:var(--gbg);color:var(--g);font-size:15px;font-weight:650;text-decoration:none;transition:border-color .2s,box-shadow .2s}#demo svg{flex:none;width:28px;height:28px;padding:7px 6px 7px 8px;box-sizing:border-box;border-radius:50%;background:var(--g);color:var(--on)}#demo em{font-style:normal}#demo b{font-weight:650;color:var(--ink)}#demo:hover,#demo:focus-visible{border-color:var(--g);box-shadow:0 0 0 3px var(--gbg)}
 /* Shown on a first visit only, beside the demo button (under it on a narrow screen), floating over the page so nothing moves when it goes. It goes away for good on Got it or once the demo is opened */
@@ -100,9 +100,10 @@ textarea:focus{outline:2px solid var(--g);outline-offset:-1px}
 textarea::placeholder,.fields input::placeholder{color:var(--mut);opacity:1}
 /* The note lies in the lowest lines of its box, which gives them up only while there is a note. So no empty room is kept below the box, and nothing moves when a note comes */
 /* Recording. The box shows either this or the file that was added (data-mode, see record-page.js) */
-#recs,#pods{display:none}#pbar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}#pbar i{display:block;height:100%;width:0;border-radius:3px;background:var(--g)}#pbar:not([aria-valuenow]) i{width:30%;animation:along 1.6s ease-in-out infinite alternate}#pod .main{width:auto}#pback{margin-right:auto}#pfind{display:block;font-size:14px;font-weight:600}#pfind input,#pq{display:block;box-sizing:border-box;width:100%;height:42px;margin-top:6px;padding:0 11px;font-size:16px;font-weight:400;color:var(--ink);background:var(--field);border:1px solid color-mix(in srgb,var(--mut) 85%,var(--card));border-radius:8px;appearance:none}:is(#plink,#pq)::placeholder{color:var(--mut);opacity:1}#pq{margin:8px 0}#peps{list-style:none;margin:0;padding:0;display:grid;gap:6px}#peps button{display:block;width:100%;height:auto;text-align:left;padding:9px 12px;white-space:normal;overflow-wrap:anywhere}:is(#peps,#pone) :is(b,small),#phow small{display:block}:is(#peps,#pone) small{font-size:13px;color:var(--mut);font-weight:400}#pmore{margin-top:8px}#pone b{overflow-wrap:anywhere}#phow{margin:12px 0 0;padding:0;border:0;min-width:0;display:grid;gap:8px}#phow[hidden]{display:none}#phow legend{font-weight:600;margin-bottom:6px}#phow label{display:flex;gap:9px;align-items:flex-start;font-size:15px}#phow input{flex:none;width:18px;height:18px;margin:2px 0 0;accent-color:var(--gfill)}@media(prefers-reduced-motion:reduce){#pbar:not([aria-valuenow]) i{animation:none;width:100%;opacity:.35}}#mic{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%}#mic .row{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}#mic .row:has(#ruse:not([hidden])){width:100%;max-width:270px}#mic .row:has(#ruse:not([hidden]))>button:not(#ruse){flex:1 1 0;padding-inline:4px}#ruse{flex:1 0 100%}#tape:has(#make:not([hidden])){padding-bottom:52px}#make{margin-top:8px}#make2{flex:1 0 100%}[data-mode=used] #mic .row{order:1}#mic .row:not(:has(>:not([hidden]))),#mic p:empty{display:none}
+#recs,#pods{display:none}#pbar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}#pbar i{display:block;height:100%;width:0;border-radius:3px;background:var(--g)}#pbar:not([aria-valuenow]) i{width:30%;animation:along 1.6s ease-in-out infinite alternate}#pod .main{width:auto}#pback{margin-right:auto}#pfind{display:block;font-size:14px;font-weight:600}#pfind input,#pq{display:block;box-sizing:border-box;width:100%;height:42px;margin-top:6px;padding:0 11px;font-size:16px;font-weight:400;color:var(--ink);background:var(--field);border:1px solid color-mix(in srgb,var(--mut) 85%,var(--card));border-radius:8px;appearance:none}:is(#plink,#pq)::placeholder{color:var(--mut);opacity:1}#pq{margin:8px 0}#peps{list-style:none;margin:0;padding:0;display:grid;gap:6px}#peps button{display:block;width:100%;height:auto;text-align:left;padding:9px 12px;white-space:normal;overflow-wrap:anywhere}:is(#peps,#pone) :is(b,small),#phow small{display:block}:is(#peps,#pone) small{font-size:13px;color:var(--mut);font-weight:400}#pmore{margin-top:8px}#pone b{overflow-wrap:anywhere}#phow{margin:12px 0 0;padding:0;border:0;min-width:0;display:grid;gap:8px}#phow[hidden]{display:none}#phow legend{font-weight:600;margin-bottom:6px}#phow label{display:flex;gap:9px;align-items:flex-start;font-size:15px}#phow input{flex:none;width:18px;height:18px;margin:2px 0 0;accent-color:var(--gfill)}@media(prefers-reduced-motion:reduce){#pbar:not([aria-valuenow]) i{animation:none;width:100%;opacity:.35}}#mic{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%}#mic .row{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;width:100%}/* As wide as each other, whatever their words. Two of them are as wide as a button above or below */#mic .row button:not(#new2){box-sizing:border-box;flex:0 0 96px;padding-inline:4px}@media(max-width:340px){#mic .row button:not(#new2){flex-basis:80px}}#mic .row button:is(#rback,#ralone){flex:1 1 98px;max-width:112px;padding-inline:0}#tape:has(#make:not([hidden])){padding-bottom:52px}#make{margin-top:8px}#make2{flex:1 0 100%}[data-mode=used] #mic .row{order:1}#mic .row:not(:has(>:not([hidden]))),#mic p:empty{display:none}
 #mic p{font-size:13px;line-height:17px;color:var(--mut);overflow-wrap:anywhere}#mic #rstat{font-size:15px;line-height:20px;color:var(--ink)}#mic #rstat.bad{color:var(--err)}#mic #rhint.warn{color:var(--warn);font-weight:600}
-:is(#record,#rstop,#ruse,#rresume,#make,#make2){background:var(--g);border-color:var(--g);color:var(--on);font-weight:650}#record::before,#live::before{content:'';width:10px;height:10px;margin-right:8px;border-radius:50%;background:currentColor}
+/* One filled button at a time, the likely next step. While Resume is there, Stop isn't it */
+:is(#record,#rback,#ruse,#rresume,#make,#make2),#rresume[hidden]~#rstop{background:var(--g);border-color:var(--g);color:var(--on);font-weight:650}#record::before,#live::before{content:'';width:10px;height:10px;margin-right:8px;border-radius:50%;background:currentColor}
 #meter{display:flex;align-items:center;gap:12px}#rtime{font-size:26px;line-height:32px;font-variant-numeric:tabular-nums}#level{display:block;width:110px;height:8px;border-radius:4px;background:var(--line);overflow:hidden}#level i{display:block;height:100%;width:0;background:var(--gfill);transition:width .2s}@media(prefers-reduced-motion:reduce){#level i{transition:none}}
 @media(max-width:640px){:is(#choose,#import) .i{display:none}}#rplay{display:block;width:100%;height:36px}#choose,#import{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 11px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:14px;font-weight:600;cursor:pointer}#import:disabled{cursor:default}:is(#choose,#import:enabled):hover{border-color:var(--g)}
 #live{color:var(--err);border-color:var(--err);font-weight:650;font-variant-numeric:tabular-nums}#live span{white-space:pre}:not(.shut)>.head>.file:has(:disabled){opacity:.45;pointer-events:none}body:not(.opened) #live:not([hidden]){margin-left:auto}body:not(.opened) #live:not([hidden])+#old{margin-left:0}
@@ -131,20 +132,11 @@ textarea::placeholder,.fields input::placeholder{color:var(--mut);opacity:1}
 .go button{min-height:48px}.main{padding:0 20px;font-size:16px;font-weight:650;flex:none;width:176px;background:var(--g);border-color:var(--g);color:var(--on)}
 /* The same size in either style, so nothing moves when the two swap */
 #input .go button{flex:none;width:176px;padding:0 16px;font-size:16px;font-weight:650}@media(max-width:760px){#input .go button{width:148px}}
-#details{margin-top:16px;padding-block:0}
-#details summary{display:flex;gap:12px;align-items:center;height:54px;cursor:pointer;font-size:15px;list-style:none;border-radius:6px}
-#details summary::-webkit-details-marker{display:none}
-#details summary::after{content:'›';width:12px;margin-right:-3px;flex:none;text-align:center;font-size:20px;line-height:1;color:var(--mut)}#details[open] summary::after{transform:rotate(90deg)}
-#details summary:hover{color:var(--g)}#details summary>span:first-child{flex:none}
-#short{flex:1;text-align:right;font-size:14px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fields{display:grid;grid-template-columns:320px minmax(0,1fr);gap:12px 16px;padding:4px 0 18px}
 .fields .wide{grid-column:1/-1}
 .fields label{font-size:14px;font-weight:600}
 .fields input{display:block;width:100%;height:40px;margin-top:3px;padding:0 11px;font-weight:400;font-size:16px;background:var(--field);border:1px solid color-mix(in srgb,var(--mut) 85%,var(--card));border-radius:8px}
-.fields input[aria-invalid=true]{border-color:var(--err);box-shadow:inset 0 0 0 1px var(--err)}
 .fields span{display:block;height:20px;font-size:13px;line-height:20px;font-weight:400;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fields input[aria-invalid=true]+span,.fields label:has([aria-invalid=true])>span:last-child{color:var(--err);font-weight:600}
-.fields input[type=hidden]{display:none}.fields .pair{display:flex;gap:8px;height:auto;overflow:visible}.fields .pair input{flex:1.5;min-width:0}.fields .pair input[type=time]{flex:1}.fields input::-webkit-calendar-picker-indicator{cursor:pointer}
 
 /* The same menu as the viewer's, template/template.html */
 #menu{position:fixed;top:58px;right:20px;z-index:21;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 14px 0;box-shadow:0 12px 32px #0003;font-size:14px}
@@ -216,7 +208,6 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
   /* The bar has room for one row */
   #live{padding:0 8px}#live span,#bar:has(#live:not([hidden])) :is(#by,#old){display:none}
   #tape:has(#new:not([hidden])){padding-bottom:56px}
-  #input #details{margin-top:10px;padding-block:0}#details summary>span:nth-child(2){font-size:17px;font-weight:700}
   #input .go button{flex:1 1 0;width:auto;padding:0 8px}
   .fields,dialog .fields{grid-template-columns:minmax(0,1fr)}.panel,dialog .panel{padding:14px}.cap,dialog .go{padding:12px 14px}.body{padding:14px;gap:14px}#meets>.info{margin:0 14px 14px}.head h2{font-size:17px}dialog .note{height:80px;-webkit-line-clamp:4}
   /* Room for Try Again on the narrowest phones */
@@ -229,7 +220,7 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
 
 </style></head><body>
 <!-- The icons, drawn with the line of the element that uses them -->
-<svg hidden fill="none" stroke="currentColor"><symbol id="i-wave" viewBox="0 0 24 24"><path d="M4 10v4M8 6.5v11M12 3.5v17M16 7.5v9M20 10v4"/></symbol><symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></symbol><symbol id="i-pod" viewBox="0 0 24 24"><circle cx="12" cy="10.5" r="2"/><path d="M8.2 14.3a5.4 5.4 0 1 1 7.6 0M6 17.2a9 9 0 1 1 12 0M12 14.5V21"/></symbol><symbol id="i-ai" viewBox="0 0 24 24"><path d="M10 6l1.7 4.3L16 12l-4.3 1.7L10 18l-1.7-4.3L4 12l4.3-1.7z"/><path d="M18.5 3v4M16.5 5h4M18.5 17v4M16.5 19h4"/></symbol><symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13.5a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7l-1.5 1.5M14 10.5a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7l1.5-1.5"/></symbol><symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15.5" r="4.7"/><path d="M11.4 12.1L20 3.5M16.5 7l3 3M13.8 9.7l2.2 2.2"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></symbol><symbol id="i-hid" viewBox="0 0 24 24"><path d="M9.8 5.8A9 9 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.8 3.5M6.3 7.2A16.5 16.5 0 0 0 2.5 12S6 18.5 12 18.5a9 9 0 0 0 4.4-1.2M10 10a2.8 2.8 0 0 0 4 4M4 4l16 16"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="M6.5 9.5l5.5 5.5 5.5-5.5"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.8"/><path d="M12 11v5M12 7.8v.1"/></symbol><symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3.5h8l4 4v13H6zM9 12h6M9 15.5h6"/></symbol><symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 4.5h14a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-7L7.5 20.5v-4H5A1.5 1.5 0 0 1 3.5 15V6A1.5 1.5 0 0 1 5 4.5zM8 9h8M8 12.5h5"/></symbol><symbol id="i-old" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5M4 4v4.5h4.5M12 7.8V12l3 2"/></symbol><symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 2.8V6.5M16 2.8V6.5"/></symbol></svg>
+<svg hidden fill="none" stroke="currentColor"><symbol id="i-wave" viewBox="0 0 24 24"><path d="M4 10v4M8 6.5v11M12 3.5v17M16 7.5v9M20 10v4"/></symbol><symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></symbol><symbol id="i-pod" viewBox="0 0 24 24"><circle cx="12" cy="10.5" r="2"/><path d="M8.2 14.3a5.4 5.4 0 1 1 7.6 0M6 17.2a9 9 0 1 1 12 0M12 14.5V21"/></symbol><symbol id="i-ai" viewBox="0 0 24 24"><path d="M10 6l1.7 4.3L16 12l-4.3 1.7L10 18l-1.7-4.3L4 12l4.3-1.7z"/><path d="M18.5 3v4M16.5 5h4M18.5 17v4M16.5 19h4"/></symbol><symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13.5a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7l-1.5 1.5M14 10.5a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7l1.5-1.5"/></symbol><symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15.5" r="4.7"/><path d="M11.4 12.1L20 3.5M16.5 7l3 3M13.8 9.7l2.2 2.2"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></symbol><symbol id="i-hid" viewBox="0 0 24 24"><path d="M9.8 5.8A9 9 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.8 3.5M6.3 7.2A16.5 16.5 0 0 0 2.5 12S6 18.5 12 18.5a9 9 0 0 0 4.4-1.2M10 10a2.8 2.8 0 0 0 4 4M4 4l16 16"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="M6.5 9.5l5.5 5.5 5.5-5.5"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.8"/><path d="M12 11v5M12 7.8v.1"/></symbol><symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3.5h8l4 4v13H6zM9 12h6M9 15.5h6"/></symbol><symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 4.5h14a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-7L7.5 20.5v-4H5A1.5 1.5 0 0 1 3.5 15V6A1.5 1.5 0 0 1 5 4.5zM8 9h8M8 12.5h5"/></symbol><symbol id="i-old" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5M4 4v4.5h4.5M12 7.8V12l3 2"/></symbol></svg>
 <!-- One bar for every screen: the logo, the name and the light/dark button never move. The logo and the name lead to the home page, wherever this page is served from -->
 <header id="bar">
   <a id="home" href="./"><span id="logo" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><g fill="currentColor" opacity=".6"><rect x="2" y="28" width="10" height="18" rx="5"/><rect x="18" y="18" width="10" height="38" rx="5"/><rect x="52" y="24" width="10" height="26" rx="5"/></g><path fill="#DC6831" d="M40 2A9.5 9.5 0 0 1 45 19.6V57A5 5 0 0 1 35 57V19.6A9.5 9.5 0 0 1 40 2Z"/></svg></span><h1>Saidwhere</h1></a>
@@ -290,7 +281,7 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
             <p id="rstat" role="status"></p>
             <div id="meter" hidden><b id="rtime">0:00</b><i id="level" aria-hidden="true"><i></i></i></div>
             <audio id="rplay" controls hidden aria-label="The recording"></audio>
-            <div class="row"><button id="rcancel" hidden>Cancel</button><button id="rresume" hidden>Resume</button><button id="rpause" hidden>Pause</button><button id="rstop" hidden>Stop</button><button id="ruse" hidden>Transcribe</button><button id="rsave" hidden>Download</button><button id="rdiscard" hidden>Discard</button><button id="new2" hidden>Start a new meeting</button></div>
+            <div class="row"><button id="rback" hidden>Choose Again</button><button id="ralone" hidden>Mic Only</button><button id="rcancel" hidden>Cancel</button><button id="rresume" hidden>Resume</button><button id="rpause" hidden>Pause</button><button id="rstop" hidden>Stop</button><button id="ruse" hidden>Transcribe</button><button id="rsave" hidden>Download</button><button id="rdiscard" hidden>Discard</button><button id="new2" hidden>Start a new meeting</button></div>
             <p id="rhint"></p>
           </div>
           <label id="choose" for="pickrec"><svg class="i" aria-hidden="true"><use href="#i-wave"/></svg><span>Choose or drop a file</span></label>
@@ -303,15 +294,8 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
     <!-- The note says what the button will do, and afterwards what came of it -->
     <div class="go"><button id="mind" class="main" disabled>Said Where?</button><p class="note" id="anote" role="status"></p><button id="go" disabled>Open Summary</button></div>
     <!-- Last on the screen, so opening it moves nothing else -->
-    <details id="details" class="panel">
-      <summary><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-cal"/></svg></span><span>Meeting Details</span><span id="short"></span></summary>
-      <div class="fields">
-        <label class="wide">Title<input id="title" autocomplete="off"><span>Left blank: the transcript’s file name, or Untitled meeting</span></label>
-        <!-- Picked as a date and an optional time. #when holds them as one value, 2026-01-05 or 2026-01-05 09:30, which is what is kept and checked -->
-        <label>Date and time<input id="when" type="hidden"><span class="pair"><input id="wday" type="date" aria-label="Date" aria-describedby="whenhelp"><input id="wtime" type="time" aria-label="Time" aria-describedby="whenhelp"></span><span id="whenhelp">Optional. Time can be left out</span></label>
-        <label>Attendees<input id="people" autocomplete="off" placeholder="Ann, Bob"><span>Left blank: the transcript’s speakers</span></label>
-      </div>
-    </details>
+    <!-- What the recording, the podcast or an earlier visit says about the meeting. The reader changes it in the summary -->
+    <input type="hidden" id="title"><input type="hidden" id="when"><input type="hidden" id="people">
   </main>
 </div>
 <div id="result" hidden>
@@ -1145,9 +1129,9 @@ function askScreen(media) {
   let controller; try { controller = new CaptureController(); controller.setFocusBehavior('no-focus-change') } catch (e) { }
   return media.getDisplayMedia({ ...SCREEN, ...controller && { controller } });
 }
-/* Then the microphone is recorded alone, as in a meeting around one table. The page says so */
-const unshared = e => `Only the microphone is recorded, because ${e?.name !== 'NotAllowedError' ? 'the computer’s sound could not be used' : /system/i.test(e.message) ? 'the system doesn’t let this browser record the screen. Allow it in the privacy settings of the system' : 'nothing was shared'}.`;
-const SOUNDLESS = 'What you shared came without sound. Press Record again and turn on the audio where you choose what to share, or cancel there to record only the microphone.';
+/* Nothing is recorded then. The page offers to go on with the microphone alone, as for a meeting around one table */
+const unshared = e => e?.name !== 'NotAllowedError' ? 'The computer’s sound could not be used.' : /system/i.test(e.message) ? 'The system doesn’t let this browser record the screen. Allow it in the privacy settings of the system.' : 'Nothing was shared, so nothing is recorded.';
+const SOUNDLESS = 'What you shared came without sound. Turn on the audio where you choose what to share.';
 /* Several streams as one with a single channel */
 async function mixed(streams) {
   const x = new AudioContext(), d = x.createMediaStreamDestination(); d.channelCount = 1; d.channelCountMode = 'explicit';
@@ -1158,7 +1142,7 @@ async function mixed(streams) {
 const BITS = 32000, SLICE_MS = 1000;
 function recorder({ media, Recorder, now, date = () => new Date(), on, keep = () => { }, mix = mixed }) {
   let state = 'idle', stream = null, rec = null, tape = null, parts = [], why = '', turn = 0, before = 0, from = null;
-  /* screen: what is shared for its sound. asks: what the browser is asking for. lost: said until the end when the computer's sound is missing */
+  /* screen: what is shared for its sound. asks: what the browser is asking for. lost: said until the end once the computer's sound is gone */
   let screen = null, mixer = null, asks = 'mic', lost = '';
   const time = () => before + (from === null ? 0 : now() - from), hold = () => { before = time(); from = null };
   const go = (to, more = {}) => { state = to === 'stopped' ? 'idle' : to; on(to, more) };
@@ -1178,9 +1162,9 @@ function recorder({ media, Recorder, now, date = () => new Date(), on, keep = ()
     if (state !== 'idle') return;
     const me = ++turn; let s, theirs = null; asks = computer ? 'screen' : 'mic'; lost = ''; go('requesting');
     if (computer) {
-      try { theirs = await askScreen(media) } catch (e) { if (me !== turn) return; lost = unshared(e) }
+      try { theirs = await askScreen(media) } catch (e) { if (me === turn) go('idle', { why: unshared(e), alone: true }); return }
       if (me !== turn) { release(theirs); return }
-      if (theirs && !theirs.getAudioTracks().length) { release(theirs); go('idle', { why: SOUNDLESS }); return }
+      if (!theirs.getAudioTracks().length) { release(theirs); go('idle', { why: SOUNDLESS, alone: true }); return }
       screen = theirs; asks = 'mic'; go('requesting');
     }
     try { s = await media.getUserMedia({ audio: { channelCount: 1 } }) } catch (e) { if (me === turn) free(); if (me === turn) go('idle', { why: REFUSED[e?.name] ?? 'The microphone could not be used. Another app may have it.' }); return }
@@ -1190,7 +1174,7 @@ function recorder({ media, Recorder, now, date = () => new Date(), on, keep = ()
     if (theirs) {
       let m = null; try { m = await mix([s, theirs]) } catch (e) { }
       if (me !== turn) { m?.close(); return }
-      if (m) mixer = m; else { release(theirs); screen = theirs = null; lost = unshared() }
+      if (!m) { free(); go('idle', { why: unshared(), alone: true }); return } mixer = m;
     }
     const f = format(t => Recorder.isTypeSupported(t)); parts = []; why = ''; before = 0; from = null;
     try {
@@ -1200,7 +1184,7 @@ function recorder({ media, Recorder, now, date = () => new Date(), on, keep = ()
     from = now();
     for (const t of s.getAudioTracks()) { t.onended = () => { cut('the microphone was interrupted'); if (rec && rec.state !== 'inactive') rec.stop() }; t.onmute = () => pause('The microphone was taken away for a moment, so the recording is paused. Press Resume to go on.') }
     for (const t of theirs?.getTracks() ?? []) t.onended = unheard;
-    go('recording', { stream: s, screen: theirs, why: lost }); if (theirs?.getTracks().some(t => t.readyState === 'ended')) unheard();
+    go('recording', { stream: s, screen: theirs }); if (theirs?.getTracks().some(t => t.readyState === 'ended')) unheard();
   }
   function pause(why = '') { if (state !== 'recording') return; rec.pause(); hold(); go('paused', { why: why || lost }) }
   function resume() { if (state !== 'paused') return; rec.resume(); from = now(); go('recording', { stream, screen, why: lost }) }
@@ -1460,7 +1444,6 @@ const PHONE = matchMedia('(max-width:640px)'), NOTES = { tnote: 'transcript', mn
 let unfolded = '';
 function unfold(k) {
   unfolded = k; for (const c of CARDS) { slot(c).classList.toggle('open', c === k); slot(c).querySelector('.fold').setAttribute('aria-expanded', c === k) }
-  if (PHONE.matches) $('details').open = k === 'details';
 }
 function states() {
   const kind = id => ['bad', 'warn'].find(c => $(id).classList.contains(c)), S = cardStates({ text: BOX.transcript.value, read: !!have.transcript, summary: BOX.summary.value, given: given && !!have.claims, recording: !!episodeHere() || !!have.recording, pod: !!episodeHere(), own: tapes.some(t => t.file === have.recording), runs: mic.state === 'recording' || mic.state === 'paused' ? mic.state : shown ? 'recorded' : !have.recording && tapes.some(t => !t.transcripts?.length) ? 'unsaved' : '', wrong: { transcript: kind('tnote'), summary: kind('mnote') } });
@@ -1471,11 +1454,10 @@ function arrange() {
   const phone = PHONE.matches, two = document.querySelector('.two'), row = $('mind').parentElement, at = document.activeElement, on = at?.closest('.two [data-slot]')?.dataset.slot, inside = $('input').contains(at);
   /* First, because what happens on leaving a box needs all of them in their place */
   if (inside) at.blur();
-  two.append(...(phone ? CARDS : ['record', 'podcast', 'summary', 'transcript', 'recording']).map(slot)); if (phone) { $('recs').append($('mic'), $('tapes')); $('pods').append($('import'), $('podhas')) } else { $('choose').after($('import')); $('tape').prepend($('mic')); two.after($('tapes')) } if (phone) $('details').after(row); else $('tapes').after(row);
-  if (phone) unfold(on || ($('details').open ? 'details' : '')); if (inside) at.focus({ preventScroll: true });
+  two.append(...(phone ? CARDS : ['record', 'podcast', 'summary', 'transcript', 'recording']).map(slot)); if (phone) { $('recs').append($('mic'), $('tapes')); $('pods').append($('import'), $('podhas')) } else { $('choose').after($('import')); $('tape').prepend($('mic')); two.after($('tapes')) } if (phone) two.after(row); else $('tapes').after(row);
+  if (phone) unfold(on || ''); if (inside) at.focus({ preventScroll: true });
 }
 for (const c of CARDS) slot(c).querySelector('.fold').onclick = () => unfold(unfolded === c ? '' : c);
-$('details').ontoggle = () => { if (PHONE.matches && $('details').open !== (unfolded === 'details')) unfold($('details').open ? 'details' : '') };
 PHONE.addEventListener('change', arrange); if (PHONE.matches) arrange();
 
 /* answer: the AI's reply as it came, fault: what is wrong with it, size: what is in it */
@@ -1496,7 +1478,7 @@ let given = false;
 let claimsFrom = '';
 /* opened: the transcript whose summary was opened last, and what lay beside it. A transcript that shares fewer than half of its sentences is another meeting, and nothing of the old one may stay beside it. What was put in since then stays. Correcting some words is not another meeting */
 let opened = null;
-/* typed: the details written since the last summary was opened. stale: those of them that were there when the transcript was cleared */
+/* What is known of the meeting before its summary is open, in hidden fields. It is changed in the summary. typed: what holds for the next transcript too, such as the date of a recording made here. stale: what of it was there when the transcript was cleared */
 const FIELDS = ['title', 'when', 'people'], typed = new Set(); let stale = new Set();
 const another = J => unlike(J, opened.J);
 const unlike = (J, K) => { const was = new Set(K.segments.map(s => s.text)); return J.segments.filter(s => was.has(s.text)).length < Math.min(was.size, J.segments.length) / 2 };
@@ -1507,10 +1489,10 @@ const episodes = new WeakSet(), sameAs = new WeakMap(), episodeHere = () => [hav
    timing: why its times may be off, for the note in the summary: 'publisher' (the show's own transcript) or 'earlier' (made from an earlier download) */
 let bound = null, timing = ''; const timingOf = m => ['publisher', 'earlier'].includes(m?.timing) ? m.timing : '';
 const playWith = files => { played = files; bound = have.transcript?.J ?? null };
-/* What an import wrote under Meeting Details. The next import may replace that, but nothing the reader wrote */
+/* What an import says of the meeting. The next import replaces it */
 let imported = {};
-function importFields(o) { for (const k in o) if (!$(k).value.trim() || $(k).value === imported[k]) { $(k).value = o[k]; imported = { ...imported, [k]: o[k] }; typed.delete(k); stale.delete(k) } showWhen(); dated(); brief() }
-function unimport() { for (const k in imported) if ($(k).value === imported[k] && !typed.has(k)) $(k).value = ''; imported = {}; showWhen(); dated(); brief() }
+function importFields(o) { for (const k in o) if (!$(k).value.trim() || $(k).value === imported[k]) { $(k).value = o[k]; imported = { ...imported, [k]: o[k] }; typed.delete(k); stale.delete(k) } }
+function unimport() { for (const k in imported) if ($(k).value === imported[k] && !typed.has(k)) $(k).value = ''; imported = {}; }
 const settle = () => { given = false; opened = { ...have.transcript, summary: BOX.summary.value } };
 /* made: the transcript came from the recording here. Then the summary that was in sight stays, because it is what the reader wants checked */
 function leave(made, was) { const o = opened; opened = null; played = []; for (const k of was ? FIELDS : stale) typed.delete(k); if (!made && BOX.summary.value === o.summary) BOX.summary.value = ''; if (!given) readClaims('') }
@@ -1940,25 +1922,17 @@ addEventListener('keydown', e => { if (e.repeat && e.key === 'Enter' && e.target
 /* ---------- The prompt ---------- */
 const prompt = () => { const s = BOX.summary.value; return fillPrompt(PROMPTS[s.trim() ? 'add-sources' : 'new-summary'], numbered(have.transcript.J), s) };
 
-/* ---------- Meeting details ---------- */
-/* What was typed for a transcript comes back with it, together with the name its ticks are stored under. So the ticks survive a reload, and also another title */
+/* ---------- What is known of the meeting ---------- */
+/* It comes back with its transcript, together with the name its ticks are stored under. So the ticks survive a reload, and also another title */
 const slotOf = t => SLOT + t.id;
 /* known: the id and the record this tab read or wrote last, and whether it is in the storage. When another tab has just taken the meetings (LONE), it is all there is here of the one in the boxes */
 let known = null;
 const memory = t => { const m = sane(kept(slotOf(t))); return m && typeof m === 'object' ? m : lone() && known?.[0] === t.id ? known[1] : {} };
-/* The closed row shows what is filled in, so nothing is used without being seen */
-const brief = () => { $('short').textContent = $('short').title = FIELDS.map(k => $(k).value.trim()).filter(Boolean).join(' · ') };
-/* The date and the time are picked apart; #when holds them together, as they are kept. A time without a date is the only way to get it wrong */
-const WHEN = $('whenhelp').textContent, dated = () => { const v = $('when').value.trim(), ok = !v || validWhen(v); $('wday').setAttribute('aria-invalid', !ok); $('whenhelp').textContent = ok ? WHEN : 'Pick a date too, or clear the time'; return ok };
-const joinWhen = () => { const d = $('wday').value, t = $('wtime').value; $('when').value = d || t ? [d, t].filter(Boolean).join(' ') : '' };
-const showWhen = () => { const m = /^(\d{4}-\d\d-\d\d)(?: (\d\d:\d\d))?$/.exec($('when').value.trim()); $('wday').value = m && validWhen(m[0]) ? m[1] : ''; $('wtime').value = m && validWhen(m[0]) ? m[2] ?? '' : ''; joinWhen() };
-for (const k of ['wday', 'wtime']) { $(k).oninput = () => { joinWhen(); $('when').oninput() }; $(k).onblur = dated; $(k).onkeydown = e => { if (e.key === 'Enter' && !$('go').disabled) open() } }
 function recall() {
-  const m = memory(have.transcript); known = [have.transcript.id, m, true]; for (const k of FIELDS) if (!typed.has(k)) $(k).value = typeof m[k] === 'string' && m[k] ? m[k] : imported[k] ?? ''; showWhen(); dated(); brief();
+  const m = memory(have.transcript); known = [have.transcript.id, m, true]; for (const k of FIELDS) if (!typed.has(k)) $(k).value = typeof m[k] === 'string' && m[k] && (k !== 'when' || validWhen(m[k])) ? m[k] : imported[k] ?? '';
   /* The answer opened with this transcript the last time, unless another one is waiting */
   if (typeof m.answer === 'string' && (!have.claims || !given && opened && opened.id !== have.transcript.id)) { readClaims(m.answer, false, BOX.summary.value.trim() && typeof m.asked === 'string' ? m.asked : undefined); if (have.claims) settle() }
 }
-for (const k of FIELDS) { $(k).oninput = () => { typed.add(k); stale.delete(k); brief(); if (k === 'when' && $(k).getAttribute('aria-invalid') === 'true') dated() }; $(k).onkeydown = e => { if (e.key === 'Enter' && !e.isComposing && !$('go').disabled) open() } }
 
 /* ---------- Check, then the viewer ---------- */
 /* The viewer shows text from others, so there the browser keeps blocking every request */
@@ -1976,7 +1950,6 @@ const named = t => { const from = t.name.replace(/\.[^.]+$/, ''), generic = /^(t
 function open(again) {
   const { transcript: t, claims: c, recording: r } = have;
   if (!t || !c) return;
-  if (!dated()) { $('details').open = true; unfold('details'); $('wday').focus(); return }
   const [title, when, people] = FIELDS.map(k => $(k).value.trim()), m = memory(t);
   let res; try { res = review(t.J, c, { title: title || named(t) || 'Untitled meeting', when, people: people || undefined, key: typeof m.key === 'string' ? m.key : undefined }) } catch (e) { res = { ok: false, errors: ['This answer could not be read.'] } }
   if (!res.ok) { tell('anote', res.errors[0], true); return }
@@ -2166,7 +2139,7 @@ function forget(id, m) {
   const l = kept(LAST); if (l?.text && (l.text === m.text || !have.transcript && alike(l.text, m.text))) store.set(LAST, '');
   if (id === have.transcript?.id) clear();
 }
-function clear() { entry = known = null; if (data) back(); have.recording = opened = null; played = []; for (const k in BOX) BOX[k].value = ''; readClaims(''); typed.clear(); for (const k of FIELDS) $(k).value = ''; showWhen(); dated(); brief(); heard = null; readTranscript() }
+function clear() { entry = known = null; if (data) back(); have.recording = opened = null; played = []; for (const k in BOX) BOX[k].value = ''; readClaims(''); typed.clear(); for (const k of FIELDS) $(k).value = ''; heard = null; readTranscript() }
 /* The boxes for the next meeting, with this one kept under Meetings. risky: it can't be kept, and the reader was told so (ready takes that back) */
 $('new').onclick = $('new2').onclick = $('new3').onclick = () => { if (!risky && !stash()) { risky = true; tell('anote', loss(), 'warn'); return } const own = PHONE.matches && { record: 'record', podcast: 'import' }[unfolded], k = unfolded; clear(); unfold(own ? k : 'recording'); $(own || 'pickrec').focus() };
 $('new').onblur = $('new2').onblur = $('new3').onblur = () => { if (risky) ready() };
@@ -2200,7 +2173,7 @@ if (DISK && !lone() && owns()) keepIn(true);
 room(true);
 /* The meeting from the last time is back. Only the recording has to be chosen again: a page can't open files by itself */
 { const l = kept(LAST); if (typeof l?.text === 'string') { heard = Array.isArray(l.heard) ? l.heard : null; origin = String(l.name || ''); BOX.transcript.value = l.text; BOX.summary.value = String(l.summary || ''); timing = timingOf(l) } }
-{ const was = timing; readTranscript(); if (was && have.transcript) bound = have.transcript.J } brief();
+{ const was = timing; readTranscript(); if (was && have.transcript) bound = have.transcript.J }
 /* A first visit points at the demo, once: not where meetings are kept already. Got it, or opening the demo, puts the hint away for good */
 /* The demo opens in place, and its Back leads here again. A page opened from disk is not where that Back leads, so there it stays open beside the demo */
 if (DISK) { $('demo').target = '_blank'; $('demo').rel = 'noopener' }
@@ -2211,7 +2184,7 @@ if (DEMO) {
   fetch('demo-meeting.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json() }).then(m => {
     BOX.transcript.value = m.transcript; origin = m.name; heard = null; readTranscript();
     BOX.summary.value = m.claims; BOX.summary.oninput();
-    for (const k of ['title', 'when']) { $(k).value = m[k]; typed.add(k) } showWhen();
+    for (const k of ['title', 'when']) { $(k).value = m[k]; typed.add(k) }
     streams = `<script type="application/octet-stream" class="rec" data-name="${m.recording.name}" data-type="audio/mpeg" data-off="0" data-src="${m.recording.src}"></` + 'script>';
     open(); document.body.classList.remove('demo');
   }).catch(() => { document.body.classList.remove('demo'); tell('anote', 'The demo could not be loaded. Reload the page to try again.', true) });
@@ -2225,6 +2198,8 @@ const SHARES = RECORDS && sharesSound(navigator.mediaDevices);
 let meter = null, awake = null, beating = 0, loudAt = 0, micWhy = '';
 /* The others are quiet while the reader speaks, so it is only noticed when nothing at all has come from the computer */
 let theirs = false;
+/* The computer's sound didn't come. The reader chooses again or records only the microphone */
+let offered = false;
 const live = () => mic.state !== 'idle', runs = () => mic.state === 'recording' || mic.state === 'paused' || mic.state === 'stopping';
 const usedTape = () => have.recording ? tapes.find(t => t.file === have.recording) : undefined;
 const noted = (id, more) => { tapes = tapes.map(t => t.id === id ? { ...t, ...more } : t); if (shown?.id === id) shown = tapes.find(t => t.id === id) };
@@ -2232,11 +2207,11 @@ const noted = (id, more) => { tapes = tapes.map(t => t.id === id ? { ...t, ...mo
 function micFocus(id) { const at = document.activeElement; if (!at || at === document.body || $('mic').contains(at) && !at.offsetHeight) { if (PHONE.matches && unfolded !== 'record') return; $(id).focus() } }
 
 if (RECORDS) mic = recorder({ media: navigator.mediaDevices, Recorder: MediaRecorder, now: () => performance.now(), on: heardFrom, keep: (...a) => keepPart(...a) });
-function heardFrom(state, { why = '', tape, stream, screen } = {}) {
-  calm(); micWhy = why; if (state === 'requesting') theirs = false; if (stream) listen(stream, screen);
+function heardFrom(state, { why = '', tape, stream, screen, alone: offer = false } = {}) {
+  calm(); micWhy = why; offered = offer; if (state === 'requesting') theirs = false; if (stream) listen(stream, screen);
   if (tape) { tapes = [...tapes, tape]; shown = tape; lengths.set(tape.file, tape.length / 1000); $('rplay').src = URL.createObjectURL(tape.file); keptAll(tape) }
   if (state === 'idle' || tape) hushed(); wake(); if (why || tape) unfold('record');
-  ready(); micFocus({ requesting: 'rcancel', recording: 'rstop', paused: 'rresume', stopped: 'ruse', idle: 'record' }[state]);
+  ready(); micFocus({ requesting: 'rcancel', recording: 'rstop', paused: 'rresume', stopped: 'ruse', idle: offered ? 'rback' : 'record' }[state]);
 }
 /* How loud it is, for the bar and to notice a microphone or a computer that gives nothing */
 function listen(stream, screen) {
@@ -2264,7 +2239,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 const loses = () => !!shown && !shown.kept && (!shelf || !!failing);
 function micHint() {
   const quiet = mic.state === 'recording' && performance.now() - loudAt > SILENT, still = mic.state === 'recording' && !!meter?.other && meter.x.state === 'running' && !theirs && !mic.lost && mic.time() > SILENT, own = usedTape(), touch = matchMedia('(pointer:coarse)').matches;
-  const text = mic.state === 'requesting' ? mic.asks === 'screen' ? 'Choose the tab of the meeting or the whole screen, and turn on its audio. The picture isn’t recorded. Cancel there to record only the microphone.' : 'The browser asks whether this page may use the microphone.' : mic.state === 'paused' ? 'The microphone is still on.' : mic.state === 'recording' ? failing ? 'This recording can’t be kept in the browser any more. Stop and download it.' : quiet ? still ? 'No sound from the microphone or the computer' : 'No sound from the microphone' : still ? 'No sound from the computer so far' : touch ? 'Keep the screen on. Locking the phone can stop the recording.' : SHARES ? 'You can go to another tab meanwhile.' : 'This browser records only the microphone. You can go to another tab meanwhile.'
+  const text = mic.state === 'requesting' ? mic.asks === 'screen' ? 'Choose the tab of the meeting or the whole screen, and turn on its audio. The picture isn’t recorded.' : 'The browser asks whether this page may use the microphone.' : mic.state === 'paused' ? 'The microphone is still on.' : mic.state === 'recording' ? failing ? 'This recording can’t be kept in the browser any more. Stop and download it.' : quiet ? still ? 'No sound from the microphone or the computer' : 'No sound from the microphone' : still ? 'No sound from the computer so far' : touch ? 'Keep the screen on. Locking the phone can stop the recording.' : SHARES ? 'You can go to another tab meanwhile.' : 'This browser records only the microphone. You can go to another tab meanwhile.'
     : shown ? loses() ? 'A reload loses this recording. Download it.' : '' : own ? have.transcript ? 'The transcript was made from it' : 'No transcript yet' : '';
   if ($('rhint').textContent !== text) $('rhint').textContent = text; $('rhint').classList.toggle('warn', quiet || still || !!failing && live());
 }
@@ -2272,13 +2247,13 @@ const unsafe = t => !t.downloadedAt && !t.kept;
 /* What the box shows: idle, live, done (just finished), used (it makes the transcript), file (one that was added) or shut (there is a transcript already) */
 const micMode = () => live() ? 'live' : shown ? 'done' : usedTape() ? 'used' : have.recording ? 'file' : BOX.transcript.value.trim() ? 'shut' : 'idle';
 function paintMic() {
-  const mode = micMode(), own = usedTape(), text = !!BOX.transcript.value.trim(), show = (id, on) => { $(id).hidden = !on };
+  const mode = micMode(), ask = mode === 'idle' && offered && !!micWhy, own = usedTape(), text = !!BOX.transcript.value.trim(), show = (id, on) => { $(id).hidden = !on };
   $('tape').dataset.mode = $('recs').dataset.mode = mode;
-  show('record', mode === 'idle' || mode === 'file' || mode === 'shut'); $('record').disabled = mode !== 'idle' || !RECORDS || !!job;
-  show('meter', runs()); show('rcancel', mic.state === 'requesting'); show('rpause', mic.state === 'recording'); show('rresume', mic.state === 'paused'); show('rstop', mic.state === 'recording' || mic.state === 'paused');
+  show('record', mode === 'idle' && !ask || mode === 'file' || mode === 'shut'); $('record').disabled = mode !== 'idle' || !RECORDS || !!job;
+  show('rback', ask); show('ralone', ask); $('rback').disabled = $('ralone').disabled = !!job; show('meter', runs()); show('rcancel', mic.state === 'requesting'); show('rpause', mic.state === 'recording'); show('rresume', mic.state === 'paused'); show('rstop', mic.state === 'recording' || mic.state === 'paused');
   show('rplay', mode === 'done'); show('ruse', mode === 'done' || mode === 'used' && !text); show('rdiscard', mode === 'done' || mode === 'used'); show('rsave', mode === 'used' || mode === 'done' && loses()); show('new2', text && (mode === 'used' || mode === 'shut')); show('live', runs());
   const said = micWhy || (mode === 'used' ? own.name : !RECORDS ? 'This browser can’t record here. Add a file instead.' : mode === 'file' ? 'Remove the recording you added to record a new one' : mode === 'shut' ? 'Start a new meeting to record' : mic.state === 'requesting' ? mic.asks === 'screen' ? 'Waiting for the computer’s sound' : 'Waiting for the microphone' : { recording: 'Recording', paused: 'Paused' }[mic.state] ?? (mode === 'done' ? `Recorded ${tapeLine(shown)}` : ''));
-  if ($('rstat').textContent !== said) $('rstat').textContent = said; $('rstat').classList.toggle('bad', !!micWhy && (mode === 'idle' || !!mic.lost && live()));
+  if ($('rstat').textContent !== said) $('rstat').textContent = said; $('rstat').classList.toggle('bad', !!micWhy && (mode === 'idle' && !ask || !!mic.lost && live()));
   micHint(); listTapes();
 }
 /* ---------- Kept in this browser, for a reload or a crash ---------- */
@@ -2368,8 +2343,8 @@ function listKept() {
 
 async function saveTape(t) { const f = await fileFor(t); if (!f) { failed(LOST); return } save(f, t.type, t.name); const downloadedAt = Date.now(); noted(t.id, { downloadedAt }); if (t.kept) shelf.note(t.id, { downloadedAt }).catch(() => { }); micHint() }
 const whenOf = t => { const d = new Date(t.startedAt), p = x => String(x).padStart(2, '0'); return `${day(t.startedAt)} ${p(d.getHours())}:${p(d.getMinutes())}` };
-/* The date of the recording is that of the meeting, unless the reader wrote one. It goes again with the recording */
-const setWhen = v => { $('when').value = v; if (v) typed.add('when'); else typed.delete('when'); showWhen(); dated(); brief() };
+/* The date of the recording is that of the meeting, unless there is one already. It goes again with the recording */
+const setWhen = v => { $('when').value = v; if (v) typed.add('when'); else typed.delete('when') };
 const unsetWhen = t => { if (t && !have.transcript && $('when').value === whenOf(t)) setWhen('') };
 async function useTape(t) {
   if (t.kept && !await claim(t.id)) { failed(TAKEN); return }
@@ -2384,7 +2359,7 @@ function dropTape(t) {
   ready(); const at = document.activeElement; if (!$('meets').open && (!at || at === document.body || !at.offsetHeight)) ['record', 'new2', 'new', 'mind'].map($).find(b => !b.disabled && b.offsetHeight)?.focus();
 }
 const discard = t => { alonePress(); dropTape(t); tell('anote', 'Recording discarded.') };
-$('record').onclick = () => { micWhy = failing = ''; mic.start(SHARES) }; $('rcancel').onclick = $('rstop').onclick = () => mic.stop(); $('rpause').onclick = () => mic.pause(); $('rresume').onclick = () => mic.resume();
+$('record').onclick = $('rback').onclick = () => { micWhy = failing = ''; mic.start(SHARES) }; $('ralone').onclick = () => { micWhy = failing = ''; mic.start() }; $('rcancel').onclick = $('rstop').onclick = () => mic.stop(); $('rpause').onclick = () => mic.pause(); $('rresume').onclick = () => mic.resume();
 $('ruse').onclick = () => { alonePress(); if (shown) useTape(shown); else hear() }; $('rsave').onclick = () => saveTape(shown ?? usedTape()); $('rdiscard').onclick = () => discard(shown ?? usedTape());
 $('live').onclick = () => { unfold('record'); $('mic').scrollIntoView({ block: 'center' }); $(mic.state === 'paused' ? 'rresume' : 'rstop').focus({ preventScroll: true }) };
 $('demo').addEventListener('click', e => { if (busy()) { e.preventDefault(); e.stopImmediatePropagation(); tell('anote', FINISH, 'warn') } }, true);

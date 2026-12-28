@@ -51,9 +51,9 @@ function askScreen(media) {
   let controller; try { controller = new CaptureController(); controller.setFocusBehavior('no-focus-change') } catch (e) { }
   return media.getDisplayMedia({ ...SCREEN, ...controller && { controller } });
 }
-/* Then the microphone is recorded alone, as in a meeting around one table. The page says so */
-const unshared = e => `Only the microphone is recorded, because ${e?.name !== 'NotAllowedError' ? 'the computer’s sound could not be used' : /system/i.test(e.message) ? 'the system doesn’t let this browser record the screen. Allow it in the privacy settings of the system' : 'nothing was shared'}.`;
-const SOUNDLESS = 'What you shared came without sound. Press Record again and turn on the audio where you choose what to share, or cancel there to record only the microphone.';
+/* Nothing is recorded then. The page offers to go on with the microphone alone, as for a meeting around one table */
+const unshared = e => e?.name !== 'NotAllowedError' ? 'The computer’s sound could not be used.' : /system/i.test(e.message) ? 'The system doesn’t let this browser record the screen. Allow it in the privacy settings of the system.' : 'Nothing was shared, so nothing is recorded.';
+const SOUNDLESS = 'What you shared came without sound. Turn on the audio where you choose what to share.';
 /* Several streams as one with a single channel */
 export async function mixed(streams) {
   const x = new AudioContext(), d = x.createMediaStreamDestination(); d.channelCount = 1; d.channelCountMode = 'explicit';
@@ -64,7 +64,7 @@ export async function mixed(streams) {
 const BITS = 32000, SLICE_MS = 1000;
 export function recorder({ media, Recorder, now, date = () => new Date(), on, keep = () => { }, mix = mixed }) {
   let state = 'idle', stream = null, rec = null, tape = null, parts = [], why = '', turn = 0, before = 0, from = null;
-  /* screen: what is shared for its sound. asks: what the browser is asking for. lost: said until the end when the computer's sound is missing */
+  /* screen: what is shared for its sound. asks: what the browser is asking for. lost: said until the end once the computer's sound is gone */
   let screen = null, mixer = null, asks = 'mic', lost = '';
   const time = () => before + (from === null ? 0 : now() - from), hold = () => { before = time(); from = null };
   const go = (to, more = {}) => { state = to === 'stopped' ? 'idle' : to; on(to, more) };
@@ -84,9 +84,9 @@ export function recorder({ media, Recorder, now, date = () => new Date(), on, ke
     if (state !== 'idle') return;
     const me = ++turn; let s, theirs = null; asks = computer ? 'screen' : 'mic'; lost = ''; go('requesting');
     if (computer) {
-      try { theirs = await askScreen(media) } catch (e) { if (me !== turn) return; lost = unshared(e) }
+      try { theirs = await askScreen(media) } catch (e) { if (me === turn) go('idle', { why: unshared(e), alone: true }); return }
       if (me !== turn) { release(theirs); return }
-      if (theirs && !theirs.getAudioTracks().length) { release(theirs); go('idle', { why: SOUNDLESS }); return }
+      if (!theirs.getAudioTracks().length) { release(theirs); go('idle', { why: SOUNDLESS, alone: true }); return }
       screen = theirs; asks = 'mic'; go('requesting');
     }
     try { s = await media.getUserMedia({ audio: { channelCount: 1 } }) } catch (e) { if (me === turn) free(); if (me === turn) go('idle', { why: REFUSED[e?.name] ?? 'The microphone could not be used. Another app may have it.' }); return }
@@ -96,7 +96,7 @@ export function recorder({ media, Recorder, now, date = () => new Date(), on, ke
     if (theirs) {
       let m = null; try { m = await mix([s, theirs]) } catch (e) { }
       if (me !== turn) { m?.close(); return }
-      if (m) mixer = m; else { release(theirs); screen = theirs = null; lost = unshared() }
+      if (!m) { free(); go('idle', { why: unshared(), alone: true }); return } mixer = m;
     }
     const f = format(t => Recorder.isTypeSupported(t)); parts = []; why = ''; before = 0; from = null;
     try {
@@ -106,7 +106,7 @@ export function recorder({ media, Recorder, now, date = () => new Date(), on, ke
     from = now();
     for (const t of s.getAudioTracks()) { t.onended = () => { cut('the microphone was interrupted'); if (rec && rec.state !== 'inactive') rec.stop() }; t.onmute = () => pause('The microphone was taken away for a moment, so the recording is paused. Press Resume to go on.') }
     for (const t of theirs?.getTracks() ?? []) t.onended = unheard;
-    go('recording', { stream: s, screen: theirs, why: lost }); if (theirs?.getTracks().some(t => t.readyState === 'ended')) unheard();
+    go('recording', { stream: s, screen: theirs }); if (theirs?.getTracks().some(t => t.readyState === 'ended')) unheard();
   }
   function pause(why = '') { if (state !== 'recording') return; rec.pause(); hold(); go('paused', { why: why || lost }) }
   function resume() { if (state !== 'paused') return; rec.resume(); from = now(); go('recording', { stream, screen, why: lost }) }
