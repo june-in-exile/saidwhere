@@ -18,6 +18,8 @@ If you have both, add the transcript here, and the recording in the summary with
 
 - **Said Where?** asks the AI and opens the result. **Open Summary** brings it back later without asking again.
 
+The title, the date and the attendees are filled in for you where they are known: from the name of the transcript's file, the date of a recording made here, the podcast, and the speakers. Click them in the summary to change them.
+
 The last meeting, with its transcript and summary, comes back when you open the page again. Only the recording has to be loaded anew.
 
 ## Without an API key
@@ -75,9 +77,9 @@ The browser asks what to share, because it gives the sound only together with a 
 
 - **A meeting in a browser tab**, such as Google Meet: choose its tab, and turn on the audio in that window.
 - **A meeting in an app of its own**, such as Zoom or Teams: choose the whole screen, and turn on the audio. On a Mac this needs a recent macOS and browser, and the system may ask you to allow the browser to record the screen.
-- **A meeting around one table**: cancel that window. Then only the microphone is recorded, and the page says so.
+- **A meeting around one table**: cancel that window, then press **Mic Only**.
 
-If you share something without its audio, nothing is recorded, and the page says why. If the sharing ends during the meeting, the microphone goes on alone and the page says from when. Wear headphones, or the microphone may pick up the others a second time. Phones, Safari and Firefox don't give the computer's sound, so there only the microphone is recorded.
+If you cancel, or share something without its audio, nothing is recorded. The page says so, and you can choose again or go on with the microphone only. If the sharing ends during the meeting, the microphone goes on alone and the page says from when. Wear headphones, or the microphone may pick up the others a second time. Phones, Safari and Firefox don't give the computer's sound, so there only the microphone is recorded.
 
 You can pause, and go to another tab meanwhile: the time in the bar on top leads back. On a phone, keep the screen on, because locking it can stop the recording. If the microphone is taken away, for example by a call, the page pauses or stops and keeps what it has.
 
@@ -94,13 +96,13 @@ While one tab works on a recording, other tabs don't show it and can't delete it
 
 When the page was opened from disk, a recording is only in this tab, and a reload loses it. Download it if you want to keep it. The page warns you before you leave.
 
-Until you have stopped and chosen, the other boxes are locked, except the summary and the details.
+Until you have stopped and chosen, the other boxes are locked, except the summary.
 
 ## Importing a podcast
 
 **Import a podcast**, in the Recording box, takes a link from Apple Podcasts or the address of a show's RSS feed. A link to an episode goes straight to it, and a link to a show lists its episodes. Apple gives the latest 200, a feed all that are in it. Links from Spotify and YouTube don't work, because those sites don't let other pages read them.
 
-The page downloads the episode into this tab and then goes on as with [a recording you add](#starting-from-a-recording). Its title and date go under **Meeting Details**. The next import replaces them, but nothing you wrote yourself. A reload loses the audio, so choose **Download** if you want to keep it.
+The page downloads the episode into this tab and then goes on as with [a recording you add](#starting-from-a-recording). Its title and date are those of the meeting. You can change them in the summary. A reload loses the audio, so choose **Download** if you want to keep it.
 
 Many shows don't let web pages read their audio. The page then says so: download the episode from the show's site or a podcast app, and choose the file as your recording.
 

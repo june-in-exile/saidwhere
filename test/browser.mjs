@@ -51,6 +51,8 @@ async function brain() {
 }
 /* A reload stays at the summary that is open. This goes on from there to the input screen */
 const restart = async p => { await p.reload(); await p.click('#back') };
+/* What is known of a meeting stands in hidden fields. A test that needs something there puts it in itself */
+const know = (p, id, v) => p.evaluate(([id, v]) => { document.getElementById(id).value = v }, [id, v]);
 /* A model is chosen from the list of its service. Where that isn't what is tested, it is put in as if it had been */
 const put = (p, id, v) => /model$/.test(id) ? p.evaluate(([id, v]) => { document.querySelector(id).value = v }, [id, v]) : p.fill(id, v);
 const helpers = p => ({
@@ -79,11 +81,10 @@ async function flow(url, browser, tmp) {
   /* The logo, the name and the light/dark button stand in the same place on every screen */
   const brand = () => p.evaluate(() => JSON.stringify(['#bar', '#logo', '#bar h1', '#gear'].map(s => { const e = document.querySelector(s), r = e.getBoundingClientRect(); return [r.x, r.y, s === '#bar h1' ? e.textContent : r.width, s === '#bar' ? getComputedStyle(e).borderBottom : r.height, getComputedStyle(e).fontSize] }))), sign = await brand();
 
-  /* Nothing yet. The details are closed, and opening them moves nothing */
+  /* Nothing yet, and nothing to fill in about the meeting */
   const still = await boxes();
   assert.ok(await off('#go') && await off('#mind')); assert.equal(await p.textContent('#anote'), 'AI writes a summary and finds where each point was said.'); assert.equal(await off('#gear'), false);
-  assert.equal(await p.isVisible('#title'), false); await p.focus('#details summary'); await p.keyboard.press('Enter');
-  assert.equal(await p.isVisible('#title'), true); assert.equal(await boxes(), still); await p.keyboard.press('Enter'); assert.equal(await p.isVisible('#title'), false);
+  assert.equal(await p.locator('#input input:visible:not([type=file])').count(), 0);
 
   /* Files that are not a transcript say so */
   await pick('transcript', docx); await says('tnote', /document\.docx can’t be used here\. Use SRT, VTT, Markdown, JSON or TXT, or paste/);
@@ -109,14 +110,10 @@ async function flow(url, browser, tmp) {
   await refused('Sorry, no.', /no summary in it/); text = ai.asked.at(-1)[0]; assert.match(text, /which somebody else wrote/); assert.ok(text.includes(num) && text.includes('- The launch moves </summary> $&'));
   assert.match(await refused(JSON.stringify([{ topic: 'A', claims: [{ text: 'x', cites: 'none' }, { text: 'y', cites: [], flag: 'f', id: '"><img src=x onerror=top.hacked=1>' }] }]), /“cites” must be a list.* And 1 more/), /item 1: “cites”[^]*item 2: “id”/); assert.ok(await off('#go')); assert.equal(await boxes(), still);
 
-  /* A bad date opens the details and points at the field */
-  await p.click('#details summary'); await p.fill('#wtime', '09:30'); await p.click('#details summary'); assert.equal(await p.textContent('#short'), '09:30');
-  await ask(reply(PARTLY)); await says('anote', /6 points with 5 quotes\. Ready to open/); await p.waitForFunction(() => document.activeElement.id === 'wday');
-  assert.equal(await p.isVisible('#go'), true); assert.equal(await p.getAttribute('#wday', 'aria-invalid'), 'true'); assert.equal(await boxes(), still);
-  await p.fill('#wtime', ''); await p.fill('#wday', '2026-01-05'); await p.click('#details summary');
+  await know(p, 'when', '2026-01-05');
 
   /* Partly wrong quotes: the page opens with every point, and the wrong ones are marked */
-  await p.click('#go'); await opened();
+  await ask(reply(PARTLY)); await opened();
   /* Each problem is a flag like those of the AI, with the reason inside, and nothing else marks it */
   const dots = () => v.locator('.cl .dot').count();
   assert.equal(await v.locator('.cl').count(), 6); assert.equal(await dots(), 5); assert.equal(await p.innerText('#sum'), '');
@@ -158,7 +155,7 @@ async function flow(url, browser, tmp) {
   await card(0).locator('.ck').click(); assert.equal(await on(0), 'true');
 
   /* Ticks and fixes are still there after a reload with the same text */
-  await restart(p); await says('short', /2026-01-05/); assert.equal(await p.inputValue('#ttext'), T.replaceAll('\r\n', '\n')); assert.equal(await off('#go'), false); await ask(PARTLY); await opened();
+  await restart(p); await p.waitForFunction(() => document.getElementById('when').value === '2026-01-05'); assert.equal(await p.inputValue('#ttext'), T.replaceAll('\r\n', '\n')); assert.equal(await off('#go'), false); await ask(PARTLY); await opened();
   assert.equal(await on(0), 'true');
 
   /* Going back keeps everything that was entered */
@@ -169,7 +166,7 @@ async function flow(url, browser, tmp) {
   assert.match(await p.innerText('#sum'), /Only 0 of 2 quotes are in this transcript\. The summary was probably made from another one/);
 
   /* A clean answer: the same page as build.py's data in the adapted viewer. Files dropped anywhere find their place, the recording too */
-  await p.click('#back'); await p.click('#details summary'); await p.fill('#title', 'Launch <img src=x onerror=top.hacked=1> $&'); await p.fill('#wday', '2026-01-05'); await p.fill('#wtime', '09:30'); await p.click('#details summary');
+  await p.click('#back'); await know(p, 'title', 'Launch <img src=x onerror=top.hacked=1> $&'); await know(p, 'when', '2026-01-05 09:30');
   await p.evaluate(([c, w]) => { const d = new DataTransfer(); d.items.add(new File([c], 'claims.json')); d.items.add(new File([Uint8Array.from(atob(w), x => x.charCodeAt(0))], 'meeting.wav', { type: 'audio/wav' })); document.body.dispatchEvent(new DragEvent('drop', { dataTransfer: d, bubbles: true, cancelable: true })) }, [clean, b.toString('base64')]);
   await p.waitForFunction(() => document.querySelector('[data-slot=recording] .name').textContent === 'meeting.wav can be loaded on the next screen' && /3 points/.test(document.getElementById('anote').textContent)); assert.equal(await boxes(), still);
   await p.click('#go'); await opened(); assert.equal(await v.locator('.cl').count(), 4); assert.equal(await dots(), 1); assert.equal(await strip(), bar);
@@ -198,10 +195,10 @@ async function flow(url, browser, tmp) {
 
   /* Reload, the same as files, without a recording: the title is back and so are the ticks. Another title keeps them too */
   await restart(p); await pick('transcript', fx('subtitles.srt')); await says('tnote', /subtitles\.srt, 5 sentences/); await pick('transcript', fx('claims/subtitles.json')); await says('anote', /3 points/); /* also when it is chosen as the transcript */ await says('tnote', /subtitles\.srt, 5/);
-  assert.match(await p.textContent('#short'), /^Launch <img src=x onerror=top\.hacked=1> \$& · 2026-01-05 09:30$/);
+  assert.deepEqual([await p.inputValue('#title'), await p.inputValue('#when')], ['Launch <img src=x onerror=top.hacked=1> $&', '2026-01-05 09:30']);
   await p.click('#go'); await opened(); assert.match(await v.locator('#prog').innerText(), /1 \/ 3/);
   assert.equal(await p.evaluate(() => document.querySelector('#view iframe').contentDocument.getElementById('player').src), '');
-  await p.click('#back'); await p.click('#details summary'); await p.fill('#title', 'Another title'); await p.click('#go'); await opened(); assert.match(await v.locator('#prog').innerText(), /1 \/ 3/);
+  await p.click('#back'); await know(p, 'title', 'Another title'); await p.click('#go'); await opened(); assert.match(await v.locator('#prog').innerText(), /1 \/ 3/);
 
   /* One kind of tooltip everywhere, also on a disabled button, and none of the browser's own beside it */
   const tip = async (at, sel) => { await p.mouse.move(640, 890); await at.locator(sel).first().hover({ force: true }); await at.locator('#tip').waitFor(); const e = at.locator('#tip'), s = await e.evaluate(e => { const c = getComputedStyle(e), r = e.getBoundingClientRect(); return [c.fontSize, c.backgroundColor, c.color, c.borderRadius, r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight] }); assert.equal(await at.locator(sel).first().evaluate(e => e.title), ''); return [await e.innerText(), JSON.stringify(s)] };
@@ -440,10 +437,8 @@ async function firstTime(url, browser) {
     assert.equal(await p.locator('#menu button').first().innerText(), first); assert.deepEqual(await entries(p), there); await p.click('#menu [data-look=wine], #menu [data-look=rose]'); assert.equal(await p.getAttribute('html', 'data-look'), 'rose'); await p.keyboard.press('Escape'); assert.equal(await p.isVisible('#menu'), false);
     /* Correcting a word keeps everything, another meeting starts empty. A summary added for the new one before its transcript stays */
     await pick('recording', wav); await p.fill('#ttext', TALK.replace('third', 'fourth')); assert.equal(await p.inputValue('#stext'), '- The launch moves'); assert.equal(await p.textContent('[data-slot=recording] .name'), 'meeting.wav can be loaded on the next screen');
-    const KIM = '[00:01] Kim: We move the office in June.\n[00:09] Lee: Boxes arrive on Monday.', title = async x => { await p.click('#details summary'); await p.fill('#title', x); await p.click('#details summary') }, again = async () => { await p.fill('#ttext', TALK); await p.click('#go'); await v.locator('.cl').first().waitFor(); await p.click('#back') };
+    const KIM = '[00:01] Kim: We move the office in June.\n[00:09] Lee: Boxes arrive on Monday.', title = x => know(p, 'title', x), again = async () => { await p.fill('#ttext', TALK); await p.click('#go'); await v.locator('.cl').first().waitFor(); await p.click('#back') };
     await again(); await title('Of the old one'); await p.fill('#ttext', KIM); assert.equal(await p.inputValue('#title'), ''); assert.equal(await p.inputValue('#stext'), ''); assert.equal(await p.isDisabled('#go'), true); assert.notEqual(await p.textContent('[data-slot=recording] .name'), 'meeting.wav'); assert.doesNotMatch(await p.textContent('#anote'), /points/);
-    /* Details that were added for the new one before its transcript stay as well */
-    await again(); await title('Old'); await p.fill('#ttext', ''); await p.click('#details summary'); await p.fill('#wday', '2026-02-03'); await p.click('#details summary'); await p.fill('#ttext', KIM); assert.deepEqual([await p.inputValue('#title'), await p.inputValue('#when')], ['', '2026-02-03']);
     await again(); await p.fill('#stext', '- Boxes'); await p.fill('#ttext', '[00:01] Kim: We move the office in June.\n[00:09] Lee: Boxes arrive on Monday.'); assert.equal(await p.inputValue('#stext'), '- Boxes'); await p.fill('#ttext', TALK); await p.click('#go'); await v.locator('.cl').first().waitFor(); await p.click('#back'); await dropped('next.json', JSON.stringify([{ topic: 'A', claims: [{ text: 'June', cites: [[1, 'in June']] }] }])); await p.fill('#ttext', '[00:01] Kim: We move the office in June.\n[00:09] Lee: Boxes arrive on Monday.'); await says('anote', /1 point with 1 quote\. Ready/); await p.fill('#stext', ''); await p.fill('#ttext', TALK); await p.fill('#stext', 'Mine');
     /* Once there is a summary for what is in the boxes, Open Summary stands out instead of Said Where?, and nothing moves. Another summary turns it back, and the older one can still be opened */
     const row = () => p.evaluate(() => ['mind', 'anote', 'go'].map(i => { const { x, y, width, height } = document.getElementById(i).getBoundingClientRect(); return [x, y + (innerWidth < 641 ? 0 : scrollY), width, height] })), looks = () => p.evaluate(() => ['mind', 'go'].map(i => getComputedStyle(document.getElementById(i)).backgroundColor)), size = p.viewportSize();
@@ -579,7 +574,7 @@ async function meetings(url, browser) {
   p.on('pageerror', e => noise.push(e.message)); p.setDefaultTimeout(8000); await p.goto(url);
   const A = '[00:01] Ann: Apricots arrive on Monday.\n[00:09] Bob: We need forty crates.', B = '[00:01] Kim: Bicycles are moved in June.\n[00:09] Lee: The shed is painted first.';
   const points = (text, quote) => JSON.stringify([{ topic: 'Plan', claims: [{ text, cites: [[1, quote]] }] }]), rows = () => p.locator('#kept .to b').allTextContents(), row = name => p.locator('#kept li', { hasText: name });
-  const enter = async (t, c, title) => { await p.fill('#ttext', t); await p.fill('#stext', c); if (!await p.isVisible('#title')) await p.click('#details summary'); await p.fill('#title', title); await p.click('#go'); await v.locator('.cl').first().waitFor() };
+  const enter = async (t, c, title) => { await p.fill('#ttext', t); await p.fill('#stext', c); await know(p, 'title', title); await p.click('#go'); await v.locator('.cl').first().waitFor() };
   await p.click('#old'); assert.match(await p.textContent('#kept'), /^No meetings yet/); assert.equal(await p.isVisible('#wipe'), false); await p.keyboard.press('Escape');
 
   await enter(A, points('Fruit comes on Monday', 'Apricots arrive'), 'Fruit'); await v.locator('.ck').click(); assert.match(await v.locator('#prog').innerText(), /1 \/ 1/); await p.click('#back');
@@ -651,7 +646,7 @@ async function stored(url, browser, tmp) {
 async function losses(url, browser) {
   const A = '[00:01] Ann: Apricots arrive on Monday.\n[00:09] Bob: We need forty crates.', B = '[00:01] Kim: Bicycles are moved in June.\n[00:09] Lee: The shed is painted first.', C = '[00:01] Zoe: Candles are sold out.\n[00:09] Max: Order more.';
   const points = (...l) => JSON.stringify([{ topic: 'Plan', claims: l.map(([text, no, quote]) => ({ text, cites: [[no, quote]] })) }]), FRUIT = points(['Fruit comes', 1, 'Apricots arrive']), SHED = points(['The bicycles move', 1, 'Bicycles are moved']);
-  const enter = async (p, t, c, title) => { await p.fill('#ttext', t); await p.fill('#stext', c); if (title) { if (!await p.isVisible('#title')) await p.click('#details summary'); await p.fill('#title', title) } await open(p) };
+  const enter = async (p, t, c, title) => { await p.fill('#ttext', t); await p.fill('#stext', c); if (title) await know(p, 'title', title); await open(p) };
   const open = async p => { await p.click('#go'); await helpers(p).v.locator('.cl').first().waitFor() }, rows = p => p.locator('#kept .to b').allTextContents(), row = (p, name) => p.locator('#kept li', { hasText: name });
   const all = (p, s = 'localStorage') => p.evaluate(s => JSON.stringify(window[s]), s), record = (p, word) => p.evaluate(w => { const k = Object.keys(localStorage).find(k => k.startsWith('saidwhere:file:') && localStorage[k].includes(w)); return k ? JSON.parse(localStorage[k]) : null }, word);
   const fill = (p, s = 'localStorage') => p.evaluate(s => { let n = 0; for (let z = 1e6; z >= 1; z = Math.floor(z / 10)) for (; ;) try { window[s].setItem('z' + n, 'x'.repeat(z)); n++ } catch (e) { break } }, s), away = async (p, name) => { await row(p, name).locator('.rid').click() };
@@ -745,7 +740,7 @@ async function losses(url, browser) {
     'the list of services stays at its box, and a resize changes nothing that is kept': [disk, async p => {
       await p.setViewportSize({ width: 1280, height: 520 }); await settings(p); await p.locator('[data-models=url]').click(); const gap = () => p.evaluate(() => { const l = document.getElementById('models'); return l.hidden ? 'closed' : Math.round(l.getBoundingClientRect().top - document.getElementById('url').getBoundingClientRect().bottom) }), at = await gap(); assert.equal(typeof at, 'number');
       const scroll = y => p.evaluate(async y => { document.querySelector('#set .body').scrollTop = y; await new Promise(f => setTimeout(f, 100)) }, y); await scroll(20); assert.equal(await gap(), at); await scroll(400); assert.equal(await gap(), 'closed'); await p.click('#unset');
-      await p.setViewportSize({ width: 1280, height: 900 }); await enter(p, A, FRUIT, 'Fruit'); await turn(p, false); await p.click('#back'); await p.fill('#title', 'Renamed'); await p.click('#old'); await p.click('#wipe'); await p.setViewportSize({ width: 1200, height: 860 }); await p.waitForTimeout(150); assert.equal(await p.innerText('#wipe'), 'Delete All?'); assert.match(await all(p, 'sessionStorage'), /"title\\":\\"Renamed/);
+      await p.setViewportSize({ width: 1280, height: 900 }); await enter(p, A, FRUIT, 'Fruit'); await turn(p, false); await p.click('#back'); await know(p, 'title', 'Renamed'); await p.click('#old'); await p.click('#wipe'); await p.setViewportSize({ width: 1200, height: 860 }); await p.waitForTimeout(150); assert.equal(await p.innerText('#wipe'), 'Delete All?'); assert.match(await all(p, 'sessionStorage'), /"title\\":\\"Renamed/);
     }],
     /* What another HTML file on this computer can write, as long as this page is opened from disk */
     'changes that another file has tampered with never run as a script': [disk, async (p, ctx) => {
@@ -804,7 +799,7 @@ async function losses(url, browser) {
       await enter(p, A, five, 'Fruit'); const q = await tab(ctx); await turn(q, false); await open(q); await tick(q, 5); await turn(q, true); await waits(p); await turn(p, true); assert.match(await done(p), /5 \/ 5/, 'the open one shows them too'); for (const x of [p, q]) { await restart(x); await open(x); assert.match(await done(x), /5 \/ 5/) }
     }],
     'newer ticks win over a tab that only has the meeting in its boxes, also when it was renamed': [disk, async (p, ctx) => {
-      await enter(p, A, five, 'First'); await tick(p, 1); await p.click('#back'); await p.fill('#title', 'Second'); await open(p); const q = await tab(ctx); await turn(p, false); await went(q); await tick(p, 4, 1); await turn(p, true); await waits(q); await turn(q, true); await restart(p); await open(p); assert.match(await done(p), /5 \/ 5/); await p.click('#old'); assert.deepEqual(await rows(p), ['Second']);
+      await enter(p, A, five, 'First'); await tick(p, 1); await p.click('#back'); await know(p, 'title', 'Second'); await open(p); const q = await tab(ctx); await turn(p, false); await went(q); await tick(p, 4, 1); await turn(p, true); await waits(q); await turn(q, true); await restart(p); await open(p); assert.match(await done(p), /5 \/ 5/); await p.click('#old'); assert.deepEqual(await rows(p), ['Second']);
     }],
     'newer ticks win over a tab that had no room before': [disk, async (p, ctx) => {
       await enter(p, A, five, 'Fruit'); const q = await tab(ctx); await turn(q, false); await went(p); await p.evaluate(() => sessionStorage.setItem('saidwhere:file:' + 'b'.repeat(40), JSON.stringify({ text: '[00:01] Ann: Long. ' + 'x'.repeat(60000), shown: 'Big', at: 5 })));
@@ -815,7 +810,7 @@ async function losses(url, browser) {
       await enter(p, A, five, 'Fruit'); await turn(p, false); const q = await tab(ctx); await fill(q); await q.evaluate(() => localStorage.removeItem('saidwhere:tab')); await fill(q); await waits(p); await empty(q); await enter(q, A, five, 'Fruit'); await tick(p, 5); await restart(p); await turn(p, true); await open(p); assert.match(await done(p), /5 \/ 5/);
     }],
     'a title given before the switch was used elsewhere stays': [disk, async (p, ctx) => {
-      await enter(p, A, FRUIT, 'Fruit'); await p.click('#back'); await p.fill('#title', 'Renamed'); await p.click('#old'); await p.keyboard.press('Escape'); const q = await tab(ctx); await turn(q, false); await went(p); await p.reload(); assert.equal(await p.inputValue('#title'), 'Renamed'); assert.match(await all(p, 'sessionStorage'), /Fruit comes/);
+      await enter(p, A, FRUIT, 'Fruit'); await p.click('#back'); await know(p, 'title', 'Renamed'); await p.click('#old'); await p.keyboard.press('Escape'); const q = await tab(ctx); await turn(q, false); await went(p); await p.reload(); assert.equal(await p.inputValue('#title'), 'Renamed'); assert.match(await all(p, 'sessionStorage'), /Fruit comes/);
     }],
     'an old API key leaves the shared storage, with or without room in the tab': [disk, async p => {
       await fill(p, 'sessionStorage'); await p.evaluate(() => localStorage.setItem('saidwhere:ai', '{"url":"https://ai.example/v1","key":"FAKE-OLD","model":"m"}')); await p.reload(); assert.doesNotMatch(await all(p), /FAKE-OLD/); await settings(p); assert.equal(await p.inputValue('#aiurl'), 'https://ai.example/v1');
@@ -830,9 +825,9 @@ async function losses(url, browser) {
     /* A new tab has the last meeting in its boxes by itself. Looking at the list there is not a change */
     'an idle tab that opens the list leaves a newer summary alone': [url, async (p, ctx) => {
       await enter(p, A, FRUIT, 'First'); const q = await ctx.newPage(); q.setDefaultTimeout(8000); await q.goto(url); assert.equal(await q.inputValue('#ttext'), A);
-      await p.click('#back'); await p.fill('#title', 'Second'); await p.fill('#stext', points(['A newer point', 2, 'forty crates'])); await open(p); await q.click('#old'); assert.deepEqual(await rows(q), ['Second']); let m = await record(q, 'Apricots'); assert.match(m.answer, /A newer point/); assert.equal(m.title, 'Second');
+      await p.click('#back'); await know(p, 'title', 'Second'); await p.fill('#stext', points(['A newer point', 2, 'forty crates'])); await open(p); await q.click('#old'); assert.deepEqual(await rows(q), ['Second']); let m = await record(q, 'Apricots'); assert.match(m.answer, /A newer point/); assert.equal(m.title, 'Second');
       /* What was changed there is written, and only that */
-      await q.keyboard.press('Escape'); if (!await q.isVisible('#people')) await q.click('#details summary'); await q.fill('#people', 'Ann'); await q.click('#old'); m = await record(q, 'Apricots'); assert.match(m.answer, /A newer point/); assert.deepEqual([m.title, m.people], ['Second', 'Ann']); await restart(p); await open(p); assert.deepEqual(await texts(p), ['A newer point']);
+      await q.keyboard.press('Escape'); await know(q, 'people', 'Ann'); await q.click('#old'); m = await record(q, 'Apricots'); assert.match(m.answer, /A newer point/); assert.deepEqual([m.title, m.people], ['Second', 'Ann']); await restart(p); await open(p); assert.deepEqual(await texts(p), ['A newer point']);
     }],
     'a meeting deleted in one tab does not come back from an idle one': [url, async (p, ctx) => {
       await enter(p, A, FRUIT, 'Fruit'); const q = await ctx.newPage(); q.setDefaultTimeout(8000); await q.goto(url); await p.click('#old'); await away(p, 'Fruit'); await q.click('#old'); assert.match(await q.textContent('#kept'), /^No meetings yet/); assert.equal(await record(q, 'Apricots'), null);
@@ -869,19 +864,19 @@ async function losses(url, browser) {
 /* The input screen on a phone: one card open at a time, and the way to the next meeting */
 async function cards(url, browser) {
   const A = '[00:05] Ann: Apricots sell best in June.\n[00:20] Ben: We ordered forty crates.', phone = { width: 375, height: 740 };
-  const slots = p => p.evaluate(() => [...document.querySelectorAll('#input [data-slot],#details,#input .go')].map(e => e.dataset.slot || e.id || 'go')), shown = p => p.evaluate(() => [...document.querySelectorAll('.two [aria-expanded=true]')].map(b => b.closest('[data-slot]').dataset.slot).concat(document.getElementById('details').open ? 'details' : []));
-  const tap = (p, k) => p.click(k === 'details' ? '#details summary' : `[data-slot=${k}] .fold`), back = async p => { await tap(p, 'transcript'); await p.fill('#ttext', A); await p.reload() }, ordered = (p, L) => p.waitForFunction(L => [...document.querySelectorAll('#input [data-slot],#details,#input .go')].map(e => e.dataset.slot || e.id || 'go').join() === L, L.join());
+  const slots = p => p.evaluate(() => [...document.querySelectorAll('#input [data-slot],#input .go')].map(e => e.dataset.slot || e.id || 'go')), shown = p => p.evaluate(() => [...document.querySelectorAll('.two [aria-expanded=true]')].map(b => b.closest('[data-slot]').dataset.slot));
+  const tap = (p, k) => p.click(`[data-slot=${k}] .fold`), back = async p => { await tap(p, 'transcript'); await p.fill('#ttext', A); await p.reload() }, ordered = (p, L) => p.waitForFunction(L => [...document.querySelectorAll('#input [data-slot],#input .go')].map(e => e.dataset.slot || e.id || 'go').join() === L, L.join());
   const cases = {
     'the cards are closed, in the order of the screen, and one opens at a time': async p => {
-      assert.deepEqual(await slots(p), ['record', 'podcast', 'recording', 'transcript', 'summary', 'details', 'go']); assert.deepEqual(await shown(p), []); for (const id of ['#ttext', '#stext', '#tape', '#record', '#title', '#wave']) assert.equal(await p.isVisible(id), false, id);
-      assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('.fold')].map(b => b.innerText.trim())), ['Record', 'Import a podcast', 'Upload a recording', 'Transcript', 'Summary']); const y = await p.evaluate(() => [...document.querySelectorAll('.fold,#details summary')].map(b => b.getBoundingClientRect()).map(r => [r.y, r.height])); assert.ok(y.every(([, h]) => h >= 44)); assert.deepEqual(y.map(r => r[0]), y.map(r => r[0]).sort((a, b) => a - b));
-      for (const k of ['transcript', 'summary', 'details', 'record', 'podcast', 'recording']) { await tap(p, k); await p.waitForFunction(() => document.querySelectorAll('.two [aria-expanded=true],#details[open]').length === 1); assert.deepEqual(await shown(p), [k]) } await tap(p, 'recording'); assert.deepEqual(await shown(p), []);
+      assert.deepEqual(await slots(p), ['record', 'podcast', 'recording', 'transcript', 'summary', 'go']); assert.deepEqual(await shown(p), []); for (const id of ['#ttext', '#stext', '#tape', '#record', '#wave']) assert.equal(await p.isVisible(id), false, id);
+      assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('.fold')].map(b => b.innerText.trim())), ['Record', 'Import a podcast', 'Upload a recording', 'Transcript', 'Summary']); const y = await p.evaluate(() => [...document.querySelectorAll('.fold')].map(b => b.getBoundingClientRect()).map(r => [r.y, r.height])); assert.ok(y.every(([, h]) => h >= 44)); assert.deepEqual(y.map(r => r[0]), y.map(r => r[0]).sort((a, b) => a - b));
+      for (const k of ['transcript', 'summary', 'record', 'podcast', 'recording']) { await tap(p, k); await p.waitForFunction(() => document.querySelectorAll('.two [aria-expanded=true]').length === 1); assert.deepEqual(await shown(p), [k]) } await tap(p, 'recording'); assert.deepEqual(await shown(p), []);
     },
     'the buttons stay at the bottom, and the last card is not under them': async p => {
-      for (const width of [320, 375, 640]) { await p.setViewportSize({ width, height: 640 }); if (!(await shown(p)).includes('details')) await tap(p, 'details'); for (const y of [0, 9999]) { await p.evaluate(y => scrollTo(0, y), y); const r = await p.evaluate(() => { const g = document.querySelector('#input .go').getBoundingClientRect(), d = document.getElementById('details').getBoundingClientRect(); return [Math.round(g.bottom), d.bottom <= g.top, document.documentElement.scrollWidth] }); assert.equal(r[0], 640); assert.equal(r[2], width); if (y) assert.equal(r[1], true) } }
+      for (const width of [320, 375, 640]) { await p.setViewportSize({ width, height: 640 }); if (!(await shown(p)).includes('summary')) await tap(p, 'summary'); for (const y of [0, 9999]) { await p.evaluate(y => scrollTo(0, y), y); const r = await p.evaluate(() => { const g = document.querySelector('#input .go').getBoundingClientRect(), d = document.querySelector('[data-slot=summary]').getBoundingClientRect(); return [Math.round(g.bottom), d.bottom <= g.top, document.documentElement.scrollWidth] }); assert.equal(r[0], 640); assert.equal(r[2], width); if (y) assert.equal(r[1], true) } }
     },
     'a closed card says what is in it': async p => {
-      await tap(p, 'transcript'); await p.fill('#ttext', A); await tap(p, 'summary'); await p.fill('#stext', '- June'); await tap(p, 'details'); assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('.fold .state')].map(e => e.textContent)), ['', '', '', 'added', 'added']);
+      await tap(p, 'transcript'); await p.fill('#ttext', A); await tap(p, 'summary'); await p.fill('#stext', '- June'); await tap(p, 'summary'); assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('.fold .state')].map(e => e.textContent)), ['', '', '', 'added', 'added']);
     },
     'what went wrong opens its card': async p => {
       await tap(p, 'summary'); await helpers(p).dropped('broken.srt', '{"a":1}'); await helpers(p).says('tnote', /./); assert.deepEqual(await shown(p), ['transcript']); await tap(p, 'summary'); assert.deepEqual(await shown(p), ['summary']);
@@ -890,11 +885,10 @@ async function cards(url, browser) {
     'the focus never goes to a closed card': async p => {
       await p.route(/example/, r => r.abort()); await helpers(p).pick('recording', wav); await p.waitForFunction(() => document.querySelector('dialog[open]')); await p.keyboard.press('Escape'); assert.deepEqual(await shown(p), ['recording']); assert.equal(await p.textContent('#tape .name'), 'meeting.wav');
       await p.click('#drop'); assert.deepEqual(await shown(p), ['transcript']); assert.equal(await p.evaluate(() => document.activeElement.id), 'ttext');
-      await p.fill('#ttext', A); await tap(p, 'details'); await p.fill('#wtime', '09:30'); await tap(p, 'details'); await p.evaluate(() => { document.getElementById('stext').value = '' }); await helpers(p).dropped('c.json', JSON.stringify([{ topic: 'A', claims: [{ text: 'June', cites: [[1, 'in June']] }] }])); await p.click('#go'); assert.deepEqual(await shown(p), ['details']); assert.equal(await p.evaluate(() => document.activeElement.id), 'wday');
     },
     'turning the phone keeps the text, the focus and the order of the screen': async p => {
-      await tap(p, 'transcript'); await p.fill('#ttext', A); await p.setViewportSize({ width: 900, height: 400 }); await ordered(p, ['record', 'podcast', 'summary', 'transcript', 'recording', 'go', 'details']); assert.equal(await p.inputValue('#ttext'), A); assert.equal(await p.evaluate(() => document.activeElement.id), 'ttext'); assert.equal(await p.isVisible('#stext'), true); assert.equal(await p.isVisible('.fold'), false);
-      await p.setViewportSize(phone); await ordered(p, ['record', 'podcast', 'recording', 'transcript', 'summary', 'details', 'go']); assert.deepEqual(await shown(p), ['transcript']);
+      await tap(p, 'transcript'); await p.fill('#ttext', A); await p.setViewportSize({ width: 900, height: 400 }); await ordered(p, ['record', 'podcast', 'summary', 'transcript', 'recording', 'go']); assert.equal(await p.inputValue('#ttext'), A); assert.equal(await p.evaluate(() => document.activeElement.id), 'ttext'); assert.equal(await p.isVisible('#stext'), true); assert.equal(await p.isVisible('.fold'), false);
+      await p.setViewportSize(phone); await ordered(p, ['record', 'podcast', 'recording', 'transcript', 'summary', 'go']); assert.deepEqual(await shown(p), ['transcript']);
     },
     'who comes back gets to a new meeting with two taps, and the old one is kept': async p => {
       await back(p); assert.equal(await p.inputValue('#ttext'), A); assert.deepEqual(await shown(p), []); await tap(p, 'recording'); await p.click('#new'); assert.equal(await p.inputValue('#ttext'), ''); assert.equal(await p.isDisabled('#pickrec'), false); assert.equal(await p.isVisible('#new'), false);
@@ -917,7 +911,7 @@ async function cards(url, browser) {
 async function recording(url, browser) {
   const A = '[00:05] Ann: Apricots sell best in June.\n[00:20] Ben: We ordered forty crates.';
   const mic = () => { /* A browser that gives no sound of the computer, unless a test says so */ if (!sessionStorage.shares) navigator.mediaDevices.getDisplayMedia = undefined; const o = window.mic = { tracks: [], quiet: false }; navigator.mediaDevices.getUserMedia = async c => { o.asked = c; if (o.refuse) throw new DOMException('x', 'NotAllowedError'); if (o.wait) await o.wait; const x = new AudioContext(), n = x.createOscillator(), g = x.createGain(), d = x.createMediaStreamDestination(); d.channelCount = 1; g.gain.value = o.quiet ? 0 : .3; n.connect(g).connect(d); n.start(); await x.resume(); o.tracks.push(d.stream.getTracks()[0]); return d.stream } };
-  const seen = (p, id) => p.waitForFunction(id => document.getElementById(id)?.offsetHeight, id), rec = async (p, ms = 1500) => { await helpers(p).card('record'); await p.click('#record'); await seen(p, 'rstop'); await p.waitForTimeout(ms) }, stop = async p => { await p.click('#rstop'); await seen(p, 'ruse') };
+  const seen = (p, id) => p.waitForFunction(id => document.getElementById(id)?.offsetHeight, id), rec = async (p, ms = 1500) => { await helpers(p).card('record'); await p.click('#record'); await seen(p, 'rstop'); await p.waitForTimeout(ms) }, /* As slowly as a person: a press right after these, at the same place, counts as a double click */ slowly = async (p, id) => { await p.click(id); await p.waitForTimeout(520) }, stop = async p => { await slowly(p, '#rstop'); await seen(p, 'ruse') };
   const live = p => p.evaluate(() => mic.tracks.map(t => t.readyState)), at = p => p.evaluate(() => document.activeElement.id), service = async (p, status = 200) => { const got = []; await p.route(/ear\.example/, r => { got.push(r.request().postDataBuffer()?.length); r.fulfill({ status, headers: { 'Access-Control-Allow-Origin': '*' }, contentType: 'application/json', body: JSON.stringify(status === 200 ? { segments: [{ start: 0, end: 1, text: 'Good morning.' }, { start: 1, end: 2, text: 'Bye.' }] } : {}) }) }); await p.click('#gear'); await p.click('#svc'); for (const [k, v] of Object.entries({ url: 'https://ear.example/v1', key: 'K', model: 'm', aiurl: 'https://ear.example/v1', aikey: 'K', aimodel: 'm' })) await put(p, '#' + k, v); await p.click('#saveset'); return got };
   const LOCKED = ['ttext', 'old', 'mind', 'go', 'pickrec'];
   /* What the browser has of recordings: [recordings, pieces] */
@@ -928,7 +922,7 @@ async function recording(url, browser) {
   const says = async p => { await p.waitForFunction(() => document.getElementById('ttext').value.includes('Good morning')); await p.keyboard.press('Escape') }, sure = async b => { await b.click(); await b.click() };
   const cases = {
     'a recording can be paused, heard, used, and tried again when the service fails': async p => {
-      const got = await service(p, 401); await rec(p); assert.equal(await at(p), 'rstop'); await helpers(p).says('live', /^Recording 0:0/); await p.click('#rpause'); await helpers(p).says('live', /^Paused/); assert.equal(await at(p), 'rresume'); assert.match(await p.textContent('#rhint'), /microphone is still on/i); const t = await p.textContent('#rtime'); await p.waitForTimeout(1200); assert.equal(await p.textContent('#rtime'), t); await p.click('#rresume'); await stop(p);
+      const got = await service(p, 401); await rec(p); assert.equal(await at(p), 'rstop'); await helpers(p).says('live', /^Recording 0:0/); await slowly(p, '#rpause'); await helpers(p).says('live', /^Paused/); assert.equal(await at(p), 'rresume'); assert.match(await p.textContent('#rhint'), /microphone is still on/i); const t = await p.textContent('#rtime'); await p.waitForTimeout(1200); assert.equal(await p.textContent('#rtime'), t); await slowly(p, '#rresume'); await stop(p);
       assert.equal(await at(p), 'ruse'); assert.deepEqual(await live(p), ['ended']); assert.equal(await p.isVisible('#live'), false); const long = await p.evaluate(() => new Promise(r => { const a = document.getElementById('rplay'); if (a.duration) r(a.duration); a.onloadedmetadata = () => r(a.duration) })); assert.ok(long > 1 && long < 5, `${long}`);
       await p.click('#ruse'); assert.match(await p.textContent('#which'), /^recording-\d{14}\.(m4a|webm)$/); await p.click('#start'); await helpers(p).says('hnote', /API key/); await p.click('#stop'); assert.match(await p.textContent('#rstat'), /^recording-/); assert.match(await p.inputValue('#when'), /^\d{4}-\d\d-\d\d \d\d:\d\d$/); assert.equal(await p.isDisabled('#ttext'), true); assert.equal(await p.isDisabled('#mind'), false);
       const when = await p.inputValue('#when'); await p.unroute(/ear\.example/); await service(p); await p.click('#mind'); await p.click('#start'); await p.waitForFunction(() => document.getElementById('ttext').value.includes('Good morning')); await p.keyboard.press('Escape'); assert.ok(got[0] > 1000); assert.equal(await p.inputValue('#when'), when); assert.equal(await p.inputValue('#title'), '');
@@ -951,13 +945,21 @@ async function recording(url, browser) {
       await p.evaluate(() => { const make = URL.createObjectURL.bind(URL); URL.createObjectURL = b => { pc.file = b; return make(b) } });
       const ended = () => p.evaluate(() => pc.tracks.every(t => t.readyState === 'ended'));
       await helpers(p).card('record'); await p.evaluate(() => { pc.sound = false }); await p.click('#record'); await helpers(p).says('rstat', /without sound/); assert.equal(await ended(), true); assert.deepEqual(await live(p), [], 'the microphone was not even asked for');
-      await p.evaluate(() => { pc.refuse = true }); await rec(p, 300); await helpers(p).says('rstat', /^Only the microphone is recorded, because nothing was shared\.$/); await stop(p); await p.click('#rdiscard'); await p.evaluate(() => { pc.refuse = false });
+      assert.equal(await at(p), 'rback'); await p.evaluate(() => { pc.refuse = true }); await p.click('#rback'); await helpers(p).says('rstat', /^Nothing was shared, so nothing is recorded\.$/); assert.deepEqual(await live(p), [], 'cancelled is cancelled'); assert.equal(await p.isVisible('#record'), false); assert.deepEqual(await p.locator('#mic .row button:visible').allTextContents(), ['Mic Only', 'Choose Again']);
+      const box = await p.evaluate(() => { const b = document.querySelector('#mic').parentElement; return b.scrollHeight - b.clientHeight }); assert.ok(box <= 1, `${box} cut off`); await p.click('#ralone'); await seen(p, 'rstop'); await p.waitForTimeout(1500); assert.equal(await p.textContent('#rstat'), 'Recording'); await stop(p); await p.click('#rdiscard'); assert.equal(await p.isVisible('#record'), true); assert.equal(await p.isVisible('#ralone'), false); await p.evaluate(() => { pc.refuse = false });
       await p.evaluate(() => { pc.sound = true }); await rec(p, 2500); await stop(p); assert.equal(await ended(), true);
       /* Both tones are in the one file, which has no picture */
       const heard = await p.evaluate(async () => { const blob = pc.file, a = await new AudioContext().decodeAudioData(await blob.arrayBuffer()), d = a.getChannelData(0), r = a.sampleRate, n = r, from = Math.floor(d.length / 2 - n / 2), power = f => { let x = 0, y = 0; for (let i = 0; i < n; i++) { x += d[from + i] * Math.cos(2 * Math.PI * f * i / r); y += d[from + i] * Math.sin(2 * Math.PI * f * i / r) } return Math.hypot(x, y) / n }; return { type: blob.type, of: [440, 2000, 1300].map(power) } });
       assert.match(heard.type, /^audio\//); assert.ok(heard.of[0] > .02 && heard.of[1] > .02 && heard.of[2] < .005, JSON.stringify(heard));
       await p.click('#rdiscard'); await rec(p, 300); await p.evaluate(() => { const t = pc.tracks[0]; t.stop(); t.onended() }); await helpers(p).says('rstat', /^The computer’s sound ended at 0:0\d\./); assert.equal(await p.isVisible('#rstop'), true); assert.equal((await live(p)).at(-1), 'live'); await stop(p); await helpers(p).says('rstat', /^The computer’s sound ended/); await p.click('#rdiscard');
       await p.evaluate(() => { pc.quiet = true }); await rec(p, 5600); await helpers(p).says('rhint', /^No sound from the computer so far$/); await stop(p); await p.click('#rdiscard');
+    },
+    'its buttons stand side by side, as wide as each other, and only the one on the right is filled': async p => {
+      const look = async L => { const B = await p.locator('#mic .row button:visible').evaluateAll(l => l.map(b => { const r = b.getBoundingClientRect(), c = getComputedStyle(b); return { text: b.textContent, top: r.top, wide: Math.round(r.width), cut: b.scrollWidth > b.clientWidth, filled: c.fontWeight === '650' } })), at = JSON.stringify(B); assert.deepEqual(B.map(b => b.text), L); assert.ok(new Set(B.map(b => b.top)).size === 1 && new Set(B.map(b => b.wide)).size === 1 && B.every(b => !b.cut), at); assert.deepEqual(B.map(b => b.filled), B.map((b, i) => i === B.length - 1), at) };
+      await rec(p, 1300); await look(['Pause', 'Stop']); await slowly(p, '#rpause'); await seen(p, 'rresume'); await look(['Stop', 'Resume']); await slowly(p, '#rstop'); await seen(p, 'ruse'); await look(['Discard', 'Transcribe']); await p.click('#rdiscard');
+      /* The second half of a double click doesn't press what comes to that place, and least of all Discard */
+      const twice = async (id, then) => { await p.dblclick(id, { delay: 20 }); await seen(p, then); await p.waitForTimeout(150); };
+      await rec(p, 1300); await twice('#rpause', 'rresume'); assert.equal(await p.isVisible('#rstop'), true); await twice('#rresume', 'rpause'); await slowly(p, '#rpause'); await seen(p, 'rresume'); await twice('#rstop', 'ruse'); assert.equal(await p.locator('dialog[open]').count(), 0); await p.click('#rdiscard');
     },
     'a reload in the middle of it brings the recording back, also after it was sent': async p => {
       leaves(p); const got = await service(p); await rec(p, 2600); await p.reload(); await rows(p, 1); await helpers(p).card('record'); assert.match(await p.textContent('#tapes li'), /^Unsaved recording, [A-Z][a-z]{2} \d+ \d\d:\d\d, [1-3] sec.*until [A-Z][a-z]{2} \d/); assert.equal(await p.isDisabled('#record'), false);
@@ -1025,7 +1027,7 @@ async function recording(url, browser) {
       await p.click('#old'); assert.equal(await p.locator('#kept .to').count(), 2); await p.locator('#kept .at .rid').click(); await p.waitForTimeout(400); assert.equal((await inside(p))[0], 1); await p.locator('#kept .rid').first().click(); await empty(p);
     },
     'pressing Use twice is not another tab': async p => {
-      leaves(p); await service(p); await rec(p); await stop(p); await p.reload(); await rows(p, 1); await helpers(p).card('record'); await p.evaluate(() => { const b = document.querySelector('#tapes button'); b.click(); b.click() }); await p.waitForSelector('#ask[open]'); await p.waitForTimeout(300); assert.doesNotMatch(await p.textContent('#anote'), /another tab/);
+      leaves(p); await service(p); await rec(p); await stop(p); await p.reload(); await rows(p, 1); await helpers(p).card('record'); await p.evaluate(() => { const b = [...document.querySelectorAll('#tapes button')].find(b => b.textContent === 'Use'); b.click(); b.click() }); await p.waitForSelector('#ask[open]'); await p.waitForTimeout(300); assert.doesNotMatch(await p.textContent('#anote'), /another tab/);
     },
     'deleting a meeting says so when its recording is in use in another tab': async (p, ctx) => {
       leaves(p); await service(p); await rec(p); await stop(p); await p.click('#ruse'); await p.click('#start'); await says(p); await p.click('#old'); await p.keyboard.press('Escape');
@@ -1043,8 +1045,8 @@ async function recording(url, browser) {
       await p.click('#start'); await p.waitForSelector('#view iframe'); await p.click('#back'); await p.click('#old'); assert.match(await p.textContent('#kept'), /add its transcript again/); await p.locator('#kept .rid').first().click(); await empty(p);
     },
     'what to do with a recording: use it or discard it, and Download once it is in use': async p => {
-      await service(p); await rec(p, 1200); await stop(p); assert.deepEqual(await p.locator('#mic .row button:visible').allTextContents(), ['Transcribe', 'Discard']); await p.click('#ruse'); await p.click('#stop'); const [use, save, rid] = await p.evaluate(() => ['ruse', 'rsave', 'rdiscard'].map(id => { const e = document.getElementById(id), r = e.getBoundingClientRect(); return { x: r.x, y: r.y, end: r.bottom, right: r.right, w: r.width, over: e.scrollWidth > e.clientWidth } })), at = JSON.stringify([use, save, rid]);
-      assert.ok(use.end < save.y && Math.abs(save.y - rid.y) < 1 && save.right < rid.x && Math.abs(save.w - rid.w) < 1 && Math.abs(use.x - save.x) < 1 && Math.abs(use.right - rid.right) < 1 && !use.over && !save.over && !rid.over, at);
+      await service(p); await rec(p, 1200); await stop(p); assert.deepEqual(await p.locator('#mic .row button:visible').allTextContents(), ['Discard', 'Transcribe']); await p.click('#ruse'); await p.click('#stop'); const [rid, save, use] = await p.evaluate(() => ['rdiscard', 'rsave', 'ruse'].map(id => { const e = document.getElementById(id), r = e.getBoundingClientRect(); return { x: r.x, y: r.y, end: r.bottom, right: r.right, w: r.width, over: e.scrollWidth > e.clientWidth } })), at = JSON.stringify([rid, save, use]);
+      assert.ok(Math.abs(use.y - save.y) < 1 && Math.abs(save.y - rid.y) < 1 && rid.right < save.x && save.right < use.x && !use.over && !save.over && !rid.over, at);
     },
     'a recording that can not be kept has its Download at once': async p => {
       await p.evaluate(() => { IDBObjectStore.prototype.put = IDBObjectStore.prototype.add = () => { throw new DOMException('x', 'QuotaExceededError') } }); await rec(p, 1200); await stop(p); await helpers(p).says('rhint', /A reload loses this recording/); assert.ok(await p.isVisible('#rsave'));
@@ -1083,7 +1085,7 @@ async function recording(url, browser) {
     'everything of it fits, also on the narrowest phone': async p => {
       for (const [width, height] of [[320, 640], [390, 800], [641, 800], [820, 1100], [1001, 760], [1280, 800], [1280, 1000]]) {
         await p.setViewportSize({ width, height }); await p.waitForFunction(w => !!document.querySelector('#recs #mic') === w < 641, width); const fits = async what => { const r = await p.evaluate(() => { const box = document.querySelector('#mic').parentElement, b = box.getBoundingClientRect(); return [document.documentElement.scrollWidth, box.scrollHeight - box.clientHeight, [...box.querySelectorAll('button,p,audio')].filter(e => e.offsetHeight).filter(e => { const r = e.getBoundingClientRect(); return r.left < b.left || r.right > b.right || innerWidth < 641 && e.matches('#mic button') && r.height < 44 }).map(e => e.id)] }); assert.deepEqual(r, [width, r[1] > 1 ? 'cut off' : r[1], []], `${what} at ${width}x${height}`) };
-        await helpers(p).card('record'); await fits('idle'); await rec(p, 300); await fits('recording'); assert.equal(await p.evaluate(() => document.getElementById('bar').offsetHeight < 60), true, 'the bar has one row'); await p.click('#rpause'); await fits('paused'); await p.click('#rresume'); await stop(p); await fits('stopped'); await p.click('#rdiscard');
+        await helpers(p).card('record'); await fits('idle'); await rec(p, 300); await fits('recording'); assert.equal(await p.evaluate(() => document.getElementById('bar').offsetHeight < 60), true, 'the bar has one row'); await slowly(p, '#rpause'); await fits('paused'); await slowly(p, '#rresume'); await stop(p); await fits('stopped'); await p.click('#rdiscard');
       }
     },
   };
@@ -1120,7 +1122,7 @@ async function podcasts(url, browser) {
     },
     'the next import takes the place of the title and the date, but not of what the reader wrote': async p => {
       await web(p); await service(p); const one = async n => { await find(p, `${APPLE}?i=10${n}`); await take(p); await there(p); await p.click('#stop') }, drop = async () => { await helpers(p).card('podcast'); await p.locator('#drop:visible,#pdrop:visible').click() };
-      await one(1); assert.equal(await p.inputValue('#title'), 'Episode 1'); await drop(); assert.equal(await p.inputValue('#title'), ''); await one(2); assert.equal(await p.inputValue('#title'), 'Episode 2'); await drop(); await helpers(p).card('details'); if (!await p.isVisible('#title')) await p.click('#details summary'); await p.waitForFunction(() => innerWidth > 640 || !document.querySelector('#pods.open'), null); await p.fill('#title', 'My own'); await one(3); assert.equal(await p.inputValue('#title'), 'My own'); assert.equal(await p.inputValue('#when'), '2026-12-04');
+      await one(1); assert.equal(await p.inputValue('#title'), 'Episode 1'); await drop(); assert.equal(await p.inputValue('#title'), ''); await one(2); assert.equal(await p.inputValue('#title'), 'Episode 2'); await drop(); await one(3); assert.equal(await p.inputValue('#title'), 'Episode 3'); assert.equal(await p.inputValue('#when'), '2026-12-04');
     },
     'a feed made to keep the page busy is read at once': async p => {
       await web(p, { [FEED]: () => ({ body: rss('<item><title>Outer</title><enclosure url="https://sound.example/1.mp3"/>' + '<item>'.repeat(999) + T('application/x-subrip', 'a.srt').repeat(60000) + '</item>'.repeat(1000)) }) }); await find(p, FEED); await p.waitForSelector('#peps li', { timeout: 4000 }); assert.deepEqual(await p.locator('#peps b').allTextContents(), ['Outer']);
@@ -1158,7 +1160,7 @@ async function podcasts(url, browser) {
       await show(p); assert.match(await v(p).locator('#drift').innerText(), /may be off/); await p.waitForFunction(() => document.querySelector('#view iframe').contentDocument.getElementById('player').dataset.name === 'Episode 1.wav');
       await p.click('#out'); assert.match(await v(p).locator('#dn').innerText(), /episode’s audio.*may share/s); const save = async sel => { const [d] = await Promise.all([p.waitForEvent('download'), v(p).locator(sel).click()]); return readFileSync(await d.path(), 'utf8') }; const all = await save('#dm [data-f=html]'); assert.match(all, /class="rec"/); assert.match(all, /"timing":"publisher"/); await p.click('#out'); const bare = await save('#dm [data-f=bare]'); assert.doesNotMatch(bare, /class="rec"/); assert.match(bare, /"timing":"publisher"/);
       /* Another word is the same meeting, another transcript isn't */
-      await p.click('#back'); await helpers(p).card('transcript'); await p.fill('#ttext', (await p.inputValue('#ttext')).replace('forty', 'fifty')); await p.evaluate(() => { document.getElementById('details').open = true }); await p.fill('#title', 'Kept');
+      await p.click('#back'); await helpers(p).card('transcript'); await p.fill('#ttext', (await p.inputValue('#ttext')).replace('forty', 'fifty')); await know(p, 'title', 'Kept');
       await p.click('#go').catch(() => { }); await restart(p); await p.waitForFunction(() => /fifty/.test(document.getElementById('ttext').value)); await show(p); assert.equal(await v(p).locator('#drift').isVisible(), true, 'also after a reload'); await p.click('#back'); await helpers(p).card('transcript'); await p.fill('#ttext', '[00:01] Kim: Bicycles are moved.\n[00:09] Lee: The shed is painted.'); await show(p).catch(() => { }); assert.equal(await p.inputValue('#title'), '');
     },
     'another transcript does not get the episode’s sound': async p => {
@@ -1197,10 +1199,9 @@ async function addresses(url, browser) {
   await p.click('#old'); await p.locator('#kept .to', { hasText: 'Untitled' }).nth(1).click(); assert.equal(await shows('Fruit'), a); assert.equal(await steps(), n + 1); await p.goBack(); assert.equal(await shows('Move'), b);
   /* What is not kept yet stays when the browser goes back */
   await p.click('#home'); await home(); await p.click('#new'); await p.fill('#stext', 'Only a summary'); await p.goBack(); await says('anote', /not kept yet/); assert.equal(await p.inputValue('#stext'), 'Only a summary'); assert.equal(await hash(), '');
-  /* Nor is a recording without a transcript, or a title */
+  /* Nor is a recording without a transcript */
   const past = async () => { await p.evaluate(h => { history.pushState({ n: history.state.n + 1 }, '', h); history.pushState({ n: history.state.n + 1 }, '', location.pathname) }, a) };
   await p.fill('#stext', ''); await past(); await pick('recording', wav); await p.waitForSelector('dialog[open]'); await p.keyboard.press('Escape'); await p.goBack(); await says('anote', /not kept yet/); assert.match(await p.textContent('#tape'), /meeting\.wav/); await p.click('#drop');
-  await past(); await p.click('#details summary'); await p.fill('#title', 'Mine'); await p.goBack(); await says('anote', /not kept yet/); assert.equal(await p.inputValue('#title'), 'Mine');
   /* Back closes a window that is open and goes home, and the step before that is still the one before */
   await p.click('#old'); await p.locator('#kept .to', { hasText: 'Untitled' }).nth(1).click(); await shows('Move'); const k = await steps(); await p.click('#old'); await p.goBack(); await home(); assert.equal(await p.locator('dialog[open]').count(), 0); assert.equal(await steps(), k - 1); await p.goForward(); await shows('Move');
   /* A summary that was opened although its box has another text by now comes back too, and coming back is not a change */
