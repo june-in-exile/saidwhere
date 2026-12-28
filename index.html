@@ -2452,7 +2452,7 @@ function nameTape(id, value) {
 /* A recording without a transcript is all there is of what was said */
 function sureTape(t, verb, back, f) {
   const text = t.transcripts?.length ? 'The transcript stays, but you can’t listen along any more.' : 'It has no transcript yet, so nothing of it will be left.';
-  sure(t.title ? `${verb} “${t.title}”?` : `${verb} this recording?`, `${tapeLine(t)}. ${text} ${FOREVER}`, verb, back, () => { if (tapes.some(x => x.id === t.id)) f() });
+  sure(t.title ? `${verb} “${t.title}”?` : `${verb} this recording?`, `Recorded ${tapeLine(t)} long. ${text} ${FOREVER}`, verb, back, () => { if (tapes.some(x => x.id === t.id)) f() });
 }
 
 async function saveTape(t) { const f = await fileFor(t); if (!f) { failed(LOST); return } const [, own, ext] = /^(.*)\.(.*)$/.exec(t.name); save(f, t.type, t.title ? fileNameOf(t.title, ext, own) : t.name); const downloadedAt = Date.now(); noted(t.id, { downloadedAt }); if (t.kept) shelf.note(t.id, { downloadedAt }).catch(() => { }); micHint() }
