@@ -340,7 +340,7 @@ $('saveset').onclick = () => {
     if (at < 0 || !url && !key && !model || was.gone && !key && url === was.url && model === was.model) continue;
     no(`${k === 'saidwhere:ai' ? 'AI Summary & Insights' : 'Speech to Text'} still needs ${['a service address', 'an API key', 'a model'][at]}. Add it, or empty the other boxes.`, ids[at]); return;
   }
-  for (const [k, [url, key, model]] of Object.entries(SERVICES)) if (!keepService(k, { url: val(url), key: val(key), model: val(model) })) { no('There is no room in the browser to keep this. Delete old meetings under Meetings first.', url); return }
+  for (const [k, [url, key, model]] of Object.entries(SERVICES)) if (!keepService(k, { url: val(url), key: val(key), model: val(model) })) { no('There is no room in the browser to keep this. Delete old meetings under Histories first.', url); return }
   const next = then; $('set').close(); if ($('ask').open) hint(); next?.go();
 };
 /* What was missing is no longer said once something was done about it */
@@ -676,7 +676,7 @@ function arrive(e) {
   if (typeof m?.text !== 'string' || !m.text.trim()) { no('That meeting is not kept in this browser, or not anymore.'); return }
   if (busy()) { no(FINISH); return }
   /* Nobody chose to leave these behind: a recording without its transcript, the sound of a podcast, or details that belong to no meeting yet */
-  if (episodeHere() || !t && (have.recording || typed.size) || !stash()) { no('What is here is not kept yet, so the other meeting was not opened. Open it under Meetings.'); return }
+  if (episodeHere() || !t && (have.recording || typed.size) || !stash()) { no('What is here is not kept yet, so the other meeting was not opened. Open it under Histories.'); return }
   address(true); change(m, false, true);
 }
 if (!DEMO) {
@@ -737,7 +737,7 @@ let tight = false, headline = null;
 function room(ok) {
   tight = !ok; $('old').classList.toggle('full', tight || waits()); $('old').dataset.tip = tight ? 'Browser storage is full. Delete old meetings to make room' : `Meetings kept in this ${lone() ? 'tab' : 'browser'}`;
   if (!data) return; if (!tight) { headline?.(); return }
-  $('sum').classList.add('bad'); $('sum').title = ''; tally('Browser storage is full, so changes are no longer kept. Delete old meetings under Meetings, or export this one now.', 'Storage is full, changes are not kept. Delete old meetings.');
+  $('sum').classList.add('bad'); $('sum').title = ''; tally('Browser storage is full, so changes are no longer kept. Delete old meetings under Histories, or export this one now.', 'Storage is full, changes are not kept. Delete old meetings.');
 }
 /* A summary with sources was added, but this meeting has another one. It may be waiting for its own transcript, so it isn't kept with this one unless the reader opens it */
 const foreign = m => given && typeof m.answer === 'string' && m.answer !== answer;
@@ -783,7 +783,7 @@ function listMeetings() {
     rid.setAttribute('aria-label', `Delete ${title}`); rid.onclick = () => sureMeeting(id, m, title); li.append(to, rid); return li;
   }));
   if (!L.length) $('kept').append(el('li', 'No meetings yet. Each one you open is kept here.', 'none')); $('wipe').hidden = !L.length; if (painted) listKept();
-  tell('knote', tight ? 'Browser storage is full, so nothing new is kept. Delete meetings you no longer need.' : waits() ? 'Another page turned the switch on. The meetings of this tab stay here, and are gone when you close it, until you turn it on here too.' : (lone() ? 'Kept in this tab until you close it.' : 'Kept in this browser only, unencrypted.') + ' An exported page has only the meeting it is made from.', tight || waits() && 'warn');
+  tell('knote', tight ? 'Browser storage is full, so nothing new is kept. Delete meetings you no longer need.' : waits() ? 'Another page turned the switch on. The meetings of this tab stay here, and are gone when you close it, until you turn it on here too.' : /* From disk the switch says it all, and the note is only there when something is wrong */ DISK ? '' : 'Kept in this browser only, unencrypted. An exported page has only the meeting it is made from.', tight || waits() && 'warn');
 }
 /* Another tab may have changed it, or deleted it, while the page was asking */
 function sureMeeting(id, m, title) {
@@ -810,7 +810,7 @@ function forget(id, m) {
   if (id === have.transcript?.id) clear();
 }
 function clear() { entry = known = null; if (data) back(); have.recording = opened = null; played = []; for (const k in BOX) BOX[k].value = ''; readClaims(''); typed.clear(); for (const k of FIELDS) $(k).value = ''; heard = null; readTranscript() }
-/* The boxes for the next meeting, with this one kept under Meetings. risky: it can't be kept, and the reader was told so (ready takes that back) */
+/* The boxes for the next meeting, with this one kept under Histories. risky: it can't be kept, and the reader was told so (ready takes that back) */
 $('new').onclick = $('new2').onclick = $('new3').onclick = () => { if (!risky && !stash()) { risky = true; tell('anote', loss(), 'warn'); return } const own = PHONE.matches && { record: 'record', podcast: 'import' }[unfolded], k = unfolded; clear(); unfold(own ? k : 'recording'); $(own || 'pickrec').focus() };
 $('new').onblur = $('new2').onblur = $('new3').onblur = () => { if (risky) ready() };
 /* After deleting there may be room again for what could not be kept */
@@ -848,7 +848,7 @@ room(true);
 /* The meeting from the last time is back. Only the recording has to be chosen again: a page can't open files by itself */
 { const l = kept(LAST); if (typeof l?.text === 'string') { heard = Array.isArray(l.heard) ? l.heard : null; origin = String(l.name || ''); BOX.transcript.value = l.text; BOX.summary.value = String(l.summary || ''); timing = timingOf(l) } }
 { const was = timing; readTranscript(); if (was && have.transcript) bound = have.transcript.J }
-/* A first visit points at the demo, once: not where meetings are kept already. Got it, or opening the demo, puts the hint away for good */
+/* A first visit points at the demo, once: not where meetings are kept already. Got It, or opening the demo, puts the hint away for good */
 /* The demo opens in place, and its Back leads here again. A page opened from disk is not where that Back leads, so there it stays open beside the demo */
 if (DISK) { $('demo').target = '_blank'; $('demo').rel = 'noopener' }
 { const SEEN = 'saidwhere:demo-seen', seen = () => { store.set(SEEN, '1'); $('dhint').hidden = true }; $('dhint').hidden = DEMO || !!store.get(SEEN) || meetings().length > 0; $('dhx').onclick = seen; $('demo').addEventListener('click', seen); $('demo').addEventListener('auxclick', seen) }

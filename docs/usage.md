@@ -8,9 +8,9 @@ You need a transcript or a recording. The summary is optional.
 
 - **The summary** goes on the left: paste it, or choose a Markdown or TXT file. Leave it empty and the AI writes one.
 - **The transcript** goes in the middle: paste it, or choose an SRT, VTT, Markdown, JSON or TXT file, with or without times. It is drawn as a sound wave, higher where more is said.
-- **The recording**, on the right, is for when you have no transcript: it is made into one ([see below](#starting-from-a-recording)). You can add a file or [record the meeting here](#recording-the-meeting-here), or [import a podcast](#importing-a-podcast). So it is one or the other. While there is a transcript, the recording is greyed out, and the other way round. Clear the transcript, or remove or discard the recording, to switch.
+- **The recording**, on the right, is for when you have no transcript: it is made into one ([see below](#starting-from-a-recording)). You can add a file with **Upload**, or by dropping it on the box, [record the meeting here](#recording-the-meeting-here), or [import a podcast](#importing-a-podcast). So it is one or the other. While there is a transcript, the recording is greyed out, and the other way round. Clear the transcript, or remove or discard the recording, to switch.
 
-**Start a new meeting**, under Recording, empties the boxes for the next one. The meeting you have now stays under [Meetings](#earlier-meetings). When it can't be kept, the page says so and asks once more.
+**Start a New Meeting**, under Recording, empties the boxes for the next one. The meeting you have now stays under [Histories](#earlier-meetings). When it can't be kept, the page says so and asks once more.
 
 On a phone, each of these is a card that opens when you tap its name, one at a time. A closed card says what is in it, and **Said Where?** and **Open Summary** stay at the bottom of the screen.
 
@@ -35,7 +35,7 @@ What is sent, and what is kept for how long, is under [Privacy](privacy.md).
 
 ## Earlier meetings
 
-**Meetings**, in the bar on top, lists the meetings kept in this browser, the last opened first. Click one to go to it, from the input screen or from an open summary. Its ticks, edits and details come along, and only its recording has to be chosen anew. A transcript you haven't made a summary of yet is kept too when you open the list. A meeting from before the list existed may say that its transcript has to be added again, because it wasn't kept then.
+**Histories**, in the bar on top, lists the meetings kept in this browser, the last opened first. Click one to go to it, from the input screen or from an open summary. Its ticks, edits and details come along, and only its recording has to be chosen anew. A transcript you haven't made a summary of yet is kept too when you open the list. A meeting from before the list existed may say that its transcript has to be added again, because it wasn't kept then.
 
 An open summary has an address of its own, so a reload stays there, your browser's Back and Forward work, and you can bookmark it. The address works only in this browser, because the meeting is kept nowhere else. Click the logo to go to the home page.
 
@@ -71,15 +71,17 @@ The recording is still there when you go back (the arrow at the top right) and o
 
 ## Recording the meeting here
 
-**Record**, in the Recording box, records your microphone and what the computer plays, so the others in an online meeting are in it too. Tell everyone that you are recording. In some places the law requires their consent.
+**Record**, in the Recording box, asks what kind of meeting it is. Tell everyone that you are recording. In some places the law requires their consent.
 
-The browser asks what to share, because it gives the sound only together with a picture. The picture isn't recorded, and the file is no larger.
+- **In Person** records your microphone, for a meeting around one table.
+- **Online Meeting** records your microphone and what the computer plays, so the others are in it too.
+
+For an online meeting the browser asks what to share, because it gives the sound only together with a picture. The picture isn't recorded, and the file is no larger.
 
 - **A meeting in a browser tab**, such as Google Meet: choose its tab, and turn on the audio in that window.
 - **A meeting in an app of its own**, such as Zoom or Teams: choose the whole screen, and turn on the audio. On a Mac this needs a recent macOS and browser, and the system may ask you to allow the browser to record the screen.
-- **A meeting around one table**: cancel that window, then press **Mic Only**.
 
-If you cancel, or share something without its audio, nothing is recorded. The page says so, and you can choose again or go on with the microphone only. If the sharing ends during the meeting, the microphone goes on alone and the page says from when. Wear headphones, or the microphone may pick up the others a second time. Phones, Safari and Firefox don't give the computer's sound, so there only the microphone is recorded.
+If you cancel, or share something without its audio, nothing is recorded. The page says so, and you can choose again or go on with the microphone (**Mic Only**). If the sharing ends during the meeting, the microphone goes on alone and the page says from when. Wear headphones, or the microphone may pick up the others a second time. Phones, Safari and Firefox don't give the computer's sound, so there **Record** starts at once, with only the microphone.
 
 You can pause, and go to another tab meanwhile: the time in the bar on top leads back. On a phone, keep the screen on, because locking it can stop the recording. If the microphone is taken away, for example by a call, the page pauses or stops and keeps what it has.
 
@@ -90,7 +92,7 @@ After **Stop** you can listen to it, and then:
 
 **Download**, which saves it as a file, is there once the recording is in use, and right after **Stop** when the browser can't keep it.
 
-The recording is written to this browser every second, unencrypted. After a reload or a crash it is listed again, up to the last second or so, and can be used, but not continued. Recordings go after 7 days, and the list shows the date. Once a recording has become a transcript, you find it under **Meetings**, **Recordings**. **Rename** there gives it a name, which a download has too. Leave the name empty to go back to the date. Deleting the meeting deletes it too, and **Delete All** deletes every recording. **Use for playback** loads it for the meeting it belongs to.
+The recording is written to this browser every second, unencrypted. After a reload or a crash it is listed again, up to the last second or so, and can be used, but not continued. Recordings go after 7 days, and the list shows the date. Once a recording has become a transcript, you find it under **Histories**, **Recordings**. **Rename** there gives it a name, which a download has too. Leave the name empty to go back to the date. Deleting the meeting deletes it too, and **Delete All** deletes every recording. **Use for Playback** loads it for the meeting it belongs to.
 
 While one tab works on a recording, other tabs don't show it and can't delete it. If the browser runs out of room, the page asks you to stop and download.
 
@@ -100,13 +102,13 @@ Until you have stopped and chosen, the other boxes are locked, except the summar
 
 ## Importing a podcast
 
-**Import a podcast**, in the Recording box, takes a link from Apple Podcasts or the address of a show's RSS feed. A link to an episode goes straight to it, and a link to a show lists its episodes. Apple gives the latest 200, a feed all that are in it. Links from Spotify and YouTube don't work, because those sites don't let other pages read them.
+**Import**, then **Podcast**, takes a link from Apple Podcasts or the address of a show's RSS feed. A link to an episode goes straight to it, and a link to a show lists its episodes. Apple gives the latest 200, a feed all that are in it. Links from Spotify and YouTube don't work, because those sites don't let other pages read them.
 
 The page downloads the episode into this tab and then goes on as with [a recording you add](#starting-from-a-recording). Its title and date are those of the meeting. You can change them in the summary. A reload loses the audio, so choose **Download** if you want to keep it.
 
 Many shows don't let web pages read their audio. The page then says so: download the episode from the show's site or a podcast app, and choose the file as your recording.
 
-Some shows publish a transcript of their own. **Transcribe the audio** is still what is chosen for you, because its times always match. **Use the show's transcript** costs nothing, but ads are often added to the audio later, and then its times are off. The summary keeps saying so, also after a reload and in an exported page. If that transcript can't be read, or its times can't be right, the audio is transcribed instead.
+Some shows publish a transcript of their own. **Transcribe the Audio** is still what is chosen for you, because its times always match. **Use the Show's Transcript** costs nothing, but ads are often added to the audio later, and then its times are off. The summary keeps saying so, also after a reload and in an exported page. If that transcript can't be read, or its times can't be right, the audio is transcribed instead.
 
 Importing the same episode again brings its transcript back without paying for it twice. If the audio has another size by then, a note says that the times may be off. To make a new one, clear the transcript and press **Said Where?**.
 

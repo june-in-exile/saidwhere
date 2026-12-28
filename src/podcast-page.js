@@ -66,7 +66,10 @@ function podTake(f, e, words, missed) {
   if (words) { heard = words[1]; origin = f.name; timing = 'publisher'; BOX.transcript.value = words[0]; BOX.transcript.scrollTop = 0; readTranscript(); if (have.transcript) { playWith([f]); ready(); unfold('podcast'); $('mind').focus(); return } BOX.transcript.value = ''; readTranscript(); importFields({ title: e.title, when: podDay(e) }) }
   if (missed || words) wordless.add(f); record(f);
 }
-$('import').onclick = () => { pod = POD_NONE; $('pq').value = ''; podStep({}); $('pod').showModal(); $('plink').focus(); $('plink').select() };
+const podOpen = () => { pod = POD_NONE; $('pq').value = ''; podStep({}); $('pod').showModal(); $('plink').focus(); $('plink').select() };
+/* On a phone the ways to import stand in the card itself */
+$('import').onclick = () => { alonePress(); if (PHONE.matches) podOpen(); else { $('from').showModal(); $('fpod').focus() } };
+$('fpod').onclick = () => { alonePress(); $('from').close(); podOpen() };
 $('pgo').onclick = () => { if (pod.step === 'one') podImport(); else if (pod.step === 'find') podFind() };
 $('plink').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); $('pgo').click() } };
 $('pback').onclick = () => { podJob?.abort(); podJob = null; if (pod.step === 'one') { podList(); $('pq').focus() } else { podStep({ step: 'find' }); $('plink').focus() } };
