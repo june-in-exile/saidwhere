@@ -607,7 +607,7 @@ function open(again) {
   const { transcript: t, claims: c, recording: r } = have;
   if (!t || !c) return;
   const [title, when, people] = FIELDS.map(k => $(k).value.trim()), m = memory(t);
-  let res; try { res = review(t.J, c, { title: title || named(t) || 'Untitled meeting', when, people: people || undefined, key: typeof m.key === 'string' ? m.key : undefined }) } catch (e) { res = { ok: false, errors: ['This answer could not be read.'] } }
+  let res; try { res = review(t.J, c, { title: title || named(t) || UNTITLED, when, people: people || undefined, key: typeof m.key === 'string' ? m.key : undefined }) } catch (e) { res = { ok: false, errors: ['This answer could not be read.'] } }
   if (!res.ok) { tell('anote', res.errors[0], true); return }
   const old = store.keys().some(k => k.startsWith(res.data.key + ':doc:')) && renamed(t.J, c, { title: res.data.title, when }, res.data), had = old && !store.get(old[1]) && kept(old[0]); if (Array.isArray(had?.top)) { /* The old one goes first: there may be no room for both */ const was = store.get(old[0]); store.drop(old[0]); if (!store.set(old[1], JSON.stringify({ ...had, top: old[2](had.top) }))) store.set(old[0], was) }
   const ok = enter(t, { ...m, title, when, people, key: res.data.key, answer, asked, ...boxes(), shown: res.data.title, points: res.stats.points, at: again === true && m.at || Date.now(), on: again === true && m.on || Date.now() }); settle(); typed.clear();
@@ -750,7 +750,7 @@ function stash() {
   const here = { title, when, people, ...boxes(), ...(have.claims ? { answer } : {}) }, mine = Object.keys(here).filter(k => JSON.stringify(here[k] || '') !== JSON.stringify(was[k] || ''));
   if (stored && was.text && !mine.length) return true;
   const base = Object.keys(m).length ? m : last, next = { ...base, ...Object.fromEntries(mine.map(k => [k, here[k]])), ...(mine.includes('answer') ? { asked } : {}) };
-  next.shown = base.key && base.shown || next.title || named(t) || 'Untitled meeting'; next.at = base.at || Date.now(); if (!base.at || mine.some(k => !['text', 'heard', 'name'].includes(k))) next.on = Date.now();
+  next.shown = base.key && base.shown || next.title || named(t) || UNTITLED; next.at = base.at || Date.now(); if (!base.at || mine.some(k => !['text', 'heard', 'name'].includes(k))) next.on = Date.now();
   const ok = keep(slotOf(t), next); known = [t.id, next, ok]; if (!ok) room(false); return ok;
 }
 /* What can't be taken back asks first, in a window of its own. back: the button to go back to when the answer is no, looked for only then, because the list may have been built anew. Safari gives a clicked button no focus to return to */
@@ -767,28 +767,81 @@ const nextRid = (list, n) => { const L = $(list).querySelectorAll('.rid'); (L[Ma
 const day = t => { const d = new Date(t), p = x => String(x).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}` };
 let loose = false;
 const loss = () => tight ? 'There is no room to keep the meeting you have now, so it would be lost. Delete an old one, or press again to go on without it.' : have.transcript ? 'The summary you added is not kept with a meeting yet and would be lost. Press again to go on without it.' : 'What is in the boxes now is not a meeting yet and would be lost. Press again to go on without it.';
+/* Buttons that are only an icon, in the two lists under Histories. What each does and to what is in its label */
+const glyph = (b, icon, tip, label) => { b.innerHTML = `<svg class="i" aria-hidden="true"><use href="#i-${icon}"/></svg>`; b.dataset.tip = tip; b.setAttribute('aria-label', label); return b };
+/* naming: ends the name that is being written. While there is one, no list is built anew. owed: the meetings are to be listed after it. pressed: is a button of the mouse down? */
+let naming = null, owed = false, pressed = false;
+for (const k of ['pointerdown', 'pointerup', 'pointercancel']) addEventListener(k, () => { pressed = k === 'pointerdown' }, true);
+$('meets').addEventListener('close', () => naming?.(true));
+/* The name in a row becomes a field with a double click, just as the title of a summary does. name: what is clicked. at: what the field takes the place of, which also has the focus. opens: what one click does, if anything. now: { value, hint }, or nothing when the row is gone. draw: writes the row, with true while the field is there. save: takes what was written */
+let opening = 0;
+function nameRow({ at, name = at, label, opens, now, draw, save }) {
+  const head = el('span', undefined, 'call'), keys = opens ? ['F2'] : ['Enter', 'F2'];
+  const write = () => {
+    const n = now(), i = el('input'); if (!n) return; i.value = n.value; i.placeholder = n.hint; i.maxLength = 100; i.autocomplete = 'off'; i.enterKeyHint = 'done'; i.setAttribute('aria-label', label);
+    /* What is pressed next must not move away under the pointer, so the row changes back only after that */
+    const end = (keeps, back = false) => {
+      if (naming !== end) return; naming = null; if (keeps) save(i.value);
+      const close = () => { i.replaceWith(at); draw(false); if (back) at.focus(); if (owed && !naming) listMeetings(); else listKept() }; if (pressed && !back) addEventListener('pointerup', () => setTimeout(close), { once: true }); else close();
+    };
+    naming = end; draw(true); at.replaceWith(i); i.focus(); i.select();
+    /* While characters are being put together, as for Chinese, these keys belong to that */
+    i.onkeydown = e => { if (e.isComposing || e.keyCode === 229 || !['Enter', 'Escape'].includes(e.key)) return; e.preventDefault(); e.stopPropagation(); end(e.key === 'Enter', true) };
+    /* Not when only the window lost the focus */
+    i.onblur = () => { if (document.activeElement !== i) end(true) };
+  };
+  /* A click on the name waits for a second one before it opens anything. Counted here, because not every phone counts the taps. Without anything to open, one tap is enough, as on the title of a summary */
+  let first = -Infinity;
+  at.onclick = e => {
+    clearTimeout(opening); if (opens && (!e.detail || !name.contains(e.target))) { opens(); return }
+    if (!opens && e.pointerType === 'touch' || e.timeStamp - first < 500) { first = -Infinity; write(); return } first = e.timeStamp;
+    if (opens) opening = setTimeout(() => { if (at.isConnected && $('meets').open && !$('sure').open) opens() }, 260);
+  };
+  at.onkeydown = e => { if (!keys.includes(e.key) || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return; e.preventDefault(); write() };
+  at.setAttribute('aria-keyshortcuts', keys.join(' ')); name.title = `Double-click or ${keys[0]} to rename`; head.append(at); draw(false); return head;
+}
+const UNTITLED = 'Untitled meeting', firstName = m => m.shown || m.title || UNTITLED, titleOf = m => (m.key && kept(m.key) || {})['@title'] || firstName(m);
 function listMeetings() {
+  if (naming) { owed = true; return } owed = false;
   const L = meetings(), at = have.transcript?.id;
   $('kept').replaceChildren(...L.map(([id, m]) => {
+    const li = el('li'), text = el('span', undefined, 'in'), to = el('button', undefined, 'to'), b = el('b'), small = el('small'), rid = el('button', undefined, 'rid'), can = typeof m.text === 'string' && !!m.text.trim(); let title = '';
     /* The title and the time may have been changed in the viewer */
-    const v = m.key && kept(m.key) || {}, title = v['@title'] || m.shown || m.title || 'Untitled meeting', when = v['@when'] ?? m.when, can = typeof m.text === 'string' && !!m.text.trim();
-    const li = el('li'), to = el('button', undefined, 'to'), rid = el('button', 'Delete', 'rid'); li.dataset.id = id;
-    to.append(el('b', title), el('small', [when, m.answer ? m.points && some(m.points, 'point') : 'no summary yet', m.at && `last opened ${day(m.at)}`, !can && 'add its transcript again to open it'].filter(Boolean).join(' · ')));
-    to.disabled = !can; to.title = title; if (id === at) { li.className = 'at'; to.setAttribute('aria-current', 'true') }
-    to.onclick = () => {
+    const draw = () => {
+      const v = m.key && kept(m.key) || {}; title = titleOf(m); b.textContent = to.title = title; glyph(rid, 'bin', 'Delete', `Delete ${title}`);
+      small.textContent = [v['@when'] ?? m.when, m.answer ? m.points && some(m.points, 'point') : 'no summary yet', m.at && `last opened ${day(m.at)}`, !can && 'add its transcript again to open it'].filter(Boolean).join(' · ');
+    };
+    li.dataset.id = id; small.id = 'about-' + id; to.setAttribute('aria-describedby', small.id); to.append(b); if (!can) to.setAttribute('aria-disabled', 'true'); if (id === at) { li.className = 'at'; to.setAttribute('aria-current', 'true') }
+    /* One that can't be opened can still be renamed */
+    const opens = () => {
+      if (!can) return;
       if (id === at && !foreign(m)) { $('meets').close(); if (!data && have.claims && about() === asked) open(); return }
       if (loose) { loose = false; tell('knote', loss(), 'warn'); return }
       change(m);
     };
-    rid.setAttribute('aria-label', `Delete ${title}`); rid.onclick = () => sureMeeting(id, m, title); li.append(to, rid); return li;
+    /* A name that was just written may not stand in the row yet */
+    rid.onclick = () => sureMeeting(id, m, titleOf(m));
+    text.append(nameRow({ at: to, name: b, label: 'Meeting name', opens, now: () => ({ value: title === UNTITLED ? '' : title, hint: firstName(m) }), draw, save: s => { m = nameMeeting(id, s) ?? m } }), small); li.append(text, rid); return li;
   }));
   if (!L.length) $('kept').append(el('li', 'No meetings yet. Each one you open is kept here.', 'none')); $('wipe').hidden = !L.length; if (painted) listKept();
   tell('knote', tight ? 'Browser storage is full, so nothing new is kept. Delete meetings you no longer need.' : waits() ? 'Another page turned the switch on. The meetings of this tab stay here, and are gone when you close it, until you turn it on here too.' : /* From disk the switch says it all, and the note is only there when something is wrong */ DISK ? '' : 'Kept in this browser only, unencrypted. An exported page has only the meeting it is made from.', tight || waits() && 'warn');
 }
+/* Once a meeting has had a summary, its title is one of the reader's changes to that (@title), just as when it is changed there. Before that it is in the record. An empty one goes back to what it was called at first. Gives the record as it is now */
+function nameMeeting(id, text) {
+  const m = sane(kept(SLOT + id)), title = tidyName(text), full = () => tell('knote', 'There is no room to keep the name. Delete meetings you no longer need.', true); if (!m || typeof m !== 'object') return null;
+  if (m.key) {
+    if (hook && data.key === m.key) { hook.title(title); return m }
+    const { '@title': old, ...v } = kept(m.key) || {}, next = title === firstName(m) ? '' : title; if (next === (old ?? '')) return m;
+    if (keep(m.key, next ? { ...v, '@title': next } : v)) store.set(m.key + ':at', Date.now()); else full(); return m;
+  }
+  if (title === (m.title || '') || !m.title && title === m.shown) return m;
+  const next = { ...m, title, shown: title || named({ name: String(m.name || '') }) || UNTITLED, on: Date.now() }; if (!keep(SLOT + id, next)) { full(); return m }
+  if (known?.[0] === id) known = [id, next, true]; if (entry?.[0].id === id) entry = [entry[0], next]; if (have.transcript?.id === id) $('title').value = title; return next;
+}
 /* Another tab may have changed it, or deleted it, while the page was asking */
 function sureMeeting(id, m, title) {
   const what = m.answer ? 'transcript, summary, ticks and edits' : m.summary ? 'transcript and summary' : 'transcript', too = painted && goesWith(m, id).length;
-  sure(title === 'Untitled meeting' ? 'Delete this untitled meeting?' : `Delete “${title}”?`, `Its ${what} will be deleted${too ? ', and its recording too' : ''}. ${FOREVER}`, 'Delete', ridOf('kept', id), () => {
+  sure(title === UNTITLED ? 'Delete this untitled meeting?' : `Delete “${title}”?`, `Its ${what} will be deleted${too ? ', and its recording too' : ''}. ${FOREVER}`, 'Delete', ridOf('kept', id), () => {
     const n = [...$('kept').children].findIndex(li => li.dataset.id === id), now = meetings().find(([i]) => i === id); if (now) forget(...now); settled(); nextRid('kept', Math.max(n, 0));
   });
 }

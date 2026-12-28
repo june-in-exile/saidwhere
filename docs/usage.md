@@ -18,7 +18,7 @@ If you have both, add the transcript here, and the recording in the summary with
 
 - **Said Where?** asks the AI and opens the result. **Open Summary** brings it back later without asking again.
 
-The title, the date and the attendees are filled in for you where they are known: from the name of the transcript's file, the date of a recording made here, the podcast, and the speakers. Click them in the summary to change them.
+The title, the date and the attendees are filled in for you where they are known: from the name of the transcript's file, the date of a recording made here, the podcast, and the speakers. Click them in the summary to change them. The title can also be changed under **Histories**: double-click it, or press F2.
 
 The last meeting, with its transcript and summary, comes back when you open the page again. Only the recording has to be loaded anew.
 
@@ -39,11 +39,11 @@ What is sent, and what is kept for how long, is under [Privacy](privacy.md).
 
 An open summary has an address of its own, so a reload stays there, your browser's Back and Forward work, and you can bookmark it. The address works only in this browser, because the meeting is kept nowhere else. Click the logo to go to the home page.
 
-**Delete** takes away the meeting with its ticks and edits, and **Delete All** takes away every one, with the transcripts made from recordings and the recordings themselves. Both ask first and say what goes with it, and neither can be undone. Your AI services, the colors and pages you have exported stay.
+The bin beside a meeting takes it away with its ticks and edits, and **Delete All** takes away every one, with the transcripts made from recordings and the recordings themselves. Both ask first and say what goes with it, and neither can be undone. Your AI services, the colors and pages you have exported stay.
 
 A browser gives a page only so much room, about 5 million characters. An hour's meeting can take 80,000, most of it the transcript. When it is full, the page says that changes are no longer kept, until you delete a meeting.
 
-When you opened the page from disk, other HTML files you open from your computer could read the meetings kept in this browser. Turn off **Keep Meetings After This Tab Is Closed** in the list to have them only in this tab. They survive a reload, and are gone once you close the tab. Turning it on again before that keeps them. Turning it off takes the other open tabs along. Turning it on doesn't: each tab keeps its meetings to itself until you turn it on there, too.
+When you opened the page from disk, other HTML files you open from your computer could read the meetings kept in this browser. Turn off **Keep meetings after this tab is closed** in the list to have them only in this tab. They survive a reload, and are gone once you close the tab. Turning it on again before that keeps them. Turning it off takes the other open tabs along. Turning it on doesn't: each tab keeps its meetings to itself until you turn it on there, too.
 
 ## Listening
 
@@ -92,7 +92,7 @@ After **Stop** you can listen to it, and then:
 
 **Download**, which saves it as a file, is there once the recording is in use, and right after **Stop** when the browser can't keep it.
 
-The recording is written to this browser every second, unencrypted. After a reload or a crash it is listed again, up to the last second or so, and can be used, but not continued. Recordings go after 7 days, and the list shows the date. Once a recording has become a transcript, you find it under **Histories**, **Recordings**. **Rename** there gives it a name, which a download has too. Leave the name empty to go back to the date. Deleting the meeting deletes it too, and **Delete All** deletes every recording. **Use for Playback** loads it for the meeting it belongs to.
+The recording is written to this browser every second, unencrypted. After a reload or a crash it is listed again, up to the last second or so, and can be used, but not continued. Recordings go after 7 days, and the list shows the date. Once a recording has become a transcript, you find it under **Histories**, **Recordings**. Double-click its date there to give it a name, which a download has too. Leave the name empty to go back to the date. Deleting the meeting deletes it too, and **Delete All** deletes every recording. **Use for Playback** loads it for the meeting it belongs to.
 
 While one tab works on a recording, other tabs don't show it and can't delete it. If the browser runs out of room, the page asks you to stop and download.
 
@@ -108,7 +108,7 @@ The page downloads the episode into this tab and then goes on as with [a recordi
 
 Many shows don't let web pages read their audio. The page then says so: download the episode from the show's site or a podcast app, and choose the file as your recording.
 
-Some shows publish a transcript of their own. **Transcribe the Audio** is still what is chosen for you, because its times always match. **Use the Show's Transcript** costs nothing, but ads are often added to the audio later, and then its times are off. The summary keeps saying so, also after a reload and in an exported page. If that transcript can't be read, or its times can't be right, the audio is transcribed instead.
+Some shows publish a transcript of their own. **Transcribe the audio** is still what is chosen for you, because its times always match. **Use the show's transcript** costs nothing, but ads are often added to the audio later, and then its times are off. The summary keeps saying so, also after a reload and in an exported page. If that transcript can't be read, or its times can't be right, the audio is transcribed instead.
 
 Importing the same episode again brings its transcript back without paying for it twice. If the audio has another size by then, a note says that the times may be off. To make a new one, clear the transcript and press **Said Where?**.
 
