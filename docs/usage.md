@@ -39,7 +39,7 @@ What is sent, and what is kept for how long, is under [Privacy](privacy.md).
 
 An open summary has an address of its own, so a reload stays there, your browser's Back and Forward work, and you can bookmark it. The address works only in this browser, because the meeting is kept nowhere else. Click the logo to go to the home page.
 
-**Delete** takes away the meeting with its ticks and edits, and **Delete All** takes away every one, with the transcripts made from recordings. **Delete** acts at once, **Delete All** asks first, and neither can be undone. Your AI services, the colors and pages you have exported stay.
+**Delete** takes away the meeting with its ticks and edits, and **Delete All** takes away every one, with the transcripts made from recordings and the recordings themselves. Both ask first and say what goes with it, and neither can be undone. Your AI services, the colors and pages you have exported stay.
 
 A browser gives a page only so much room, about 5 million characters. An hour's meeting can take 80,000, most of it the transcript. When it is full, the page says that changes are no longer kept, until you delete a meeting.
 
@@ -86,11 +86,11 @@ You can pause, and go to another tab meanwhile: the time in the bar on top leads
 After **Stop** you can listen to it, and then:
 
 - **Transcribe** goes on as with [a recording you add](#starting-from-a-recording). Its date becomes the date of the meeting. If you stop it before there is a transcript, **Transcribe** starts it again.
-- **Discard** deletes it at once. There is no way to get it back.
+- **Discard** deletes it, after asking. There is no way to get it back.
 
 **Download**, which saves it as a file, is there once the recording is in use, and right after **Stop** when the browser can't keep it.
 
-The recording is written to this browser every second, unencrypted. After a reload or a crash it is listed again, up to the last second or so, and can be used, but not continued. Recordings go after 7 days, and the list shows the date. Once a recording has become a transcript, you find it under **Meetings**, **Recordings**. Deleting the meeting deletes it too, and **Delete All** deletes every recording. **Use for playback** loads it for the meeting it belongs to.
+The recording is written to this browser every second, unencrypted. After a reload or a crash it is listed again, up to the last second or so, and can be used, but not continued. Recordings go after 7 days, and the list shows the date. Once a recording has become a transcript, you find it under **Meetings**, **Recordings**. **Rename** there gives it a name, which a download has too. Leave the name empty to go back to the date. Deleting the meeting deletes it too, and **Delete All** deletes every recording. **Use for playback** loads it for the meeting it belongs to.
 
 While one tab works on a recording, other tabs don't show it and can't delete it. If the browser runs out of room, the page asks you to stop and download.
 

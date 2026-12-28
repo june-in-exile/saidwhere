@@ -63,9 +63,9 @@ export function channels(b) {
   return 2;
 }
 /* Without what a file system or a reader could take for something else, such as marks that turn the direction of the text */
-export function fileNameOf(title, ext) {
+export function fileNameOf(title, ext, none = 'episode') {
   const t = [...String(title).replace(/[\p{Cc}\p{Cf}\\/:*?"<>|]+/gu, ' ').replace(/\s+/g, ' ').trim()].slice(0, 80).join('').slice(0, 119).replace(/[\ud800-\udbff]$/, '').replace(/^[. ]+|[. ]+$/g, '');
-  return `${t || 'episode'}.${ext}`;
+  return `${t || none}.${ext}`;
 }
 const LARGE = 'This file is too large to import.';
 /* The body of an answer as a Blob, counted while it comes: the length that a server promises can be wrong. on(got, all): all is 0 when it isn't known */

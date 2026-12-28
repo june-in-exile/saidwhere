@@ -16,7 +16,7 @@ function micFocus(id) { const at = document.activeElement; if (!at || at === doc
 
 if (RECORDS) mic = recorder({ media: navigator.mediaDevices, Recorder: MediaRecorder, now: () => performance.now(), on: heardFrom, keep: (...a) => keepPart(...a) });
 function heardFrom(state, { why = '', tape, stream, screen, alone: offer = false } = {}) {
-  calm(); micWhy = why; offered = offer; if (state === 'requesting') theirs = false; if (stream) listen(stream, screen);
+  unsure(); micWhy = why; offered = offer; if (state === 'requesting') theirs = false; if (stream) listen(stream, screen);
   if (tape) { tapes = [...tapes, tape]; shown = tape; lengths.set(tape.file, tape.length / 1000); $('rplay').src = URL.createObjectURL(tape.file); keptAll(tape) }
   if (state === 'idle' || tape) hushed(); wake(); if (why || tape) unfold('record');
   ready(); micFocus({ requesting: 'rcancel', recording: 'rstop', paused: 'rresume', stopped: 'ruse', idle: offered ? 'rback' : 'record' }[state]);
@@ -83,7 +83,7 @@ function keepPart(tape, n, sound) {
 function keptAll(tape) {
   if (!shelf) return;
   const more = { length: tape.length, bytes: tape.file.size, expiresAt: tape.startedAt + DAYS * 864e5 };
-  writing = writing.then(async () => { if (gone.has(tape.id) || failing === tape.id) return; const { transcripts, downloadedAt } = tapes.find(t => t.id === tape.id) ?? {}; await shelf.note(tape.id, { ...more, transcripts, downloadedAt }); noted(tape.id, { ...more, kept: true }); ready() }).catch(() => { failing = tape.id; micHint() });
+  writing = writing.then(async () => { if (gone.has(tape.id) || failing === tape.id) return; const { transcripts, downloadedAt, title } = tapes.find(t => t.id === tape.id) ?? {}; await shelf.note(tape.id, { ...more, transcripts, downloadedAt, title }); noted(tape.id, { ...more, kept: true }); ready() }).catch(() => { failing = tape.id; micHint() });
 }
 /* What is there now, without what another tab works on. The one being recorded is not in the list yet */
 async function lookUp() {
@@ -113,10 +113,12 @@ const madeFrom = m => m.heard ? sha1(JSON.stringify(m.heard)) : typeof m.from ==
 const ELSEWHERE = 'A recording that is in use in another tab is still there. Discard it in that tab.';
 /* Is the recording of this transcript in use in another tab? */
 async function heldOf(id) { const held = new Set((await navigator.locks.query()).held.map(l => l.name)); return (await shelf.list()).some(t => isFrom(t, id) && !holds.has(t.id) && held.has(LOCK + t.id)) }
+/* What the other meetings were made from. but: the id of one that is about to be deleted */
+const needed = (m, but) => { const left = new Set(meetings().filter(([id]) => id !== but).map(([, o]) => madeFrom(o)).filter(Boolean)), now = heardFor(); if (now && nameFor(now) !== madeFrom(m)) left.add(nameFor(now)); return left };
 /* The meeting is deleted, and with it its recording, unless another meeting was made from the same one */
+const goesWith = (m, but) => { const id = madeFrom(m), left = needed(m, but); return tapes.filter(t => isFrom(t, id) && !t.transcripts.some(x => left.has(x))) };
 function dropWith(m) {
-  const id = madeFrom(m), left = new Set(meetings().map(([, o]) => madeFrom(o)).filter(Boolean)), now = heardFor(); if (now && nameFor(now) !== id) left.add(nameFor(now));
-  for (const t of tapes.filter(t => isFrom(t, id) && !t.transcripts.some(x => left.has(x)))) dropTape(t);
+  const id = madeFrom(m), left = needed(m); for (const t of goesWith(m)) dropTape(t);
   if (shelf && id && !left.has(id)) heldOf(id).then(held => { if (held) tell('knote', ELSEWHERE, 'warn') }, () => { });
 }
 async function dropAll() {
@@ -130,26 +132,65 @@ async function bringBack(name) { await lookUp(); const t = tapes.find(t => t.nam
 let listed = '', listedKept = '';
 const aside = () => tapes.filter(t => t !== shown && t.file !== (have.recording ?? 0) && (!t.transcripts?.length || isFrom(t, nameFor(heardFor())) && !have.recording && !!have.transcript?.J.timed && !played.includes(t.file)));
 function listTapes() {
-  const L = aside(), off = busy() || !!have.recording || !!BOX.transcript.value.trim(), key = JSON.stringify([L.map(t => [t.id, t.transcripts, t.kept]), off]); if (key === listed) return; listed = key;
+  const L = aside(), off = busy() || !!have.recording || !!BOX.transcript.value.trim(), key = JSON.stringify([L.map(t => [t.id, t.transcripts, t.kept, t.title]), off]); if (key === listed) return; listed = key;
   $('tapes').hidden = !L.length; $('tapes').replaceChildren(...L.map(t => {
-    const li = el('li'), again = !!t.transcripts?.length, name = `${again ? 'Recording' : 'Unsaved recording'}, ${tapeLine(t)}`, use = el('button', again ? 'Use for playback' : 'Use'), get = el('button', 'Download'), rid = el('button', 'Discard', 'rid'), text = el('span', name);
-    use.disabled = !again && off; use.onclick = () => again ? playTape(t) : useTape(t); get.onclick = () => saveTape(t); rid.onclick = () => discard(t); text.append(el('small', t.kept ? ` kept until ${until(t)}` : ' only in this tab'));
+    const li = el('li'), again = !!t.transcripts?.length, id = li.dataset.id = t.id, name = `${again ? 'Recording' : 'Unsaved recording'}, ${tapeLabel(t)}`, use = el('button', again ? 'Use for playback' : 'Use'), get = el('button', 'Download'), rid = el('button', 'Discard', 'rid'), text = el('span', name);
+    use.disabled = !again && off; use.onclick = () => again ? playTape(t) : useTape(t); get.onclick = () => saveTape(t); rid.onclick = () => discard(t, () => rowOf('tapes', id)?.querySelector('.rid')); text.append(el('small', t.kept ? ` kept until ${until(t)}` : ' only in this tab'));
     for (const b of [rid, get, use]) b.setAttribute('aria-label', `${b.textContent} ${name}`); li.append(text, rid, get, use); return li;
   }));
 }
-/* Under Meetings: the recordings that have become a transcript */
+/* Under Meetings: the recordings that have become a transcript, which can be given a name */
+const tapeSize = t => { const n = t.bytes ?? t.file?.size ?? 0; return n < 1e6 ? `${Math.ceil(n / 1000)} kB` : `${(n / 1e6).toFixed(1)} MB` };
+const finished = () => tapes.filter(t => t.transcripts?.length), keptKey = () => JSON.stringify(finished().map(t => [t.id, t.kept, tapeSize(t), t.title]));
+/* naming: ends the name that is being written. pressed: is a button of the mouse down? */
+let naming = null, pressed = false;
+for (const k of ['pointerdown', 'pointerup', 'pointercancel']) addEventListener(k, () => { pressed = k === 'pointerdown' }, true);
+$('meets').addEventListener('close', () => naming?.(true));
 function listKept() {
-  const L = tapes.filter(t => t.transcripts?.length), size = t => { const n = t.bytes ?? t.file?.size ?? 0; return n < 1e6 ? `${Math.ceil(n / 1000)} kB` : `${(n / 1e6).toFixed(1)} MB` };
-  $('wipe').hidden = !tapes.length && !meetings().length;
-  /* Built anew only when it is another list, so the focus stays where it is */
-  const key = JSON.stringify(L.map(t => [t.id, t.kept, size(t)])); if (key === listedKept) return; listedKept = key;
-  $('krec').hidden = !L.length; $('ktapes').replaceChildren(...L.map(t => {
-    const li = el('li'), text = el('span', undefined, 'to'), get = el('button', 'Download', 'get'), rid = el('button', 'Delete', 'rid'); text.append(el('b', tapeLine(t)), el('small', `${size(t)} · ${t.kept ? `kept until ${until(t)}` : 'only in this tab'}`));
-    get.onclick = () => saveTape(t); rid.onclick = () => { alonePress(); dropTape(t); listMeetings(); $('h8').focus() }; for (const b of [get, rid]) b.setAttribute('aria-label', `${b.textContent} the recording of ${tapeLine(t)}`); li.append(text, get, rid); return li;
-  }));
+  const L = finished(), key = keptKey(); $('wipe').hidden = !tapes.length && !meetings().length;
+  /* Built anew only when it is another list, so the focus stays where it is, and never while a name is written */
+  if (naming || key === listedKept) return; listedKept = key;
+  $('krec').hidden = !L.length; $('ktapes').replaceChildren(...L.map(keptRow));
+}
+function keptRow({ id }) {
+  const li = el('li'), text = el('span', undefined, 'to'), b = el('b'), small = el('small'), name = el('button', 'Rename', 'get'), get = el('button', 'Download', 'get'), rid = el('button', 'Delete', 'rid'), row = () => tapes.find(t => t.id === id);
+  /* writes: the name is a field now, and what it stood for goes to the line below */
+  const draw = (writes = false) => {
+    const t = row(); if (!t) return; b.textContent = tapeName(t); small.textContent = [(writes || t.title) && tapeLine(t), tapeSize(t), t.kept ? `kept until ${until(t)}` : 'only in this tab'].filter(Boolean).join(' · ');
+    name.textContent = writes ? 'Save' : 'Rename'; name.setAttribute('aria-label', writes ? 'Save the name' : `Rename the recording ${tapeLabel(t)}`); for (const x of [get, rid]) x.setAttribute('aria-label', `${x.textContent} the recording ${tapeLabel(t)}`);
+  };
+  const write = () => {
+    const t = row(), i = el('input'); if (!t) return; i.value = t.title ?? ''; i.placeholder = tapeLine(t); i.maxLength = 100; i.autocomplete = 'off'; i.enterKeyHint = 'done'; i.setAttribute('aria-label', 'Recording name');
+    /* What is pressed next must not move away under the pointer, so the row changes back only after that */
+    const end = (save, back = false) => {
+      if (naming !== end) return; naming = null; if (save) nameTape(id, i.value);
+      const close = () => { i.replaceWith(b); draw(); if (back) name.focus(); listKept() }; if (pressed && !back) addEventListener('pointerup', () => setTimeout(close), { once: true }); else close();
+    };
+    naming = end; name.style.minWidth = `${name.offsetWidth}px`; draw(true); b.replaceWith(i); i.focus(); i.select();
+    /* While characters are being put together, as for Chinese, these keys belong to that */
+    i.onkeydown = e => { if (e.isComposing || e.keyCode === 229 || !['Enter', 'Escape'].includes(e.key)) return; e.preventDefault(); e.stopPropagation(); end(e.key === 'Enter', true) };
+    /* Not when only the window lost the focus */
+    i.onblur = () => { if (document.activeElement !== i) end(true) }; name.onclick = () => { if (naming === end) end(true, true); else write() };
+  };
+  /* The second half of a double click would save at once */
+  name.onclick = write; name.addEventListener('click', e => { if (e.detail > 1) e.stopImmediatePropagation() }, true); name.onmousedown = e => { if (name.textContent === 'Save') e.preventDefault() };
+  get.onclick = () => { const t = row(); if (t) saveTape(t) };
+  rid.onclick = () => { const t = row(); if (t) sureTape(t, 'Delete', ridOf('ktapes', id), () => { const n = [...$('ktapes').children].indexOf(rowOf('ktapes', id)); dropTape(t); listMeetings(); nextRid('ktapes', Math.max(n, 0)) }) };
+  li.dataset.id = id; text.append(b, small); li.append(text, name, get, rid); draw(); return li;
+}
+/* Without a name it is called by its date again */
+function nameTape(id, value) {
+  const t = tapes.find(t => t.id === id), title = tidyName(value) || undefined; if (!t || title === t.title) return;
+  const call = title => { const same = listedKept === keptKey(); noted(id, { title }); if (same) listedKept = keptKey(); listTapes() }; call(title);
+  if (t.kept) shelf.note(id, { title }).catch(() => { noted(id, { title: t.title }); listTapes(); listKept(); tell('knote', 'The name could not be kept. Try again.', true) });
+}
+/* A recording without a transcript is all there is of what was said */
+function sureTape(t, verb, back, f) {
+  const text = t.transcripts?.length ? 'The transcript stays, but you can’t listen along any more.' : 'It has no transcript yet, so nothing of it will be left.';
+  sure(t.title ? `${verb} “${t.title}”?` : `${verb} this recording?`, `${tapeLine(t)}. ${text} ${FOREVER}`, verb, back, () => { if (tapes.some(x => x.id === t.id)) f() });
 }
 
-async function saveTape(t) { const f = await fileFor(t); if (!f) { failed(LOST); return } save(f, t.type, t.name); const downloadedAt = Date.now(); noted(t.id, { downloadedAt }); if (t.kept) shelf.note(t.id, { downloadedAt }).catch(() => { }); micHint() }
+async function saveTape(t) { const f = await fileFor(t); if (!f) { failed(LOST); return } const [, own, ext] = /^(.*)\.(.*)$/.exec(t.name); save(f, t.type, t.title ? fileNameOf(t.title, ext, own) : t.name); const downloadedAt = Date.now(); noted(t.id, { downloadedAt }); if (t.kept) shelf.note(t.id, { downloadedAt }).catch(() => { }); micHint() }
 const whenOf = t => { const d = new Date(t.startedAt), p = x => String(x).padStart(2, '0'); return `${day(t.startedAt)} ${p(d.getHours())}:${p(d.getMinutes())}` };
 /* The date of the recording is that of the meeting, unless there is one already. It goes again with the recording */
 const setWhen = v => { $('when').value = v; if (v) typed.add('when'); else typed.delete('when') };
@@ -166,11 +207,11 @@ function dropTape(t) {
   if (shelf) { gone.add(t.id); writing = writing.then(async () => { if (await claim(t.id)) { await shelf.drop(t.id); letGo(t.id) } else { gone.delete(t.id); setTimeout(failed, 0, TAKEN) } }).catch(() => { if (!t.kept) return; gone.delete(t.id); letGo(t.id); setTimeout(failed, 0, 'This recording could not be deleted. Try again.') }) }
   ready(); const at = document.activeElement; if (!$('meets').open && (!at || at === document.body || !at.offsetHeight)) ['record', 'new2', 'new', 'mind'].map($).find(b => !b.disabled && b.offsetHeight)?.focus();
 }
-const discard = t => { alonePress(); dropTape(t); tell('anote', 'Recording discarded.') };
+const discard = (t, back) => sureTape(t, 'Discard', back, () => { dropTape(tapes.find(x => x.id === t.id)); tell('anote', 'Recording discarded.') });
 $('record').onclick = $('rback').onclick = () => { micWhy = failing = ''; mic.start(SHARES) }; $('ralone').onclick = () => { micWhy = failing = ''; mic.start() }; $('rcancel').onclick = () => mic.stop();
 /* Another button comes to the place of each of these. After Stop it can be Discard */
 for (const [id, f] of [['rstop', 'stop'], ['rpause', 'pause'], ['rresume', 'resume']]) $(id).onclick = () => { alonePress(); mic[f]() };
-$('ruse').onclick = () => { alonePress(); if (shown) useTape(shown); else hear() }; $('rsave').onclick = () => saveTape(shown ?? usedTape()); $('rdiscard').onclick = () => discard(shown ?? usedTape());
+$('ruse').onclick = () => { alonePress(); if (shown) useTape(shown); else hear() }; $('rsave').onclick = () => saveTape(shown ?? usedTape()); $('rdiscard').onclick = () => discard(shown ?? usedTape(), () => $('rdiscard'));
 $('live').onclick = () => { unfold('record'); $('mic').scrollIntoView({ block: 'center' }); $(mic.state === 'paused' ? 'rresume' : 'rstop').focus({ preventScroll: true }) };
 $('demo').addEventListener('click', e => { if (busy()) { e.preventDefault(); e.stopImmediatePropagation(); tell('anote', FINISH, 'warn') } }, true);
 addEventListener('beforeunload', e => { if (runs() || tapes.some(unsafe)) e.preventDefault() });

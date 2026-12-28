@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { format, nameOf, recorder, sharesSound, tapeLine, withDuration } from '../src/recorder.js';
+import { format, nameOf, recorder, sharesSound, tapeLabel, tapeLine, tapeName, tidyName, withDuration } from '../src/recorder.js';
 
 const tick = () => new Promise(r => setImmediate(r));
 /* A microphone and a recorder that do what the test says */
@@ -75,6 +75,10 @@ test('when the sharing ends the microphone goes on, and it is said until the end
 });
 test('only a browser that shares sound offers it', () => {
   const has = c => ({ getDisplayMedia() { }, getSupportedConstraints: () => c }); assert.equal(sharesSound(has({ suppressLocalAudioPlayback: true })), true); assert.equal(sharesSound(has({})), false); assert.equal(sharesSound({ getSupportedConstraints: () => ({ suppressLocalAudioPlayback: true }) }), false); assert.equal(sharesSound(undefined), false);
+});
+test('a recording is called by its name, or else by its date', () => {
+  const t = { startedAt: +new Date(2026, 11, 26, 14, 2), length: 8200 }, date = 'Dec 26 14:02, 8 sec'; assert.equal(tapeName(t), date); assert.equal(tapeLabel(t), date); assert.equal(tapeName({ ...t, title: '週會' }), '週會'); assert.equal(tapeLabel({ ...t, title: '週會' }), `週會, ${date}`);
+  assert.equal(tidyName('  Weekly \n\t sync '), 'Weekly sync'); assert.equal(tidyName(' \n '), ''); assert.equal(tidyName('長'.repeat(150)), '長'.repeat(100)); assert.equal(tidyName('👍'.repeat(101)), '👍'.repeat(100));
 });
 test('a list says when it was and how long', () => { const at = +new Date(2026, 11, 26, 14, 2); assert.equal(tapeLine({ startedAt: at, length: 23.4 * 60e3 }), 'Dec 26 14:02, 23 min'); assert.equal(tapeLine({ startedAt: at, length: 8200 }), 'Dec 26 14:02, 8 sec') });
 test('nothing more is done while the file is being made', async () => { const s = studio(); s.r.start(); await tick(); s.recs[0].give('a'); s.r.stop(); s.r.pause(); s.r.start(); assert.notEqual(s.r.state, 'idle'); await tick(); await tick(); assert.deepEqual(s.states(), ['requesting', 'recording', 'stopped']) });
