@@ -67,7 +67,15 @@ The recording is still there when you go back (the arrow at the top right) and o
 
 ## Recording the meeting here
 
-**Record**, in the Recording box, records with your microphone. It doesn't record what comes out of a video call when you wear headphones. Tell everyone that you are recording. In some places the law requires their consent.
+**Record**, in the Recording box, records your microphone and what the computer plays, so the others in an online meeting are in it too. Tell everyone that you are recording. In some places the law requires their consent.
+
+The browser asks what to share, because it gives the sound only together with a picture. The picture isn't recorded, and the file is no larger.
+
+- **A meeting in a browser tab**, such as Google Meet: choose its tab, and turn on the audio in that window.
+- **A meeting in an app of its own**, such as Zoom or Teams: choose the whole screen, and turn on the audio. On a Mac this needs a recent macOS and browser, and the system may ask you to allow the browser to record the screen.
+- **A meeting around one table**: cancel that window. Then only the microphone is recorded, and the page says so.
+
+If you share something without its audio, nothing is recorded, and the page says why. If the sharing ends during the meeting, the microphone goes on alone and the page says from when. Wear headphones, or the microphone may pick up the others a second time. Phones, Safari and Firefox don't give the computer's sound, so there only the microphone is recorded.
 
 You can pause, and go to another tab meanwhile: the time in the bar on top leads back. On a phone, keep the screen on, because locking it can stop the recording. If the microphone is taken away, for example by a call, the page pauses or stops and keeps what it has.
 

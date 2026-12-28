@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { format, nameOf, recorder, tapeLine, withDuration } from '../src/recorder.js';
+import { format, nameOf, recorder, sharesSound, tapeLine, withDuration } from '../src/recorder.js';
 
 const tick = () => new Promise(r => setImmediate(r));
 /* A microphone and a recorder that do what the test says */
-function studio({ refuse, late, types = ['audio/mp4;codecs=mp4a.40.2'] } = {}) {
-  let time = 0; const said = [], kept = [], tracks = [], recs = [];
+function studio({ refuse, late, screen, types = ['audio/mp4;codecs=mp4a.40.2'] } = {}) {
+  let time = 0; const said = [], kept = [], tracks = [], recs = [], shared = [], mixes = [], asked = [];
   const track = () => { const t = { readyState: 'live', stop() { t.readyState = 'ended' } }; tracks.push(t); return t };
   class Recorder {
     static isTypeSupported = t => types.includes(t);
@@ -13,9 +13,12 @@ function studio({ refuse, late, types = ['audio/mp4;codecs=mp4a.40.2'] } = {}) {
     start() { this.state = 'recording' } pause() { this.state = 'paused' } resume() { this.state = 'recording' }
     give(x) { this.ondataavailable({ data: new Blob([x]) }) } stop() { if (this.state === 'inactive') return; this.state = 'inactive'; queueMicrotask(() => { this.give('end'); this.onstop() }) }
   }
-  const media = { getUserMedia: async () => { if (late) await late; if (refuse) throw Object.assign(new Error('no'), { name: refuse }); const l = [track()]; return { getTracks: () => l, getAudioTracks: () => l } } };
-  const r = recorder({ media, Recorder, now: () => time, date: () => new Date(2026, 11, 26, 14, 2, 3), on: (state, more) => said.push([state, more]), keep: (...a) => kept.push(a) });
-  return { r, said, kept, tracks, recs, pass: ms => { time += ms }, states: () => said.map(s => s[0]) };
+  /* screen: how many tracks of sound and picture are shared, or what is thrown */
+  const getDisplayMedia = async o => { asked.push('screen', o); if (screen instanceof Error) throw screen; const [a, v] = (screen ?? [1, 1]).map(n => Array.from({ length: n }, () => { const t = track(); tracks.pop(); shared.push(t); return t })); return { getTracks: () => [...a, ...v], getAudioTracks: () => a } };
+  const mix = async streams => { const m = { streams, stream: { mixed: true }, open: true, close() { m.open = false } }; mixes.push(m); return m };
+  const media = { getDisplayMedia, getUserMedia: async () => { asked.push('mic'); if (late) await late; if (refuse) throw Object.assign(new Error('no'), { name: refuse }); const l = [track()]; return { getTracks: () => l, getAudioTracks: () => l } } };
+  const r = recorder({ media, Recorder, now: () => time, date: () => new Date(2026, 11, 26, 14, 2, 3), on: (state, more) => said.push([state, more]), keep: (...a) => kept.push(a), mix });
+  return { r, said, kept, tracks, recs, shared, mixes, asked, pass: ms => { time += ms }, states: () => said.map(s => s[0]) };
 }
 
 test('the format is one that most services and players take, and the name says which it is', () => {
@@ -47,6 +50,31 @@ test('what was recorded stays when the microphone goes away or the recorder fail
 });
 test('a microphone that goes silent pauses, and only the reader goes on', async () => {
   const s = studio(); s.r.start(); await tick(); s.pass(3000); s.tracks[0].onmute(); assert.equal(s.r.state, 'paused'); assert.match(s.said.at(-1)[1].why, /Resume/); s.pass(9000); assert.equal(s.r.time(), 3000); s.tracks[0].onunmute?.(); assert.equal(s.r.state, 'paused'); s.r.resume(); assert.equal(s.r.state, 'recording');
+});
+test('the computer is asked for before the microphone, and one file has both without the picture', async () => {
+  const s = studio(); s.r.start(true); assert.equal(s.r.asks, 'screen'); await tick(); assert.equal(s.r.asks, 'mic'); assert.equal(s.r.state, 'recording'); assert.deepEqual(s.asked.filter(x => typeof x === 'string'), ['screen', 'mic']); assert.equal(s.asked[1].systemAudio, 'include');
+  assert.equal(s.recs[0].stream, s.mixes[0].stream); assert.equal(s.mixes[0].streams.length, 2); s.pass(4000); s.r.stop(); await tick(); await tick();
+  assert.equal(s.said.at(-1)[0], 'stopped'); assert.equal(s.said.at(-1)[1].why, ''); assert.ok([...s.tracks, ...s.shared].every(t => t.readyState === 'ended')); assert.equal(s.mixes[0].open, false);
+  const alone = studio(); alone.r.start(); await tick(); assert.deepEqual(alone.asked, ['mic']); assert.equal(alone.mixes.length, 0);
+});
+test('a share without sound records nothing. Without a share the microphone is recorded alone, and it says why', async () => {
+  const no = m => Object.assign(new Error(m), { name: 'NotAllowedError' });
+  const mute = studio({ screen: [0, 1] }); mute.r.start(true); await tick(); assert.equal(mute.r.state, 'idle'); assert.match(mute.said.at(-1)[1].why, /without sound/); assert.ok(!mute.asked.includes('mic')); assert.ok(mute.shared.every(t => t.readyState === 'ended'));
+  for (const [screen, re] of [[no('Permission denied'), /^Only the microphone is recorded, because nothing was shared\.$/], [no('Permission denied by system'), /privacy settings/], [new Error('x'), /could not be used/]]) {
+    const s = studio({ screen }); s.r.start(true); await tick(); assert.equal(s.r.state, 'recording'); assert.match(s.said.at(-1)[1].why, re); assert.equal(s.mixes.length, 0); s.pass(3000); s.r.stop(); await tick(); await tick(); assert.equal(s.said.at(-1)[0], 'stopped'); assert.match(s.said.at(-1)[1].why, re); assert.equal(s.tracks[0].readyState, 'ended');
+  }
+  const s = studio({ refuse: 'NotFoundError' }); s.r.start(true); await tick(); assert.match(s.said.at(-1)[1].why, /No microphone/); assert.ok(s.shared.every(t => t.readyState === 'ended'));
+  let go; const c = studio({ late: new Promise(r => { go = r }) }); c.r.start(true); await tick(); c.r.stop(); assert.ok(c.shared.every(t => t.readyState === 'ended'), 'Cancel ends the sharing at once'); go(); await tick(); await tick(); assert.equal(c.r.state, 'idle'); assert.equal(c.tracks[0].readyState, 'ended'); assert.equal(c.recs.length, 0);
+});
+test('when the sharing ends the microphone goes on, and it is said until the end', async () => {
+  for (const i of [0, 1]) {
+    const s = studio(); s.r.start(true); await tick(); s.pass(65e3); s.shared[i].onended(); assert.equal(s.r.state, 'recording'); assert.match(s.said.at(-1)[1].why, /^The computer’s sound ended at 1:05\. /); assert.ok(s.shared.every(t => t.readyState === 'ended')); assert.equal(s.tracks[0].readyState, 'live');
+    s.r.pause(); assert.match(s.said.at(-1)[1].why, /1:05/); s.r.resume(); assert.match(s.said.at(-1)[1].why, /1:05/); s.r.stop(); await tick(); await tick(); assert.equal(s.said.at(-1)[0], 'stopped'); assert.match(s.said.at(-1)[1].why, /1:05/);
+    s.r.start(); await tick(); assert.equal(s.r.lost, ''); assert.equal(s.said.at(-1)[1].why ?? '', '');
+  }
+});
+test('only a browser that shares sound offers it', () => {
+  const has = c => ({ getDisplayMedia() { }, getSupportedConstraints: () => c }); assert.equal(sharesSound(has({ suppressLocalAudioPlayback: true })), true); assert.equal(sharesSound(has({})), false); assert.equal(sharesSound({ getSupportedConstraints: () => ({ suppressLocalAudioPlayback: true }) }), false); assert.equal(sharesSound(undefined), false);
 });
 test('a list says when it was and how long', () => { const at = +new Date(2026, 11, 26, 14, 2); assert.equal(tapeLine({ startedAt: at, length: 23.4 * 60e3 }), 'Dec 26 14:02, 23 min'); assert.equal(tapeLine({ startedAt: at, length: 8200 }), 'Dec 26 14:02, 8 sec') });
 test('nothing more is done while the file is being made', async () => { const s = studio(); s.r.start(); await tick(); s.recs[0].give('a'); s.r.stop(); s.r.pause(); s.r.start(); assert.notEqual(s.r.state, 'idle'); await tick(); await tick(); assert.deepEqual(s.states(), ['requesting', 'recording', 'stopped']) });
