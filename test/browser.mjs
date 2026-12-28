@@ -12,6 +12,8 @@ import { adapted } from '../build.mjs';
 import { LOOKS } from '../src/brand.js';
 import { check, numbered, page as build, parseTranscript, wav as sound } from '../src/core.js';
 
+/* Below the name of a meeting, where one click opens it at once. On the name it waits for a second one */
+const BELOW = { position: { x: 20, y: 40 } };
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT || 'playwright-core');
 const tmp = mkdtempSync(join(tmpdir(), 'mt-')), docx = join(tmp, 'document.docx'), fx = p => join(root, 'test/fixtures', p);
 
@@ -585,7 +587,7 @@ async function meetings(url, browser) {
   assert.deepEqual(await glass(), Array(2).fill('0.3,blur(3px)')); await slide('#oi', 70); await slide('#bi', 12); assert.deepEqual(await glass(), Array(2).fill('0.7,blur(12px)')); await slide('#oi', 30); await slide('#bi', 3);
   /* From the open summary straight to the other one, with its tick, its transcript and its details */
   await p.click('#old'); assert.deepEqual(await rows(), ['Shed', 'Fruit']); assert.equal(await p.locator('#kept [aria-current]').innerText().then(s => s.split('\n')[0]), 'Shed');
-  await row('Fruit').locator('.to').click(); await v.locator('.cl', { hasText: 'Fruit comes on Monday' }).waitFor(); assert.match(await v.locator('#prog').innerText(), /1 \/ 1/);
+  await row('Fruit').locator('.in').click(BELOW); await v.locator('.cl', { hasText: 'Fruit comes on Monday' }).waitFor(); assert.match(await v.locator('#prog').innerText(), /1 \/ 1/);
 
   /* An exported page has the open meeting and nothing of the others */
   await p.click('#out'); const [d] = await Promise.all([p.waitForEvent('download'), v.locator('#dm [data-f=html]').click()]), html = readFileSync(await d.path(), 'utf8');
@@ -593,10 +595,10 @@ async function meetings(url, browser) {
 
   await p.click('#back'); assert.equal(await p.inputValue('#ttext'), A); assert.equal(await p.inputValue('#title'), 'Fruit');
   /* A transcript that was never opened is kept on leaving it. It has no summary, so it comes back to the boxes */
-  const C = '[00:01] Zoe: Candles are sold out.\n[00:09] Max: Order more.'; await p.fill('#ttext', C); await p.click('#old'); assert.equal((await rows()).length, 3); await row('Shed').locator('.to').click(); await v.locator('.cl', { hasText: 'The bicycles move' }).waitFor();
-  await p.click('#old'); await row('no summary yet').locator('.to').click(); assert.equal(await p.inputValue('#ttext'), C); assert.equal(await p.isVisible('#input'), true); assert.equal(await p.isDisabled('#go'), true);
+  const C = '[00:01] Zoe: Candles are sold out.\n[00:09] Max: Order more.'; await p.fill('#ttext', C); await p.click('#old'); assert.equal((await rows()).length, 3); await row('Shed').locator('.in').click(BELOW); await v.locator('.cl', { hasText: 'The bicycles move' }).waitFor();
+  await p.click('#old'); await row('no summary yet').locator('.in').click(BELOW); assert.equal(await p.inputValue('#ttext'), C); assert.equal(await p.isVisible('#input'), true); assert.equal(await p.isDisabled('#go'), true);
   /* What can't be kept isn't dropped with one press */
-  await p.fill('#ttext', ''); await p.fill('#stext', '- Mine alone'); await p.click('#old'); await row('Fruit').locator('.to').click(); await says('knote', /would be lost/); assert.equal(await p.inputValue('#stext'), '- Mine alone'); await row('Fruit').locator('.to').click(); await v.locator('.cl').first().waitFor();
+  await p.fill('#ttext', ''); await p.fill('#stext', '- Mine alone'); await p.click('#old'); await row('Fruit').locator('.in').click(BELOW); await says('knote', /would be lost/); assert.equal(await p.inputValue('#stext'), '- Mine alone'); await row('Fruit').locator('.in').click(BELOW); await v.locator('.cl').first().waitFor();
 
   /* Deleting takes the ticks along and leaves the other meetings and the services alone */
   await p.evaluate(() => localStorage.setItem('saidwhere:ai', '{"url":"https://a.example/v1","key":"k","model":"m"}')); const all = () => p.evaluate(() => JSON.stringify(localStorage));
@@ -604,7 +606,7 @@ async function meetings(url, browser) {
   assert.equal((await rows()).includes('Fruit'), false); assert.doesNotMatch(await all(), /Apricots|Fruit/); assert.match(await all(), /Bicycles/); assert.equal(await p.inputValue('#ttext'), ''); assert.equal(await p.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('trace-')).length), 0);
 
   /* When the browser has no room left, both screens say so. Deleting makes room, and what could not be kept is kept then */
-  await row('Shed').locator('.to').click(); await v.locator('.cl').first().waitFor();
+  await row('Shed').locator('.in').click(BELOW); await v.locator('.cl').first().waitFor();
   await p.evaluate(() => { let n = 0; for (const k of [1e6, 1e5, 1e4, 1e3, 100, 10, 1]) for (; ;) try { localStorage.setItem('saidwhere:file:' + 'f'.repeat(40 - String(n).length) + n, JSON.stringify({ title: 'Filler ' + n, x: 'x'.repeat(k) })); n++ } catch (e) { break } let z = ''; for (; ;) try { localStorage.setItem('z', z); z += 'z' } catch (e) { break } });
   await v.locator('.ck').click(); await says('sum', /storage is full/); await p.click('#old'); await says('knote', /storage is full/); assert.equal(await p.evaluate(() => document.getElementById('old').classList.contains('full')), true);
   await p.evaluate(() => [...document.querySelectorAll('#kept li')].find(l => l.querySelector('b').textContent === 'Filler 0').querySelector('.rid').id = 'one'); await p.click('#one'); await p.click('#syes'); await says('knote', /^Kept in this browser only/); assert.equal(await p.textContent('#sum'), '');
@@ -658,23 +660,23 @@ async function losses(url, browser) {
   const cases = {
     'a summary that waits for its transcript stays out of the meeting before it': [url, async p => {
       await enter(p, A, FRUIT, 'Fruit'); await p.click('#back'); await p.fill('#stext', SHED); await p.click('#old'); assert.match((await record(p, 'Apricots')).answer, /Fruit comes/);
-      await row(p, 'Fruit').locator('.to').click(); await helpers(p).says('knote', /would be lost/); await row(p, 'Fruit').locator('.to').click(); await helpers(p).v.locator('.cl').first().waitFor(); assert.deepEqual(await texts(p), ['Fruit comes']);
+      await row(p, 'Fruit').locator('.in').click(BELOW); await helpers(p).says('knote', /would be lost/); await row(p, 'Fruit').locator('.in').click(BELOW); await helpers(p).v.locator('.cl').first().waitFor(); assert.deepEqual(await texts(p), ['Fruit comes']);
     }],
     'a deleted meeting stays away when the storage was full': [url, async p => {
       await enter(p, A, FRUIT, 'Fruit'); await p.click('#back'); await p.fill('#ttext', C); await fill(p); await p.click('#old'); await away(p, 'Fruit'); assert.equal((await rows(p)).includes('Fruit'), false); assert.doesNotMatch(await all(p), /Apricots/); assert.equal(await p.inputValue('#ttext'), C);
     }],
     'the warning is in sight, however long the list is': [url, async p => {
       await p.evaluate(() => { for (let i = 0; i < 25; i++) localStorage.setItem('saidwhere:file:' + String(i).padStart(40, '0'), JSON.stringify({ text: `[00:01] Al: Number ${i} is here.`, shown: 'M' + i, at: i + 1 })) }); await p.fill('#stext', '- My typed summary');
-      for (const [width, height] of [[1280, 900], [390, 640]]) { await p.setViewportSize({ width, height }); await p.click('#old'); await p.locator('#kept .to').first().click(); await helpers(p).says('knote', /would be lost/); assert.equal(await p.evaluate(() => { const r = document.getElementById('knote').getBoundingClientRect(), e = document.elementFromPoint(r.x + 5, r.y + 8); return e?.id }), 'knote', `${width}px`); await p.keyboard.press('Escape') }
+      for (const [width, height] of [[1280, 900], [390, 640]]) { await p.setViewportSize({ width, height }); await p.click('#old'); await p.locator('#kept .in').first().click(BELOW); await helpers(p).says('knote', /would be lost/); assert.equal(await p.evaluate(() => { const r = document.getElementById('knote').getBoundingClientRect(), e = document.elementFromPoint(r.x + 5, r.y + 8); return e?.id }), 'knote', `${width}px`); await p.keyboard.press('Escape') }
       assert.equal(await p.inputValue('#stext'), '- My typed summary');
     }],
     /* Safari gives a button no focus when it is clicked, so there is no blur either */
     'a meeting is renamed in the list: with its summary open, closed, or not made yet': [url, async p => {
-      const { v } = helpers(p), pen = () => p.locator('#kept .pen').first(), as = async s => { await pen().click(); if (s) await p.keyboard.insertText(s); else await p.keyboard.press('Backspace'); await p.keyboard.press('Enter'); assert.match(await p.evaluate(() => document.activeElement.getAttribute('aria-label')), /^Rename /) };
-      await enter(p, A, FRUIT, 'Fruit'); await p.click('#old'); await as(' Fruit   market '); assert.deepEqual(await rows(p), ['Fruit market']); await p.keyboard.press('Escape'); assert.equal(await v.locator('.tv').innerText(), 'Fruit market');
-      await p.click('#back'); await p.click('#old'); await as('Harvest'); await p.reload(); await v.locator('.cl').first().waitFor({ timeout: 1500 }).catch(() => { }); await p.click('#old'); assert.deepEqual(await rows(p), ['Harvest']); await p.locator('#kept .to').click(); if (await p.isVisible('#meets')) await p.keyboard.press('Escape'); if (await p.isVisible('#go')) await p.click('#go'); await v.locator('.tv').waitFor(); assert.equal(await v.locator('.tv').innerText(), 'Harvest');
+      const { v } = helpers(p), name = () => p.locator('#kept b').first(), as = async s => { await name().dblclick(); if (s) await p.keyboard.insertText(s); else await p.keyboard.press('Backspace'); await p.keyboard.press('Enter'); assert.equal(await p.evaluate(() => document.activeElement.className), 'to'); assert.equal(await p.isVisible('#meets'), true) };
+      await enter(p, A, FRUIT, 'Fruit'); await p.click('#old'); await as(' Fruit   market '); assert.deepEqual(await rows(p), ['Fruit market']); /* What the page says about it is not hidden by the window */ await p.mouse.move(2, 2); await name().hover(); await p.locator('#meets #tip').waitFor(); assert.equal(await p.innerText('#tip'), 'Double-click or F2 to rename'); await p.keyboard.press('F2'); assert.equal(await p.locator('#kept input').count(), 1); await p.keyboard.press('Escape'); await p.keyboard.press('Escape'); assert.equal(await v.locator('.tv').innerText(), 'Fruit market');
+      await p.click('#back'); await p.click('#old'); await as('Harvest'); await p.reload(); await v.locator('.cl').first().waitFor({ timeout: 1500 }).catch(() => { }); await p.click('#old'); assert.deepEqual(await rows(p), ['Harvest']); /* One click on the name opens it too, also right after the page has loaded, when the clock starts at 0 */ await p.evaluate(() => { const b = document.querySelector('#kept b'), e = new MouseEvent('click', { bubbles: true, detail: 1 }); Object.defineProperty(e, 'timeStamp', { value: 300 }); b.dispatchEvent(e) }); await p.waitForFunction(() => !document.getElementById('meets').open); if (await p.isVisible('#meets')) await p.keyboard.press('Escape'); if (await p.isVisible('#go')) await p.click('#go'); await v.locator('.tv').waitFor(); assert.equal(await v.locator('.tv').innerText(), 'Harvest');
       await p.click('#old'); await as(''); assert.deepEqual(await rows(p), ['Fruit']); await p.keyboard.press('Escape'); assert.equal(await v.locator('.tv').innerText(), 'Fruit');
-      await p.click('#back'); await p.click('#new'); await helpers(p).card('transcript'); await p.fill('#ttext', '[00:05] Ann: Bicycles need new tires.\n[00:20] Ben: I will order them.'); await p.click('#old'); assert.deepEqual(await rows(p), ['Untitled meeting', 'Fruit']); await pen().click(); assert.equal(await p.locator('#kept input').getAttribute('placeholder'), 'Untitled meeting'); assert.equal(await p.inputValue('#kept input'), ''); await p.keyboard.insertText('Plan'); await p.locator('#kept .rid').first().click(); assert.equal(await p.innerText('#h17'), 'Delete “Plan”?'); await p.click('#sno');
+      await p.click('#back'); await p.click('#new'); await helpers(p).card('transcript'); await p.fill('#ttext', '[00:05] Ann: Bicycles need new tires.\n[00:20] Ben: I will order them.'); await p.click('#old'); assert.deepEqual(await rows(p), ['Untitled meeting', 'Fruit']); await name().dblclick(); assert.equal(await p.locator('#kept input').getAttribute('placeholder'), 'Untitled meeting'); assert.equal(await p.inputValue('#kept input'), ''); await p.keyboard.insertText('Plan'); await p.locator('#kept .rid').first().click(); assert.equal(await p.innerText('#h17'), 'Delete “Plan”?'); await p.click('#sno');
       await p.keyboard.press('Escape'); await p.reload(); await p.click('#old'); assert.deepEqual(await rows(p), ['Plan', 'Fruit']); await as(''); assert.deepEqual(await rows(p), ['Untitled meeting', 'Fruit']);
     }],
     'deleting asks first, and a no changes nothing, also without focus': [url, async p => {
@@ -850,15 +852,15 @@ async function losses(url, browser) {
     /* What could not be written is not taken for kept the next time the list is opened */
     'without room, a summary typed for a kept meeting is kept once there is some': [url, async p => {
       await enter(p, B + '\n[00:20] Kim: ' + 'The shed is large. '.repeat(100), SHED, 'Shed'); await p.click('#back'); await enter(p, C, points(['No candles', 1, 'Candles are sold out']), 'Candles'); await p.click('#back'); await enter(p, A, FRUIT, 'Fruit'); await restart(p); await fill(p); const mine = '- Typed by hand '.repeat(40).trim(); await p.fill('#stext', mine); await p.click('#old'); await helpers(p).says('knote', /storage is full/);
-      await away(p, 'Shed'); await helpers(p).says('knote', /^Kept in this browser only/); assert.equal((await record(p, 'Apricots')).summary, mine); await row(p, 'Candles').locator('.to').click(); await helpers(p).v.locator('.cl').first().waitFor(); await p.click('#old'); await row(p, 'Fruit').locator('.to').click(); await p.waitForFunction(x => document.getElementById('stext').value === x, mine);
+      await away(p, 'Shed'); await helpers(p).says('knote', /^Kept in this browser only/); assert.equal((await record(p, 'Apricots')).summary, mine); await row(p, 'Candles').locator('.in').click(BELOW); await helpers(p).v.locator('.cl').first().waitFor(); await p.click('#old'); await row(p, 'Fruit').locator('.in').click(BELOW); await p.waitForFunction(x => document.getElementById('stext').value === x, mine);
     }],
     'without room, a new answer is not left behind unasked': [url, async p => {
       await enter(p, B, SHED, 'Shed'); await p.click('#back'); await enter(p, A, FRUIT, 'Fruit'); await p.click('#back'); await fill(p); await p.fill('#stext', points(['A newer point ' + 'x'.repeat(400), 2, 'forty crates'])); await open(p);
-      for (let i = 0; i < 2; i++) { await p.click('#old'); await row(p, 'Shed').locator('.to').click(); await helpers(p).says('knote', /There is no room to keep the meeting you have now/); await p.keyboard.press('Escape') } assert.match((await texts(p))[0], /A newer point/);
+      for (let i = 0; i < 2; i++) { await p.click('#old'); await row(p, 'Shed').locator('.in').click(BELOW); await helpers(p).says('knote', /There is no room to keep the meeting you have now/); await p.keyboard.press('Escape') } assert.match((await texts(p))[0], /A newer point/);
     }],
     'without room, a transcript that is not kept is not left behind unasked': [url, async p => {
       await enter(p, B, SHED, 'Shed'); await p.click('#back'); await fill(p); await p.evaluate(() => { for (const k of Object.keys(localStorage)) if (/^z\d/.test(k) && localStorage[k].length === 1000) { localStorage.removeItem(k); break } });
-      const long = A + '\n' + Array.from({ length: 400 }, (_, i) => `[01:${String(i % 60).padStart(2, '0')}] Ann: Filler sentence number ${i} about crates.`).join('\n'); await enter(p, long, FRUIT, 'Fruit'); for (let i = 0; i < 2; i++) { await p.click('#old'); await row(p, 'Shed').locator('.to').click(); await helpers(p).says('knote', /There is no room to keep the meeting you have now/); await p.keyboard.press('Escape') }
+      const long = A + '\n' + Array.from({ length: 400 }, (_, i) => `[01:${String(i % 60).padStart(2, '0')}] Ann: Filler sentence number ${i} about crates.`).join('\n'); await enter(p, long, FRUIT, 'Fruit'); for (let i = 0; i < 2; i++) { await p.click('#old'); await row(p, 'Shed').locator('.in').click(BELOW); await helpers(p).says('knote', /There is no room to keep the meeting you have now/); await p.keyboard.press('Escape') }
     }],
   };
   const only = process.env.CASE, todo = Object.entries(cases).filter(([k]) => !only || k.includes(only)), said = [], run = async ([name, [at, f]]) => {
@@ -900,7 +902,7 @@ async function cards(url, browser) {
     },
     'who comes back gets to a new meeting with two taps, and the old one is kept': async p => {
       await back(p); assert.equal(await p.inputValue('#ttext'), A); assert.deepEqual(await shown(p), []); await tap(p, 'recording'); await p.click('#new'); assert.equal(await p.inputValue('#ttext'), ''); assert.equal(await p.isDisabled('#pickrec'), false); assert.equal(await p.isVisible('#new'), false);
-      await p.click('#old'); assert.equal(await p.locator('#kept .to').count(), 1); await p.locator('#kept .to').click(); assert.equal(await p.inputValue('#ttext'), A);
+      await p.click('#old'); assert.equal(await p.locator('#kept .to').count(), 1); await p.locator('#kept .in').click(BELOW); assert.equal(await p.inputValue('#ttext'), A);
     },
     'what can not be kept is only left behind when the button is pressed again': async p => {
       for (const width of [1280, 375]) {
@@ -1042,15 +1044,15 @@ async function recording(url, browser) {
       const q = await ctx.newPage(); q.setDefaultTimeout(8000); await q.goto(url); await q.click('#old'); await q.locator('#kept .rid').first().click(); await q.click('#syes'); await helpers(q).says('knote', /recording.*another tab/); assert.equal((await inside(q))[0], 1);
     },
     'a recording can be given a name, which its file has too': async p => {
-      leaves(p); await service(p); await rec(p); await stop(p); await p.click('#ruse'); await p.click('#start'); await says(p); await p.click('#old'); const row = p.locator('#ktapes li'), pen = row.locator('.pen'), name = () => row.locator('b').innerText(), on = () => p.evaluate(() => document.activeElement.getAttribute('aria-label')), date = await name(); assert.match(date, /^[A-Z][a-z]{2} \d+ \d\d:\d\d, \d+ sec$/);
-      await pen.click(); assert.equal(await on(), 'Recording name'); await p.keyboard.insertText('  週會  A/B '); await p.keyboard.press('Enter'); assert.equal(await name(), '週會 A/B'); assert.equal(await on(), `Rename the recording 週會 A/B, ${date}`); assert.ok((await row.locator('small').innerText()).startsWith(date));
+      leaves(p); await service(p); await rec(p); await stop(p); await p.click('#ruse'); await p.click('#start'); await says(p); await p.click('#old'); const row = p.locator('#ktapes li'), title = row.locator('b'), name = () => title.innerText(), on = () => p.evaluate(() => document.activeElement.getAttribute('aria-label') ?? document.activeElement.textContent), date = await name(); assert.match(date, /^[A-Z][a-z]{2} \d+ \d\d:\d\d, \d+ sec$/);
+      await title.dblclick(); assert.equal(await on(), 'Recording name'); await p.keyboard.insertText('  週會  A/B '); await p.keyboard.press('Enter'); assert.equal(await name(), '週會 A/B'); assert.equal(await on(), '週會 A/B'); assert.ok((await row.locator('small').innerText()).startsWith(date));
       /* Keys that belong to the characters being put together, and Escape, which leaves the name and the window as they are */
-      await pen.click(); await p.keyboard.insertText('No'); await row.locator('input').evaluate(e => { for (const key of ['Enter', 'Escape']) e.dispatchEvent(new KeyboardEvent('keydown', { key, isComposing: true, bubbles: true, cancelable: true })) }); assert.equal(await row.locator('input').count(), 1); await p.keyboard.press('Escape'); assert.equal(await name(), '週會 A/B'); assert.equal(await p.isVisible('#meets'), true);
+      await p.keyboard.press('Enter'); await p.keyboard.insertText('No'); await row.locator('input').evaluate(e => { for (const key of ['Enter', 'Escape']) e.dispatchEvent(new KeyboardEvent('keydown', { key, isComposing: true, bubbles: true, cancelable: true })) }); assert.equal(await row.locator('input').count(), 1); await p.keyboard.press('Escape'); assert.equal(await name(), '週會 A/B'); assert.equal(await p.isVisible('#meets'), true);
       /* Pressing something else saves it, and what was pressed is done too */
-      await p.waitForTimeout(600); await pen.click(); await p.keyboard.insertText('Weekly: sync'); const [d] = await Promise.all([p.waitForEvent('download'), row.locator('.get').click()]); assert.match(d.suggestedFilename(), /^Weekly sync\.(m4a|webm)$/); await p.waitForFunction(() => document.querySelector('#ktapes b')?.textContent === 'Weekly: sync');
+      await p.waitForTimeout(600); await title.dblclick(); await p.keyboard.insertText('Weekly: sync'); const [d] = await Promise.all([p.waitForEvent('download'), row.locator('.get').click()]); assert.match(d.suggestedFilename(), /^Weekly sync\.(m4a|webm)$/); await p.waitForFunction(() => document.querySelector('#ktapes b')?.textContent === 'Weekly: sync');
       await p.reload(); await p.click('#old'); await row.waitFor(); assert.equal(await name(), 'Weekly: sync'); await p.keyboard.press('Escape'); await rows(p, 1); await helpers(p).card('record'); assert.match(await p.textContent('#tapes li'), /^Recording, Weekly: sync, /);
       await p.click('#old'); await row.locator('.rid').click(); assert.equal(await p.innerText('#h17'), 'Delete “Weekly: sync”?'); assert.equal(await p.innerText('#swhat'), `Recorded ${date} long. The transcript stays, but you can’t listen along any more. This can’t be undone.`); await p.click('#sno'); await p.locator('#kept .rid').click(); assert.match(await p.innerText('#swhat'), /and its recording too/); await p.click('#sno');
-      await pen.click(); await p.keyboard.press('Backspace'); await p.waitForTimeout(600); assert.equal(await pen.getAttribute('aria-label'), 'Save the name'); await pen.click(); assert.equal(await name(), date); await p.waitForTimeout(200); await p.reload(); await p.click('#old'); await row.waitFor(); assert.equal(await name(), date);
+      await title.dblclick(); await p.keyboard.press('Backspace'); await row.locator('small').click(); assert.equal(await name(), date); await p.waitForTimeout(200); await p.reload(); await p.click('#old'); await row.waitFor(); assert.equal(await name(), date);
     },
     'a recording that could not be deleted is still there, and the page says so': async p => {
       leaves(p); await rec(p); await stop(p); await whole(p); await p.evaluate(() => { const real = IDBObjectStore.prototype.delete; IDBObjectStore.prototype.delete = () => { throw new DOMException('x', 'UnknownError') }; window.mend = () => { IDBObjectStore.prototype.delete = real } });
@@ -1215,14 +1217,14 @@ async function addresses(url, browser) {
   await p.goBack(); await shows('Fruit'); await p.goBack(); await home(); await p.goForward(); await shows('Fruit'); await p.reload(); assert.equal(await shows('Fruit'), a);
   /* From one meeting to another is one step, not one home and one back */
   await p.click('#home'); await home(); await p.click('#new'); await add(B, sum('Move', 'We move the office')); const b = await shows('Move'), n = await steps(); assert.notEqual(a, b);
-  await p.click('#old'); await p.locator('#kept .to', { hasText: 'Untitled' }).nth(1).click(); assert.equal(await shows('Fruit'), a); assert.equal(await steps(), n + 1); await p.goBack(); assert.equal(await shows('Move'), b);
+  await p.click('#old'); await p.locator('#kept b', { hasText: 'Untitled' }).nth(1).click(); assert.equal(await shows('Fruit'), a); assert.equal(await steps(), n + 1); await p.goBack(); assert.equal(await shows('Move'), b);
   /* What is not kept yet stays when the browser goes back */
   await p.click('#home'); await home(); await p.click('#new'); await p.fill('#stext', 'Only a summary'); await p.goBack(); await says('anote', /not kept yet/); assert.equal(await p.inputValue('#stext'), 'Only a summary'); assert.equal(await hash(), '');
   /* Nor is a recording without a transcript */
   const past = async () => { await p.evaluate(h => { history.pushState({ n: history.state.n + 1 }, '', h); history.pushState({ n: history.state.n + 1 }, '', location.pathname) }, a) };
   await p.fill('#stext', ''); await past(); await pick('recording', wav); await p.waitForSelector('dialog[open]'); await p.keyboard.press('Escape'); await p.goBack(); await says('anote', /not kept yet/); assert.match(await p.textContent('#tape'), /meeting\.wav/); await p.click('#drop');
   /* Back closes a window that is open and goes home, and the step before that is still the one before */
-  await p.click('#old'); await p.locator('#kept .to', { hasText: 'Untitled' }).nth(1).click(); await shows('Move'); const k = await steps(); await p.click('#old'); await p.goBack(); await home(); assert.equal(await p.locator('dialog[open]').count(), 0); assert.equal(await steps(), k - 1); await p.goForward(); await shows('Move');
+  await p.click('#old'); await p.locator('#kept b', { hasText: 'Untitled' }).nth(1).click(); await shows('Move'); const k = await steps(); await p.click('#old'); await p.goBack(); await home(); assert.equal(await p.locator('dialog[open]').count(), 0); assert.equal(await steps(), k - 1); await p.goForward(); await shows('Move');
   /* A summary that was opened although its box has another text by now comes back too, and coming back is not a change */
   const on = () => p.evaluate(id => JSON.parse(localStorage.getItem('saidwhere:file:' + id)).on, b.slice(1)); await p.click('#home'); await home(); await p.fill('#stext', '- Another text'); await p.click('#go'); await shows('Move'); const then = await on(); await p.reload(); await shows('Move'); await p.goBack(); await home(); await p.goForward(); await shows('Move'); assert.equal(await on(), then);
   /* A hash typed by hand */

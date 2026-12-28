@@ -18,7 +18,7 @@ If you have both, add the transcript here, and the recording in the summary with
 
 - **Said Where?** asks the AI and opens the result. **Open Summary** brings it back later without asking again.
 
-The title, the date and the attendees are filled in for you where they are known: from the name of the transcript's file, the date of a recording made here, the podcast, and the speakers. Click them in the summary to change them. The title can also be changed under **Meetings**, with the pencil beside it.
+The title, the date and the attendees are filled in for you where they are known: from the name of the transcript's file, the date of a recording made here, the podcast, and the speakers. Click them in the summary to change them. The title can also be changed under **Meetings**: double-click it, or press F2.
 
 The last meeting, with its transcript and summary, comes back when you open the page again. Only the recording has to be loaded anew.
 
@@ -90,7 +90,7 @@ After **Stop** you can listen to it, and then:
 
 **Download**, which saves it as a file, is there once the recording is in use, and right after **Stop** when the browser can't keep it.
 
-The recording is written to this browser every second, unencrypted. After a reload or a crash it is listed again, up to the last second or so, and can be used, but not continued. Recordings go after 7 days, and the list shows the date. Once a recording has become a transcript, you find it under **Meetings**, **Recordings**. The pencil beside its date gives it a name, which a download has too. Leave the name empty to go back to the date. Deleting the meeting deletes it too, and **Delete All** deletes every recording. **Use for playback** loads it for the meeting it belongs to.
+The recording is written to this browser every second, unencrypted. After a reload or a crash it is listed again, up to the last second or so, and can be used, but not continued. Recordings go after 7 days, and the list shows the date. Once a recording has become a transcript, you find it under **Meetings**, **Recordings**. Double-click its date there to give it a name, which a download has too. Leave the name empty to go back to the date. Deleting the meeting deletes it too, and **Delete All** deletes every recording. **Use for playback** loads it for the meeting it belongs to.
 
 While one tab works on a recording, other tabs don't show it and can't delete it. If the browser runs out of room, the page asks you to stop and download.
 

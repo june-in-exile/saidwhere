@@ -768,30 +768,37 @@ const day = t => { const d = new Date(t), p = x => String(x).padStart(2, '0'); r
 let loose = false;
 const loss = () => tight ? 'There is no room to keep the meeting you have now, so it would be lost. Delete an old one, or press again to go on without it.' : have.transcript ? 'The summary you added is not kept with a meeting yet and would be lost. Press again to go on without it.' : 'What is in the boxes now is not a meeting yet and would be lost. Press again to go on without it.';
 /* Buttons that are only an icon, in the two lists under Meetings. What each does and to what is in its label */
-const glyph = (b, icon, label) => { b.innerHTML = `<svg class="i" aria-hidden="true"><use href="#i-${icon}"/></svg>`; b.setAttribute('aria-label', label); return b };
+const glyph = (b, icon, tip, label) => { b.innerHTML = `<svg class="i" aria-hidden="true"><use href="#i-${icon}"/></svg>`; b.dataset.tip = tip; b.setAttribute('aria-label', label); return b };
 /* naming: ends the name that is being written. While there is one, no list is built anew. owed: the meetings are to be listed after it. pressed: is a button of the mouse down? */
 let naming = null, owed = false, pressed = false;
 for (const k of ['pointerdown', 'pointerup', 'pointercancel']) addEventListener(k, () => { pressed = k === 'pointerdown' }, true);
 $('meets').addEventListener('close', () => naming?.(true));
-/* The name in a row, with a pencil that makes it a field. at: what the field takes the place of. now: { value, hint }, or nothing when the row is gone. draw: writes the row, with true while the field is there. save: takes what was written */
-function nameRow({ at, label, rename, now, draw, save }) {
-  const head = el('span', undefined, 'call'), pen = el('button', undefined, 'pen'), paint = writes => { draw(writes); glyph(pen, writes ? 'ok' : 'pen', writes ? 'Save the name' : rename()) };
+/* The name in a row becomes a field with a double click, just as the title of a summary does. name: what is clicked. at: what the field takes the place of, which also has the focus. opens: what one click does, if anything. now: { value, hint }, or nothing when the row is gone. draw: writes the row, with true while the field is there. save: takes what was written */
+let opening = 0;
+function nameRow({ at, name = at, label, opens, now, draw, save }) {
+  const head = el('span', undefined, 'call'), keys = opens ? ['F2'] : ['Enter', 'F2'];
   const write = () => {
     const n = now(), i = el('input'); if (!n) return; i.value = n.value; i.placeholder = n.hint; i.maxLength = 100; i.autocomplete = 'off'; i.enterKeyHint = 'done'; i.setAttribute('aria-label', label);
     /* What is pressed next must not move away under the pointer, so the row changes back only after that */
     const end = (keeps, back = false) => {
       if (naming !== end) return; naming = null; if (keeps) save(i.value);
-      const close = () => { i.replaceWith(at); paint(false); if (back) pen.focus(); if (owed && !naming) listMeetings(); else listKept() }; if (pressed && !back) addEventListener('pointerup', () => setTimeout(close), { once: true }); else close();
+      const close = () => { i.replaceWith(at); draw(false); if (back) at.focus(); if (owed && !naming) listMeetings(); else listKept() }; if (pressed && !back) addEventListener('pointerup', () => setTimeout(close), { once: true }); else close();
     };
-    naming = end; paint(true); at.replaceWith(i); i.focus(); i.select();
+    naming = end; draw(true); at.replaceWith(i); i.focus(); i.select();
     /* While characters are being put together, as for Chinese, these keys belong to that */
     i.onkeydown = e => { if (e.isComposing || e.keyCode === 229 || !['Enter', 'Escape'].includes(e.key)) return; e.preventDefault(); e.stopPropagation(); end(e.key === 'Enter', true) };
     /* Not when only the window lost the focus */
-    i.onblur = () => { if (document.activeElement !== i) end(true) }; pen.onclick = () => { if (naming === end) end(true, true); else write() }; pen.onmousedown = e => { if (naming === end) e.preventDefault() };
+    i.onblur = () => { if (document.activeElement !== i) end(true) };
   };
-  /* The second half of a double click would save at once */
-  pen.onclick = write; pen.addEventListener('click', e => { if (e.detail > 1) e.stopImmediatePropagation() }, true);
-  head.append(at, pen); paint(false); return head;
+  /* A click on the name waits for a second one before it opens anything. Counted here, because not every phone counts the taps. Without anything to open, one tap is enough, as on the title of a summary */
+  let first = -Infinity;
+  at.onclick = e => {
+    clearTimeout(opening); if (opens && (!e.detail || !name.contains(e.target))) { opens(); return }
+    if (!opens && e.pointerType === 'touch' || e.timeStamp - first < 500) { first = -Infinity; write(); return } first = e.timeStamp;
+    if (opens) opening = setTimeout(() => { if (at.isConnected && $('meets').open && !$('sure').open) opens() }, 260);
+  };
+  at.onkeydown = e => { if (!keys.includes(e.key) || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return; e.preventDefault(); write() };
+  at.setAttribute('aria-keyshortcuts', keys.join(' ')); name.title = `Double-click or ${keys[0]} to rename`; head.append(at); draw(false); return head;
 }
 const UNTITLED = 'Untitled meeting', firstName = m => m.shown || m.title || UNTITLED, titleOf = m => (m.key && kept(m.key) || {})['@title'] || firstName(m);
 function listMeetings() {
@@ -801,18 +808,20 @@ function listMeetings() {
     const li = el('li'), text = el('span', undefined, 'in'), to = el('button', undefined, 'to'), b = el('b'), small = el('small'), rid = el('button', undefined, 'rid'), can = typeof m.text === 'string' && !!m.text.trim(); let title = '';
     /* The title and the time may have been changed in the viewer */
     const draw = () => {
-      const v = m.key && kept(m.key) || {}; title = titleOf(m); b.textContent = to.title = title; glyph(rid, 'bin', `Delete ${title}`);
+      const v = m.key && kept(m.key) || {}; title = titleOf(m); b.textContent = to.title = title; glyph(rid, 'bin', 'Delete', `Delete ${title}`);
       small.textContent = [v['@when'] ?? m.when, m.answer ? m.points && some(m.points, 'point') : 'no summary yet', m.at && `last opened ${day(m.at)}`, !can && 'add its transcript again to open it'].filter(Boolean).join(' · ');
     };
-    li.dataset.id = id; small.id = 'about-' + id; to.setAttribute('aria-describedby', small.id); to.append(b); to.disabled = !can; if (id === at) { li.className = 'at'; to.setAttribute('aria-current', 'true') }
-    to.onclick = () => {
+    li.dataset.id = id; small.id = 'about-' + id; to.setAttribute('aria-describedby', small.id); to.append(b); if (!can) to.setAttribute('aria-disabled', 'true'); if (id === at) { li.className = 'at'; to.setAttribute('aria-current', 'true') }
+    /* One that can't be opened can still be renamed */
+    const opens = () => {
+      if (!can) return;
       if (id === at && !foreign(m)) { $('meets').close(); if (!data && have.claims && about() === asked) open(); return }
       if (loose) { loose = false; tell('knote', loss(), 'warn'); return }
       change(m);
     };
     /* A name that was just written may not stand in the row yet */
     rid.onclick = () => sureMeeting(id, m, titleOf(m));
-    text.append(nameRow({ at: to, label: 'Meeting name', rename: () => `Rename ${title}`, now: () => ({ value: title === UNTITLED ? '' : title, hint: firstName(m) }), draw, save: s => { m = nameMeeting(id, s) ?? m } }), small); li.append(text, rid); return li;
+    text.append(nameRow({ at: to, name: b, label: 'Meeting name', opens, now: () => ({ value: title === UNTITLED ? '' : title, hint: firstName(m) }), draw, save: s => { m = nameMeeting(id, s) ?? m } }), small); li.append(text, rid); return li;
   }));
   if (!L.length) $('kept').append(el('li', 'No meetings yet. Each one you open is kept here.', 'none')); $('wipe').hidden = !L.length; if (painted) listKept();
   tell('knote', tight ? 'Browser storage is full, so nothing new is kept. Delete meetings you no longer need.' : waits() ? 'Another page turned the switch on. The meetings of this tab stay here, and are gone when you close it, until you turn it on here too.' : (lone() ? 'Kept in this tab until you close it.' : 'Kept in this browser only, unencrypted.') + ' An exported page has only the meeting it is made from.', tight || waits() && 'warn');
