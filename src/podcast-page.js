@@ -1,7 +1,7 @@
 /* ---------- Importing an episode of a podcast ---------- */
 /* podcast.js reads what others send, this shows it. Everything from outside is set as text, never as HTML */
 const POD_LIST = 10e6, POD_WORDS = 5e6, POD_SOUND = 400e6, POD_PAGE = 50;
-const POD_HELP = 'Download it from the show’s site or a podcast app, then choose the file as your recording.', POD_NOTE = 'The page asks Apple, the show’s feed and the servers of its audio directly. They see your IP address and what you choose.';
+const POD_HELP = 'Download it from the show’s site or a podcast app, then choose the file as your recording.';
 /* step: find, load, list, one or get. from: the step that Back leads to */
 const POD_NONE = { step: 'find', show: null, one: null, words: null, most: POD_PAGE }; let pod = POD_NONE, podJob = null;
 const megas = n => `${Math.round(n / 1e6)}`, podDay = e => e.at ? day(e.at) : '', podLine = e => [podDay(e), e.seconds && clock(e.seconds)].filter(Boolean).join(' · ');
@@ -9,7 +9,7 @@ function podStep(more, note = '', bad = false) {
   pod = { ...pod, ...more }; const s = pod.step, busyNow = s === 'load' || s === 'get', on = (id, x) => { $(id).hidden = !x };
   on('pfind', s === 'find' || s === 'load'); on('plist', s === 'list'); on('pone', s === 'one' || s === 'get'); on('pbar', busyNow); on('pback', s === 'list' || s === 'one'); on('pgo', s !== 'list');
   $('plink').disabled = s === 'load'; $('pgo').disabled = busyNow; $('pgo').textContent = s === 'one' || s === 'get' ? 'Import Episode' : 'Find Episodes'; $('phow').hidden = !pod.words; $('phow').disabled = s === 'get';
-  tell('pnote', note || (s === 'find' ? POD_NOTE : s === 'one' ? 'The audio is downloaded to this tab. A reload loses it.' : ''), bad); if (busyNow) podBar(0);
+  tell('pnote', note || (s === 'one' ? 'The audio is downloaded to this tab. A reload loses it.' : ''), bad); if (busyNow) podBar(0);
 }
 const podBar = part => { const b = $('pbar'); if (part) { const p = Math.round(part * 100); b.setAttribute('aria-valuenow', p); b.firstChild.style.width = p + '%' } else { b.removeAttribute('aria-valuenow'); b.firstChild.style.width = '' } };
 /* blocked: what to say when the server doesn't let web pages read it. The browser doesn't tell that from being offline */

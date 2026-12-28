@@ -26,7 +26,7 @@ Saidwhere doesn't decide whether a summary is right. It puts the evidence beside
 
 [Using the page](docs/usage.md) has the rest, such as exports and earlier meetings.
 
-## With Claude Code
+## Claude Code Skill
 
 There is also a [skill](skills/saidwhere). Claude finds the sources and hands you the finished summary as one HTML file, without the page or an API key:
 
@@ -37,7 +37,11 @@ There is also a [skill](skills/saidwhere). Claude finds the sources and hands yo
 
 ## Privacy
 
-Your meetings are kept in your own browser. When you press **Said Where?** or start a transcription, the meeting goes to the AI service you chose, or to our server if you use a free code. [Privacy](docs/privacy.md) says what is sent and how long it is kept.
+On the page, your meetings are kept in your own browser. When you press **Said Where?** or start a transcription, the meeting goes to the AI service you chose, or to our server if you use a free code. Importing a podcast connects your browser to the podcast's servers.
+
+With the skill, Claude reads the transcript, so it goes to the AI provider your Claude Code uses. The finished file stays on your computer.
+
+[Privacy](docs/privacy.md) says what is sent and how long it is kept.
 
 ## License
 

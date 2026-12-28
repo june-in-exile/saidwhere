@@ -1016,8 +1016,8 @@ async function recording(url, browser) {
       await service(p); for (const height of [700, 900]) {
         await p.setViewportSize({ width: p.viewportSize().width, height }); await p.evaluate(() => scrollTo(0, 0)); await helpers(p).card('recording'); await p.evaluate(() => scrollTo(0, 0));
         await p.setInputFiles('#pickrec', { name: 'a-long-name-of-a-recording-from-the-weekly-planning-meeting-2026.wav', mimeType: 'audio/wav', buffer: Buffer.alloc(4000, 1) }); await p.waitForSelector('#ask[open]'); await p.click('#stop'); await p.waitForFunction(() => document.activeElement?.id === 'make');
-        const o = await p.evaluate(() => { const b = document.getElementById('make').getBoundingClientRect(), n = document.querySelector('#tape .name'), d = document.getElementById('drop').getBoundingClientRect(); return { top: document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)?.id, gap: d.y - b.bottom, lines: n.clientHeight / parseFloat(getComputedStyle(n).lineHeight) } });
-        assert.equal(o.top, 'make'); assert.ok(o.gap >= 4 && o.lines === 2, JSON.stringify(o)); await p.waitForTimeout(500); await p.click('#drop');
+        const o = await p.evaluate(() => { const b = document.getElementById('make').getBoundingClientRect(), n = document.querySelector('#tape .name'), d = document.getElementById('drop').getBoundingClientRect(); return { top: document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)?.id, gap: b.x - d.right, level: b.y === d.y && b.width === d.width, lines: n.clientHeight / parseFloat(getComputedStyle(n).lineHeight) } });
+        assert.equal(o.top, 'make'); assert.ok(o.gap >= 4 && o.level && o.lines === 2, JSON.stringify(o)); await p.waitForTimeout(500); await p.click('#drop');
       }
     },
     'a recording that two meetings were made from stays until both are deleted': async p => {
