@@ -90,7 +90,7 @@ After **Stop** you can listen to it, and then:
 - **Transcribe** goes on as with [a recording you add](#starting-from-a-recording). Its date becomes the date of the meeting. If you stop it before there is a transcript, **Transcribe** starts it again.
 - **Discard** deletes it, after asking. There is no way to get it back.
 
-**Download**, which saves it as a file, is there once the recording is in use, and right after **Stop** when the browser can't keep it.
+**Download** saves it as a file. Right after **Stop**, Chrome and Edge have it in the menu of the player (⋮) instead.
 
 The recording is written to this browser every second, unencrypted. After a reload or a crash it is listed again, up to the last second or so, and can be used, but not continued. Recordings go after 7 days, and the list shows the date. Once a recording has become a transcript, you find it under **Histories**, **Recordings**. Double-click its date there to give it a name, which a download has too. Leave the name empty to go back to the date. Deleting the meeting deletes it too, and **Delete All** deletes every recording. **Use for Playback** loads it for the meeting it belongs to.
 
