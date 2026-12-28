@@ -115,6 +115,10 @@ dialog{width:min(620px,calc(100vw - 32px));max-height:calc(100dvh - 32px);paddin
 .body{flex:1;overflow-y:auto;padding:16px;display:grid;gap:16px;align-content:start}
 dialog .panel{padding:16px}.top{display:flex;gap:12px;align-items:center;margin-bottom:12px}.top h3{font-size:16px;line-height:21px;font-weight:650}.top p{font-size:14px;line-height:19px;color:var(--mut)}
 dialog .fields{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:12px;padding:0}
+/* What is wrong stays in sight, also where the settings are taller than the screen */
+#set .info:has(:is(.bad,.warn)){position:sticky;bottom:0;z-index:1;box-shadow:0 16px color-mix(in srgb,var(--card) 45%,var(--bg))}#set .body{scroll-padding-bottom:110px}
+/* A model is chosen, not typed. Without a service there is nothing to choose from */
+.fields input[readonly]{cursor:pointer}.fields input:disabled{cursor:default;color:var(--mut);background:none;border-color:var(--line)}
 /* A box with its icon and its button inside */
 .box{position:relative;margin-top:3px}.box input{margin:0;padding:0 11px}.box>.i{position:absolute;left:11px;top:11px;color:var(--mut);pointer-events:none}.box>.i+input{padding-left:38px}.box:has(>button) input{padding-right:42px}
 .box button{position:absolute;right:2px;top:2px;width:36px;min-height:36px;padding:0;border-color:transparent;background:none;color:var(--mut)}.box button:hover:enabled{border-color:transparent;color:var(--ink)}
