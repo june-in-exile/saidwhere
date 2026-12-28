@@ -574,7 +574,8 @@ const screen = res => { document.body.classList.toggle('opened', res); $('input'
 const tally = (long, short) => $('sum').replaceChildren(el('span', long, 'long'), el('span', short, 'short'));
 /* A file name can be the meeting's title, unless it only says what kind of file it is */
 const named = t => { const from = t.name.replace(/\.[^.]+$/, ''), generic = /^(transcript|transcription|segments|subtitles?|captions?|meeting|recording|audio|untitled|text|output)([ _-]*\(?\d+\)?)?$/i.test(from); return generic ? '' : from };
-function open() {
+/* again: a reload or the browser's Back shows it once more, which is not a change. Where two tabs have the same meeting, the later change wins */
+function open(again) {
   const { transcript: t, claims: c, recording: r } = have;
   if (!t || !c) return;
   if (!dated()) { $('details').open = true; unfold('details'); $('wday').focus(); return }
@@ -582,14 +583,14 @@ function open() {
   let res; try { res = review(t.J, c, { title: title || named(t) || 'Untitled meeting', when, people: people || undefined, key: typeof m.key === 'string' ? m.key : undefined }) } catch (e) { res = { ok: false, errors: ['This answer could not be read.'] } }
   if (!res.ok) { tell('anote', res.errors[0], true); return }
   const old = store.keys().some(k => k.startsWith(res.data.key + ':doc:')) && renamed(t.J, c, { title: res.data.title, when }, res.data), had = old && !store.get(old[1]) && kept(old[0]); if (Array.isArray(had?.top)) { /* The old one goes first: there may be no room for both */ const was = store.get(old[0]); store.drop(old[0]); if (!store.set(old[1], JSON.stringify({ ...had, top: old[2](had.top) }))) store.set(old[0], was) }
-  const ok = enter(t, { ...m, title, when, people, key: res.data.key, answer, asked, ...boxes(), shown: res.data.title, points: res.stats.points, at: Date.now(), on: Date.now() }); settle(); typed.clear();
+  const ok = enter(t, { ...m, title, when, people, key: res.data.key, answer, asked, ...boxes(), shown: res.data.title, points: res.stats.points, at: again === true && m.at || Date.now(), on: again === true && m.on || Date.now() }); settle(); typed.clear();
   if (!picked) { picked = look(); store.set(LOOK, picked) }
   const s = res.stats, odd = stranger(s, res.lost); data = timing ? { ...res.data, timing } : res.data; hook = null; touched = +store.get(data.key + ':at') || 0;
   /* The top says something only when the whole answer is in doubt. A quote that isn't in the transcript flags its point, which says why */
   let far = 0;
   headline = () => { $('sum').classList.toggle('bad', odd || !!far); $('sum').title = ''; if (odd) tally(`Only ${s.found} of ${some(s.quotes, 'quote')} are in this transcript. The summary was probably made from another one.`, 'Probably made from another transcript.'); else if (far) tally(`The transcript and the recording may be from different meetings: one goes to ${clock(Math.floor(lastStart(t.J)))}, the other to ${clock(Math.round(far))}.`, 'The recording may be from another meeting.'); else tally('', '') }; room(ok);
   cited = new Set(data.top.flatMap(t => t.claims.flatMap(c => c.c.map(([i]) => i)))); wave();
-  menu(false); screen(true);
+  menu(false); screen(true); address();
   const f = el('iframe'); f.setAttribute('aria-label', data.title); f.allow = 'clipboard-write *'; // on file:// no origin counts as the same, so * is needed
   f.onload = () => {
     const w = f.contentWindow, d = f.contentDocument, a = d.getElementById('aud');
@@ -618,9 +619,48 @@ function open() {
 function back() {
   /* New Files, because those of the viewer go with it */
   const R = hook?.recs || [], off = hook?.offs?.() || []; if (R.length && !R.some(r => r.url)) played = R.map((r, i) => { const f = Object.assign(new File([r], r.name, { type: r.type, lastModified: r.lastModified }), { off: +off[i] || 0 }); if (episodes.has(r)) { episodes.add(f); sameAs.set(f, sameAs.get(r)) } return f });
-  $('view').replaceChildren(); data = hook = null; for (const k in MENU) { $(k).setAttribute('aria-expanded', false); $(k).classList.remove('said') } $('out').dataset.tip = 'Export'; $('out').innerHTML = ICON; screen(false); ready(); $('go').focus()
+  $('view').replaceChildren(); data = hook = null; for (const k in MENU) { $(k).setAttribute('aria-expanded', false); $(k).classList.remove('said') } $('out').dataset.tip = 'Export'; $('out').innerHTML = ICON; screen(false); address(); ready(); $('go').focus()
 }
 $('go').onclick = open; $('back').onclick = back;
+
+/* ---------- The address ---------- */
+/* An open summary has an address of its own, #id, and the home page is the address without one. So the browser's Back and Forward go between them, and a reload stays where it was. The part after # is never sent to the server, and it only opens a meeting kept in this browser.
+   Written once everything a press does is done: going from one meeting to the next closes the first, which is not a visit to the home page. swap: correct the address, instead of adding a step to go back to. step: which one of the browser's steps this is, kept with it, so that one that can't be taken can be undone */
+let due = false, swaps = false, step = history.state?.n ?? 0;
+const note = (how, n, to) => { try { history[how]({ n }, '', to); step = n } catch (e) { } };
+function address(swap = false) {
+  swaps ||= swap; if (due || DEMO) return; due = true;
+  queueMicrotask(() => {
+    const at = data ? '#' + have.transcript.id : '', to = at || location.pathname + location.search; if (at !== location.hash) if (swaps) note('replaceState', step, to); else note('pushState', step + 1, to); due = swaps = false;
+  });
+}
+/* The address was changed by the browser, or typed: go to what it says. e: not when the page has only just loaded */
+function arrive(e) {
+  const id = location.hash.slice(1), t = have.transcript, was = step, n = history.state?.n;
+  if (n === undefined) note('replaceState', e ? was + 1 : was); else step = n;
+  if (id === (data ? t.id : '')) return;
+  const undo = () => { if (n !== undefined && n !== was) history.go(was - n); else address(true) };
+  /* Work that goes on in a window is not cut off. Any other window closes, as with Esc */
+  const D = document.querySelectorAll('dialog[open]'); if (D.length && (!e || job || podJob)) { undo(); return } for (const d of D) d.close();
+  if (!id) { back(); return }
+  /* What says no stands on the home page, so from a summary it goes there. That step then leads home as well: undone each time, it would keep the reader from ever going back past it */
+  const no = text => { if (data) back(); address(true); tell('anote', text, 'warn') }, m = sane(kept(SLOT + id));
+  if (id === t?.id && have.claims && !(m && foreign(m))) { stash(); address(true); open(true); return }
+  if (typeof m?.text !== 'string' || !m.text.trim()) { no('That meeting is not kept in this browser, or not anymore.'); return }
+  if (busy()) { no(FINISH); return }
+  /* Nobody chose to leave these behind: a recording without its transcript, the sound of a podcast, or details that belong to no meeting yet */
+  if (episodeHere() || !t && (have.recording || typed.size) || !stash()) { no('What is here is not kept yet, so the other meeting was not opened. Open it under Meetings.'); return }
+  address(true); change(m, false, true);
+}
+if (!DEMO) {
+  if (!history.state) note('replaceState', 0);
+  addEventListener('popstate', arrive);
+  /* Only once the whole script has run: opening a summary uses all of it */
+  if (location.hash) queueMicrotask(() => arrive());
+}
+/* On this page the logo goes home without loading it anew, which would lose the recording. The demo is another page, so there it is an ordinary link. From disk ./ would be the folder */
+if (DISK) $('home').href = location.pathname;
+$('home').onclick = e => { if (DEMO || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); if (data) back(); $('home').focus({ preventScroll: true }); scrollTo(0, 0) };
 
 /* ---------- Export and settings: the buttons are in the bar, the menus are the viewer's ---------- */
 const MENU = { out: 'down', gear: 'gb' }, ICON = $('out').innerHTML;
@@ -711,12 +751,12 @@ function listMeetings() {
   if (!L.length) $('kept').append(el('li', 'No meetings yet. Each one you open is kept here.', 'none')); $('wipe').hidden = !L.length; if (painted) listKept();
   tell('knote', tight ? 'Browser storage is full, so nothing new is kept. Delete meetings you no longer need.' : waits() ? 'Another page turned the switch on. The meetings of this tab stay here, and are gone when you close it, until you turn it on here too.' : (lone() ? 'Kept in this tab until you close it.' : 'Kept in this browser only, unencrypted.') + ' An exported page has only the meeting it is made from.', tight || waits() && 'warn');
 }
-/* same: it is the one that is open, and only read again */
-function change(m, same = false) {
+/* same: it is the one that is open, and only read again. again: see open */
+function change(m, same = false, again = false) {
   if (!same) { $('meets').close(); have.recording = null } if (data) back(); if (!same) played = [];
   have.transcript = opened = null; typed.clear(); stale = new Set(); claimsFrom = ''; readClaims('');
   bound = null; imported = {}; timing = timingOf(m); heard = Array.isArray(m.heard) ? m.heard : null; origin = String(m.name || ''); BOX.transcript.value = m.text; BOX.summary.value = String(m.summary || ''); readTranscript(); if (timing || played.length) bound = have.transcript?.J ?? null;
-  if (have.transcript && have.claims && about() === asked) open();
+  if (have.transcript && have.claims && (again || about() === asked)) open(again);
 }
 /* Its ticks and edits go too, but not those of a page exported from it, which has a name of its own (key-…). Nor what the last recordings became, if it is this meeting */
 function forget(id, m) {
