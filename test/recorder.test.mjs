@@ -59,7 +59,7 @@ test('the computer is asked for before the microphone, and one file has both wit
 });
 test('the browser stays on this page, whatever is shared', async () => {
   const was = globalThis.CaptureController; let how; globalThis.CaptureController = class { setFocusBehavior(x) { how = x } };
-  try { const s = studio(); s.r.start(true); await tick(); assert.ok(s.asked[1].controller instanceof CaptureController); assert.equal(how, 'no-focus-change') } finally { if (was) globalThis.CaptureController = was; else delete globalThis.CaptureController }
+  try { const s = studio(); s.r.start(true); await tick(); assert.ok(s.asked[1].controller instanceof CaptureController); assert.equal(how, 'no-focus-change'); /* Chrome leaves the page all the same when the first picture takes a second */ assert.ok(s.asked[1].video.frameRate >= 5) } finally { if (was) globalThis.CaptureController = was; else delete globalThis.CaptureController }
 });
 test('without the computer’s sound nothing is recorded, and the microphone alone is offered', async () => {
   const no = m => Object.assign(new Error(m), { name: 'NotAllowedError' });
