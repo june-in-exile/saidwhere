@@ -1078,8 +1078,12 @@ async function recording(url, browser) {
       await service(p); await rec(p, 1200); await stop(p); assert.deepEqual(await p.locator('#mic .row button:visible').allTextContents(), ['Discard', 'Transcribe']); await p.click('#ruse'); await p.click('#stop'); const [rid, save, use] = await p.evaluate(() => ['rdiscard', 'rsave', 'ruse'].map(id => { const e = document.getElementById(id), r = e.getBoundingClientRect(); return { x: r.x, y: r.y, end: r.bottom, right: r.right, w: r.width, over: e.scrollWidth > e.clientWidth } })), at = JSON.stringify([rid, save, use]);
       assert.ok(Math.abs(use.y - save.y) < 1 && Math.abs(save.y - rid.y) < 1 && rid.right < save.x && save.right < use.x && !use.over && !save.over && !rid.over, at);
     },
-    'a recording that can not be kept has its Download at once': async p => {
-      await p.evaluate(() => { IDBObjectStore.prototype.put = IDBObjectStore.prototype.add = () => { throw new DOMException('x', 'QuotaExceededError') } }); await rec(p, 1200); await stop(p); await helpers(p).says('rhint', /A reload loses this recording/); assert.ok(await p.isVisible('#rsave'));
+    'a recording that can not be kept can still be used, and the player has its name for a download': async p => {
+      await p.evaluate(() => { IDBObjectStore.prototype.put = IDBObjectStore.prototype.add = () => { throw new DOMException('x', 'QuotaExceededError') } }); await rec(p, 1200); await stop(p); await helpers(p).says('rhint', /^$/); assert.deepEqual(await p.locator('#mic .row button:visible').allTextContents(), ['Discard', 'Transcribe']); assert.match(await p.getAttribute('#rplay', 'title'), /^recording-\d{14}\.(m4a|webm)$/);
+    },
+    'without a download in the player there is a button for it': async p => {
+      await p.addInitScript(() => { delete HTMLMediaElement.prototype.controlsList }); await p.reload(); await rec(p, 1200); await stop(p); assert.deepEqual(await p.locator('#mic .row button:visible').allTextContents(), ['Discard', 'Download', 'Transcribe']);
+      const [d] = await Promise.all([p.waitForEvent('download'), p.click('#rsave')]); assert.match(d.suggestedFilename(), /^recording-\d{14}\.(m4a|webm)$/); const box = await p.evaluate(() => { const b = document.querySelector('#mic').parentElement; return [b.scrollHeight - b.clientHeight, b.scrollWidth - b.clientWidth] }); assert.ok(box.every(x => x <= 1), `${box} cut off`);
     },
     'the three ways to start stand below each other, all in sight': async p => {
       for (const width of [641, 800, 1001, 1160, 1280, 1600]) for (const height of [700, 900]) {
@@ -1092,11 +1096,11 @@ async function recording(url, browser) {
       /* What an earlier version of the page may have saved changes nothing */
       await p.evaluate(() => localStorage.setItem('saidwhere:backup', '0')); await p.reload(); await helpers(p).card('record'); assert.equal(await p.locator('#mic input').count(), 0); assert.doesNotMatch(await p.textContent('#rec'), /unencrypted|law requires/);
       await rec(p, 1500); await stop(p); await whole(p); assert.doesNotMatch(await p.textContent('#mic'), /until|Kept/); assert.equal((await inside(p))[0], 1);
-      const q = await (await ctx.browser().newContext({ permissions: ['microphone'] })).newPage(); q.setDefaultTimeout(8000); await q.addInitScript(mic); await q.goto(disk); await helpers(q).card('record'); await rec(q, 1500); await stop(q); await helpers(q).says('rhint', /reload loses/); assert.deepEqual(await inside(q), [0, 0]);
+      const q = await (await ctx.browser().newContext({ permissions: ['microphone'] })).newPage(); q.setDefaultTimeout(8000); await q.addInitScript(mic); await q.goto(disk); await helpers(q).card('record'); await rec(q, 1500); await stop(q); await helpers(q).says('rhint', /^$/); assert.equal(await q.isVisible('#rsave'), false); assert.deepEqual(await inside(q), [0, 0]);
     },
     'an old recording goes, and one that can not be kept says so': async p => {
       leaves(p); await rec(p); await stop(p); await p.evaluate(async () => { const d = await new Promise(r => { const q = indexedDB.open('saidwhere'); q.onsuccess = () => r(q.result) }), t = d.transaction('tapes', 'readwrite'), s = t.objectStore('tapes'); await new Promise(r => { s.getAll().onsuccess = e => { for (const x of e.target.result) s.put({ ...x, expiresAt: Date.now() - 1 }) }; t.oncomplete = r }); d.close() }); await p.reload(); await empty(p); await rows(p, 0);
-      await p.evaluate(() => { IDBObjectStore.prototype.put = () => { throw new DOMException('x', 'QuotaExceededError') } }); await rec(p, 1800); await helpers(p).says('rhint', /can’t be kept.*Stop and download/); await stop(p); await helpers(p).says('rhint', /reload loses/);
+      await p.evaluate(() => { IDBObjectStore.prototype.put = () => { throw new DOMException('x', 'QuotaExceededError') } }); await rec(p, 1800); await helpers(p).says('rhint', /can’t be kept.*Stop and download/); await stop(p); await helpers(p).says('rhint', /^$/); assert.deepEqual(await p.locator('#mic .row button:visible').allTextContents(), ['Discard', 'Transcribe']);
     },
     'a browser that only records WebM still shows how long it is': async p => {
       await p.evaluate(() => { const can = MediaRecorder.isTypeSupported; MediaRecorder.isTypeSupported = t => /webm/.test(t) && can.call(MediaRecorder, t) }); await service(p); await rec(p, 2500); await stop(p); const long = await p.evaluate(() => new Promise(r => { const a = document.getElementById('rplay'), go = () => r(a.duration); if (a.readyState) go(); else a.onloadedmetadata = go })); assert.ok(long > 2 && long < 5, `${long}`);
