@@ -528,7 +528,7 @@ function goOn() {
   b.focus({ preventScroll: true }); b.scrollIntoView({ block: PHONE.matches ? 'center' : 'nearest' });
 }
 for (const id of ['ask', 'free', 'set']) $(id).addEventListener('close', goOn);
-/* One press does one thing. The second half of a double click, or a key that is held down, would press whatever has come to that place meanwhile: the next row, or Record. Told by place and time, because not every phone counts the taps. Only after what can't be taken back (alonePress), and only until something else is pressed */
+/* One press does one thing. The second half of a double click, or a key that is held down, would press whatever has come to that place meanwhile: the next row, Record, or Discard. Told by place and time, because not every phone counts the taps. Only after what can't be taken back or puts another button in its place (alonePress), and only until something else is pressed */
 let lastPress = null, guarded = null; const alonePress = () => { guarded = lastPress };
 addEventListener('click', e => {
   const b = e.target.closest?.('button,label'), was = guarded === lastPress && guarded; if (!b || !e.detail || e.target.matches('input')) return;

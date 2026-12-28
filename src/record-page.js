@@ -134,7 +134,7 @@ function listTapes() {
   $('tapes').hidden = !L.length; $('tapes').replaceChildren(...L.map(t => {
     const li = el('li'), again = !!t.transcripts?.length, name = `${again ? 'Recording' : 'Unsaved recording'}, ${tapeLine(t)}`, use = el('button', again ? 'Use for playback' : 'Use'), get = el('button', 'Download'), rid = el('button', 'Discard', 'rid'), text = el('span', name);
     use.disabled = !again && off; use.onclick = () => again ? playTape(t) : useTape(t); get.onclick = () => saveTape(t); rid.onclick = () => discard(t); text.append(el('small', t.kept ? ` kept until ${until(t)}` : ' only in this tab'));
-    for (const b of [use, get, rid]) b.setAttribute('aria-label', `${b.textContent} ${name}`); li.append(text, use, get, rid); return li;
+    for (const b of [rid, get, use]) b.setAttribute('aria-label', `${b.textContent} ${name}`); li.append(text, rid, get, use); return li;
   }));
 }
 /* Under Meetings: the recordings that have become a transcript */
@@ -167,7 +167,9 @@ function dropTape(t) {
   ready(); const at = document.activeElement; if (!$('meets').open && (!at || at === document.body || !at.offsetHeight)) ['record', 'new2', 'new', 'mind'].map($).find(b => !b.disabled && b.offsetHeight)?.focus();
 }
 const discard = t => { alonePress(); dropTape(t); tell('anote', 'Recording discarded.') };
-$('record').onclick = $('rback').onclick = () => { micWhy = failing = ''; mic.start(SHARES) }; $('ralone').onclick = () => { micWhy = failing = ''; mic.start() }; $('rcancel').onclick = $('rstop').onclick = () => mic.stop(); $('rpause').onclick = () => mic.pause(); $('rresume').onclick = () => mic.resume();
+$('record').onclick = $('rback').onclick = () => { micWhy = failing = ''; mic.start(SHARES) }; $('ralone').onclick = () => { micWhy = failing = ''; mic.start() }; $('rcancel').onclick = () => mic.stop();
+/* Another button comes to the place of each of these. After Stop it can be Discard */
+for (const [id, f] of [['rstop', 'stop'], ['rpause', 'pause'], ['rresume', 'resume']]) $(id).onclick = () => { alonePress(); mic[f]() };
 $('ruse').onclick = () => { alonePress(); if (shown) useTape(shown); else hear() }; $('rsave').onclick = () => saveTape(shown ?? usedTape()); $('rdiscard').onclick = () => discard(shown ?? usedTape());
 $('live').onclick = () => { unfold('record'); $('mic').scrollIntoView({ block: 'center' }); $(mic.state === 'paused' ? 'rresume' : 'rstop').focus({ preventScroll: true }) };
 $('demo').addEventListener('click', e => { if (busy()) { e.preventDefault(); e.stopImmediatePropagation(); tell('anote', FINISH, 'warn') } }, true);
