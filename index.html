@@ -161,6 +161,10 @@ dialog{width:min(620px,calc(100vw - 32px));max-height:calc(100dvh - 32px);paddin
 .body{flex:1;overflow-y:auto;padding:16px;display:grid;gap:16px;align-content:start}
 dialog .panel{padding:16px}.top{display:flex;gap:12px;align-items:center;margin-bottom:12px}.top h3{font-size:16px;line-height:21px;font-weight:650}.top p{font-size:14px;line-height:19px;color:var(--mut)}
 dialog .fields{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:12px;padding:0}
+/* What is wrong stays in sight, also where the settings are taller than the screen */
+#set .info:has(:is(.bad,.warn)){position:sticky;bottom:0;z-index:1;box-shadow:0 16px color-mix(in srgb,var(--card) 45%,var(--bg))}#set .body{scroll-padding-bottom:110px}
+/* A model is chosen, not typed. Without a service there is nothing to choose from */
+.fields input[readonly]{cursor:pointer}.fields input:disabled{cursor:default;color:var(--mut);background:none;border-color:var(--line)}
 /* A box with its icon and its button inside */
 .box{position:relative;margin-top:3px}.box input{margin:0;padding:0 11px}.box>.i{position:absolute;left:11px;top:11px;color:var(--mut);pointer-events:none}.box>.i+input{padding-left:38px}.box:has(>button) input{padding-right:42px}
 .box button{position:absolute;right:2px;top:2px;width:36px;min-height:36px;padding:0;border-color:transparent;background:none;color:var(--mut)}.box button:hover:enabled{border-color:transparent;color:var(--ink)}
@@ -376,7 +380,7 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
       <div class="fields">
         <div class="wide"><label for="url">Service Address</label><div class="box"><svg class="i" aria-hidden="true"><use href="#i-link"/></svg><input id="url" type="url" autocomplete="off" spellcheck="false" placeholder="https://example.com/v1" role="combobox" aria-expanded="false" aria-controls="models" aria-autocomplete="none"><button data-models="url" tabindex="-1" aria-label="Show Services" data-tip="Well-known services"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg></button></div></div>
         <div><label for="key">API key</label><div class="box"><svg class="i" aria-hidden="true"><use href="#i-key"/></svg><input id="key" type="password" autocomplete="off"><button class="eye" data-eye="key"></button></div></div>
-        <div><label for="model">Model</label><div class="box"><input id="model" autocomplete="off" spellcheck="false" placeholder="whisper-1" role="combobox" aria-expanded="false" aria-controls="models" aria-autocomplete="none"><button data-models="model" tabindex="-1" aria-label="Show Models" data-tip="Ask the service for its models"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg></button></div></div>
+        <div><label for="model">Model</label><div class="box"><input id="model" readonly autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="models" aria-autocomplete="none"><button data-models="model" tabindex="-1" aria-label="Show Models" data-tip="Ask the service for its models"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg></button></div></div>
       </div>
     </section>
     <section class="panel" aria-labelledby="h6">
@@ -384,7 +388,7 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
       <div class="fields">
         <div class="wide"><label for="aiurl">Service Address</label><div class="box"><svg class="i" aria-hidden="true"><use href="#i-link"/></svg><input id="aiurl" type="url" autocomplete="off" spellcheck="false" placeholder="https://example.com/v1" role="combobox" aria-expanded="false" aria-controls="models" aria-autocomplete="none"><button data-models="aiurl" tabindex="-1" aria-label="Show Services" data-tip="Well-known services"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg></button></div></div>
         <div><label for="aikey">API key</label><div class="box"><svg class="i" aria-hidden="true"><use href="#i-key"/></svg><input id="aikey" type="password" autocomplete="off"><button class="eye" data-eye="aikey"></button></div></div>
-        <div><label for="aimodel">Model</label><div class="box"><input id="aimodel" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="models" aria-autocomplete="none"><button data-models="aimodel" tabindex="-1" aria-label="Show Models" data-tip="Ask the service for its models"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg></button></div></div>
+        <div><label for="aimodel">Model</label><div class="box"><input id="aimodel" readonly autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="models" aria-autocomplete="none"><button data-models="aimodel" tabindex="-1" aria-label="Show Models" data-tip="Ask the service for its models"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg></button></div></div>
       </div>
     </section>
     <div class="info"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><p class="note" id="snote" role="status"></p></div>
@@ -1691,7 +1695,11 @@ addEventListener('drop', async e => {
 const EAR = ['url', 'key', 'model'], MIND = ['aiurl', 'aikey', 'aimodel'], SERVICES = { 'saidwhere:service': EAR, 'saidwhere:ai': MIND };
 /* From disk, the key is only in this tab (see DISK). What stays says that there was one (keyed), so that a new tab asks for it (gone) instead of sending a request without it */
 const inTab = k => { try { return json(sessionStorage.getItem(k)) } catch (e) { return undefined } };
-const service = k => { const v = DISK && inTab(k) || kept(k), s = x => typeof v?.[x] === 'string' ? v[x] : ''; return { url: s('url'), key: s('key'), model: s('model'), gone: !!v?.keyed && !s('key'), unsure: DISK && !!s('url') && inTab(k)?.sure !== true } };
+/* A service counts only when its address, key and model are all there. Half of one is none, so it neither looks saved nor hides the other ways to go on */
+const service = k => {
+  const v = DISK && inTab(k) || kept(k), [url, key, model] = ['url', 'key', 'model'].map(x => typeof v?.[x] === 'string' ? v[x].trim() : ''), gone = !!v?.keyed && !key;
+  return url && model && (key || gone) ? { url, key, model, gone, unsure: DISK && inTab(k)?.sure !== true } : { url: '', key: '', model: '', gone: false, unsure: false };
+};
 /* A key that is missing stays missing when only the other service was filled in. false when there is no room */
 function keepService(k, v, sure = true) {
   if (!DISK) return keep(k, v);
@@ -1701,6 +1709,8 @@ function keepService(k, v, sure = true) {
 /* Another file that was open in this very tab before can have written here too. So what was saved counts after a reload, and not when the reader comes from another page */
 const distrust = () => { for (const k in SERVICES) { const v = inTab(k); if (v?.sure) try { sessionStorage.removeItem(k); sessionStorage.setItem(k, JSON.stringify({ ...v, sure: false })) } catch (e) { } } };
 if (DISK) { if (performance.getEntriesByType('navigation')[0]?.type !== 'reload') distrust(); addEventListener('pageshow', e => { if (e.persisted) distrust() }) }
+/* Half a service is not used and not shown, so a key in it would stay without anybody knowing */
+for (const k in SERVICES) if (!service(k).url) { if (kept(k)?.key) store.drop(k); if (DISK && inTab(k)?.key) try { sessionStorage.removeItem(k) } catch (e) { } }
 /* Keys from before this was so */
 if (DISK) for (const k in SERVICES) { const v = kept(k); if (v?.key && !keepService(k, inTab(k) || v, inTab(k)?.sure === true)) keep(k, { url: v.url, model: v.model, keyed: true }) }
 const GONE = 'Fill in the API key again.', UNTIL = ' A page opened from disk keeps it only until its tab is closed.';
@@ -1711,23 +1721,34 @@ const unsaved = () => { const l = [...new Set([ear(), mind()].filter(v => v.unsu
 const ear = () => service('saidwhere:service'), mind = () => service('saidwhere:ai');
 const host = v => { try { return new URL(endpoint(v)).host } catch (e) { return '' } };
 /* The settings. then: what the reader was about to do when something was still missing here */
-let then = null;
+let then = null, usual = '';
 function settings(why = '', id = 'h4', next = null) {
   then = next && { go: next, why, id }; for (const [k, ids] of Object.entries(SERVICES)) { const v = service(k); ids.forEach((id, i) => { $(id).value = [v.url, v.key, v.model][i] }) }
   /* Room for four lines, so beside the addresses only what is missing is said */
   const check = unsaved();
   tell('snote', check ? check + why : why === GONE ? GONE + UNTIL : why || (DISK ? 'This page was opened from disk, so the API keys are kept only until this tab is closed.' : 'Kept in this browser, unencrypted.') + ' Your services have to allow requests from web pages.');
+  usual = $('snote').textContent;
   for (const b of $('set').querySelectorAll('.eye')) reveal(b, false);
-  $('set').showModal(); $(id).focus();
+  for (const [url, key] of [EAR, MIND]) keyFor[key] = $(key).value ? site($(url).value) : '';
+  for (const [k, [url]] of Object.entries(SERVICES)) doubted[url] = service(k).unsure ? $(url).value : '';
+  lock(); $('set').showModal(); $(id).focus();
 }
 $('saveset').onclick = () => {
+  mates();
   const val = id => $(id).value.trim(), no = (m, id) => { tell('snote', m, true); $(id).focus() };
   for (const [id, path] of [['url'], ['aiurl', TO_ANSWER]]) if (val(id)) try { endpoint(val(id), path) } catch (e) { no(e.message, id); return }
-  if (then && !val(then.id)) { no(then.why || 'Fill in the service address first.', then.id); return }
-  if (val('aiurl') && !val('aimodel')) { no('Write the name of the AI model.', 'aimodel'); return }
+  if (then && !val(then.id)) { no(then.id === 'url' ? 'Speech to Text still needs a service address. It makes the transcript.' : then.id === 'aiurl' ? 'AI Summary & Insights still needs a service address. It writes the summary.' : then.why, then.id); return }
+  /* All of a service or nothing. Only a key that went with its tab may stay missing, as long as the rest is as it was */
+  for (const [k, ids] of Object.entries(SERVICES)) {
+    const [url, key, model] = ids.map(val), was = service(k), at = [url, key, model].findIndex(v => !v);
+    if (at < 0 || !url && !key && !model || was.gone && !key && url === was.url && model === was.model) continue;
+    no(`${k === 'saidwhere:ai' ? 'AI Summary & Insights' : 'Speech to Text'} still needs ${['a service address', 'an API key', 'a model'][at]}. Add it, or empty the other boxes.`, ids[at]); return;
+  }
   for (const [k, [url, key, model]] of Object.entries(SERVICES)) if (!keepService(k, { url: val(url), key: val(key), model: val(model) })) { no('There is no room in the browser to keep this. Delete old meetings under Meetings first.', url); return }
   const next = then; $('set').close(); if ($('ask').open) hint(); next?.go();
 };
+/* What was missing is no longer said once something was done about it */
+const eased = () => { if ($('snote').classList.contains('bad')) tell('snote', usual) }; $('set').addEventListener('input', eased);
 /* The gear opens the menu of the screen it is on */
 const menu = on => { $('menu').hidden = !on; if (!data) $('gear').setAttribute('aria-expanded', on) };
 $('svc').onclick = () => { menu(false); settings() };
@@ -1739,13 +1760,26 @@ for (const b of document.querySelectorAll('dialog .x')) b.onclick = () => b.clos
 function reveal(b, on) { const i = $(b.dataset.eye), l = on ? 'Hide API Key' : 'Show API Key'; i.type = on ? 'text' : 'password'; b.hidden = !i.value; b.innerHTML = `<svg class="i" aria-hidden="true"><use href="#i-${on ? 'eye' : 'hid'}"/></svg>`; b.setAttribute('aria-label', l); b.dataset.tip = l }
 for (const b of document.querySelectorAll('.eye')) { const i = $(b.dataset.eye); b.onclick = () => reveal(b, i.type === 'password'); i.addEventListener('input', () => { b.hidden = !i.value }) }
 
-/* The models a service has. It is only asked when the list is opened, and any other name can still be typed */
+/* The models a service has. It is only asked when the list is opened, and a model can only be chosen from it */
 const LIST = $('models'), SPEECH = /whisper|transcri|speech|asr|stt|voice|audio|paraformer/i, NOTCHAT = /embed|rerank|tts|image|diffusion|moderation/i;
-/* Well-known services that take these requests from web pages. For speech, only those whose model gives times, with that model. Any other address can still be typed */
+/* Well-known services that take these requests from web pages. For speech, only those whose model gives times, with that model, which then comes first in the list. Any other address can still be typed */
 const KNOWN = {
   url: [['OpenAI', 'https://api.openai.com/v1', 'whisper-1'], ['Groq', 'https://api.groq.com/openai/v1', 'whisper-large-v3']],
   aiurl: [['OpenAI', 'https://api.openai.com/v1'], ['Anthropic', 'https://api.anthropic.com/v1'], ['Google Gemini', 'https://generativelanguage.googleapis.com/v1beta/openai'], ['Groq', 'https://api.groq.com/openai/v1'], ['OpenRouter', 'https://openrouter.ai/api/v1']],
 };
+const NOLIST = 'This service gave no list of models, so none can be chosen. Check the address.';
+/* A model belongs to a service, so it can only be chosen once there is an address and a key to ask with */
+const lock = () => { for (const [url, key, model] of [EAR, MIND]) { const off = !$(url).value.trim() || !$(key).value.trim(); $(model).disabled = document.querySelector(`[data-models=${model}]`).disabled = off; $(model).placeholder = off ? 'Address and key first' : 'Choose a model' } };
+/* A key belongs to the service it was filled in for, and must not go to another one. So once the address leads elsewhere, the key is emptied. Not while it is being typed */
+const keyFor = {}, doubted = {}, site = v => { try { return new URL(endpoint(v)).origin } catch (e) { return '' } };
+function mates() {
+  for (const [url, key] of [EAR, MIND]) {
+    const at = site($(url).value), was = keyFor[key]; if (!$(key).value) { keyFor[key] = ''; continue }
+    if (was && at !== was && (at || !$(url).value.trim())) { $(key).value = keyFor[key] = ''; $(key).dispatchEvent(new Event('input')); if (at) tell('snote', 'The address leads to another service, so the API key was emptied.', 'warn') }
+    else keyFor[key] = was || at;
+  }
+}
+for (const [url, key, model] of [EAR, MIND]) { $(url).addEventListener('input', () => { const v = service(url === 'url' ? 'saidwhere:service' : 'saidwhere:ai'); /* Back at the saved address, its model is right again */ $(model).value = v.url && v.url === $(url).value.trim() ? v.model : ''; lock() }); $(url).addEventListener('change', mates); $(key).addEventListener('input', () => { keyFor[key] = $(key).value ? site($(url).value) : ''; lock() }) }
 let lists = null, asking = null;
 function unlist() { asking?.abort(); asking = null; lists?.setAttribute('aria-expanded', false); lists?.removeAttribute('aria-activedescendant'); lists = null; LIST.hidden = true }
 /* Below the box, or above it when there is more room */
@@ -1755,46 +1789,54 @@ const options = l => { LIST.replaceChildren(...l.map(([v, name], i) => { const o
 async function list(id) {
   unlist(); LIST.setAttribute('aria-label', KNOWN[id] ? 'Services' : 'Models');
   if (KNOWN[id]) { lists = $(id); LIST.hidden = false; lists.setAttribute('aria-expanded', true); lists.focus({ preventScroll: true }); options(KNOWN[id].map(([name, at]) => [at, name])); return }
-  const box = lists = $(id), ai = id === 'aimodel', [url, key] = (ai ? MIND : EAR).map(k => $(k).value.trim()), say = (m, bad) => LIST.replaceChildren(el('p', m, bad ? 'bad' : ''));
-  say(url ? 'Asking the service…' : 'Fill in the service address first.'); LIST.hidden = false; box.setAttribute('aria-expanded', true); box.focus({ preventScroll: true }); place(); if (!url) return;
+  mates(); if ($(id).disabled) return;
+  const box = lists = $(id), ai = id === 'aimodel', [url, key] = (ai ? MIND : EAR).map(k => $(k).value.trim()), best = KNOWN[ai ? 'aiurl' : 'url'].find(k => host(k[1]) === host(url))?.[2], say = (m, bad) => LIST.replaceChildren(el('p', m, bad ? 'bad' : ''));
+  /* An address that this tab has not saved yet may have been put in by another file, so the key does not go there before Save */
+  const wait = doubted[ai ? 'aiurl' : 'url'] === url;
+  say(wait ? 'Check the address and press Save first. After that you can choose another model.' : 'Asking the service…'); LIST.hidden = false; box.setAttribute('aria-expanded', true); box.focus({ preventScroll: true }); place(); if (wait) return;
   const me = asking = new AbortController();
   try {
     const j = json(await (await send(endpoint(url.replace(/\/(audio\/transcriptions|chat\/completions)\/*$/, ''), TO_MODELS), key, undefined, {}, me.signal)).text()), last = m => ai ? SPEECH.test(m) || NOTCHAT.test(m) : !SPEECH.test(m);
     if (me.signal.aborted) return;
-    const l = [...new Set((Array.isArray(j?.data) ? j.data : []).map(m => m?.id).filter(m => typeof m === 'string' && m))].sort((a, b) => last(a) - last(b) || a.localeCompare(b));
-    if (!l.length) { say('This service gave no list. Type the name of the model.'); return }
+    const l = [...new Set((Array.isArray(j?.data) ? j.data : []).map(m => m?.id).filter(m => typeof m === 'string' && m))].sort((a, b) => (b === best) - (a === best) || last(a) - last(b) || a.localeCompare(b));
+    if (!l.length) { say(NOLIST, true); return }
     options(l.map(m => [m]));
-  } catch (e) { if (!me.signal.aborted) say(e instanceof TraceError ? e.message : 'This service gave no list. Type the name of the model.', true) }
+  } catch (e) { if (!me.signal.aborted) say(e instanceof TraceError ? e.message : NOLIST, true) }
 }
 function pick(o) {
-  const box = lists, v = o.dataset.v, known = KNOWN[box.id], moved = known && host(box.value) !== host(v); box.value = v; unlist(); box.focus();
+  const box = lists, v = o.dataset.v, known = KNOWN[box.id], moved = known && host(box.value) !== host(v); box.value = v; unlist(); box.focus(); eased(); if (known && !moved) mates();
   /* The key and the model belong to the service before, and a key must not go to another one */
-  if (moved) { const [, key, model] = box.id === 'url' ? EAR : MIND; $(key).value = ''; $(key).dispatchEvent(new Event('input')); $(model).value = known.find(k => k[1] === v)[2] ?? ''; $(key).focus() }
+  if (moved) { const [, key, model] = box.id === 'url' ? EAR : MIND; $(key).value = ''; $(key).dispatchEvent(new Event('input')); $(model).value = ''; lock(); $(key).focus() }
 }
 /* The focus stays in the box */
 LIST.onmousedown = e => e.preventDefault(); LIST.onclick = e => { const o = e.target.closest('[role=option]'); if (o) pick(o) }; LIST.onmousemove = e => { const o = e.target.closest('[role=option]'); if (o && !o.classList.contains('at')) point(o) };
+/* What is typed on a list of models goes to the first name that has it. A service can have hundreds */
+let sought = '', soughtAt = 0;
+const seek = (c, all) => { sought = (Date.now() - soughtAt < 1000 ? sought : '') + c.toLowerCase(); soughtAt = Date.now(); const o = all.find(o => o.dataset.v.toLowerCase().includes(sought)); if (o) point(o) };
 for (const b of document.querySelectorAll('[data-models]')) {
-  const id = b.dataset.models, i = $(id); b.onmousedown = e => e.preventDefault(); b.onclick = () => { if (lists === i) unlist(); else list(id) };
+  const id = b.dataset.models, i = $(id); b.onmousedown = e => e.preventDefault(); b.onclick = () => { if (lists === i) unlist(); else list(id) }; if (i.readOnly) i.onclick = b.onclick;
   i.oninput = unlist; /* Going from one box to the list of the other must not close it */ i.onblur = () => { if (lists === i) unlist() };
   i.onkeydown = e => {
     if (e.isComposing) return; const all = [...LIST.querySelectorAll('[role=option]')], at = all.findIndex(o => o.classList.contains('at')), open = lists === i, d = { ArrowDown: 1, ArrowUp: -1 }[e.key];
     if (d) { e.preventDefault(); if (!open) list(id); else if (all.length) point(all[at < 0 ? d > 0 ? 0 : all.length - 1 : (at + d + all.length) % all.length]) }
+    else if (i.readOnly && e.key === ' ' && !open) { e.preventDefault(); list(id) }
+    else if (i.readOnly && open && e.key.length === 1 && e.key !== ' ' && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); seek(e.key, all) }
     else if (open && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); unlist() }
-    else if (open && e.key === 'Enter' && at >= 0) { e.preventDefault(); e.stopPropagation(); pick(all[at]) }
+    else if (open && (e.key === 'Enter' || i.readOnly && e.key === ' ') && at >= 0) { e.preventDefault(); e.stopPropagation(); pick(all[at]) }
   };
 }
 $('set').onclose = () => { unlist(); for (const b of $('set').querySelectorAll('.eye')) reveal(b, false) }; 
 /* The list goes along with its box, until the box is out of sight */
 function follow() { if (!lists) return; const r = lists.getBoundingClientRect(), b = $('set').querySelector('.body').getBoundingClientRect(); if (r.top > b.bottom - 9 || r.bottom < b.top + 9) unlist(); else place() }
 $('set').querySelector('.body').onscroll = follow; addEventListener('resize', follow); visualViewport?.addEventListener('resize', follow);
-$('set').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing && e.target.matches('input')) $('saveset').click() };
+$('set').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing && e.target.matches('input')) { /* or the same key press would press the button of the window that opens next */ e.preventDefault(); $('saveset').click() } };
 /* mode: 'hear' for a recording, 'mind' for the prompt alone, 'free' for either with the free option (free-page.js). onward: the reader pressed Said Where?, so a transcript alone is not the end */
 let job = null, mode = 'hear', onward = false;
 /* Once the transcript is there, only the summary is left to do, also when that has to be tried again */
 const hears = () => mode === 'hear' && !have.transcript;
 /* Where things go is said before they go */
 const mine = () => mode === 'hear' && given && !!have.claims;
-const hint = () => tell('hnote', mode === 'free' ? FREE_SENT : hears() ? !ear().url ? 'Speech to Text has no service address. Add it under Settings.' : `The recording goes to ${host(ear().url)}${mind().url && !mine() ? `, then its transcript to ${host(mind().url)} for the summary` : ''}.${wordless.has(have.recording) ? ' ' + NO_WORDS : ''}` : mind().url ? `The transcript goes to ${host(mind().url)}.` : '');
+const hint = () => tell('hnote', mode === 'free' ? FREE_SENT : hears() ? !ear().url ? 'Speech to Text is not set up. Add it under Settings.' : `The recording goes to ${host(ear().url)}${mind().url && !mine() ? `, then its transcript to ${host(mind().url)} for the summary` : ''}.${wordless.has(have.recording) ? ' ' + NO_WORDS : ''}` : mind().url ? `The transcript goes to ${host(mind().url)}.` : '');
 function show(m) { mode = m; $('ask').classList.toggle('mind', m === 'mind' || m === 'free' && !!have.transcript); $('ask').classList.toggle('free', m === 'free'); $('h3').textContent = m === 'hear' ? 'Transcribe' : 'Said Where?'; $('start').textContent = 'Start'; hint(); if (!$('ask').open) $('ask').showModal() }
 /* The last few transcripts stay in this browser. Transcribing again takes time and money, and words that come out differently would lose the ticks. Another service or model starts anew */
 const mark = f => [idOf(f), ear().url, ear().model].join('|'), past = () => { const l = kept(HEARD); return Array.isArray(l) ? l.filter(x => Array.isArray(x) && (x.length === 2 || x.length === 3)) : [] };
@@ -1831,7 +1873,7 @@ async function send(to, key, body, headers, signal) {
 }
 const line = x => x.replace(/\s+/g, ' ').trim();
 async function heardIn(to, key, model, f, signal) {
-  const body = new FormData(); body.append('file', f, f.name); body.append('model', model || 'whisper-1'); body.append('response_format', 'verbose_json'); body.append('timestamp_granularities[]', 'segment');
+  const body = new FormData(); body.append('file', f, f.name); body.append('model', model); body.append('response_format', 'verbose_json'); body.append('timestamp_granularities[]', 'segment');
   const j = json(await (await send(to, key, body, {}, signal)).text());
   if (!Array.isArray(j?.segments) && reason(j)) throw new TraceError(`The service answered: ${reason(j)}`);
   return j;
@@ -2502,15 +2544,15 @@ async function freeStatus() {
   const signal = AbortSignal.timeout(FREE_WAIT), note = setTimeout(() => tell('anote', 'Checking the free option…'), 400); freeAsking = true;
   try { return { s: await freely.status(signal), late: signal.aborted } } finally { freeAsking = false; clearTimeout(note); ready() }
 }
-/* Instead of the settings when a service is missing: both ways to go on */
-async function offer(why, id, next, wrong = '') {
+/* Instead of the settings when a service is missing: both ways to go on. code: the one that was just refused, which stays in the box to be corrected until the window is closed */
+async function offer(why, id, next, wrong = '', code = '') {
   if (DISK) { settings(why, id, next); return }
   if (freeAsking) return;
   const { s, late } = await freeStatus();
   if (document.querySelector('dialog[open]') || data || !have.transcript && !have.recording) return;
   if (!s) { settings(wrong || (late ? FREE_LATE : why), id, next); return }
   freeLeft = s.left;
-  $('fcode').value = String(kept(FREE)?.code || ''); tell('fnote', wrong || FREE_SENT, !!wrong);
+  $('fcode').value = code || String(kept(FREE)?.code || ''); tell('fnote', wrong || FREE_SENT, !!wrong);
   $('fown').onclick = () => { $('free').close(); settings(why, id, next) };
   $('fuse').onclick = async () => {
     const no = m => { tell('fnote', m, true); $('fcode').focus() }, code = $('fcode').value.trim();
@@ -2523,7 +2565,7 @@ async function offer(why, id, next, wrong = '') {
     keep(FREE, { code });
     freeCode = code; $('free').close(); freeShow(have.recording?.name); freeRun();
   };
-  $('free').showModal(); $('fown').focus(); freeUses(0);
+  $('free').showModal(); $(code ? 'fcode' : 'fown').focus(); /* Asking about a wrong code would count as another guess */ if (code && !kept(FREE)) { clearTimeout(freeTyping); freeCount(freeLeft) } else freeUses(0);
 }
 $('fcode').oninput = () => freeUses();
 $('fcode').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { /* or the same key press would close the window that opens next */ e.preventDefault(); $('fuse').click() } };
@@ -2581,7 +2623,7 @@ async function freeRun() {
       if (e?.code !== 'lost') freeLeave(); const said = e instanceof TraceError ? e.message : 'Something went wrong. Try again.';
       /* After a reload the recording is gone, and so may be the code: then there is nothing to try again with */
       if (!freeJob.get() && !have.transcript && !have.recording) over = () => { $('ask').close(); tell('anote', `${said} Add the recording again to start over.`, true) };
-      else if (FREE_CODES.includes(e?.code) || !freeCode && !freeJob.get()) { if (e.code === 'bad_code') store.drop(FREE); over = () => { $('ask').close(); if (have.transcript) offer(NEED_AI, 'aiurl', askAI, said); else offer(NEED_EAR, 'url', () => hear(onward), said) } }
+      else if (FREE_CODES.includes(e?.code) || !freeCode && !freeJob.get()) { if (e.code === 'bad_code') store.drop(FREE); const code = /^(bad_code|code_used_up)$/.test(e.code) ? freeCode : ''; over = () => { $('ask').close(); if (have.transcript) offer(NEED_AI, 'aiurl', askAI, said, code); else offer(NEED_EAR, 'url', () => hear(onward), said, code) } }
       else { tell('hnote', (have.transcript && have.recording ? 'The transcript is done. ' : '') + said, true); $('start').textContent = 'Try Again' }
     }
   } finally { clearInterval(timer); if (job === me) { job = null; $('ask').classList.remove('busy') } }

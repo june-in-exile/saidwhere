@@ -25,7 +25,7 @@ The last meeting, with its transcript and summary, comes back when you open the 
 On the [hosted copy](https://saidwhere.vercel.app), **Said Where?** offers two ways when you haven't filled in a service yet:
 
 - **API Key**, recommended, opens the settings.
-- **Free Code** is for a code you were given. It works for a limited number of meetings a day, and the window shows how many are left with the code you enter. The page remembers the last code you entered.
+- **Free Code** is for a code you were given. It works for a limited number of meetings a day, and the window shows how many are left with the code you enter. The page remembers the last code you entered. One that is refused stays in the box, so you can correct it, until you close the window.
 
 The window then shows how many people are ahead of you and what is being done. You can reload the page meanwhile. Closing the window cancels the job and deletes it. The use doesn't count then, unless the transcript of your recording was already done or you cancel many times a day. Once a recording has been sent, a reload goes on without it, so load it again in the summary to listen along. One you [recorded on the page](#recording-the-meeting-here) comes back by itself. Recordings can be up to 60 minutes long. For longer meetings, use your own key.
 
