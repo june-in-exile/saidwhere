@@ -43,9 +43,10 @@ export const tapeLabel = t => t.title ? `${t.title}, ${tapeLine(t)}` : tapeLine(
 export const tidyName = s => [...String(s).replace(/[\p{Cc}\s]+/gu, ' ').trim()].slice(0, 100).join('').trim();
 
 const REFUSED = { NotAllowedError: 'The microphone is not allowed. Allow it for this page in the browser, then try again.', NotFoundError: 'No microphone was found.' };
-/* The computer's sound. A browser gives it only together with a picture of what is shared, which is asked for as small as it gets and never recorded */
+/* The computer's sound. A browser gives it only together with a picture of what is shared, which is asked for small and never recorded.
+   Not fewer pictures than this: sharing starts with the first one, and Chrome waits only about a second for it before it goes to the tab that is shared, whatever askScreen says. With one a second it sometimes did */
 const SCREEN = {
-  video: { width: 320, height: 180, frameRate: 1 }, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, suppressLocalAudioPlayback: false },
+  video: { width: 320, height: 180, frameRate: 10 }, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, suppressLocalAudioPlayback: false },
   systemAudio: 'include', windowAudio: 'system', selfBrowserSurface: 'exclude', surfaceSwitching: 'exclude', monitorTypeSurfaces: 'include',
 };
 /* Safari and Firefox share a screen too, but without its sound. This constraint is only known where there is sound */
