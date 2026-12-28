@@ -229,6 +229,8 @@ if(!('inApp' in document.documentElement.dataset))for(const x of document.queryS
   const take = () => { if (at.title) { held = at.title; at.removeAttribute('title') } };
   function show() {
     if (!at?.isConnected || !text() || at.getAttribute('aria-expanded') === 'true' && at.hasAttribute('aria-controls')) return;
+    /* An open window lies above everything that is not in it */
+    const over = at.closest('dialog') || d.body; if (box.parentNode !== over) over.append(box);
     box.textContent = text(); box.hidden = false; last = Date.now();
     const r = at.getBoundingClientRect(), W = d.documentElement.clientWidth, H = w.innerHeight, b = box.getBoundingClientRect(), wide = r.width > 200, tall = r.height > 60;
     const mid = wide && x ? x : r.left + r.width / 2, low = tall && y ? y + 18 : r.bottom + 7, high = tall && y ? y - 10 : r.top - 7;

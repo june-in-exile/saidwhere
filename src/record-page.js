@@ -153,11 +153,11 @@ function keptRow({ id }) {
   /* While the name is a field, what it stood for goes to the line below */
   const draw = writes => {
     const t = row(); if (!t) return; b.textContent = tapeName(t); small.textContent = [(writes || t.title) && tapeLine(t), tapeSize(t), t.kept ? `kept until ${until(t)}` : 'only in this tab'].filter(Boolean).join(' · ');
-    glyph(get, 'get', `Download the recording ${tapeLabel(t)}`); glyph(rid, 'bin', `Delete the recording ${tapeLabel(t)}`);
+    glyph(get, 'get', 'Download', `Download the recording ${tapeLabel(t)}`); glyph(rid, 'bin', 'Delete', `Delete the recording ${tapeLabel(t)}`);
   };
   get.onclick = () => { const t = row(); if (t) saveTape(t) };
   rid.onclick = () => { const t = row(); if (t) sureTape(t, 'Delete', ridOf('ktapes', id), () => { const n = [...$('ktapes').children].indexOf(rowOf('ktapes', id)); dropTape(t); listMeetings(); nextRid('ktapes', Math.max(n, 0)) }) };
-  li.dataset.id = id; text.append(nameRow({ at: b, label: 'Recording name', rename: () => `Rename the recording ${tapeLabel(row() ?? { startedAt: 0, length: 0 })}`, now: () => { const t = row(); return t && { value: t.title ?? '', hint: tapeLine(t) } }, draw, save: s => nameTape(id, s) }), small); li.append(text, get, rid); return li;
+  li.dataset.id = id; b.tabIndex = 0; b.setAttribute('role', 'button'); text.append(nameRow({ at: b, label: 'Recording name', now: () => { const t = row(); return t && { value: t.title ?? '', hint: tapeLine(t) } }, draw, save: s => nameTape(id, s) }), small); li.append(text, get, rid); return li;
 }
 /* Without a name it is called by its date again */
 function nameTape(id, value) {
