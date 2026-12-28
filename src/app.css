@@ -22,6 +22,7 @@ button:disabled{opacity:.45;cursor:default}
 
 /* The bar of every screen. Its left edge is that of the viewer's title, its right edge that of the viewer's buttons */
 #bar{position:sticky;top:0;z-index:5;flex:none;display:flex;align-items:center;gap:10px;height:52px;padding:0 20px 0 34px;background:var(--card);border-bottom:2px solid var(--gfill)}
+#home{flex:none;display:flex;align-items:center;gap:inherit;color:inherit;text-decoration:none}
 #logo{flex:none;width:30px;height:30px}#logo:empty{display:none}#logo svg{display:block;width:100%;height:100%}
 #bar h1{flex:none;font-size:20px;line-height:1.2;font-weight:750;margin-right:8px}
 #bar p{flex:1;font-size:14px;line-height:18px;max-height:36px;overflow:hidden;color:var(--mut)}/* A warning on the bar, so it does not read like the grey details around it */
@@ -155,7 +156,7 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
 @media(min-width:641px) and (max-width:1000px){#bar h1{margin-right:28px}}
 @media(max-width:900px){.long{display:none}.short{display:inline}#bar p{font-size:13px;line-height:17px}}
 @media(max-width:640px){
-  #bar{flex-wrap:wrap;height:auto;padding:0 14px;gap:0 8px}#bar>*{margin-block:5px}#bar h1{flex:1 0 auto;margin-right:0}
+  #bar{flex-wrap:wrap;height:auto;padding:0 14px;gap:0 8px}#bar>*{margin-block:5px}#bar #home{margin-right:auto}#bar h1{margin-right:0}
   #bar #au{left:52px;top:28px}
   /* Second row in the viewer: what was found, the meetings, export */
   #gear,#by{order:1}.opened #sum{order:2;flex:1 0 calc(100% - 114px);width:0;font-size:13px;line-height:17px;height:36px;max-height:none;display:flex;align-items:center;margin-top:0}#out,.opened #old{order:3;margin-top:0!important}

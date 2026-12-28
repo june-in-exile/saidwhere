@@ -35,6 +35,8 @@ What is sent, and what is kept for how long, is under [Privacy](privacy.md).
 
 **Meetings**, in the bar on top, lists the meetings kept in this browser, the last opened first. Click one to go to it, from the input screen or from an open summary. Its ticks, edits and details come along, and only its recording has to be chosen anew. A transcript you haven't made a summary of yet is kept too when you open the list. A meeting from before the list existed may say that its transcript has to be added again, because it wasn't kept then.
 
+An open summary has an address of its own, so a reload stays there, your browser's Back and Forward work, and you can bookmark it. The address works only in this browser, because the meeting is kept nowhere else. Click the logo to go to the home page.
+
 **Delete** takes away the meeting with its ticks and edits, and **Delete All** takes away every one, with the transcripts made from recordings. **Delete** acts at once, **Delete All** asks first, and neither can be undone. Your AI services, the colors and pages you have exported stay.
 
 A browser gives a page only so much room, about 5 million characters. An hour's meeting can take 80,000, most of it the transcript. When it is full, the page says that changes are no longer kept, until you delete a meeting.
