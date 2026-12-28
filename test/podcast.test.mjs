@@ -29,7 +29,7 @@ test('an MP3 with one channel is told from one with two, also behind a picture',
   assert.equal(channels(bytes(0xff, 0xfb, 0x90, 0xc4)), 1); assert.equal(channels(bytes(0xff, 0xfb, 0x90, 0x64)), 2); assert.equal(channels(bytes('ID3', 4, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0xff, 0xfb, 0x90, 0xc4)), 1); assert.equal(channels(bytes('????')), 2);
 });
 test('the name of the file can do no harm', () => {
-  assert.equal(fileNameOf('A/B: "c" <d>?', 'mp3'), 'A B c d.mp3'); assert.equal(fileNameOf('x\u202Egpj.exe\u0000\u200F', 'mp3'), 'x gpj.exe.mp3'); assert.equal(fileNameOf('...', 'mp3'), 'episode.mp3'); assert.ok(fileNameOf('長'.repeat(400), 'mp3').length <= 124); assert.doesNotMatch(fileNameOf('😀'.repeat(200), 'mp3'), /[\ud800-\udbff](?![\udc00-\udfff])/);
+  assert.equal(fileNameOf('A/B: "c" <d>?', 'mp3'), 'A B c d.mp3'); assert.equal(fileNameOf('x\u202Egpj.exe\u0000\u200F', 'mp3'), 'x gpj.exe.mp3'); assert.equal(fileNameOf('...', 'mp3'), 'episode.mp3'); assert.equal(fileNameOf('...', 'm4a', 'recording-1'), 'recording-1.m4a'); assert.ok(fileNameOf('長'.repeat(400), 'mp3').length <= 124); assert.doesNotMatch(fileNameOf('😀'.repeat(200), 'mp3'), /[\ud800-\udbff](?![\udc00-\udfff])/);
 });
 test('SRT is taken before VTT, and VTT before JSON', () => {
   const T = (type, url = 'https://t.example/x') => ({ type, url }); assert.equal(pickTranscript([T('application/json'), T('text/vtt'), T('application/x-subrip')]).kind, 'srt'); assert.equal(pickTranscript([T('text/html'), T('application/json')]).kind, 'json'); assert.equal(pickTranscript([T('text/plain', 'https://t.example/a.vtt?x=1')]).kind, 'vtt'); assert.equal(pickTranscript([T('text/html'), T('text/srt', 'data:text/srt,1')]), null);

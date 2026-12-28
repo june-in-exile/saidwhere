@@ -37,6 +37,10 @@ export function tapeLine({ startedAt, length }) {
   const d = new Date(startedAt), p = x => String(x).padStart(2, '0'), s = Math.round(length / 1000);
   return `${'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[d.getMonth()]} ${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}, ${s < 60 ? `${s} sec` : `${Math.round(s / 60)} min`}`;
 }
+/* The reader can give it a name, which is kept beside the name of its file: that one tells the page which recording it is */
+export const tapeName = t => t.title || tapeLine(t);
+export const tapeLabel = t => t.title ? `${t.title}, ${tapeLine(t)}` : tapeLine(t);
+export const tidyName = s => [...String(s).replace(/[\p{Cc}\s]+/gu, ' ').trim()].slice(0, 100).join('').trim();
 
 const REFUSED = { NotAllowedError: 'The microphone is not allowed. Allow it for this page in the browser, then try again.', NotFoundError: 'No microphone was found.' };
 /* The computer's sound. A browser gives it only together with a picture of what is shared, which is asked for as small as it gets and never recorded */

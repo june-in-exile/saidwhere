@@ -1,6 +1,6 @@
 import { AnswerError, FILE, HEARD, LAST, TO_ANSWER, TO_MODELS, TraceError, apart, asSubtitles, askAgain, carry, checkSegments, clock, cuts, decode, deltas, endpoint, fillPrompt, isClaims, isSegments, lastStart, numbered, outline, page, parseTranscript, readAnswer, reason, renamed, review, sane, sha1, stranger, validWhen, wav } from './core.js';
 import { cardStates } from './cards.js';
-import { fileOf, recorder, sharesSound, tapeLine } from './recorder.js';
+import { fileOf, recorder, sharesSound, tapeLabel, tapeLine, tapeName, tidyName } from './recorder.js';
 import { DAYS, expired, tapeStore, until } from './tape-store.js';
 import { channels, fileNameOf, fits, fromFeed, fromLookup, linkOf, lookupUrl, matching, pickTranscript, publisherSegments, readUpTo, soundType, tidyText } from './podcast.js';
 
@@ -753,10 +753,17 @@ function stash() {
   next.shown = base.key && base.shown || next.title || named(t) || 'Untitled meeting'; next.at = base.at || Date.now(); if (!base.at || mine.some(k => !['text', 'heard', 'name'].includes(k))) next.on = Date.now();
   const ok = keep(slotOf(t), next); known = [t.id, next, ok]; if (!ok) room(false); return ok;
 }
-/* What takes everything away asks first. Whatever else is pressed takes the question back. Not only a blur: Safari gives a clicked button no focus to lose */
-let calm = () => { };
-const sure = (b, ask, f) => { const was = b.textContent; b.onclick = () => { const on = b.classList.contains('sure'); calm(); if (on) { f(); return } b.classList.add('sure'); b.textContent = ask; calm = () => { b.classList.remove('sure'); b.textContent = was; calm = () => { } } }; b.onblur = () => { if (b.classList.contains('sure')) calm() } };
-$('meets').addEventListener('close', () => calm()); addEventListener('pointerdown', e => { if (!e.target.closest?.('.sure')) calm() });
+/* What can't be taken back asks first, in a window of its own. back: the button to go back to when the answer is no, looked for only then, because the list may have been built anew. Safari gives a clicked button no focus to return to */
+let agreed = null, goBack = null;
+function sure(title, text, verb, back, f) { alonePress(); agreed = f; goBack = back; $('h17').textContent = title; $('swhat').textContent = text; $('syes').textContent = verb; $('sure').showModal(); $('sno').focus() }
+function unsure() { if (!$('sure').open) return; const b = goBack?.(); agreed = goBack = null; $('sure').close(); b?.focus() }
+$('sno').onclick = () => { alonePress(); unsure() }; $('sure').addEventListener('cancel', e => { e.preventDefault(); unsure() });
+/* Going back in the browser closes every window */
+$('sure').addEventListener('close', () => { if (!$('sure').open) agreed = goBack = null });
+$('syes').onclick = () => { const f = agreed; agreed = goBack = null; alonePress(); $('sure').close(); f?.() };
+const FOREVER = 'This can’t be undone.', rowOf = (list, id) => [...$(list).children].find(li => li.dataset.id === id), ridOf = (list, id) => () => rowOf(list, id)?.querySelector('.rid') ?? $('h8');
+/* After a row is deleted: the one that has come to its place, or the last one */
+const nextRid = (list, n) => { const L = $(list).querySelectorAll('.rid'); (L[Math.min(n, L.length - 1)] ?? $('h8')).focus() };
 const day = t => { const d = new Date(t), p = x => String(x).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}` };
 let loose = false;
 const loss = () => tight ? 'There is no room to keep the meeting you have now, so it would be lost. Delete an old one, or press again to go on without it.' : have.transcript ? 'The summary you added is not kept with a meeting yet and would be lost. Press again to go on without it.' : 'What is in the boxes now is not a meeting yet and would be lost. Press again to go on without it.';
@@ -765,7 +772,7 @@ function listMeetings() {
   $('kept').replaceChildren(...L.map(([id, m]) => {
     /* The title and the time may have been changed in the viewer */
     const v = m.key && kept(m.key) || {}, title = v['@title'] || m.shown || m.title || 'Untitled meeting', when = v['@when'] ?? m.when, can = typeof m.text === 'string' && !!m.text.trim();
-    const li = el('li'), to = el('button', undefined, 'to'), rid = el('button', 'Delete', 'rid');
+    const li = el('li'), to = el('button', undefined, 'to'), rid = el('button', 'Delete', 'rid'); li.dataset.id = id;
     to.append(el('b', title), el('small', [when, m.answer ? m.points && some(m.points, 'point') : 'no summary yet', m.at && `last opened ${day(m.at)}`, !can && 'add its transcript again to open it'].filter(Boolean).join(' · ')));
     to.disabled = !can; to.title = title; if (id === at) { li.className = 'at'; to.setAttribute('aria-current', 'true') }
     to.onclick = () => {
@@ -773,10 +780,17 @@ function listMeetings() {
       if (loose) { loose = false; tell('knote', loss(), 'warn'); return }
       change(m);
     };
-    rid.setAttribute('aria-label', `Delete ${title}`); rid.onclick = () => { alonePress(); forget(id, m); settled() }; li.append(to, rid); return li;
+    rid.setAttribute('aria-label', `Delete ${title}`); rid.onclick = () => sureMeeting(id, m, title); li.append(to, rid); return li;
   }));
   if (!L.length) $('kept').append(el('li', 'No meetings yet. Each one you open is kept here.', 'none')); $('wipe').hidden = !L.length; if (painted) listKept();
   tell('knote', tight ? 'Browser storage is full, so nothing new is kept. Delete meetings you no longer need.' : waits() ? 'Another page turned the switch on. The meetings of this tab stay here, and are gone when you close it, until you turn it on here too.' : (lone() ? 'Kept in this tab until you close it.' : 'Kept in this browser only, unencrypted.') + ' An exported page has only the meeting it is made from.', tight || waits() && 'warn');
+}
+/* Another tab may have changed it, or deleted it, while the page was asking */
+function sureMeeting(id, m, title) {
+  const what = m.answer ? 'transcript, summary, ticks and edits' : m.summary ? 'transcript and summary' : 'transcript', too = painted && goesWith(m, id).length;
+  sure(title === 'Untitled meeting' ? 'Delete this untitled meeting?' : `Delete “${title}”?`, `Its ${what} will be deleted${too ? ', and its recording too' : ''}. ${FOREVER}`, 'Delete', ridOf('kept', id), () => {
+    const n = [...$('kept').children].findIndex(li => li.dataset.id === id), now = meetings().find(([i]) => i === id); if (now) forget(...now); settled(); nextRid('kept', Math.max(n, 0));
+  });
 }
 /* same: it is the one that is open, and only read again. again: see open */
 function change(m, same = false, again = false) {
@@ -821,7 +835,11 @@ function along() {
 }
 addEventListener('storage', e => { if (DISK && e.key === LONE) along() });
 $('old').onclick = () => { if (risky) ready(); $('stays').checked = !lone(); menu(false); loose = !stash(); listMeetings(); $('meets').showModal(); $('h8').focus(); lookUp() };
-sure($('wipe'), 'Delete All?', () => { for (const [id, m] of meetings()) forget(id, m); store.drop(HEARD); clear(); $('wipe').blur(); settled(); dropAll() });
+$('wipe').onclick = () => {
+  const n = meetings().length, r = tapes.length; if (!n && !r) { listMeetings(); return }
+  const raw = tapes.filter(t => !t.transcripts?.length).length, all = [n && 'meetings', r && 'recordings'].filter(Boolean).join(' and '), many = [n && some(n, 'meeting'), r && some(r, 'recording') + (raw ? ` (${raw === r ? '' : `${raw} `}without a transcript)` : '')].filter(Boolean).join(' and ');
+  sure(`Delete all ${all}?`, `${many} will be deleted${stash() ? '' : ', and what is in the boxes now'}. ${FOREVER}`, 'Delete All', () => $('wipe'), () => { for (const [id, m] of meetings()) forget(id, m); store.drop(HEARD); clear(); settled(); dropAll() });
+};
 
 readClaims('');
 /* The mark went while this tab was closed or reloaded: what it still has stays here, too */
