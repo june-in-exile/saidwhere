@@ -28,8 +28,8 @@
 @keyframes tour-tap{0%{opacity:.5;transform:scale(.3)}100%{opacity:0;transform:scale(1.6)}}
 @media(prefers-reduced-motion:reduce){#tour-cur{display:none}}
 </style>
-<div id="tour" role="dialog" aria-label="Quick tour" hidden></div>
-<button id="tour-again" hidden>Take the tour</button>
+<div id="tour" role="dialog" aria-label="Quick Tour" hidden></div>
+<button id="tour-again" hidden>Take the Tour</button>
 <div id="tour-cur" aria-hidden="true" hidden><svg viewBox="0 0 24 24"><path d="M3 2l15 8.5-6.6 1.6 3.9 7.4-2.8 1.5-3.9-7.4L3 18.5z" fill="#111" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></div>
 <script>
 (()=>{
@@ -76,7 +76,7 @@
     if(S[i].drag)setTimeout(()=>{cur.classList.add('tap');cur.style.transform=`translate(${x}px,${y+70}px)`;setTimeout(()=>cur.classList.remove('tap'),900)},1000);else if(S[i].tap!==false)setTimeout(()=>{cur.classList.remove('tap');cur.getBoundingClientRect();cur.classList.add('tap')},1000)}
   const light=n=>{if(lit===n)return;lit?.classList.remove('tour-hi');lit=n;n?.classList.add('tour-hi')};
   function draw(){const s=S[i],last=i===S.length-1;
-    box.innerHTML=`<div class="tk">Quick tour<ol>${S.map((_,k)=>`<li class="${done[k]?'ok':k===i?'now':''}">${done[k]?'✓':k+1}</li>`).join('')}</ol><button class="x" aria-label="Close the tour">×</button></div><h3>${s.h}</h3><p>${s.p}</p>${done[i]?'<p class="done">✓ Done</p>':''}<div class="nav">${i?'<button data-go="-1">Back</button>':''}${last&&done[i]?'<a class="go" href="./">Try it on your own meeting</a>':`<button class="go" data-go="1">${last?'Finish':done[i]||!s.ok?'Next':'Skip'}</button>`}</div>`}
+    box.innerHTML=`<div class="tk">Quick Tour<ol>${S.map((_,k)=>`<li class="${done[k]?'ok':k===i?'now':''}">${done[k]?'✓':k+1}</li>`).join('')}</ol><button class="x" aria-label="Close the tour">×</button></div><h3>${s.h}</h3><p>${s.p}</p>${done[i]?'<p class="done">✓ Done</p>':''}<div class="nav">${i?'<button data-go="-1">Back</button>':''}${last&&done[i]?'<a class="go" href="./">Try it on your own meeting</a>':`<button class="go" data-go="1">${last?'Finish':done[i]||!s.ok?'Next':'Skip'}</button>`}</div>`}
   function go(k){i=k;if(i>=S.length){close();return}S[i].start?.();draw();/* After the viewer has redrawn, as it does when a filter turns on */setTimeout(()=>S[i]?.at()?.scrollIntoView({block:'center',behavior:'smooth'}),300);shown=Date.now()-2200}
   function tick(){if(!F?.isConnected){close();return}const n=S[i].at();light(n);if(Date.now()-shown>3000){shown=Date.now();show()}if(done[i])cur.hidden=true;if(!done[i]&&S[i].ok?.()){done[i]=true;draw();if(i<S.length-1)setTimeout(()=>{if(done[i]&&i<S.length-1)go(i+1)},1200)}}
   function open(){box.hidden=false;again.hidden=true;moved=heard=false;done=S.map(()=>false);go(0);clearInterval(timer);timer=setInterval(tick,250)}

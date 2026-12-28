@@ -57,6 +57,10 @@ test('the computer is asked for before the microphone, and one file has both wit
   assert.equal(s.said.at(-1)[0], 'stopped'); assert.equal(s.said.at(-1)[1].why, ''); assert.ok([...s.tracks, ...s.shared].every(t => t.readyState === 'ended')); assert.equal(s.mixes[0].open, false);
   const alone = studio(); alone.r.start(); await tick(); assert.deepEqual(alone.asked, ['mic']); assert.equal(alone.mixes.length, 0);
 });
+test('the browser stays on this page, whatever is shared', async () => {
+  const was = globalThis.CaptureController; let how; globalThis.CaptureController = class { setFocusBehavior(x) { how = x } };
+  try { const s = studio(); s.r.start(true); await tick(); assert.ok(s.asked[1].controller instanceof CaptureController); assert.equal(how, 'no-focus-change') } finally { if (was) globalThis.CaptureController = was; else delete globalThis.CaptureController }
+});
 test('without the computer’s sound nothing is recorded, and the microphone alone is offered', async () => {
   const no = m => Object.assign(new Error(m), { name: 'NotAllowedError' });
   for (const [screen, re] of [[[0, 1], /without sound/], [no('Permission denied'), /^Nothing was shared, so nothing is recorded\.$/], [no('Permission denied by system'), /privacy settings/], [new Error('x'), /could not be used/]]) {

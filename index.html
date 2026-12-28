@@ -100,7 +100,7 @@ textarea:focus{outline:2px solid var(--g);outline-offset:-1px}
 textarea::placeholder,.fields input::placeholder{color:var(--mut);opacity:1}
 /* The note lies in the lowest lines of its box, which gives them up only while there is a note. So no empty room is kept below the box, and nothing moves when a note comes */
 /* Recording. The box shows either this or the file that was added (data-mode, see record-page.js) */
-#recs,#pods{display:none}#pbar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}#pbar i{display:block;height:100%;width:0;border-radius:3px;background:var(--g)}#pbar:not([aria-valuenow]) i{width:30%;animation:along 1.6s ease-in-out infinite alternate}#pod .main{width:auto}#pod .info:has(#pnote:empty){position:absolute;opacity:0;pointer-events:none}#pback{margin-right:auto}#pfind{display:block;font-size:14px;font-weight:600}#pfind input,#pq{display:block;box-sizing:border-box;width:100%;height:42px;margin-top:6px;padding:0 11px;font-size:16px;font-weight:400;color:var(--ink);background:var(--field);border:1px solid color-mix(in srgb,var(--mut) 85%,var(--card));border-radius:8px;appearance:none}:is(#plink,#pq)::placeholder{color:var(--mut);opacity:1}#pq{margin:8px 0}#peps{list-style:none;margin:0;padding:0;display:grid;gap:6px}#peps button{display:block;width:100%;height:auto;text-align:left;padding:9px 12px;white-space:normal;overflow-wrap:anywhere}:is(#peps,#pone) :is(b,small),#phow small{display:block}:is(#peps,#pone) small{font-size:13px;color:var(--mut);font-weight:400}#pmore{margin-top:8px}#pone b{overflow-wrap:anywhere}#phow{margin:12px 0 0;padding:0;border:0;min-width:0;display:grid;gap:8px}#phow[hidden]{display:none}#phow legend{font-weight:600;margin-bottom:6px}#phow label{display:flex;gap:9px;align-items:flex-start;font-size:15px}#phow input{flex:none;width:18px;height:18px;margin:2px 0 0;accent-color:var(--gfill)}@media(prefers-reduced-motion:reduce){#pbar:not([aria-valuenow]) i{animation:none;width:100%;opacity:.35}}#mic{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%}#mic .row{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;width:100%}/* As wide as each other, whatever their words. Two of them are as wide as a button above or below */#mic .row button:not(#new2){box-sizing:border-box;flex:0 0 96px;padding-inline:4px}@media(max-width:340px){#mic .row button:not(#new2){flex-basis:80px}}#mic .row button:is(#rback,#ralone){flex:1 1 98px;max-width:112px;padding-inline:0}/* While Transcribe is there, the buttons of a file stand side by side like those of a recording */#tape .acts:has(#make:not([hidden])){position:static;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:8px}:is(.acts:has(#make:not([hidden])),#podhas .row:has(#make2:not([hidden]))) button{box-sizing:border-box;flex:0 0 96px;padding-inline:4px}[data-mode=used] #mic .row{order:1}#mic .row:not(:has(>:not([hidden]))),#mic p:empty{display:none}
+#recs,#pods{display:none}#pbar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}#pbar i{display:block;height:100%;width:0;border-radius:3px;background:var(--g)}#pbar:not([aria-valuenow]) i{width:30%;animation:along 1.6s ease-in-out infinite alternate}#pod .main{width:auto}.info:has(:is(#pnote,#knote):empty){position:absolute;opacity:0;pointer-events:none}#pback{margin-right:auto}#pfind{display:block;font-size:14px;font-weight:600}#pfind input,#pq{display:block;box-sizing:border-box;width:100%;height:42px;margin-top:6px;padding:0 11px;font-size:16px;font-weight:400;color:var(--ink);background:var(--field);border:1px solid color-mix(in srgb,var(--mut) 85%,var(--card));border-radius:8px;appearance:none}:is(#plink,#pq)::placeholder{color:var(--mut);opacity:1}#pq{margin:8px 0}#peps{list-style:none;margin:0;padding:0;display:grid;gap:6px}#peps button{display:block;width:100%;height:auto;text-align:left;padding:9px 12px;white-space:normal;overflow-wrap:anywhere}:is(#peps,#pone) :is(b,small),#phow small{display:block}:is(#peps,#pone) small{font-size:13px;color:var(--mut);font-weight:400}#pmore{margin-top:8px}#pone b{overflow-wrap:anywhere}#phow{margin:12px 0 0;padding:0;border:0;min-width:0;display:grid;gap:8px}#phow[hidden]{display:none}#phow legend{font-weight:600;margin-bottom:6px}#phow label{display:flex;gap:9px;align-items:flex-start;font-size:15px}#phow input{flex:none;width:18px;height:18px;margin:2px 0 0;accent-color:var(--gfill)}@media(prefers-reduced-motion:reduce){#pbar:not([aria-valuenow]) i{animation:none;width:100%;opacity:.35}}#mic{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%}#mic .row{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;width:100%}/* As wide as each other, whatever their words. Two of them are as wide as a button above or below */#mic .row button:not(#new2){box-sizing:border-box;flex:0 0 96px;padding-inline:4px}@media(max-width:340px){#mic .row button:not(#new2){flex-basis:80px}}#mic .row button:is(#rback,#ralone){flex:1 1 98px;max-width:112px;padding-inline:0}/* While Transcribe is there, the buttons of a file stand side by side like those of a recording */#tape .acts:has(#make:not([hidden])){position:static;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:8px}:is(.acts:has(#make:not([hidden])),#podhas .row:has(#make2:not([hidden]))) button{box-sizing:border-box;flex:0 0 96px;padding-inline:4px}[data-mode=used] #mic .row{order:1}#mic .row:not(:has(>:not([hidden]))),#mic p:empty{display:none}
 #mic p{font-size:13px;line-height:17px;color:var(--mut);overflow-wrap:anywhere}#mic #rstat{font-size:15px;line-height:20px;color:var(--ink)}#mic #rstat.bad{color:var(--err)}#mic #rhint.warn{color:var(--warn);font-weight:600}
 /* One filled button at a time, the likely next step. While Resume is there, Stop isn't it */
 :is(#record,#rback,#ruse,#rresume,#make,#make2),#rstop:has(+#rresume[hidden]){background:var(--g);border-color:var(--g);color:var(--on);font-weight:650}#record::before,#live::before{content:'';width:10px;height:10px;margin-right:8px;border-radius:50%;background:currentColor}
@@ -184,6 +184,9 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
 .call{display:flex}.call b{position:relative;z-index:1;margin:-1px 0 -1px -6px;padding:1px 6px;border-radius:6px;user-select:none;-webkit-user-select:none;touch-action:manipulation}#ktapes b{cursor:default}#ktapes b:hover{background:var(--soft)}#kept b:hover{background:var(--line)}#ktapes b:focus-visible{outline-width:2px;outline-offset:0}
 /* As high as the name it stands for, so the rows below stay where they are */
 .call input{position:relative;flex:1;height:28px;margin:-7px 0 0 -8px;padding:0 7px;font-size:16px;color:var(--ink);background:var(--field);border:1px solid color-mix(in srgb,var(--mut) 85%,var(--card));border-radius:8px}.call input:focus-visible{outline-width:2px;outline-offset:-1px}.call input::placeholder{color:var(--mut);opacity:1}
+.slim{display:none}
+/* A window to choose one thing in: after Record and after Import */
+.picks{width:min(440px,calc(100vw - 32px))}.picks .body{gap:10px}.picks .body button{display:flex;align-items:center;justify-content:flex-start;gap:14px;width:100%;height:auto;min-height:72px;padding:14px 16px;border-radius:12px;background:var(--card);text-align:left;white-space:normal}.picks .body button:hover{border-color:var(--g)}.picks :is(b,small){display:block}.picks b{font-size:16px;line-height:21px;font-weight:650}.picks small{margin-top:2px;font-size:14px;line-height:19px;font-weight:400;color:var(--mut)}
 /* Asks before something is deleted */
 #sure{width:min(440px,calc(100vw - 32px))}#sure::backdrop{background:rgb(0 0 0/.35)}#sure .body{gap:8px}#sure h2{font-size:18px;line-height:25px;font-weight:700;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}#sure p{font-size:15px;line-height:22px;color:var(--mut)}#sure .go{display:flex;gap:10px}#sure .go button{min-width:104px}#syes,#syes:hover:enabled{background:var(--err);border-color:var(--err);color:light-dark(#fff,#2b0f0c)}
 #stay:not([hidden]){display:flex;gap:10px;align-items:flex-start;padding:2px 10px;cursor:pointer}#stay input{flex:none;width:18px;height:18px;margin:1px 0 0;accent-color:var(--gfill)}#stay b{display:block;font-size:15px;line-height:20px;font-weight:600}#stay small{display:block;font-size:14px;line-height:19px;color:var(--mut)}
@@ -202,7 +205,7 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
   #bar #au{left:52px;top:28px}
   /* Second row in the viewer: what was found, the meetings, export */
   #gear,#by{order:1}.opened #sum{order:2;flex:1 0 calc(100% - 114px);width:0;font-size:13px;line-height:17px;height:36px;max-height:none;display:flex;align-items:center;margin-top:0}#out,.opened #old{order:3;margin-top:0!important}
-  #input{padding:0 16px 160px}#claim{padding:24px 0 0}#intake{margin-top:28px}#wave,#ends{display:none}
+  .slim{display:inline}#input{padding:0 16px 160px}#claim{padding:24px 0 0}#intake{margin-top:28px}#wave,#ends{display:none}
   .note{height:60px;-webkit-line-clamp:3}#anote{order:-1;flex:1 0 100%;height:auto;min-height:40px;max-height:60px;margin-block:0}
   /* The buttons stay in sight at the bottom, and the page ends above them */
   #input main>.go{position:fixed;z-index:4;left:0;right:0;bottom:0;flex-wrap:wrap;gap:6px 10px;margin:0;padding:6px 16px max(10px,env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
@@ -232,7 +235,7 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
 
 </style></head><body>
 <!-- The icons, drawn with the line of the element that uses them -->
-<svg hidden fill="none" stroke="currentColor"><symbol id="i-get" viewBox="0 0 24 24"><path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 19.5h14"/></symbol><symbol id="i-bin" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7M10.2 10.5v5.5M13.8 10.5v5.5"/></symbol><symbol id="i-wave" viewBox="0 0 24 24"><path d="M4 10v4M8 6.5v11M12 3.5v17M16 7.5v9M20 10v4"/></symbol><symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></symbol><symbol id="i-pod" viewBox="0 0 24 24"><circle cx="12" cy="10.5" r="2"/><path d="M8.2 14.3a5.4 5.4 0 1 1 7.6 0M6 17.2a9 9 0 1 1 12 0M12 14.5V21"/></symbol><symbol id="i-ai" viewBox="0 0 24 24"><path d="M10 6l1.7 4.3L16 12l-4.3 1.7L10 18l-1.7-4.3L4 12l4.3-1.7z"/><path d="M18.5 3v4M16.5 5h4M18.5 17v4M16.5 19h4"/></symbol><symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13.5a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7l-1.5 1.5M14 10.5a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7l1.5-1.5"/></symbol><symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15.5" r="4.7"/><path d="M11.4 12.1L20 3.5M16.5 7l3 3M13.8 9.7l2.2 2.2"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></symbol><symbol id="i-hid" viewBox="0 0 24 24"><path d="M9.8 5.8A9 9 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.8 3.5M6.3 7.2A16.5 16.5 0 0 0 2.5 12S6 18.5 12 18.5a9 9 0 0 0 4.4-1.2M10 10a2.8 2.8 0 0 0 4 4M4 4l16 16"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="M6.5 9.5l5.5 5.5 5.5-5.5"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.8"/><path d="M12 11v5M12 7.8v.1"/></symbol><symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3.5h8l4 4v13H6zM9 12h6M9 15.5h6"/></symbol><symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 4.5h14a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-7L7.5 20.5v-4H5A1.5 1.5 0 0 1 3.5 15V6A1.5 1.5 0 0 1 5 4.5zM8 9h8M8 12.5h5"/></symbol><symbol id="i-old" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5M4 4v4.5h4.5M12 7.8V12l3 2"/></symbol></svg>
+<svg hidden fill="none" stroke="currentColor"><symbol id="i-get" viewBox="0 0 24 24"><path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 19.5h14"/></symbol><symbol id="i-bin" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7M10.2 10.5v5.5M13.8 10.5v5.5"/></symbol><symbol id="i-wave" viewBox="0 0 24 24"><path d="M4 10v4M8 6.5v11M12 3.5v17M16 7.5v9M20 10v4"/></symbol><symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></symbol><symbol id="i-cam" viewBox="0 0 24 24"><rect x="3" y="6" width="12.5" height="12" rx="2.5"/><path d="M15.5 10.8L21 7.5v9l-5.5-3.3"/></symbol><symbol id="i-pod" viewBox="0 0 24 24"><circle cx="12" cy="10.5" r="2"/><path d="M8.2 14.3a5.4 5.4 0 1 1 7.6 0M6 17.2a9 9 0 1 1 12 0M12 14.5V21"/></symbol><symbol id="i-ai" viewBox="0 0 24 24"><path d="M10 6l1.7 4.3L16 12l-4.3 1.7L10 18l-1.7-4.3L4 12l4.3-1.7z"/><path d="M18.5 3v4M16.5 5h4M18.5 17v4M16.5 19h4"/></symbol><symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13.5a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7l-1.5 1.5M14 10.5a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7l1.5-1.5"/></symbol><symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15.5" r="4.7"/><path d="M11.4 12.1L20 3.5M16.5 7l3 3M13.8 9.7l2.2 2.2"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></symbol><symbol id="i-hid" viewBox="0 0 24 24"><path d="M9.8 5.8A9 9 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.8 3.5M6.3 7.2A16.5 16.5 0 0 0 2.5 12S6 18.5 12 18.5a9 9 0 0 0 4.4-1.2M10 10a2.8 2.8 0 0 0 4 4M4 4l16 16"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="M6.5 9.5l5.5 5.5 5.5-5.5"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.8"/><path d="M12 11v5M12 7.8v.1"/></symbol><symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3.5h8l4 4v13H6zM9 12h6M9 15.5h6"/></symbol><symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 4.5h14a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-7L7.5 20.5v-4H5A1.5 1.5 0 0 1 3.5 15V6A1.5 1.5 0 0 1 5 4.5zM8 9h8M8 12.5h5"/></symbol><symbol id="i-old" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5M4 4v4.5h4.5M12 7.8V12l3 2"/></symbol></svg>
 <!-- One bar for every screen: the logo, the name and the light/dark button never move. The logo and the name lead to the home page, wherever this page is served from -->
 <header id="bar">
   <a id="home" href="./"><span id="logo" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><g fill="currentColor" opacity=".6"><rect x="2" y="28" width="10" height="18" rx="5"/><rect x="18" y="18" width="10" height="38" rx="5"/><rect x="52" y="24" width="10" height="26" rx="5"/></g><path fill="#DC6831" d="M40 2A9.5 9.5 0 0 1 45 19.6V57A5 5 0 0 1 35 57V19.6A9.5 9.5 0 0 1 40 2Z"/></svg></span><h1>Saidwhere</h1></a>
@@ -243,7 +246,7 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
   <button id="out" class="res ic" aria-label="Export" data-tip="Export" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7.5 8.3L12 3.8l4.5 4.5M4.5 13v5A2.5 2.5 0 0 0 7 20.5h10a2.5 2.5 0 0 0 2.5-2.5v-5"/></svg></button>
   <!-- Only while a recording runs: the way back to it -->
   <button id="live" hidden><span></span><b></b></button>
-  <button id="old" class="ic" data-tip="Meetings kept in this browser" aria-haspopup="dialog" aria-label="Meetings"><svg class="i" aria-hidden="true"><use href="#i-old"/></svg></button>
+  <button id="old" class="ic" data-tip="Meetings kept in this browser" aria-haspopup="dialog" aria-label="Histories"><svg class="i" aria-hidden="true"><use href="#i-old"/></svg></button>
   <button id="gear" class="ic" aria-label="Settings" data-tip="Settings" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.1"/><path d="M19.2 14.8a1.5 1.5 0 0 0 .3 1.7l.1.1a1.9 1.9 0 1 1-2.7 2.7l-.1-.1a1.5 1.5 0 0 0-2.6 1.1v.2a1.9 1.9 0 0 1-3.8 0v-.1a1.5 1.5 0 0 0-2.7-1.1l-.1.1a1.9 1.9 0 1 1-2.7-2.7l.1-.1a1.5 1.5 0 0 0-1.1-2.6h-.2a1.9 1.9 0 0 1 0-3.8h.1a1.5 1.5 0 0 0 1.1-2.7l-.1-.1a1.9 1.9 0 1 1 2.7-2.7l.1.1a1.5 1.5 0 0 0 1.7.3 1.5 1.5 0 0 0 .9-1.4v-.2a1.9 1.9 0 0 1 3.8 0v.1a1.5 1.5 0 0 0 2.6 1.1l.1-.1a1.9 1.9 0 1 1 2.7 2.7l-.1.1a1.5 1.5 0 0 0 1.1 2.6h.2a1.9 1.9 0 0 1 0 3.8h-.1a1.5 1.5 0 0 0-1.3.9z"/></svg></button>
   <a id="by" href="https://github.com/june-in-exile/saidwhere" target="_blank" rel="noopener" aria-label="Saidwhere on GitHub" data-tip="Opens the Saidwhere repository on GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.4-5.27 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg></a>
 </header>
@@ -256,13 +259,13 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
     <!-- The hint floats beside the demo button, so nothing below moves when it goes -->
     <div id="drow">
       <a id="demo" href="https://saidwhere.vercel.app/demo"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l10.5-6.5z"/></svg><em>Try the demo<b>: Jensen Huang’s Senate hearing</b></em><span aria-hidden="true">→</span></a>
-      <p id="dhint" role="note" hidden><span><b>New here?</b> Start with a finished example. No setup or API key needed.</span><button id="dhx">Got it</button></p>
+      <p id="dhint" role="note" hidden><span><b>New here?</b> Start with a finished example. No setup or API key needed.</span><button id="dhx">Got It</button></p>
     </div>
     <!-- The transcript as a picture: how much is said when. Silent until there is one -->
     <div id="wave" aria-hidden="true"></div>
     <p id="ends" aria-hidden="true"><span></span><span></span></p>
     <!-- The start of what the reader puts in, right above the boxes it is about -->
-    <div id="intake"><h2 id="h9">Your meeting</h2><p id="need">Add a transcript or a recording. The summary can be left out.</p></div>
+    <div id="intake"><h2 id="h9">Your Meeting</h2><p id="need">Add a transcript or a recording. The summary can be left out.</p></div>
     <!-- In the order of the screen with the result: the summary left, what it is checked against right. On a phone each is a card that opens from its name, in another order (arrange in app.js) -->
     <div class="two">
       <!-- Recording has a card of its own on a phone. On a wide screen what is in it (#mic) stands in the box of the recording, see arrange in app.js -->
@@ -271,8 +274,8 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
       </section>
       <!-- So has a podcast (#import, #podhas) -->
       <section class="panel" id="pods" aria-labelledby="h15" data-slot="podcast">
-        <div class="head"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-pod"/></svg></span><h2 id="h15"><button class="fold" aria-expanded="false"><span>Import a podcast</span><span class="state"></span></button></h2></div>
-        <div id="podhas" hidden><p id="pname"></p><p id="phint"></p><div class="row"><button id="pdrop">Remove</button><button id="psave2">Download</button><button id="make2" hidden>Transcribe</button><button id="new3" hidden>Start a new meeting</button></div></div>
+        <div class="head"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-pod"/></svg></span><h2 id="h15"><button class="fold" aria-expanded="false"><span>Import</span><span class="state"></span></button></h2></div>
+        <div id="podhas" hidden><p id="pname"></p><p id="phint"></p><div class="row"><button id="pdrop">Remove</button><button id="psave2">Download</button><button id="make2" hidden>Transcribe</button><button id="new3" hidden>Start a New Meeting</button></div></div>
       </section>
       <section class="panel" aria-labelledby="h2" data-slot="summary">
         <div class="head"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-doc"/></svg></span><h2 id="h2"><span class="plain">Summary</span><button class="fold" aria-expanded="false"><span>Summary</span><span class="state"></span></button></h2><label class="file">Choose File<input type="file" accept=".md,.markdown,.txt,.json" aria-label="Choose the summary file"></label></div>
@@ -286,19 +289,19 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
       </section>
       <!-- Either a transcript or a recording: while there is one, the other is closed and says why. With a transcript, the recording is loaded in the summary, to listen along -->
       <section class="panel" id="rec" aria-labelledby="h7" data-slot="recording">
-        <div class="head"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-wave"/></svg></span><h2 id="h7"><span class="plain">Recording</span><button class="fold" aria-expanded="false"><span>Upload a recording</span><span class="state"></span></button></h2><label class="file">Choose File<input type="file" id="pickrec" accept="audio/*,video/*" aria-label="Choose the recording"></label></div>
+        <div class="head"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-wave"/></svg></span><h2 id="h7"><span class="plain">Recording</span><button class="fold" aria-expanded="false"><span>Upload</span><span class="state"></span></button></h2><label class="file">Choose File<input type="file" id="pickrec" accept="audio/*,video/*" aria-label="Choose the recording"></label></div>
         <div id="tape">
           <div id="mic">
-            <button id="record">Record</button>
+            <!-- On a phone the card already has the name of its button (.plain), so the button says what comes next (.slim) --><button id="record"><span class="plain">Record</span><span class="slim">Start</span></button>
             <p id="rstat" role="status"></p>
             <div id="meter" hidden><b id="rtime">0:00</b><i id="level" aria-hidden="true"><i></i></i></div>
             <audio id="rplay" controls hidden aria-label="The recording"></audio>
-            <!-- The likely next step stands on the right, as in the dialogs --><div class="row"><button id="ralone" hidden>Mic Only</button><button id="rback" hidden>Choose Again</button><button id="rcancel" hidden>Cancel</button><button id="rpause" hidden>Pause</button><button id="rstop" hidden>Stop</button><button id="rresume" hidden>Resume</button><button id="rdiscard" hidden>Discard</button><button id="rsave" hidden>Download</button><button id="ruse" hidden>Transcribe</button><button id="new2" hidden>Start a new meeting</button></div>
+            <!-- The likely next step stands on the right, as in the dialogs --><div class="row"><button id="ralone" hidden>Mic Only</button><button id="rback" hidden>Choose Again</button><button id="rcancel" hidden>Cancel</button><button id="rpause" hidden>Pause</button><button id="rstop" hidden>Stop</button><button id="rresume" hidden>Resume</button><button id="rdiscard" hidden>Discard</button><button id="rsave" hidden>Download</button><button id="ruse" hidden>Transcribe</button><button id="new2" hidden>Start a New Meeting</button></div>
             <p id="rhint"></p>
           </div>
-          <label id="choose" for="pickrec"><svg class="i" aria-hidden="true"><use href="#i-wave"/></svg><span>Choose or drop a file</span></label>
-          <button id="import"><svg class="i" aria-hidden="true"><use href="#i-pod"/></svg><span>Import a podcast</span></button>
-          <span class="name" role="status"></span><span class="why"></span><span class="acts"><button id="drop" disabled>Remove</button><button id="psave" hidden>Download</button><button id="make" hidden>Transcribe</button><button id="new" hidden>Start a new meeting</button></span></div>
+          <label id="choose" for="pickrec"><svg class="i" aria-hidden="true"><use href="#i-wave"/></svg><span class="plain">Upload</span><span class="slim">Choose File</span></label>
+          <button id="import"><svg class="i" aria-hidden="true"><use href="#i-pod"/></svg><span class="plain">Import</span><span class="slim">Podcast</span></button>
+          <span class="name" role="status"></span><span class="why"></span><span class="acts"><button id="drop" disabled>Remove</button><button id="psave" hidden>Download</button><button id="make" hidden>Transcribe</button><button id="new" hidden>Start a New Meeting</button></span></div>
       </section>
     </div>
     <!-- Recordings made here that are not in the box: nothing recorded goes away unless the reader discards it -->
@@ -323,12 +326,19 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
   </div>
   <footer class="go"><button id="toset">Settings</button><button id="stop">Cancel</button><button id="start" class="main">Start</button></footer>
 </dialog>
+<!-- After Import: where from. One way so far -->
+<dialog id="from" class="picks" aria-labelledby="h19">
+  <header class="cap"><h2 id="h19">Import a Recording</h2><button class="x ic" aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></header>
+  <div class="body">
+    <button id="fpod" aria-describedby="fpodd"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-pod"/></svg></span><span><b>Podcast</b><small id="fpodd">From Apple Podcasts or an RSS feed</small></span></button>
+  </div>
+</dialog>
 <!-- An episode of a podcast: a link, the list of episodes, then the one that was chosen -->
 <dialog id="pod" aria-labelledby="h16">
   <header class="cap"><h2 id="h16">Import a Podcast</h2><button class="x ic" aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></header>
   <div class="body">
-    <label id="pfind">Link to a show or an episode<input id="plink" inputmode="url" autocomplete="off" spellcheck="false" aria-describedby="pnote" placeholder="Apple Podcasts or RSS"></label>
-    <div id="plist" hidden><b id="pshow"></b><input id="pq" type="search" aria-label="Search the episodes" placeholder="Search the episodes" autocomplete="off"><ul id="peps"></ul><button id="pmore">Show more</button></div>
+    <label id="pfind">Link to a Show or an Episode<input id="plink" inputmode="url" autocomplete="off" spellcheck="false" aria-describedby="pnote" placeholder="Apple Podcasts or RSS"></label>
+    <div id="plist" hidden><b id="pshow"></b><input id="pq" type="search" aria-label="Search the episodes" placeholder="Search the episodes" autocomplete="off"><ul id="peps"></ul><button id="pmore">Show More</button></div>
     <div id="pone" hidden><div class="panel"><b id="ptitle"></b><small id="pmeta"></small></div>
       <fieldset id="phow" hidden><legend>Transcript</legend><label><input type="radio" name="phow" id="pears" checked> <span>Transcribe the audio<small>The times match the audio</small></span></label><label><input type="radio" name="phow" id="pown"> <span>Use the show’s transcript<small>Free, but times may drift if ads were added</small></span></label></fieldset></div>
     <div id="pbar" role="progressbar" aria-label="Progress" hidden><i></i></div>
@@ -353,15 +363,23 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
 </dialog>
 <!-- The meetings kept in this browser, for both screens. An exported page is made from the open one alone -->
 <dialog id="meets" aria-labelledby="h8">
-  <header class="cap"><h2 id="h8" tabindex="-1">Meetings</h2><button class="x ic" aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></header>
+  <header class="cap"><h2 id="h8" tabindex="-1">Histories</h2><button class="x ic" aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></header>
   <div class="body">
     <ul id="kept"></ul>
     <section id="krec" aria-labelledby="h14" hidden><h3 id="h14">Recordings</h3><ul id="ktapes"></ul></section>
-    <label id="stay" hidden><input type="checkbox" id="stays"><span><b>Keep Meetings After This Tab Is Closed</b><small>This page was opened from disk, so other HTML files you open from this computer could read what is kept.</small></span></label>
+    <label id="stay" hidden><input type="checkbox" id="stays"><span><b>Keep meetings after this tab is closed</b><small>If on, other HTML files you open from this computer can read them. If off, they are gone when you close this tab.</small></span></label>
   </div>
   <!-- Outside the part that scrolls: it may ask before something is lost -->
   <div class="info"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><p class="note" id="knote" role="status"></p></div>
   <footer class="go"><button id="wipe">Delete All</button></footer>
+</dialog>
+<!-- After Record: is there anything to hear from the computer? Only where the browser gives its sound -->
+<dialog id="kind" class="picks" aria-labelledby="h18">
+  <header class="cap"><h2 id="h18">Record a Meeting</h2><button class="x ic" aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></header>
+  <div class="body">
+    <button id="kroom" aria-describedby="kroomd"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-mic"/></svg></span><span><b>In Person</b><small id="kroomd">Records the microphone</small></span></button>
+    <button id="kcall" aria-describedby="kcalld"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-cam"/></svg></span><span><b>Online Meeting</b><small id="kcalld">Records the microphone and the computer’s sound. The browser asks what to share.</small></span></button>
+  </div>
 </dialog>
 <!-- Asks before anything is deleted, over the meetings or over the input screen -->
 <dialog id="sure" role="alertdialog" aria-labelledby="h17" aria-describedby="swhat">
@@ -376,7 +394,7 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
       <div class="top"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-wave"/></svg></span><div><h3 id="h5">Speech to Text</h3><p>Optional, to start from a recording</p></div></div>
       <div class="fields">
         <div class="wide"><label for="url">Service Address</label><div class="box"><svg class="i" aria-hidden="true"><use href="#i-link"/></svg><input id="url" type="url" autocomplete="off" spellcheck="false" placeholder="https://example.com/v1" role="combobox" aria-expanded="false" aria-controls="models" aria-autocomplete="none"><button data-models="url" tabindex="-1" aria-label="Show Services" data-tip="Well-known services"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg></button></div></div>
-        <div><label for="key">API key</label><div class="box"><svg class="i" aria-hidden="true"><use href="#i-key"/></svg><input id="key" type="password" autocomplete="off"><button class="eye" data-eye="key"></button></div></div>
+        <div><label for="key">API Key</label><div class="box"><svg class="i" aria-hidden="true"><use href="#i-key"/></svg><input id="key" type="password" autocomplete="off"><button class="eye" data-eye="key"></button></div></div>
         <div><label for="model">Model</label><div class="box"><input id="model" readonly autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="models" aria-autocomplete="none"><button data-models="model" tabindex="-1" aria-label="Show Models" data-tip="Ask the service for its models"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg></button></div></div>
       </div>
     </section>
@@ -384,7 +402,7 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
       <div class="top"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-ai"/></svg></span><div><h3 id="h6">AI Summary &amp; Insights</h3><p>Required, to write the summary and find the sources</p></div></div>
       <div class="fields">
         <div class="wide"><label for="aiurl">Service Address</label><div class="box"><svg class="i" aria-hidden="true"><use href="#i-link"/></svg><input id="aiurl" type="url" autocomplete="off" spellcheck="false" placeholder="https://example.com/v1" role="combobox" aria-expanded="false" aria-controls="models" aria-autocomplete="none"><button data-models="aiurl" tabindex="-1" aria-label="Show Services" data-tip="Well-known services"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg></button></div></div>
-        <div><label for="aikey">API key</label><div class="box"><svg class="i" aria-hidden="true"><use href="#i-key"/></svg><input id="aikey" type="password" autocomplete="off"><button class="eye" data-eye="aikey"></button></div></div>
+        <div><label for="aikey">API Key</label><div class="box"><svg class="i" aria-hidden="true"><use href="#i-key"/></svg><input id="aikey" type="password" autocomplete="off"><button class="eye" data-eye="aikey"></button></div></div>
         <div><label for="aimodel">Model</label><div class="box"><input id="aimodel" readonly autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="models" aria-autocomplete="none"><button data-models="aimodel" tabindex="-1" aria-label="Show Models" data-tip="Ask the service for its models"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg></button></div></div>
       </div>
     </section>
@@ -1745,7 +1763,7 @@ $('saveset').onclick = () => {
     if (at < 0 || !url && !key && !model || was.gone && !key && url === was.url && model === was.model) continue;
     no(`${k === 'saidwhere:ai' ? 'AI Summary & Insights' : 'Speech to Text'} still needs ${['a service address', 'an API key', 'a model'][at]}. Add it, or empty the other boxes.`, ids[at]); return;
   }
-  for (const [k, [url, key, model]] of Object.entries(SERVICES)) if (!keepService(k, { url: val(url), key: val(key), model: val(model) })) { no('There is no room in the browser to keep this. Delete old meetings under Meetings first.', url); return }
+  for (const [k, [url, key, model]] of Object.entries(SERVICES)) if (!keepService(k, { url: val(url), key: val(key), model: val(model) })) { no('There is no room in the browser to keep this. Delete old meetings under Histories first.', url); return }
   const next = then; $('set').close(); if ($('ask').open) hint(); next?.go();
 };
 /* What was missing is no longer said once something was done about it */
@@ -2081,7 +2099,7 @@ function arrive(e) {
   if (typeof m?.text !== 'string' || !m.text.trim()) { no('That meeting is not kept in this browser, or not anymore.'); return }
   if (busy()) { no(FINISH); return }
   /* Nobody chose to leave these behind: a recording without its transcript, the sound of a podcast, or details that belong to no meeting yet */
-  if (episodeHere() || !t && (have.recording || typed.size) || !stash()) { no('What is here is not kept yet, so the other meeting was not opened. Open it under Meetings.'); return }
+  if (episodeHere() || !t && (have.recording || typed.size) || !stash()) { no('What is here is not kept yet, so the other meeting was not opened. Open it under Histories.'); return }
   address(true); change(m, false, true);
 }
 if (!DEMO) {
@@ -2142,7 +2160,7 @@ let tight = false, headline = null;
 function room(ok) {
   tight = !ok; $('old').classList.toggle('full', tight || waits()); $('old').dataset.tip = tight ? 'Browser storage is full. Delete old meetings to make room' : `Meetings kept in this ${lone() ? 'tab' : 'browser'}`;
   if (!data) return; if (!tight) { headline?.(); return }
-  $('sum').classList.add('bad'); $('sum').title = ''; tally('Browser storage is full, so changes are no longer kept. Delete old meetings under Meetings, or export this one now.', 'Storage is full, changes are not kept. Delete old meetings.');
+  $('sum').classList.add('bad'); $('sum').title = ''; tally('Browser storage is full, so changes are no longer kept. Delete old meetings under Histories, or export this one now.', 'Storage is full, changes are not kept. Delete old meetings.');
 }
 /* A summary with sources was added, but this meeting has another one. It may be waiting for its own transcript, so it isn't kept with this one unless the reader opens it */
 const foreign = m => given && typeof m.answer === 'string' && m.answer !== answer;
@@ -2172,7 +2190,7 @@ const nextRid = (list, n) => { const L = $(list).querySelectorAll('.rid'); (L[Ma
 const day = t => { const d = new Date(t), p = x => String(x).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}` };
 let loose = false;
 const loss = () => tight ? 'There is no room to keep the meeting you have now, so it would be lost. Delete an old one, or press again to go on without it.' : have.transcript ? 'The summary you added is not kept with a meeting yet and would be lost. Press again to go on without it.' : 'What is in the boxes now is not a meeting yet and would be lost. Press again to go on without it.';
-/* Buttons that are only an icon, in the two lists under Meetings. What each does and to what is in its label */
+/* Buttons that are only an icon, in the two lists under Histories. What each does and to what is in its label */
 const glyph = (b, icon, tip, label) => { b.innerHTML = `<svg class="i" aria-hidden="true"><use href="#i-${icon}"/></svg>`; b.dataset.tip = tip; b.setAttribute('aria-label', label); return b };
 /* naming: ends the name that is being written. While there is one, no list is built anew. owed: the meetings are to be listed after it. pressed: is a button of the mouse down? */
 let naming = null, owed = false, pressed = false;
@@ -2229,7 +2247,7 @@ function listMeetings() {
     text.append(nameRow({ at: to, name: b, label: 'Meeting name', opens, now: () => ({ value: title === UNTITLED ? '' : title, hint: firstName(m) }), draw, save: s => { m = nameMeeting(id, s) ?? m } }), small); li.append(text, rid); return li;
   }));
   if (!L.length) $('kept').append(el('li', 'No meetings yet. Each one you open is kept here.', 'none')); $('wipe').hidden = !L.length; if (painted) listKept();
-  tell('knote', tight ? 'Browser storage is full, so nothing new is kept. Delete meetings you no longer need.' : waits() ? 'Another page turned the switch on. The meetings of this tab stay here, and are gone when you close it, until you turn it on here too.' : (lone() ? 'Kept in this tab until you close it.' : 'Kept in this browser only, unencrypted.') + ' An exported page has only the meeting it is made from.', tight || waits() && 'warn');
+  tell('knote', tight ? 'Browser storage is full, so nothing new is kept. Delete meetings you no longer need.' : waits() ? 'Another page turned the switch on. The meetings of this tab stay here, and are gone when you close it, until you turn it on here too.' : /* From disk the switch says it all, and the note is only there when something is wrong */ DISK ? '' : 'Kept in this browser only, unencrypted. An exported page has only the meeting it is made from.', tight || waits() && 'warn');
 }
 /* Once a meeting has had a summary, its title is one of the reader's changes to that (@title), just as when it is changed there. Before that it is in the record. An empty one goes back to what it was called at first. Gives the record as it is now */
 function nameMeeting(id, text) {
@@ -2268,7 +2286,7 @@ function forget(id, m) {
   if (id === have.transcript?.id) clear();
 }
 function clear() { entry = known = null; if (data) back(); have.recording = opened = null; played = []; for (const k in BOX) BOX[k].value = ''; readClaims(''); typed.clear(); for (const k of FIELDS) $(k).value = ''; heard = null; readTranscript() }
-/* The boxes for the next meeting, with this one kept under Meetings. risky: it can't be kept, and the reader was told so (ready takes that back) */
+/* The boxes for the next meeting, with this one kept under Histories. risky: it can't be kept, and the reader was told so (ready takes that back) */
 $('new').onclick = $('new2').onclick = $('new3').onclick = () => { if (!risky && !stash()) { risky = true; tell('anote', loss(), 'warn'); return } const own = PHONE.matches && { record: 'record', podcast: 'import' }[unfolded], k = unfolded; clear(); unfold(own ? k : 'recording'); $(own || 'pickrec').focus() };
 $('new').onblur = $('new2').onblur = $('new3').onblur = () => { if (risky) ready() };
 /* After deleting there may be room again for what could not be kept */
@@ -2306,7 +2324,7 @@ room(true);
 /* The meeting from the last time is back. Only the recording has to be chosen again: a page can't open files by itself */
 { const l = kept(LAST); if (typeof l?.text === 'string') { heard = Array.isArray(l.heard) ? l.heard : null; origin = String(l.name || ''); BOX.transcript.value = l.text; BOX.summary.value = String(l.summary || ''); timing = timingOf(l) } }
 { const was = timing; readTranscript(); if (was && have.transcript) bound = have.transcript.J }
-/* A first visit points at the demo, once: not where meetings are kept already. Got it, or opening the demo, puts the hint away for good */
+/* A first visit points at the demo, once: not where meetings are kept already. Got It, or opening the demo, puts the hint away for good */
 /* The demo opens in place, and its Back leads here again. A page opened from disk is not where that Back leads, so there it stays open beside the demo */
 if (DISK) { $('demo').target = '_blank'; $('demo').rel = 'noopener' }
 { const SEEN = 'saidwhere:demo-seen', seen = () => { store.set(SEEN, '1'); $('dhint').hidden = true }; $('dhint').hidden = DEMO || !!store.get(SEEN) || meetings().length > 0; $('dhx').onclick = seen; $('demo').addEventListener('click', seen); $('demo').addEventListener('auxclick', seen) }
@@ -2458,12 +2476,12 @@ const aside = () => tapes.filter(t => t !== shown && t.file !== (have.recording 
 function listTapes() {
   const L = aside(), off = busy() || !!have.recording || !!BOX.transcript.value.trim(), key = JSON.stringify([L.map(t => [t.id, t.transcripts, t.kept, t.title]), off]); if (key === listed) return; listed = key;
   $('tapes').hidden = !L.length; $('tapes').replaceChildren(...L.map(t => {
-    const li = el('li'), again = !!t.transcripts?.length, id = li.dataset.id = t.id, name = `${again ? 'Recording' : 'Unsaved recording'}, ${tapeLabel(t)}`, use = el('button', again ? 'Use for playback' : 'Use'), get = el('button', 'Download'), rid = el('button', 'Discard', 'rid'), text = el('span', name);
+    const li = el('li'), again = !!t.transcripts?.length, id = li.dataset.id = t.id, name = `${again ? 'Recording' : 'Unsaved recording'}, ${tapeLabel(t)}`, use = el('button', again ? 'Use for Playback' : 'Use'), get = el('button', 'Download'), rid = el('button', 'Discard', 'rid'), text = el('span', name);
     use.disabled = !again && off; use.onclick = () => again ? playTape(t) : useTape(t); get.onclick = () => saveTape(t); rid.onclick = () => discard(t, () => rowOf('tapes', id)?.querySelector('.rid')); text.append(el('small', t.kept ? ` kept until ${until(t)}` : ' only in this tab'));
     for (const b of [rid, get, use]) b.setAttribute('aria-label', `${b.textContent} ${name}`); li.append(text, rid, get, use); return li;
   }));
 }
-/* Under Meetings: the recordings that have become a transcript, which can be given a name */
+/* Under Histories: the recordings that have become a transcript, which can be given a name */
 const tapeSize = t => { const n = t.bytes ?? t.file?.size ?? 0; return n < 1e6 ? `${Math.ceil(n / 1000)} kB` : `${(n / 1e6).toFixed(1)} MB` };
 const finished = () => tapes.filter(t => t.transcripts?.length), keptKey = () => JSON.stringify(finished().map(t => [t.id, t.kept, tapeSize(t), t.title]));
 function listKept() {
@@ -2513,7 +2531,11 @@ function dropTape(t) {
   ready(); const at = document.activeElement; if (!$('meets').open && (!at || at === document.body || !at.offsetHeight)) ['record', 'new2', 'new', 'mind'].map($).find(b => !b.disabled && b.offsetHeight)?.focus();
 }
 const discard = (t, back) => sureTape(t, 'Discard', back, () => { dropTape(tapes.find(x => x.id === t.id)); tell('anote', 'Recording discarded.') });
-$('record').onclick = $('rback').onclick = () => { micWhy = failing = ''; mic.start(SHARES) }; $('ralone').onclick = () => { micWhy = failing = ''; mic.start() }; $('rcancel').onclick = () => mic.stop();
+/* The browser asks what to share only for an online meeting. It allows that right after a press, and the one in the window counts */
+const begin = computer => { micWhy = failing = ''; mic.start(computer) };
+$('record').onclick = () => { if (!SHARES) { begin(false); return } alonePress(); $('kind').showModal(); $('kroom').focus() };
+for (const [id, computer] of [['kroom', false], ['kcall', true]]) $(id).onclick = () => { alonePress(); $('kind').close(); begin(computer) };
+$('rback').onclick = () => begin(true); $('ralone').onclick = () => begin(false); $('rcancel').onclick = () => mic.stop();
 /* Another button comes to the place of each of these. After Stop it can be Discard */
 for (const [id, f] of [['rstop', 'stop'], ['rpause', 'pause'], ['rresume', 'resume']]) $(id).onclick = () => { alonePress(); mic[f]() };
 $('ruse').onclick = () => { alonePress(); if (shown) useTape(shown); else hear() }; $('rsave').onclick = () => saveTape(shown ?? usedTape()); $('rdiscard').onclick = () => discard(shown ?? usedTape(), () => $('rdiscard'));
@@ -2593,7 +2615,10 @@ function podTake(f, e, words, missed) {
   if (words) { heard = words[1]; origin = f.name; timing = 'publisher'; BOX.transcript.value = words[0]; BOX.transcript.scrollTop = 0; readTranscript(); if (have.transcript) { playWith([f]); ready(); unfold('podcast'); $('mind').focus(); return } BOX.transcript.value = ''; readTranscript(); importFields({ title: e.title, when: podDay(e) }) }
   if (missed || words) wordless.add(f); record(f);
 }
-$('import').onclick = () => { pod = POD_NONE; $('pq').value = ''; podStep({}); $('pod').showModal(); $('plink').focus(); $('plink').select() };
+const podOpen = () => { pod = POD_NONE; $('pq').value = ''; podStep({}); $('pod').showModal(); $('plink').focus(); $('plink').select() };
+/* On a phone the ways to import stand in the card itself */
+$('import').onclick = () => { alonePress(); if (PHONE.matches) podOpen(); else { $('from').showModal(); $('fpod').focus() } };
+$('fpod').onclick = () => { alonePress(); $('from').close(); podOpen() };
 $('pgo').onclick = () => { if (pod.step === 'one') podImport(); else if (pod.step === 'find') podFind() };
 $('plink').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); $('pgo').click() } };
 $('pback').onclick = () => { podJob?.abort(); podJob = null; if (pod.step === 'one') { podList(); $('pq').focus() } else { podStep({ step: 'find' }); $('plink').focus() } };
@@ -2756,8 +2781,8 @@ async function freeRun() {
 @keyframes tour-tap{0%{opacity:.5;transform:scale(.3)}100%{opacity:0;transform:scale(1.6)}}
 @media(prefers-reduced-motion:reduce){#tour-cur{display:none}}
 </style>
-<div id="tour" role="dialog" aria-label="Quick tour" hidden></div>
-<button id="tour-again" hidden>Take the tour</button>
+<div id="tour" role="dialog" aria-label="Quick Tour" hidden></div>
+<button id="tour-again" hidden>Take the Tour</button>
 <div id="tour-cur" aria-hidden="true" hidden><svg viewBox="0 0 24 24"><path d="M3 2l15 8.5-6.6 1.6 3.9 7.4-2.8 1.5-3.9-7.4L3 18.5z" fill="#111" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></div>
 <script>
 (()=>{
@@ -2804,7 +2829,7 @@ async function freeRun() {
     if(S[i].drag)setTimeout(()=>{cur.classList.add('tap');cur.style.transform=`translate(${x}px,${y+70}px)`;setTimeout(()=>cur.classList.remove('tap'),900)},1000);else if(S[i].tap!==false)setTimeout(()=>{cur.classList.remove('tap');cur.getBoundingClientRect();cur.classList.add('tap')},1000)}
   const light=n=>{if(lit===n)return;lit?.classList.remove('tour-hi');lit=n;n?.classList.add('tour-hi')};
   function draw(){const s=S[i],last=i===S.length-1;
-    box.innerHTML=`<div class="tk">Quick tour<ol>${S.map((_,k)=>`<li class="${done[k]?'ok':k===i?'now':''}">${done[k]?'✓':k+1}</li>`).join('')}</ol><button class="x" aria-label="Close the tour">×</button></div><h3>${s.h}</h3><p>${s.p}</p>${done[i]?'<p class="done">✓ Done</p>':''}<div class="nav">${i?'<button data-go="-1">Back</button>':''}${last&&done[i]?'<a class="go" href="./">Try it on your own meeting</a>':`<button class="go" data-go="1">${last?'Finish':done[i]||!s.ok?'Next':'Skip'}</button>`}</div>`}
+    box.innerHTML=`<div class="tk">Quick Tour<ol>${S.map((_,k)=>`<li class="${done[k]?'ok':k===i?'now':''}">${done[k]?'✓':k+1}</li>`).join('')}</ol><button class="x" aria-label="Close the tour">×</button></div><h3>${s.h}</h3><p>${s.p}</p>${done[i]?'<p class="done">✓ Done</p>':''}<div class="nav">${i?'<button data-go="-1">Back</button>':''}${last&&done[i]?'<a class="go" href="./">Try it on your own meeting</a>':`<button class="go" data-go="1">${last?'Finish':done[i]||!s.ok?'Next':'Skip'}</button>`}</div>`}
   function go(k){i=k;if(i>=S.length){close();return}S[i].start?.();draw();/* After the viewer has redrawn, as it does when a filter turns on */setTimeout(()=>S[i]?.at()?.scrollIntoView({block:'center',behavior:'smooth'}),300);shown=Date.now()-2200}
   function tick(){if(!F?.isConnected){close();return}const n=S[i].at();light(n);if(Date.now()-shown>3000){shown=Date.now();show()}if(done[i])cur.hidden=true;if(!done[i]&&S[i].ok?.()){done[i]=true;draw();if(i<S.length-1)setTimeout(()=>{if(done[i]&&i<S.length-1)go(i+1)},1200)}}
   function open(){box.hidden=false;again.hidden=true;moved=heard=false;done=S.map(()=>false);go(0);clearInterval(timer);timer=setInterval(tick,250)}
