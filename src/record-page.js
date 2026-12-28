@@ -142,10 +142,6 @@ function listTapes() {
 /* Under Meetings: the recordings that have become a transcript, which can be given a name */
 const tapeSize = t => { const n = t.bytes ?? t.file?.size ?? 0; return n < 1e6 ? `${Math.ceil(n / 1000)} kB` : `${(n / 1e6).toFixed(1)} MB` };
 const finished = () => tapes.filter(t => t.transcripts?.length), keptKey = () => JSON.stringify(finished().map(t => [t.id, t.kept, tapeSize(t), t.title]));
-/* naming: ends the name that is being written. pressed: is a button of the mouse down? */
-let naming = null, pressed = false;
-for (const k of ['pointerdown', 'pointerup', 'pointercancel']) addEventListener(k, () => { pressed = k === 'pointerdown' }, true);
-$('meets').addEventListener('close', () => naming?.(true));
 function listKept() {
   const L = finished(), key = keptKey(); $('wipe').hidden = !tapes.length && !meetings().length;
   /* Built anew only when it is another list, so the focus stays where it is, and never while a name is written */
@@ -153,30 +149,15 @@ function listKept() {
   $('krec').hidden = !L.length; $('ktapes').replaceChildren(...L.map(keptRow));
 }
 function keptRow({ id }) {
-  const li = el('li'), text = el('span', undefined, 'to'), b = el('b'), small = el('small'), name = el('button', 'Rename', 'get'), get = el('button', 'Download', 'get'), rid = el('button', 'Delete', 'rid'), row = () => tapes.find(t => t.id === id);
-  /* writes: the name is a field now, and what it stood for goes to the line below */
-  const draw = (writes = false) => {
+  const li = el('li'), text = el('span', undefined, 'in'), b = el('b'), small = el('small'), get = el('button', undefined, 'get'), rid = el('button', undefined, 'rid'), row = () => tapes.find(t => t.id === id);
+  /* While the name is a field, what it stood for goes to the line below */
+  const draw = writes => {
     const t = row(); if (!t) return; b.textContent = tapeName(t); small.textContent = [(writes || t.title) && tapeLine(t), tapeSize(t), t.kept ? `kept until ${until(t)}` : 'only in this tab'].filter(Boolean).join(' · ');
-    name.textContent = writes ? 'Save' : 'Rename'; name.setAttribute('aria-label', writes ? 'Save the name' : `Rename the recording ${tapeLabel(t)}`); for (const x of [get, rid]) x.setAttribute('aria-label', `${x.textContent} the recording ${tapeLabel(t)}`);
+    glyph(get, 'get', `Download the recording ${tapeLabel(t)}`); glyph(rid, 'bin', `Delete the recording ${tapeLabel(t)}`);
   };
-  const write = () => {
-    const t = row(), i = el('input'); if (!t) return; i.value = t.title ?? ''; i.placeholder = tapeLine(t); i.maxLength = 100; i.autocomplete = 'off'; i.enterKeyHint = 'done'; i.setAttribute('aria-label', 'Recording name');
-    /* What is pressed next must not move away under the pointer, so the row changes back only after that */
-    const end = (save, back = false) => {
-      if (naming !== end) return; naming = null; if (save) nameTape(id, i.value);
-      const close = () => { i.replaceWith(b); draw(); if (back) name.focus(); listKept() }; if (pressed && !back) addEventListener('pointerup', () => setTimeout(close), { once: true }); else close();
-    };
-    naming = end; name.style.minWidth = `${name.offsetWidth}px`; draw(true); b.replaceWith(i); i.focus(); i.select();
-    /* While characters are being put together, as for Chinese, these keys belong to that */
-    i.onkeydown = e => { if (e.isComposing || e.keyCode === 229 || !['Enter', 'Escape'].includes(e.key)) return; e.preventDefault(); e.stopPropagation(); end(e.key === 'Enter', true) };
-    /* Not when only the window lost the focus */
-    i.onblur = () => { if (document.activeElement !== i) end(true) }; name.onclick = () => { if (naming === end) end(true, true); else write() };
-  };
-  /* The second half of a double click would save at once */
-  name.onclick = write; name.addEventListener('click', e => { if (e.detail > 1) e.stopImmediatePropagation() }, true); name.onmousedown = e => { if (name.textContent === 'Save') e.preventDefault() };
   get.onclick = () => { const t = row(); if (t) saveTape(t) };
   rid.onclick = () => { const t = row(); if (t) sureTape(t, 'Delete', ridOf('ktapes', id), () => { const n = [...$('ktapes').children].indexOf(rowOf('ktapes', id)); dropTape(t); listMeetings(); nextRid('ktapes', Math.max(n, 0)) }) };
-  li.dataset.id = id; text.append(b, small); li.append(text, name, get, rid); draw(); return li;
+  li.dataset.id = id; text.append(nameRow({ at: b, label: 'Recording name', rename: () => `Rename the recording ${tapeLabel(row() ?? { startedAt: 0, length: 0 })}`, now: () => { const t = row(); return t && { value: t.title ?? '', hint: tapeLine(t) } }, draw, save: s => nameTape(id, s) }), small); li.append(text, get, rid); return li;
 }
 /* Without a name it is called by its date again */
 function nameTape(id, value) {

@@ -63,6 +63,8 @@ window.saidwhere={
     for(const k in V)if(k[0]==='@'&&k!=='@title')v[k]=V[k];
     for(const t of top){for(const c of t.claims){c.x=say(c);if(done(c))v[c.id]='ok';delete c.f0;delete c.alt0}if(t.o?.c&&V[t.o.c.id])v[t.o.c.id]=V[t.o.c.id]}
     return JSON.parse(JSON.stringify({title:val('t'),top,ticks:v}))},looked:null,save:null,full:null,changed:null,again(){store();save()},
+  /* The title was changed outside. Without one it is what the page was made with */
+  title(v){put('t',v||D.title);meta()},
   /* Opens or closes the menu of 'down' or 'gb', and closes the other one; null closes both */
   menu(k,key){if(k!=='down'&&!$('dm').hidden)$('down').onclick({detail:1});if(k!=='gb'){settings(false);$('kl').hidden=true}if(k)$(k).onclick({detail:key?0:1})}};
 `;
