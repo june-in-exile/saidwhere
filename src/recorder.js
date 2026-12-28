@@ -1,4 +1,4 @@
-/* Records the microphone. It knows nothing of the page: what it says goes to on(state, {why, tape}), and every piece of sound to keep(tape, n, blob) as soon as it is there.
+/* Records the microphone and, when asked, what the computer plays. It knows nothing of the page: what it says goes to on(state, {why, tape}), and every piece of sound to keep(tape, n, blob) as soon as it is there.
    Its states are idle, requesting, recording, paused and, until the file is ready, stopping. 'stopped' is only told once, with the finished recording, and then it is ready for the next */
 const FORMATS = ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'];
 export function format(can) {
@@ -39,38 +39,79 @@ export function tapeLine({ startedAt, length }) {
 }
 
 const REFUSED = { NotAllowedError: 'The microphone is not allowed. Allow it for this page in the browser, then try again.', NotFoundError: 'No microphone was found.' };
+/* The computer's sound. A browser gives it only together with a picture of what is shared, which is asked for as small as it gets and never recorded */
+const SCREEN = {
+  video: { width: 320, height: 180, frameRate: 1 }, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, suppressLocalAudioPlayback: false },
+  systemAudio: 'include', windowAudio: 'system', selfBrowserSurface: 'exclude', surfaceSwitching: 'exclude', monitorTypeSurfaces: 'include',
+};
+/* Safari and Firefox share a screen too, but without its sound. This constraint is only known where there is sound */
+export const sharesSound = media => !!media?.getDisplayMedia && !!media.getSupportedConstraints?.().suppressLocalAudioPlayback;
+/* The browser would go to the tab that is shared, and what it asks next, for the microphone, would be out of sight */
+function askScreen(media) {
+  let controller; try { controller = new CaptureController(); controller.setFocusBehavior('no-focus-change') } catch (e) { }
+  return media.getDisplayMedia({ ...SCREEN, ...controller && { controller } });
+}
+/* Then the microphone is recorded alone, as in a meeting around one table. The page says so */
+const unshared = e => `Only the microphone is recorded, because ${e?.name !== 'NotAllowedError' ? 'the computer’s sound could not be used' : /system/i.test(e.message) ? 'the system doesn’t let this browser record the screen. Allow it in the privacy settings of the system' : 'nothing was shared'}.`;
+const SOUNDLESS = 'What you shared came without sound. Press Record again and turn on the audio where you choose what to share, or cancel there to record only the microphone.';
+/* Several streams as one with a single channel */
+export async function mixed(streams) {
+  const x = new AudioContext(), d = x.createMediaStreamDestination(); d.channelCount = 1; d.channelCountMode = 'explicit';
+  for (const s of streams) x.createMediaStreamSource(new MediaStream(s.getAudioTracks())).connect(d);
+  await x.resume(); return { stream: d.stream, close: () => { x.close().catch(() => { }) } };
+}
 /* Speech needs little: an hour is about 15 MB, and stays below what services take at once for longer */
 const BITS = 32000, SLICE_MS = 1000;
-export function recorder({ media, Recorder, now, date = () => new Date(), on, keep = () => { } }) {
+export function recorder({ media, Recorder, now, date = () => new Date(), on, keep = () => { }, mix = mixed }) {
   let state = 'idle', stream = null, rec = null, tape = null, parts = [], why = '', turn = 0, before = 0, from = null;
+  /* screen: what is shared for its sound. asks: what the browser is asking for. lost: said until the end when the computer's sound is missing */
+  let screen = null, mixer = null, asks = 'mic', lost = '';
   const time = () => before + (from === null ? 0 : now() - from), hold = () => { before = time(); from = null };
   const go = (to, more = {}) => { state = to === 'stopped' ? 'idle' : to; on(to, more) };
   const release = s => { for (const t of s?.getTracks() ?? []) { t.onended = t.onmute = null; t.stop() } };
-  const cut = reason => { hold(); const s = Math.floor(before / 1000), p = x => String(x).padStart(2, '0'), at = s >= 3600 ? `${Math.floor(s / 3600)}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}` : `${Math.floor(s / 60)}:${p(s % 60)}`; why ||= `Recording stopped at ${at} (${reason}). What was recorded is kept.` };
+  const free = () => { release(stream); release(screen); mixer?.close(); stream = screen = mixer = null };
+  const at = () => { const s = Math.floor(time() / 1000), p = x => String(x).padStart(2, '0'); return s >= 3600 ? `${Math.floor(s / 3600)}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}` : `${Math.floor(s / 60)}:${p(s % 60)}` };
+  const cut = reason => { hold(); why ||= `Recording stopped at ${at()} (${reason}). What was recorded is kept.` };
   async function finish() {
-    hold(); release(stream); stream = null; const t = { ...tape, length: before }, got = parts, said = why; tape = rec = null; parts = [];
+    hold(); free(); const t = { ...tape, length: before }, got = parts, said = [lost, why].filter(Boolean).join(' '); tape = rec = null; parts = [];
     if (!got.some(b => b.size)) { go('idle', { why: 'Nothing was recorded. Check the microphone, then try again.' }); return }
     go('stopped', { why: said, tape: { ...t, file: await fileOf(t, got) } });
   }
-  async function start() {
+  /* The microphone goes on alone, because half of a meeting is better than nothing. But the page says so */
+  function unheard() { if (lost || state !== 'recording' && state !== 'paused') return; release(screen); lost = `The computer’s sound ended at ${at()}. From there only the microphone is recorded.`; go(state, { why: lost }) }
+  /* computer: also what the computer plays. It is asked for first, because a browser allows that only right after a press */
+  async function start(computer = false) {
     if (state !== 'idle') return;
-    const me = ++turn; go('requesting'); let s;
-    try { s = await media.getUserMedia({ audio: { channelCount: 1 } }) } catch (e) { if (me === turn) go('idle', { why: REFUSED[e?.name] ?? 'The microphone could not be used. Another app may have it.' }); return }
+    const me = ++turn; let s, theirs = null; asks = computer ? 'screen' : 'mic'; lost = ''; go('requesting');
+    if (computer) {
+      try { theirs = await askScreen(media) } catch (e) { if (me !== turn) return; lost = unshared(e) }
+      if (me !== turn) { release(theirs); return }
+      if (theirs && !theirs.getAudioTracks().length) { release(theirs); go('idle', { why: SOUNDLESS }); return }
+      screen = theirs; asks = 'mic'; go('requesting');
+    }
+    try { s = await media.getUserMedia({ audio: { channelCount: 1 } }) } catch (e) { if (me === turn) free(); if (me === turn) go('idle', { why: REFUSED[e?.name] ?? 'The microphone could not be used. Another app may have it.' }); return }
     /* Cancelled while the browser was asking */
     if (me !== turn) { release(s); return }
-    const f = format(t => Recorder.isTypeSupported(t)); stream = s; parts = []; why = ''; before = 0; from = null;
+    stream = s;
+    if (theirs) {
+      let m = null; try { m = await mix([s, theirs]) } catch (e) { }
+      if (me !== turn) { m?.close(); return }
+      if (m) mixer = m; else { release(theirs); screen = theirs = null; lost = unshared() }
+    }
+    const f = format(t => Recorder.isTypeSupported(t)); parts = []; why = ''; before = 0; from = null;
     try {
-      rec = new Recorder(s, { mimeType: f.mime, audioBitsPerSecond: BITS }); const d = date(); tape = { id: `${+d}-${Math.random().toString(36).slice(2, 8)}`, name: nameOf(d, f.ext), type: f.type, startedAt: Math.floor(+d) };
+      rec = new Recorder(mixer?.stream ?? s, { mimeType: f.mime, audioBitsPerSecond: BITS }); const d = date(); tape = { id: `${+d}-${Math.random().toString(36).slice(2, 8)}`, name: nameOf(d, f.ext), type: f.type, startedAt: Math.floor(+d) };
       rec.ondataavailable = e => { if (e.data?.size) { parts.push(e.data); keep({ ...tape, length: time() }, parts.length - 1, e.data) } }; rec.onstop = finish; rec.onerror = () => cut('the browser could not go on'); rec.start(SLICE_MS);
-    } catch (e) { release(s); stream = rec = tape = null; go('idle', { why: 'This browser can’t record. Record with another app and add the file.' }); return }
+    } catch (e) { free(); rec = tape = null; go('idle', { why: 'This browser can’t record. Record with another app and add the file.' }); return }
     from = now();
     for (const t of s.getAudioTracks()) { t.onended = () => { cut('the microphone was interrupted'); if (rec && rec.state !== 'inactive') rec.stop() }; t.onmute = () => pause('The microphone was taken away for a moment, so the recording is paused. Press Resume to go on.') }
-    go('recording', { stream: s });
+    for (const t of theirs?.getTracks() ?? []) t.onended = unheard;
+    go('recording', { stream: s, screen: theirs, why: lost }); if (theirs?.getTracks().some(t => t.readyState === 'ended')) unheard();
   }
-  function pause(why = '') { if (state !== 'recording') return; rec.pause(); hold(); go('paused', { why }) }
-  function resume() { if (state !== 'paused') return; rec.resume(); from = now(); go('recording', { stream }) }
-  function stop() { if (state === 'requesting') { turn++; go('idle') } else if (rec && rec.state !== 'inactive') { hold(); state = 'stopping'; rec.stop() } }
+  function pause(why = '') { if (state !== 'recording') return; rec.pause(); hold(); go('paused', { why: why || lost }) }
+  function resume() { if (state !== 'paused') return; rec.resume(); from = now(); go('recording', { stream, screen, why: lost }) }
+  function stop() { if (state === 'requesting') { turn++; free(); go('idle') } else if (rec && rec.state !== 'inactive') { hold(); state = 'stopping'; rec.stop() } }
   /* A microphone that went away while the page could not be told */
   const check = () => { const t = stream?.getAudioTracks()[0]; if (t?.readyState === 'ended') t.onended?.() };
-  return { start, pause, resume, stop, check, time, get state() { return state } };
+  return { start, pause, resume, stop, check, time, get state() { return state }, get asks() { return asks }, get lost() { return lost } };
 }

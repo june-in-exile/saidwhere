@@ -1,7 +1,11 @@
 /* ---------- Recording on the page ---------- */
 /* mic, tapes and shown are in app.js, because the whole input screen looks at them. tapes: every recording made here that was not discarded. shown: the one that was just finished, until the reader says what to do with it */
 const RECORDS = !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder === 'function', SILENT = 5000;
+/* Whether the computer's sound comes along. Phones, Safari and Firefox don't give it */
+const SHARES = RECORDS && sharesSound(navigator.mediaDevices);
 let meter = null, awake = null, beating = 0, loudAt = 0, micWhy = '';
+/* The others are quiet while the reader speaks, so it is only noticed when nothing at all has come from the computer */
+let theirs = false;
 const live = () => mic.state !== 'idle', runs = () => mic.state === 'recording' || mic.state === 'paused' || mic.state === 'stopping';
 const usedTape = () => have.recording ? tapes.find(t => t.file === have.recording) : undefined;
 const noted = (id, more) => { tapes = tapes.map(t => t.id === id ? { ...t, ...more } : t); if (shown?.id === id) shown = tapes.find(t => t.id === id) };
@@ -9,24 +13,25 @@ const noted = (id, more) => { tapes = tapes.map(t => t.id === id ? { ...t, ...mo
 function micFocus(id) { const at = document.activeElement; if (!at || at === document.body || $('mic').contains(at) && !at.offsetHeight) { if (PHONE.matches && unfolded !== 'record') return; $(id).focus() } }
 
 if (RECORDS) mic = recorder({ media: navigator.mediaDevices, Recorder: MediaRecorder, now: () => performance.now(), on: heardFrom, keep: (...a) => keepPart(...a) });
-function heardFrom(state, { why = '', tape, stream } = {}) {
-  calm(); micWhy = why; if (stream) listen(stream);
+function heardFrom(state, { why = '', tape, stream, screen } = {}) {
+  calm(); micWhy = why; if (state === 'requesting') theirs = false; if (stream) listen(stream, screen);
   if (tape) { tapes = [...tapes, tape]; shown = tape; lengths.set(tape.file, tape.length / 1000); $('rplay').src = URL.createObjectURL(tape.file); keptAll(tape) }
   if (state === 'idle' || tape) hushed(); wake(); if (why || tape) unfold('record');
   ready(); micFocus({ requesting: 'rcancel', recording: 'rstop', paused: 'rresume', stopped: 'ruse', idle: 'record' }[state]);
 }
-/* How loud it is, for the bar and to notice a microphone that gives nothing */
-function listen(stream) {
+/* How loud it is, for the bar and to notice a microphone or a computer that gives nothing */
+function listen(stream, screen) {
   hushed(); loudAt = performance.now();
-  try { const x = new AudioContext(), a = x.createAnalyser(); a.fftSize = 1024; x.createMediaStreamSource(stream).connect(a); meter = { x, a, b: new Float32Array(a.fftSize) } } catch (e) { meter = null }
+  try { const x = new AudioContext(), tap = s => { const a = x.createAnalyser(); a.fftSize = 1024; x.createMediaStreamSource(s).connect(a); return a }; meter = { x, own: tap(stream), other: screen?.getAudioTracks()[0]?.readyState === 'live' ? tap(screen) : null, b: new Float32Array(1024) } } catch (e) { meter = null }
   beating = setInterval(beat, 200); beat();
 }
 function hushed() { clearInterval(beating); meter?.x.close().catch(() => { }); meter = null }
 function beat() {
-  const time = clock(Math.floor(mic.time() / 1000)), on = mic.state === 'recording'; let loud = 0;
-  if (meter && on) { meter.a.getFloatTimeDomainData(meter.b); loud = Math.sqrt(meter.b.reduce((n, v) => n + v * v, 0) / meter.b.length) }
+  const time = clock(Math.floor(mic.time() / 1000)), on = mic.state === 'recording'; let loud = 0, other = 0;
+  const level = a => { a.getFloatTimeDomainData(meter.b); return Math.sqrt(meter.b.reduce((n, v) => n + v * v, 0) / meter.b.length) };
+  if (meter && on) { loud = level(meter.own); if (meter.other) other = level(meter.other) } if (other > .0005) theirs = true;
   if (loud > .0005 || !on || meter?.x.state !== 'running') loudAt = performance.now();
-  $('rtime').textContent = time; const word = mic.state === 'paused' ? 'Paused' : 'Recording'; $('live').firstChild.textContent = word + ' '; $('live').lastChild.textContent = time; $('live').setAttribute('aria-label', `${word} ${time}. Go to the recording`); $('level').firstChild.style.width = `${Math.min(100, Math.round(Math.sqrt(loud) * 160))}%`; micHint();
+  $('rtime').textContent = time; const word = mic.state === 'paused' ? 'Paused' : 'Recording'; $('live').firstChild.textContent = word + ' '; $('live').lastChild.textContent = time; $('live').setAttribute('aria-label', `${word} ${time}. Go to the recording`); $('level').firstChild.style.width = `${Math.min(100, Math.round(Math.sqrt(Math.max(loud, other)) * 160))}%`; micHint();
 }
 /* The screen would go dark, and a phone stops the microphone with it */
 async function wake() {
@@ -39,10 +44,10 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 /* The recording that was just made is only in this tab. Otherwise the player and, once it is in use, the box offer the download */
 const loses = () => !!shown && !shown.kept && (!shelf || !!failing);
 function micHint() {
-  const quiet = mic.state === 'recording' && performance.now() - loudAt > SILENT, own = usedTape(), touch = matchMedia('(pointer:coarse)').matches;
-  const text = mic.state === 'requesting' ? 'The browser asks whether this page may use the microphone.' : mic.state === 'paused' ? 'The microphone is still on.' : mic.state === 'recording' ? failing ? 'This recording can’t be kept in the browser any more. Stop and download it.' : quiet ? 'No sound from the microphone' : touch ? 'Keep the screen on. Locking the phone can stop the recording.' : 'You can go to another tab meanwhile.'
+  const quiet = mic.state === 'recording' && performance.now() - loudAt > SILENT, still = mic.state === 'recording' && !!meter?.other && meter.x.state === 'running' && !theirs && !mic.lost && mic.time() > SILENT, own = usedTape(), touch = matchMedia('(pointer:coarse)').matches;
+  const text = mic.state === 'requesting' ? mic.asks === 'screen' ? 'Choose the tab of the meeting or the whole screen, and turn on its audio. The picture isn’t recorded. Cancel there to record only the microphone.' : 'The browser asks whether this page may use the microphone.' : mic.state === 'paused' ? 'The microphone is still on.' : mic.state === 'recording' ? failing ? 'This recording can’t be kept in the browser any more. Stop and download it.' : quiet ? still ? 'No sound from the microphone or the computer' : 'No sound from the microphone' : still ? 'No sound from the computer so far' : touch ? 'Keep the screen on. Locking the phone can stop the recording.' : SHARES ? 'You can go to another tab meanwhile.' : 'This browser records only the microphone. You can go to another tab meanwhile.'
     : shown ? loses() ? 'A reload loses this recording. Download it.' : '' : own ? have.transcript ? 'The transcript was made from it' : 'No transcript yet' : '';
-  if ($('rhint').textContent !== text) $('rhint').textContent = text; $('rhint').classList.toggle('warn', quiet || !!failing && live());
+  if ($('rhint').textContent !== text) $('rhint').textContent = text; $('rhint').classList.toggle('warn', quiet || still || !!failing && live());
 }
 const unsafe = t => !t.downloadedAt && !t.kept;
 /* What the box shows: idle, live, done (just finished), used (it makes the transcript), file (one that was added) or shut (there is a transcript already) */
@@ -53,8 +58,8 @@ function paintMic() {
   show('record', mode === 'idle' || mode === 'file' || mode === 'shut'); $('record').disabled = mode !== 'idle' || !RECORDS || !!job;
   show('meter', runs()); show('rcancel', mic.state === 'requesting'); show('rpause', mic.state === 'recording'); show('rresume', mic.state === 'paused'); show('rstop', mic.state === 'recording' || mic.state === 'paused');
   show('rplay', mode === 'done'); show('ruse', mode === 'done' || mode === 'used' && !text); show('rdiscard', mode === 'done' || mode === 'used'); show('rsave', mode === 'used' || mode === 'done' && loses()); show('new2', text && (mode === 'used' || mode === 'shut')); show('live', runs());
-  const said = micWhy || (mode === 'used' ? own.name : !RECORDS ? 'This browser can’t record here. Add a file instead.' : mode === 'file' ? 'Remove the recording you added to record a new one' : mode === 'shut' ? 'Start a new meeting to record' : mic.state === 'requesting' ? 'Waiting for the microphone' : { recording: 'Recording', paused: 'Paused' }[mic.state] ?? (mode === 'done' ? `Recorded ${tapeLine(shown)}` : ''));
-  if ($('rstat').textContent !== said) $('rstat').textContent = said; $('rstat').classList.toggle('bad', !!micWhy && mode === 'idle');
+  const said = micWhy || (mode === 'used' ? own.name : !RECORDS ? 'This browser can’t record here. Add a file instead.' : mode === 'file' ? 'Remove the recording you added to record a new one' : mode === 'shut' ? 'Start a new meeting to record' : mic.state === 'requesting' ? mic.asks === 'screen' ? 'Waiting for the computer’s sound' : 'Waiting for the microphone' : { recording: 'Recording', paused: 'Paused' }[mic.state] ?? (mode === 'done' ? `Recorded ${tapeLine(shown)}` : ''));
+  if ($('rstat').textContent !== said) $('rstat').textContent = said; $('rstat').classList.toggle('bad', !!micWhy && (mode === 'idle' || !!mic.lost && live()));
   micHint(); listTapes();
 }
 /* ---------- Kept in this browser, for a reload or a crash ---------- */
@@ -160,7 +165,7 @@ function dropTape(t) {
   ready(); const at = document.activeElement; if (!$('meets').open && (!at || at === document.body || !at.offsetHeight)) ['record', 'new2', 'new', 'mind'].map($).find(b => !b.disabled && b.offsetHeight)?.focus();
 }
 const discard = t => { alonePress(); dropTape(t); tell('anote', 'Recording discarded.') };
-$('record').onclick = () => { micWhy = failing = ''; mic.start() }; $('rcancel').onclick = $('rstop').onclick = () => mic.stop(); $('rpause').onclick = () => mic.pause(); $('rresume').onclick = () => mic.resume();
+$('record').onclick = () => { micWhy = failing = ''; mic.start(SHARES) }; $('rcancel').onclick = $('rstop').onclick = () => mic.stop(); $('rpause').onclick = () => mic.pause(); $('rresume').onclick = () => mic.resume();
 $('ruse').onclick = () => { alonePress(); if (shown) useTape(shown); else hear() }; $('rsave').onclick = () => saveTape(shown ?? usedTape()); $('rdiscard').onclick = () => discard(shown ?? usedTape());
 $('live').onclick = () => { unfold('record'); $('mic').scrollIntoView({ block: 'center' }); $(mic.state === 'paused' ? 'rresume' : 'rstop').focus({ preventScroll: true }) };
 $('demo').addEventListener('click', e => { if (busy()) { e.preventDefault(); e.stopImmediatePropagation(); tell('anote', FINISH, 'warn') } }, true);
