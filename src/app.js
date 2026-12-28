@@ -365,7 +365,7 @@ const KNOWN = {
 };
 const NOLIST = 'This service gave no list of models, so none can be chosen. Check the address.';
 /* A model belongs to a service, so it can only be chosen once there is an address and a key to ask with */
-const lock = () => { for (const [url, key, model] of [EAR, MIND]) { const off = !$(url).value.trim() || !$(key).value.trim(); $(model).disabled = document.querySelector(`[data-models=${model}]`).disabled = off; $(model).placeholder = off ? 'Address and key first' : 'Choose a model' } };
+const lock = () => { for (const [url, key, model] of [EAR, MIND]) { const off = !$(url).value.trim() || !$(key).value.trim(); $(model).disabled = document.querySelector(`[data-models=${model}]`).disabled = off; $(model).placeholder = off ? '' : 'Choose a model' } };
 /* A key belongs to the service it was filled in for, and must not go to another one. So once the address leads elsewhere, the key is emptied. Not while it is being typed */
 const keyFor = {}, doubted = {}, site = v => { try { return new URL(endpoint(v)).origin } catch (e) { return '' } };
 function mates() {
