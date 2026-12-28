@@ -29,15 +29,15 @@ async function freeStatus() {
   const signal = AbortSignal.timeout(FREE_WAIT), note = setTimeout(() => tell('anote', 'Checking the free option…'), 400); freeAsking = true;
   try { return { s: await freely.status(signal), late: signal.aborted } } finally { freeAsking = false; clearTimeout(note); ready() }
 }
-/* Instead of the settings when a service is missing: both ways to go on */
-async function offer(why, id, next, wrong = '') {
+/* Instead of the settings when a service is missing: both ways to go on. code: the one that was just refused, which stays in the box to be corrected until the window is closed */
+async function offer(why, id, next, wrong = '', code = '') {
   if (DISK) { settings(why, id, next); return }
   if (freeAsking) return;
   const { s, late } = await freeStatus();
   if (document.querySelector('dialog[open]') || data || !have.transcript && !have.recording) return;
   if (!s) { settings(wrong || (late ? FREE_LATE : why), id, next); return }
   freeLeft = s.left;
-  $('fcode').value = String(kept(FREE)?.code || ''); tell('fnote', wrong || FREE_SENT, !!wrong);
+  $('fcode').value = code || String(kept(FREE)?.code || ''); tell('fnote', wrong || FREE_SENT, !!wrong);
   $('fown').onclick = () => { $('free').close(); settings(why, id, next) };
   $('fuse').onclick = async () => {
     const no = m => { tell('fnote', m, true); $('fcode').focus() }, code = $('fcode').value.trim();
@@ -50,7 +50,7 @@ async function offer(why, id, next, wrong = '') {
     keep(FREE, { code });
     freeCode = code; $('free').close(); freeShow(have.recording?.name); freeRun();
   };
-  $('free').showModal(); $('fown').focus(); freeUses(0);
+  $('free').showModal(); $(code ? 'fcode' : 'fown').focus(); /* Asking about a wrong code would count as another guess */ if (code && !kept(FREE)) { clearTimeout(freeTyping); freeCount(freeLeft) } else freeUses(0);
 }
 $('fcode').oninput = () => freeUses();
 $('fcode').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { /* or the same key press would close the window that opens next */ e.preventDefault(); $('fuse').click() } };
@@ -108,7 +108,7 @@ async function freeRun() {
       if (e?.code !== 'lost') freeLeave(); const said = e instanceof TraceError ? e.message : 'Something went wrong. Try again.';
       /* After a reload the recording is gone, and so may be the code: then there is nothing to try again with */
       if (!freeJob.get() && !have.transcript && !have.recording) over = () => { $('ask').close(); tell('anote', `${said} Add the recording again to start over.`, true) };
-      else if (FREE_CODES.includes(e?.code) || !freeCode && !freeJob.get()) { if (e.code === 'bad_code') store.drop(FREE); over = () => { $('ask').close(); if (have.transcript) offer(NEED_AI, 'aiurl', askAI, said); else offer(NEED_EAR, 'url', () => hear(onward), said) } }
+      else if (FREE_CODES.includes(e?.code) || !freeCode && !freeJob.get()) { if (e.code === 'bad_code') store.drop(FREE); const code = /^(bad_code|code_used_up)$/.test(e.code) ? freeCode : ''; over = () => { $('ask').close(); if (have.transcript) offer(NEED_AI, 'aiurl', askAI, said, code); else offer(NEED_EAR, 'url', () => hear(onward), said, code) } }
       else { tell('hnote', (have.transcript && have.recording ? 'The transcript is done. ' : '') + said, true); $('start').textContent = 'Try Again' }
     }
   } finally { clearInterval(timer); if (job === me) { job = null; $('ask').classList.remove('busy') } }

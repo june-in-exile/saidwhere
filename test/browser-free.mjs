@@ -19,6 +19,7 @@ const site = createServer((q, r) => {
     const out = (c, j) => { r.writeHead(c, { 'content-type': 'application/json' }); r.end(j === undefined ? undefined : JSON.stringify(j)) }, body = Buffer.concat(l), p = q.url.replace('/free/v1', '');
     if (q.url === '/') { r.setHeader('content-type', 'text/html'); r.end(file('index.html')); return }
     if (q.url === '/own/v1/chat/completions') { S.chats++; out(200, { choices: [{ message: { content: JSON.stringify(CLAIMS) } }] }); return }
+    if (q.url === '/own/v1/audio/transcriptions') { out(200, { segments: SEGMENTS }); return }
     if (!q.url.startsWith('/free/v1')) { out(404); return }
     S.calls.push({ is: `${q.method} ${p}`, auth: q.headers.authorization, body }); 
     if (p === '/status') { if (S.late === Infinity) return; setTimeout(() => out(...S.status ? [200, S.status] : [404]), S.late) }
@@ -58,6 +59,17 @@ const cases = {
     await own({ url: `${at}/own/v1`, key: 'k', model: 'm' }); await rec(); await p.waitForSelector('#free[open]'); await use(p); await opened(); assert.equal(S.needs, 'transcript'); assert.equal(S.chats, 1); assert.equal(did('POST /meeting/transcript'), 0); assert.equal(did('DELETE /meeting'), 1);
   }, { talk: '' }),
   'an own service is used as before': () => fresh(async ({ p, opened, own }) => { await own({ url: `${at}/own/v1`, key: 'k', model: 'm' }); await p.click('#mind'); await opened(); assert.equal(S.calls.length, 0) }),
+  'half an own service is none, so both ways are offered': async () => {
+    for (const v of [{ url: `${at}/own/v1`, key: 'k', model: '' }, { url: `${at}/own/v1`, key: '', model: 'm' }, { url: '', key: 'k', model: 'm' }]) await fresh(async ({ p, own }) => { await own(v); await p.click('#mind'); await p.waitForSelector('#free[open]'); assert.equal(S.chats, 0) });
+  },
+  'with only an own Speech to Text, both ways are offered once the summary is wanted, and not for the transcript alone': () => fresh(async ({ p, rec, says }) => {
+    await p.evaluate(v => localStorage.setItem('saidwhere:service', JSON.stringify(v)), { url: `${at}/own/v1`, key: 'k', model: 'm' });
+    const written = () => p.waitForFunction(() => /forty crates/.test(document.getElementById('ttext').value)), closed = () => p.waitForFunction(() => !document.getElementById('ask').open);
+    await rec(); await p.waitForSelector('#ask[open]'); await says('hnote', /^The recording goes to/); await p.click('#start'); await written(); await closed(); await p.waitForTimeout(300); assert.equal(await p.locator('dialog[open]').count(), 0, 'the transcript is all that was asked for'); assert.equal(S.calls.length, 0);
+    await p.click('#mind'); await p.waitForSelector('#free[open]'); await p.click('#free .x');
+    /* Said Where? on a recording wants the summary, so it is asked right after the transcript */
+    await p.evaluate(() => localStorage.removeItem('saidwhere:heard')); await p.fill('#ttext', ''); await rec(); await p.waitForSelector('#ask[open]'); await p.click('#stop'); await p.click('#mind'); await p.click('#start'); await written(); await p.waitForSelector('#free[open]'); assert.equal(S.chats, 0);
+  }, { talk: '' }),
   'a reload goes on with the job': () => fresh(async ({ p, opened, says }) => {
     await p.click('#mind'); await p.waitForSelector('#free[open]'); S.next = { stage: 'summarizing' }; await use(p); await says('hnote', /^Writing/); await p.reload(); await says('hnote', /^Writing/);
     S.stage = { stage: 'done', claims: CLAIMS }; await opened(); assert.equal(did('POST /meetings'), 1); assert.equal(did('POST /meeting/transcript'), 1);
@@ -124,7 +136,11 @@ const cases = {
     assert.equal(did('DELETE /meeting'), 1); assert.equal(did('POST /meeting/transcript'), 0); assert.equal(await p.evaluate(() => sessionStorage.getItem('saidwhere:free-job')), null); assert.equal(await p.isVisible('#ask'), false);
   }),
   'a refused code leads back to the choice': () => fresh(async ({ p, says }) => {
-    await p.click('#mind'); await p.waitForSelector('#free[open]'); S.refuse = 'bad_code'; await p.fill('#fcode', 'mine-1234'); await p.keyboard.press('Enter'); await p.waitForFunction(() => /isn’t valid/.test(document.getElementById('fnote').textContent)); assert.equal(await p.isVisible('#ask'), false); assert.equal(await p.inputValue('#fcode'), '');
+    await p.click('#mind'); await p.waitForSelector('#free[open]'); S.refuse = 'bad_code'; await p.fill('#fcode', 'mine-1234-wrong'); await p.keyboard.press('Enter'); await p.waitForFunction(() => /isn’t valid/.test(document.getElementById('fnote').textContent)); assert.equal(await p.isVisible('#ask'), false);
+    /* It stays to be corrected, without being tried again by itself, and is gone once the window was closed */
+    const at = () => p.evaluate(() => [document.activeElement.id, document.getElementById('fcode').value]), tried = did('POST /code'); assert.deepEqual(await at(), ['fcode', 'mine-1234-wrong']); await p.waitForTimeout(800); assert.equal(did('POST /code'), tried);
+    await p.keyboard.press('Backspace'); await p.keyboard.press('Enter'); await says('fnote', /isn’t valid/); await p.waitForFunction(() => document.getElementById('free').open); assert.deepEqual(await at(), ['fcode', 'mine-1234-wron']);
+    for (const close of [() => p.click('#free .x'), () => p.keyboard.press('Escape')]) { await close(); await p.click('#mind'); await p.waitForSelector('#free[open]'); assert.deepEqual(await at(), ['fown', '']); assert.doesNotMatch(await p.textContent('#fnote'), /isn’t valid/); S.refuse = 'bad_code'; await use(p, 'nope'); await p.waitForFunction(() => document.getElementById('free').open && /isn’t valid/.test(document.getElementById('fnote').textContent)) }
     S.refuse = 'queue_full'; await use(p); await says('hnote', /busy right now/); assert.equal(await p.textContent('#start'), 'Try Again'); S.refuse = null; await p.click('#start'); await p.waitForSelector('#ask:not([open])', { state: 'attached' });
   }),
   'used up: says so, another code still works and is remembered': () => fresh(async ({ p, opened, says }) => {
@@ -139,6 +155,14 @@ const cases = {
     await p.fill('#fcode', 'HELLO-1'); await p.waitForTimeout(900); assert.equal(did('POST /code'), 2, 'a short one is not asked about'); assert.match(await p.textContent('#fnow'), /^5 /);
     await p.evaluate(() => localStorage.setItem('saidwhere:free', '{"code":"ann-secret-code"}')); await p.keyboard.press('Escape'); await p.click('#mind'); await p.waitForSelector('#free[open]'); await says('fnow', /^18 free uses left today$/);
   }),
+  'saving with Enter goes on just as the button does': () => fresh(async ({ p, opened }) => {
+    await p.click('#mind'); await p.waitForSelector('#free[open]'); await p.click('#fown'); await p.fill('#aiurl', `${at}/own/v1`); await p.fill('#aikey', 'k'); await p.evaluate(() => { document.getElementById('aimodel').value = 'm' }); await p.press('#aikey', 'Enter'); await opened(); assert.equal(S.chats, 1);
+  }),
+  'the settings say what is missing, in sight on a phone too, until something is done about it': () => fresh(async ({ p, rec, says }) => {
+    const seen = () => p.evaluate(() => { const r = document.getElementById('snote').getBoundingClientRect(), b = document.querySelector('#set .body').getBoundingClientRect(); return r.height > 0 && r.top >= b.top && r.top + 20 <= b.bottom });
+    await p.setViewportSize({ width: 375, height: 812 }); await rec(); await p.waitForSelector('#free[open]'); await p.click('#fown'); await p.fill('#aiurl', `${at}/own/v1`); await p.fill('#aikey', 'k'); await p.evaluate(() => { document.getElementById('aimodel').value = 'm' }); await p.click('#saveset'); await says('snote', /^Speech to Text still needs a service address/); assert.equal(await seen(), true);
+    await p.fill('#url', `${at}/own/v1`); assert.equal(await p.locator('#snote.bad').count(), 0); await p.click('#saveset'); await says('snote', /^Speech to Text still needs an API key/); assert.equal(await seen(), true);
+  }, { talk: '' }),
   'the own way leads to the settings': () => fresh(async ({ p }) => { await p.click('#mind'); await p.waitForSelector('#free[open]'); await p.click('#fown'); assert.equal(await p.isVisible('#set'), true); assert.equal(await p.isVisible('#free'), false) }),
   'a free service that is slow to answer is waited for, and the page says so': () => fresh(async ({ p, says }) => {
     S.late = 6000; await p.click('#mind'); await says('anote', /^Checking the free option…$/); await p.waitForSelector('#free[open]'); assert.equal(await p.isVisible('#set'), false); assert.doesNotMatch(await p.textContent('#anote'), /Checking/);
