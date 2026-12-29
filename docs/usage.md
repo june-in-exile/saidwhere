@@ -55,6 +55,13 @@ A transcript without times can only be read aloud: click a sentence, a source un
 
 A point is flagged when one of its quotes isn't in the transcript, or when the AI had doubts about it. Open it to see why. If only the sentence number was wrong, it is corrected without asking. Tick the point when it is right, delete it, or drag the right sentence onto it. The blue dot shows only the flagged points. Changing a point's text clears its tick.
 
+## Arranging the summary
+
+Click the six dots beside a point or heading to turn it into something else, duplicate it or delete it.
+
+- **Headings** come in three sizes: large, medium and small. A heading folds, moves and is deleted together with everything under it, smaller headings included.
+- **Toggle List** makes a point that folds. Click its triangle to hide or show what is under it. To put a point in it, drag the point onto it, or press Tab on the point below it. Toggles are open again when you come back, and exports include what is folded.
+
 ## Exports
 
 Exports don't carry the flags. To export only what you have checked, choose **Checked Only** in Settings.
