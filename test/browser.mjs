@@ -1308,9 +1308,9 @@ async function outline(url, browser) {
   const html = await p.evaluate(async () => { const i = (await navigator.clipboard.read())[0]; return (await i.getType('text/html')).text() }); assert.match(html, /<h3[^>]*>One<\/h3>[^]*Beta[^]*Inside[^]*Gamma[^]*Alpha[^]*<h4[^>]*>Two<\/h4>[^]*<h5[^>]*>Three<\/h5>/);
   /* No point has a style until one is chosen, also one that only groups others. Styles combine, go into an export and come off again */
   const look = t => cl(t).locator('.say').evaluate(e => { const s = getComputedStyle(e); return [s.fontWeight, s.fontStyle, s.textDecorationLine] }), plain = ['400', 'normal', 'none'], wear = async (t, ...l) => { await cl(t).hover(); await cl(t).locator('.grip').click(); for (const x of l) await v.locator('#gm').getByRole('button', { name: x, exact: true }).click(); await p.keyboard.press('Escape') };
-  assert.deepEqual(await look('Beta'), plain); await wear('Gamma', 'Bold', 'Italic', 'Underline', 'Strikethrough'); assert.deepEqual(await look('Gamma'), ['700', 'italic', 'underline line-through']); assert.deepEqual(await look('Beta'), plain);
+  await tg.click(); assert.deepEqual(await look('Beta'), plain); await wear('Gamma', 'Bold', 'Italic', 'Underline', 'Strikethrough'); assert.deepEqual(await look('Gamma'), ['700', 'italic', 'underline line-through']); assert.deepEqual(await look('Beta'), plain);
   await p.click('#out'); await v.locator('#dm [data-f=copy]').click(); await p.waitForTimeout(200); assert.match(await p.evaluate(async () => (await (await navigator.clipboard.read())[0].getType('text/html')).text()), /<s><u><i><b>Gamma<\/b><\/i><\/u><\/s>/);
-  await wear('Gamma', 'Bold', 'Italic', 'Underline');
+  await wear('Gamma', 'Bold', 'Italic', 'Underline'); await tg.click();
   /* Kept after a reload; toggles start open again, like headings */
   await p.reload(); await v.locator('.cl').first().waitFor(); assert.deepEqual(await look('Gamma'), ['400', 'normal', 'line-through']); assert.deepEqual(await seen(), ['Beta', 'Inside', 'Gamma', 'Alpha']); assert.equal(await v.locator('.tg').count(), 1); assert.equal((await levels()).find(([t]) => t === 'Delta')[1], 3);
   await menu(cl('Beta'), 'Delete'); assert.deepEqual(await seen(), []); await v.locator('body').press('ControlOrMeta+z'); assert.equal((await seen()).length, 4);
