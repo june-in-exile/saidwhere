@@ -59,7 +59,7 @@ A point is flagged when one of its quotes isn't in the transcript, or when the A
 
 Exports don't carry the flags. To export only what you have checked, choose **Checked Only** in Settings.
 
-**HTML Page**, in the export menu, saves a single file that works on its own. It has the summary as you see it, with your edits and ticks. The whole transcript is in it, so think before you share it. So is the recording, every track of it, when one is playing: the menu then says **With Recording**, the file is about a third larger than the recording, and whoever opens it can listen without loading anything. The other meetings kept in this browser are never in it.
+**HTML Page**, in the export menu, saves a single file that works on its own. It has the summary as you see it, with your edits and ticks. The whole transcript is in it, so think before you share it. So is the recording, every track of it, when one is loaded: the file is then about a third larger than the recording, and whoever opens it can listen without loading anything. Without a recording, they can still have it read aloud by a voice of their own device. The other meetings kept in this browser are never in it.
 
 ## Listening along
 
@@ -112,7 +112,7 @@ Some shows publish a transcript of their own. **Transcribe the audio** is still 
 
 Importing the same episode again brings its transcript back without paying for it twice. If the audio has another size by then, a note says that the times may be off. To make a new one, clear the transcript and press **Said Where?**.
 
-An exported page includes the audio of the episode. Check that you may share it, or choose the **HTML Page** marked **Without Recording**.
+An exported page includes the audio of the episode. Check that you may share it.
 
 A long recording has to be cut into parts, which takes a lot of memory. On a phone or tablet the page asks you to use a computer instead: from about two and a half hours with one channel, or an hour and a quarter with two.
 
