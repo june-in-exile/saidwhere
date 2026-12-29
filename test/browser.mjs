@@ -182,6 +182,18 @@ async function flow(url, browser, tmp) {
   /* Clicking a source plays the recording from there */
   await card(0).locator('.h').click(); await v.locator('.q').first().click();
   await p.waitForFunction(() => { const a = document.querySelector('#view iframe').contentDocument.getElementById('player'); return !a.paused && a.currentTime >= 8 });
+  /* Shift with left or right goes one timestamp back or on, and stays paused. F opens the search, but not with Command or Ctrl, and types nothing into it */
+  { const on = () => v.locator('#seg .s').evaluateAll(l => l.findIndex(e => e.classList.contains('now'))), a = () => v.locator('#player').evaluate(a => [a.currentTime, a.paused]);
+    const starts = await v.locator('#seg .s .t').evaluateAll(l => l.map(e => e.innerText.match(/[\d:]+/)[0].split(':').reduce((n, x) => n * 60 + +x, 0)));
+    await v.locator('body').evaluate(() => { getSelection().removeAllRanges(); document.activeElement?.blur() }); await v.locator('#player').evaluate(a => { a.pause(); a.currentTime = 0 });
+    for (let i = 0; i < starts.length; i++) await p.keyboard.press('Shift+ArrowLeft'); assert.equal(await on(), 0);
+    await p.keyboard.press('Shift+ArrowRight'); assert.equal(await on(), 1); await p.keyboard.press('Shift+ArrowRight'); assert.equal(await on(), 2);
+    { const [t, still] = await a(); assert.ok(Math.abs(t - starts[2]) < 1); assert.equal(still, true, 'a paused recording stays paused') }
+    await p.keyboard.press('Shift+ArrowLeft'); assert.equal(await on(), 1);
+    await v.locator('body').evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', code: 'KeyF', metaKey: true, bubbles: true }))); assert.equal(await v.locator('#find').isVisible(), false);
+    await p.keyboard.press('f'); assert.equal(await v.locator('#find').evaluate(e => e === document.activeElement), true); assert.equal(await v.locator('#find').inputValue(), '');
+    await p.keyboard.type('f'); assert.equal(await v.locator('#find').inputValue(), 'f'); await p.keyboard.press('Escape'); assert.equal(await v.locator('#find').isVisible(), false);
+    assert.match(await v.locator('#kl').textContent(), /Shift ← →Previous or next timestamp.*FSearch the transcript/) }
   await card(0).locator('.ck').click(); assert.match(await v.locator('#prog').innerText(), /1 \/ 3/);
 
   /* HTML follows the other exports: the edits and ticks are in it, all points or only the checked ones, and nothing of what was reworded or deleted */
