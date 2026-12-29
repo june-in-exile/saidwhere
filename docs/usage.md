@@ -61,12 +61,14 @@ A point is flagged when one of its quotes isn't in the transcript, or when the A
 
 Select words in the transcript, in one sentence or across several, and a small bar opens beside them:
 
-- **Summarize** has your AI service write one point from the selected words and choose which of them are its sources. Only the selected words are sent, with their times and speakers. Without a service of your own the settings open first: a free code doesn't cover this.
+- **Summarize** has your AI service write one point from the selected words and choose which of them are its sources. Only the selected words are sent, with their times and speakers. Without a service of your own the bar says so, and **Set Up** opens the settings; once they are saved, the summary goes on. A free code doesn't cover this.
 - **Write My Own** takes your own text. Every sentence you selected becomes a source. Enter adds the point, Shift+Enter starts a new line, and Esc closes the bar.
 
 The point goes under the heading of the summary whose sources are nearest to what you selected. You can drag it elsewhere, edit it, or undo it. A page made by the skill or saved with **HTML Page** has no AI service, so it only has **Write My Own**.
 
 ## Arranging the summary
+
+**New Heading**, at the end of the summary, adds a large heading. The + under a run of points adds a point.
 
 Click the six dots beside a point or heading to turn it into something else, duplicate it or delete it.
 
