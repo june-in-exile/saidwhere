@@ -210,6 +210,9 @@ async function flow(url, browser, tmp) {
   const [, , gone] = want.data.top.flatMap(t => t.claims.map(c => c.x)), reopen = async (h, n) => { const q = await ctx.newPage(); writeFileSync(join(tmp, n + '-saved.html'), h); await q.goto(pathToFileURL(join(tmp, n + '-saved.html')).href); return q };
   await card(1).locator('.h').click(); await card(1).locator('.h').dblclick(); await p.keyboard.press('ControlOrMeta+a'); await p.keyboard.type('Reworded by hand'); await p.keyboard.press('Enter');
   await card(2).locator('.h').click(); await p.keyboard.press('Delete'); assert.equal(await v.locator('.cl').count(), 3);
+  /* What was done is said without an Undo button, since Ctrl+Z does that. Only a touch screen has the button */
+  assert.match(await v.locator('#um').innerText(), /^Deleted/); assert.equal(await v.locator('#ub').isVisible(), false);
+  { const c = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }), t = await c.newPage(); await t.setContent(adapted()); assert.notEqual(await t.locator('#ub').evaluate(e => getComputedStyle(e).display), 'none'); await c.close() }
   await p.click('#out'); let h2 = (await saved('#dm [data-f=html]', v))[1], q = await reopen(h2, 'all'); assert.deepEqual([await q.locator('.cl').count(), await q.locator('.ck[aria-checked=true]').count()], [3, 1]); assert.match(await q.innerText('body'), /Reworded by hand/); assert.ok(!h2.includes(gone));
   /* A tick in the file stays in the file */
   await q.locator('.cl .ck').nth(1).click(); await q.reload(); assert.equal(await q.locator('.ck[aria-checked=true]').count(), 2); await q.close(); assert.match(await v.locator('#prog').innerText(), /1 \/ 3/);
