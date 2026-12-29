@@ -1,4 +1,4 @@
-import { AnswerError, FILE, HEARD, LAST, TO_ANSWER, TO_MODELS, TraceError, apart, asSubtitles, askAgain, carry, checkSegments, clock, cuts, decode, deltas, endpoint, fillPrompt, isClaims, isSegments, lastStart, numbered, outline, page, parseTranscript, readAnswer, reason, renamed, review, sane, sha1, stranger, validWhen, wav } from './core.js';
+import { AnswerError, FILE, HEARD, LAST, TO_ANSWER, TO_MODELS, TraceError, apart, asSubtitles, askAgain, carry, checkSegments, clock, cuts, decode, deltas, endpoint, fillPrompt, isClaims, isSegments, lastStart, numbered, onePoint, outline, page, passage, parseTranscript, readAnswer, reason, renamed, review, sane, sha1, stranger, validWhen, wav } from './core.js';
 import { cardStates } from './cards.js';
 import { fileOf, recorder, sharesSound, tapeLabel, tapeLine, tapeName, tidyName } from './recorder.js';
 import { DAYS, expired, tapeStore, until } from './tape-store.js';
@@ -511,14 +511,19 @@ async function transcribe(to, key, model, f, signal, say) {
   }
   S.sort((a, b) => a.start - b.start); remember(f, S); take(f, S);
 }
+/* One request to the AI, and its whole reply as text. at: follows how far it is */
+async function ask(to, key, model, messages, signal, at = {}) {
+  const r = await send(to, key, JSON.stringify({ model, messages, stream: true }), { 'Content-Type': 'application/json' }, signal); let text = '';
+  if (/event-stream/i.test(r.headers.get('Content-Type') || '')) { const next = deltas(t => { at.thought += t; if (at.stage === 'sent') at.stage = 'thinking' }), bytes = r.body.getReader(), dec = new TextDecoder(); for (let x; !(x = await bytes.read()).done;) { at.heard = Date.now(); text += next(dec.decode(x.value, { stream: true })); /* Some models think inside the answer */ if (/^\s*<think>(?![^]*<\/think>)/.test(text)) { at.stage = 'thinking'; at.thought = text.replace(/^\s*<think>/, '') } else if (text.trim()) { at.stage = 'writing'; at.text = text } } text += next(dec.decode() + '\n') }
+  else { const j = json(await r.text()); if (!j?.choices && reason(j)) throw new TraceError(`The service answered: ${reason(j)}`); text = String(j?.choices?.[0]?.message?.content ?? '') }
+  return text;
+}
 /* An answer that can't be used gets one more try, with a request that says what was wrong. What was there before stays when that fails too */
 async function consult(to, key, model, signal, at) {
   const messages = [{ role: 'user', content: prompt() }], before = [answer, given, asked];
   for (let n = 0; ; n++) {
     Object.assign(at, { stage: 'sent', text: '', thought: '', heard: Date.now(), again: n > 0, summary: BOX.summary.value });
-    const r = await send(to, key, JSON.stringify({ model, messages, stream: true }), { 'Content-Type': 'application/json' }, signal); let text = '';
-    if (/event-stream/i.test(r.headers.get('Content-Type') || '')) { const next = deltas(t => { at.thought += t; if (at.stage === 'sent') at.stage = 'thinking' }), bytes = r.body.getReader(), dec = new TextDecoder(); for (let x; !(x = await bytes.read()).done;) { at.heard = Date.now(); text += next(dec.decode(x.value, { stream: true })); /* Some models think inside the answer */ if (/^\s*<think>(?![^]*<\/think>)/.test(text)) { at.stage = 'thinking'; at.thought = text.replace(/^\s*<think>/, '') } else if (text.trim()) { at.stage = 'writing'; at.text = text } } text += next(dec.decode() + '\n') }
-    else { const j = json(await r.text()); if (!j?.choices && reason(j)) throw new TraceError(`The service answered: ${reason(j)}`); text = String(j?.choices?.[0]?.message?.content ?? '') }
+    const text = await ask(to, key, model, messages, signal, at);
     if (signal.aborted) return;
     if (!text.trim()) throw new TraceError('The AI sent an empty answer. Another model may do better.');
     readClaims(text); if (have.claims) return;
@@ -526,6 +531,23 @@ async function consult(to, key, model, signal, at) {
     if (n || !more) throw new TraceError(`The AI’s answer can’t be used. ${why}`);
     messages.push({ role: 'assistant', content: text }, { role: 'user', content: more });
   }
+}
+/* One point from the words selected in the open summary's transcript, for the viewer to add. null: cancelled, or the service has to be set up first. again: what the reader was about to do */
+let brief = null; const unbrief = () => { brief?.abort(); brief = null };
+async function condense(picked, again) {
+  unbrief(); const no = !mind().url ? [NEED_AI, 'aiurl'] : doubt(mind(), 'aikey', 'aiurl'); if (no) { settings(...no, again); return null }
+  const { url, key, model } = mind(), P = passage(have.transcript.J, picked), messages = [{ role: 'user', content: fillPrompt(PROMPTS['summarize-selection'], numbered(P)) }], me = brief = new AbortController();
+  try {
+    for (let n = 0; ; n++) {
+      const text = await ask(endpoint(url, TO_ANSWER), key, model, messages, me.signal); if (me.signal.aborted) return null;
+      if (!text.trim()) throw new TraceError('The AI sent an empty answer. Another model may do better.');
+      try { return onePoint(P, text) } catch (e) {
+        if (!(e instanceof AnswerError)) throw e; if (n) throw new TraceError('The AI’s answer can’t be used. Try again, or write the point yourself.');
+        messages.push({ role: 'assistant', content: text }, { role: 'user', content: askAgain(e.kind, e.message) });
+      }
+    }
+  } catch (e) { if (me.signal.aborted) return null; throw e instanceof TraceError ? e : new TraceError('The connection broke off.') }
+  finally { if (brief === me) brief = null }
 }
 /* What the AI is doing, as far as its reply shows it. A reply that goes quiet says so, so waiting never looks the same as being stuck */
 const QUIET = 45e3;
@@ -612,7 +634,7 @@ function open(again) {
   const old = store.keys().some(k => k.startsWith(res.data.key + ':doc:')) && renamed(t.J, c, { title: res.data.title, when }, res.data), had = old && !store.get(old[1]) && kept(old[0]); if (Array.isArray(had?.top)) { /* The old one goes first: there may be no room for both */ const was = store.get(old[0]); store.drop(old[0]); if (!store.set(old[1], JSON.stringify({ ...had, top: old[2](had.top) }))) store.set(old[0], was) }
   const ok = enter(t, { ...m, title, when, people, key: res.data.key, answer, asked, ...boxes(), shown: res.data.title, points: res.stats.points, at: again === true && m.at || Date.now(), on: again === true && m.on || Date.now() }); settle(); typed.clear();
   if (!picked) { picked = look(); store.set(LOOK, picked) }
-  const s = res.stats, odd = stranger(s, res.lost); data = timing ? { ...res.data, timing } : res.data; hook = null; touched = +store.get(data.key + ':at') || 0;
+  const s = res.stats, odd = stranger(s, res.lost); data = timing ? { ...res.data, timing } : res.data; unbrief(); hook = null; touched = +store.get(data.key + ':at') || 0;
   /* The top says something only when the whole answer is in doubt. A quote that isn't in the transcript flags its point, which says why */
   let far = 0;
   headline = () => { $('sum').classList.toggle('bad', odd || !!far); $('sum').title = ''; if (odd) tally(`Only ${s.found} of ${some(s.quotes, 'quote')} are in this transcript. The summary was probably made from another one.`, 'Probably made from another transcript.'); else if (far) tally(`The transcript and the recording may be from different meetings: one goes to ${clock(Math.floor(lastStart(t.J)))}, the other to ${clock(Math.round(far))}.`, 'The recording may be from another meeting.'); else tally('', '') }; room(ok);
@@ -622,7 +644,7 @@ function open(again) {
   f.onload = () => {
     const w = f.contentWindow, d = f.contentDocument, a = d.getElementById('aud');
     hook = w.saidwhere; hook.look(look());
-    hook.save = saveHTML; hook.notice = () => (hook.recs || []).some(r => episodes.has(r)) ? '. HTML Page: this file includes the episode’s audio. Check that you may share it.' : ''; hook.full = () => { touched = Date.now(); room(false) }; hook.changed = () => { touched = Date.now(); store.set(res.data.key + ':at', touched) }; hook.services = () => settings(); mirror(d); new w.MutationObserver(() => mirror(d)).observe(d.querySelector('.tools'), { attributes: true, subtree: true, attributeFilter: ['aria-expanded', 'class'] });
+    hook.save = saveHTML; hook.notice = () => (hook.recs || []).some(r => episodes.has(r)) ? '. HTML Page: this file includes the episode’s audio. Check that you may share it.' : ''; hook.full = () => { touched = Date.now(); room(false) }; hook.changed = () => { touched = Date.now(); store.set(res.data.key + ':at', touched) }; hook.services = () => settings(); hook.condense = condense; hook.uncondense = unbrief; hook.mind = () => host(mind().url); mirror(d); new w.MutationObserver(() => mirror(d)).observe(d.querySelector('.tools'), { attributes: true, subtree: true, attributeFilter: ['aria-expanded', 'class'] });
     /* The viewer gives the focus back to its own button, which is hidden here. Only after Esc: copying needs the focus to stay in the viewer */
     for (const k in MENU) d.getElementById(MENU[k]).focus = () => { if (w.event?.key === 'Escape') $(k).focus() };
     hook.looked = v => { if (v !== look()) { picked = v; paint() } };
@@ -646,7 +668,7 @@ function open(again) {
 function back() {
   /* New Files, because those of the viewer go with it */
   const R = hook?.recs || [], off = hook?.offs?.() || []; if (R.length && !R.some(r => r.url)) played = R.map((r, i) => { const f = Object.assign(new File([r], r.name, { type: r.type, lastModified: r.lastModified }), { off: +off[i] || 0 }); if (episodes.has(r)) { episodes.add(f); sameAs.set(f, sameAs.get(r)) } return f });
-  $('view').replaceChildren(); data = hook = null; for (const k in MENU) { $(k).setAttribute('aria-expanded', false); $(k).classList.remove('said') } $('out').dataset.tip = 'Export'; $('out').innerHTML = ICON; screen(false); address(); ready(); $('go').focus()
+  unbrief(); $('view').replaceChildren(); data = hook = null; for (const k in MENU) { $(k).setAttribute('aria-expanded', false); $(k).classList.remove('said') } $('out').dataset.tip = 'Export'; $('out').innerHTML = ICON; screen(false); address(); ready(); $('go').focus()
 }
 $('go').onclick = open; $('back').onclick = back;
 
