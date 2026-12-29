@@ -105,7 +105,7 @@ window.saidwhere={
   /* The title was changed outside. Without one it is what the page was made with */
   title(v){put('t',v||D.title);meta()},
   /* Undo and redo, for keys pressed in the bar outside */
-  unkey,
+  unkey:e=>unkey(e),
   /* Opens or closes the menu of 'down' or 'gb', and closes the other one; null closes both */
   menu(k,key){if(k!=='down'&&!$('dm').hidden)$('down').onclick({detail:1});if(k!=='gb'){settings(false);$('kl').hidden=true}if(k)$(k).onclick({detail:key?0:1})}};
 `;
