@@ -120,7 +120,7 @@ const TRACKS = "const TRK=[];async function tracks(L,p){const len=f=>new Promise
 export function sound(o, has) {
   const obj = x => x !== null && typeof x === 'object' && !Array.isArray(x), str = x => typeof x === 'string', opt = (x, f) => x === undefined || x === null || f(x), id = x => str(x) && /^[A-Za-z0-9_-]+$/.test(x), level = x => Number.isSafeInteger(x) && x >= 0;
   const cites = l => Array.isArray(l) && l.every(q => Array.isArray(q) && q.length === 2 && Number.isSafeInteger(q[0]) && has(q[0]) && str(q[1]));
-  const point = c => obj(c) && id(c.id) && str(c.x) && cites(c.c) && opt(c.alt, cites) && (c.alt0 === 0 || opt(c.alt0, cites)) && opt(c.f, str) && opt(c.f0, str) && opt(c.l, level) && opt(c.n, level);
+  const point = c => obj(c) && id(c.id) && str(c.x) && cites(c.c) && opt(c.alt, cites) && (c.alt0 === 0 || opt(c.alt0, cites)) && opt(c.f, str) && opt(c.f0, str) && opt(c.l, level) && opt(c.n, level) && opt(c.st, s => str(s) && /^[bius]{1,4}$/.test(s));
   const heading = t => obj(t) && id(t.id) && str(t.topic) && Array.isArray(t.claims) && t.claims.every(point) && opt(t.o, o => obj(o) && point(o.c) && obj(o.was) && Object.values(o.was).every(level));
   return obj(o) && Array.isArray(o.top) && o.top.every(heading) ? o : null;
 }

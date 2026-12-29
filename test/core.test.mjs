@@ -92,10 +92,10 @@ test('a changed template is noticed', () => {
 /* From disk, any other HTML file can write what the viewer reads back */
 test('kept changes come back only when they have the form the viewer gives them', () => {
   const has = i => [1, 2].includes(i), point = o => ({ id: 'a1', x: 'Fruit', c: [[1, 'it']], ...o }), kept = (c, t) => ({ v: 3, top: [{ id: 't0', topic: 'Plan', claims: [c], ...t }] }), ok = (c, t) => sound(kept(c, t), has);
-  const rich = kept(point({ alt: [[2, 'b']], f: 'odd', f0: null, alt0: 0, l: 1, n: 2, me: 1 }), { h: 1, p: 1, o: { c: point(), was: { a1: 1 } } });
+  const rich = kept(point({ alt: [[2, 'b']], f: 'odd', f0: null, alt0: 0, l: 1, n: 2, st: 'bs', me: 1 }), { h: 1, p: 1, o: { c: point(), was: { a1: 1 } } });
   assert.equal(sound(rich, has), rich); assert.ok(ok(point({ id: 'b-2' }))); assert.ok(ok(point(), { id: 'hc' })); assert.ok(sound({ top: [] , v: 3 }, has));
   const bad = '"><img src=x onerror=alert(1)>';
-  for (const o of [{ id: bad }, { id: 7 }, { id: '' }, { x: {} }, { c: [[bad, 'q']] }, { c: [[3, 'q']] }, { c: [[1, {}]] }, { c: 'x' }, { alt: [[bad, 'q']] }, { alt0: [[bad, 'q']] }, { f: {} }, { f0: {} }, { l: bad }, { l: -1 }, { n: bad }]) assert.equal(ok(point(o)), null, JSON.stringify(o));
+  for (const o of [{ id: bad }, { id: 7 }, { id: '' }, { x: {} }, { c: [[bad, 'q']] }, { c: [[3, 'q']] }, { c: [[1, {}]] }, { c: 'x' }, { alt: [[bad, 'q']] }, { alt0: [[bad, 'q']] }, { f: {} }, { f0: {} }, { l: bad }, { l: -1 }, { n: bad }, { st: bad }, { st: 1 }]) assert.equal(ok(point(o)), null, JSON.stringify(o));
   for (const o of [{ id: bad }, { topic: 1 }, { claims: {} }, { o: { c: point({ id: bad }), was: {} } }, { o: { c: point(), was: { a1: bad } } }]) assert.equal(ok(point(), o), null, JSON.stringify(o));
   for (const o of [null, 1, 'x', [], {}, { top: {} }, { top: [null] }]) assert.equal(sound(o, has), null, JSON.stringify(o));
 });
