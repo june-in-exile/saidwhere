@@ -194,6 +194,16 @@ async function flow(url, browser, tmp) {
     await p.keyboard.press('f'); assert.equal(await v.locator('#find').evaluate(e => e === document.activeElement), true); assert.equal(await v.locator('#find').inputValue(), '');
     await p.keyboard.type('f'); assert.equal(await v.locator('#find').inputValue(), 'f'); await p.keyboard.press('Escape'); assert.equal(await v.locator('#find').isVisible(), false);
     assert.match(await v.locator('#kl').textContent(), /Shift ← →Previous or next timestamp.*FSearch the transcript/) }
+  /* Holding the mouse on another sentence only speeds it up. A short click still plays from there, and a drag still selects */
+  { const speed = () => v.locator('#player').evaluate(a => a.playbackRate), at = () => v.locator('#player').evaluate(a => a.currentTime), far = v.locator('#seg .s').last(), was = await v.locator('.cl.on, .cl.sel').count();
+    const spot = async () => { await far.scrollIntoViewIfNeeded(); const r = await far.locator('p').boundingBox(); return [r.x + 60, r.y + r.height / 2] };
+    const start = (await far.locator('.t').innerText()).match(/[\d:]+/)[0].split(':').reduce((n, x) => n * 60 + +x, 0);
+    await v.locator('#player').evaluate(a => { a.currentTime = 8; return a.play() });
+    await p.mouse.move(...await spot()); await p.mouse.down(); await p.waitForTimeout(500); assert.equal(await speed(), 2); const [x, y] = await spot(); await p.mouse.move(x + 40, y); assert.equal(await speed(), 2, 'moving while held keeps the speed');
+    await p.mouse.up(); assert.equal(await speed(), 1); assert.ok(await at() < start, 'it plays on from where it was'); assert.equal(await v.locator('body').evaluate(() => String(getSelection())), ''); assert.equal(await v.locator('.cl.on, .cl.sel').count(), was);
+    const r = await v.locator('#seg .s p').first().boundingBox(), h = r.y + r.height / 2; await p.mouse.move(r.x + 60, h); await p.mouse.down(); await p.mouse.move(r.x + 120, h, { steps: 4 }); await p.waitForTimeout(500); assert.equal(await speed(), 1); await p.mouse.up(); assert.notEqual(await v.locator('body').evaluate(() => String(getSelection())), '');
+    await p.mouse.click(...await spot()); await p.mouse.click(...await spot()); await p.waitForTimeout(100); assert.ok(await at() >= start, 'a click still plays from there');
+    await v.locator('#player').evaluate(a => a.pause()); await p.mouse.move(...await spot()); await p.mouse.down(); await p.waitForTimeout(500); assert.equal(await speed(), 1, 'not while paused'); await p.mouse.up() }
   await card(0).locator('.ck').click(); assert.match(await v.locator('#prog').innerText(), /1 \/ 3/);
 
   /* HTML follows the other exports: the edits and ticks are in it, all points or only the checked ones, and nothing of what was reworded or deleted */
