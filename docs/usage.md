@@ -47,7 +47,9 @@ When you opened the page from disk, other HTML files you open from your computer
 
 ## Listening
 
-Click a sentence, or a source under a point, to play the recording from there. If none is loaded, the page asks for it. Once you have closed that window, clicking the text doesn't ask again until you reopen the page, but clicking a time still does. While it plays, hold the mouse down anywhere on the transcript to play at the fastest speed, the same as holding Space. Letting go returns to the normal speed and doesn't jump to that sentence. **Read Aloud**, beside **Load Recording** at the bottom right, starts at the top of what is in view, whenever you like. In the window you can also choose **Read Aloud Instead**: a voice on your device then reads the transcript from that sentence on, and clicking another one goes on from there without asking. It is a voice reading the text, not the recording, so it can't tell you whether the transcript is right. A note points to the button that loads the recording later. Once it is loaded, it plays instead.
+Click a sentence, or a source under a point, to play the recording from there. If none is loaded, the page asks for it. Once you have closed that window, clicking the text doesn't ask again until you reopen the page, but clicking a time still does. While it plays, hold the mouse down anywhere on the transcript to play at the fastest speed, the same as holding Space. Letting go returns to the normal speed and doesn't jump to that sentence. Shift ← → goes to the previous or next timestamp, and F searches the transcript. Press ? for all the shortcuts.
+
+**Read Aloud**, beside **Load Recording** at the bottom right, starts at the top of what is in view, whenever you like. In the window you can also choose **Read Aloud Instead**: a voice on your device then reads the transcript from that sentence on, and clicking another one goes on from there without asking. It is a voice reading the text, not the recording, so it can't tell you whether the transcript is right. A note points to the button that loads the recording later. Once it is loaded, it plays instead.
 
 A transcript without times can only be read aloud: click a sentence, a source under a point, or **Read Aloud** at the bottom right. There is no **Load Recording** then, as nothing says where in the recording a sentence is. The page only uses voices that are built into the device, so nothing is sent anywhere. Without one, it doesn't offer to read.
 
@@ -74,9 +76,9 @@ Click the six dots beside a point or heading to turn it into something else, dup
 
 ## Exports
 
-Exports don't carry the flags. To export only what you have checked, choose **Checked Only** in Settings.
+To export only what you have checked, choose **Checked Only** at the top of the export menu. Copied text, Markdown and PDF don't carry the flags. **HTML Page** does: whoever opens it sees which points are still flagged, and why.
 
-**HTML Page**, in the export menu, saves a single file that works on its own. It has the summary as you see it, with your edits and ticks. The whole transcript is in it, so think before you share it. So is the recording, every track of it, when one is loaded: the file is then about a third larger than the recording, and whoever opens it can listen without loading anything. Without a recording, they can still have it read aloud by a voice of their own device. The other meetings kept in this browser are never in it.
+**HTML Page**, in the export menu, saves a single file that works on its own. It has the summary with your edits and ticks, or only its checked points if you chose **Checked Only**. The whole transcript is in it, so think before you share it. So is the recording, every track of it, when one is loaded: the file is then about a third larger than the recording, and whoever opens it can listen without loading anything. Without a recording, they can still have it read aloud by a voice of their own device. The other meetings kept in this browser are never in it.
 
 ## Listening along
 
