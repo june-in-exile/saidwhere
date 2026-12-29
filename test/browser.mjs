@@ -219,6 +219,10 @@ async function flow(url, browser, tmp) {
   await p.click('#out'); await v.locator('[data-xo=ok]').click(); assert.match(await v.locator('#dn').innerText(), /^1 checked of 3 points$/);
   h2 = (await saved('#dm [data-f=html]', v))[1]; q = await reopen(h2, 'checked'); assert.equal(await q.locator('.cl').count(), 1); assert.doesNotMatch(await q.innerText('body'), /Reworded by hand/); assert.ok(!h2.includes('Reworded')); await q.close();
   await p.click('#out'); await v.locator('[data-xo=all]').click(); await p.click('#out'); for (let i = 0; i < 2; i++) { await v.locator('body').press('ControlOrMeta+z') } assert.equal(await v.locator('.cl').count(), 4);
+  /* Undo and redo work from the bar as well, where Esc leaves the focus on the button of the menu it closed. Not behind an open window */
+  await p.locator('#out').focus(); await p.keyboard.press('Enter'); await v.locator('#dm').waitFor(); await p.keyboard.press('Escape'); assert.equal(await p.evaluate(() => document.activeElement.id), 'out');
+  await p.keyboard.press('ControlOrMeta+Shift+z'); assert.equal(await v.locator('.cl').count(), 3, 'redo from the bar'); await p.evaluate(() => document.getElementById('set').showModal()); await p.locator('#set .x').focus(); await p.keyboard.press('ControlOrMeta+z'); assert.equal(await v.locator('.cl').count(), 3, 'not behind a window'); await p.keyboard.press('Escape');
+  await p.locator('#out').focus(); await p.keyboard.press('ControlOrMeta+z'); assert.equal(await v.locator('.cl').count(), 4, 'undo from the bar');
 
   /* Reload, the same as files, without a recording: the title is back and so are the ticks. Another title keeps them too */
   await restart(p); await pick('transcript', fx('subtitles.srt')); await says('tnote', /subtitles\.srt, 5 sentences/); await pick('transcript', fx('claims/subtitles.json')); await says('anote', /3 points/); /* also when it is chosen as the transcript */ await says('tnote', /subtitles\.srt, 5/);

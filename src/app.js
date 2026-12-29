@@ -734,6 +734,8 @@ function mirror(d) {
   const b = d.getElementById('down'), said = b.classList.contains('said'), o = $('out'); o.innerHTML = b.querySelector('svg').outerHTML; o.classList.toggle('said', said); o.dataset.tip = said ? b.dataset.tip : 'Export'; o.setAttribute('aria-label', said ? b.dataset.tip : 'Export');
 }
 for (const k in MENU) $(k).onclick = e => { if (!hook) { if (k === 'gear' && !data) { menu($('menu').hidden); if (!e.detail && !$('menu').hidden) $('svc').focus() } return } $('view').firstChild.contentWindow.focus(); hook.menu(MENU[k], !e.detail) };
+/* Ctrl+Z pressed while a button of the bar has the focus, such as after Esc closed its menu, is meant for the summary too */
+addEventListener('keydown', e => { if (!document.querySelector('dialog[open]')) hook?.unkey(e) });
 /* A click in the bar is outside the viewer, which can't notice it. Light and dark leave the settings open, to see the colors change */
 addEventListener('pointerdown', e => { if (!e.target.closest?.('#menu,#out,#gear')) { menu(false); hook?.menu(null) } });
 

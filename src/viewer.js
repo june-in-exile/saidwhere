@@ -104,6 +104,8 @@ window.saidwhere={
     return JSON.parse(JSON.stringify({title:val('t'),top,ticks:v}))},looked:null,save:null,full:null,changed:null,again(){store();save()},
   /* The title was changed outside. Without one it is what the page was made with */
   title(v){put('t',v||D.title);meta()},
+  /* Undo and redo, for keys pressed in the bar outside */
+  unkey,
   /* Opens or closes the menu of 'down' or 'gb', and closes the other one; null closes both */
   menu(k,key){if(k!=='down'&&!$('dm').hidden)$('down').onclick({detail:1});if(k!=='gb'){settings(false);$('kl').hidden=true}if(k)$(k).onclick({detail:key?0:1})}};
 `;

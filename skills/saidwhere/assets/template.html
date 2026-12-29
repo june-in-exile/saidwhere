@@ -298,6 +298,8 @@ window.saidwhere={
     return JSON.parse(JSON.stringify({title:val('t'),top,ticks:v}))},looked:null,save:null,full:null,changed:null,again(){store();save()},
   /* The title was changed outside. Without one it is what the page was made with */
   title(v){put('t',v||D.title);meta()},
+  /* Undo and redo, for keys pressed in the bar outside */
+  unkey,
   /* Opens or closes the menu of 'down' or 'gb', and closes the other one; null closes both */
   menu(k,key){if(k!=='down'&&!$('dm').hidden)$('down').onclick({detail:1});if(k!=='gb'){settings(false);$('kl').hidden=true}if(k)$(k).onclick({detail:key?0:1})}};
 
@@ -615,7 +617,7 @@ $('list').addEventListener('focusout',e=>{if(e.target.id==='fx'&&!tabbing&&docum
 function reset(c){delete V[c.id];if(c.alt0!==undefined){if(c.alt0)c.alt=c.alt0;else delete c.alt;delete c.alt0}if(c.f0!==undefined){if(c.f0)c.f=c.f0;else delete c.f;delete c.f0}c.c=JSON.parse(ORIG[c.id]);save();keep();if(c===sel){qi=0;qs=false}const y=$('tx').scrollTop;stay(()=>{list();segs()});$('tx').scrollTop=y;draw();undo('Restored original')}
 function hop(from,to){if(!from.length)return;const g=c=>JSON.stringify([D.top[c.ti].id,c.x,c.c,lv(c),V[c.id]]),o=new Map(C.map(c=>[c.id,g(c)])),id=sel?.id,y=$('tx').scrollTop;to.push(cur);cur=from.pop();[D.top,V]=JSON.parse(cur);index();store();save();meta();
   sel=C.find(c=>c.id===id)||null;qs=false;ts=null;qi=0;linking(false);$('ud').hidden=true;const d=C.find(c=>o.get(c.id)!==g(c));if(d){reveal(D.top[d.ti]);bare(d)}if(sel)bare(sel);stay(()=>{list();segs()});$('tx').scrollTop=y;if(d)$('c'+d.id)?.scrollIntoView({block:'nearest'});draw()}
-document.addEventListener('keydown',e=>{if(!(e.metaKey||e.ctrlKey)||e.altKey||dg||e.target.closest?.('input:not([type=range]),textarea'))return;const k=e.key.toLowerCase();if(k==='z'){e.preventDefault();e.shiftKey?hop(next,past):hop(past,next)}else if(k==='y'){e.preventDefault();hop(next,past)}});
+const unkey=e=>{if(!(e.metaKey||e.ctrlKey)||e.altKey||dg||e.target.closest?.('input:not([type=range]),textarea'))return;const k=e.key.toLowerCase();if(k==='z'){e.preventDefault();e.shiftKey?hop(next,past):hop(past,next)}else if(k==='y'){e.preventDefault();hop(next,past)}};document.addEventListener('keydown',unkey);
 document.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.repeat||e.defaultPrevented||e.isComposing||e.metaKey||e.ctrlKey||e.altKey||e.target.closest?.('button,input,textarea,label,[role=button]'))return;const ti=D.top.findIndex(t=>t.id===ts);if(ti>=0){e.preventDefault();rename(ti)}else if(sel){e.preventDefault();startEdit()}});
 const tick=c=>{if(labs.has(c))return;const v=V[c.id];if(v?.fix){v.k=v.k?0:1;delete v.u}else if(v==='ok')delete V[c.id];else V[c.id]='ok';mark(c)};
 document.addEventListener('keydown',e=>{if(!(e.key==='/'||e.code==='Slash'&&!e.shiftKey&&e.key>'\x7f')||e.repeat||e.metaKey||e.ctrlKey||e.altKey||dg||e.target.closest?.('input,textarea'))return;const a=sel&&$('c'+sel.id)?sel:C.find(c=>'c'+c.id===e.target.closest?.('.cl')?.id);if(a){e.preventDefault();tick(a)}});
