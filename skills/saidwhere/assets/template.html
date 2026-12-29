@@ -147,6 +147,11 @@ header:has(:is(#gl,#dm,#kl):not([hidden])){z-index:19}:is(#gl,#kl){max-height:ca
 /* Tooltips come from tips.js. Only the short message after an export is still drawn here */
 [data-tip]:not(.said)::after{display:none!important}.said::after{font-size:13px;color:var(--bg)}
 #dm small{min-height:44px}
+/* The bar over selected words */
+#qp{position:fixed;z-index:18;display:flex;align-items:center;box-sizing:border-box;max-width:calc(100vw - 16px);padding:4px;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:0 8px 24px #0003;font-size:15px}#qp[hidden]{display:none}
+#qp button{flex:none;min-height:34px;padding:0 13px;border:0;border-radius:8px;background:none;font-size:15px}#qp button:hover:enabled{background:var(--soft)}#qp button:disabled{opacity:.45;cursor:default}#qp i{flex:none;width:1px;height:18px;margin:0 3px;background:var(--line)}
+#qp textarea{width:300px;min-width:0;flex:1;max-height:140px;box-sizing:border-box;padding:6px 10px;border:0;outline:none;background:none;color:var(--ink);font:inherit;font-size:16px;line-height:1.4;resize:none;field-sizing:content}#qp:has(textarea:focus){border-color:var(--gfill)}#qp span{padding:6px 10px;max-width:320px;line-height:1.4}#qp .bad{color:var(--p)}
+::highlight(taken){background-color:var(--mk)}
 #tp{position:relative;flex:none;z-index:20}#tp[hidden]{display:none}#trk{padding:5px 10px;white-space:nowrap}#trm{position:absolute;bottom:calc(100% + 12px);right:0;width:300px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:5px;box-shadow:0 8px 24px #343a3e26;display:grid}#trm[hidden]{display:none}#trm p{margin:2px 6px 6px;font-size:13px;line-height:1.4;color:var(--mut)}#trm .tr{display:flex;align-items:center;gap:6px}#trm button{flex:1;min-width:0;border:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#trm label{display:flex;align-items:center;gap:3px;color:var(--mut);font-size:13px}#trm input{width:64px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);font:inherit;font-size:13px}#trm .tr>span{width:79px;font-size:13px;color:var(--mut);text-align:right;padding-right:6px}#trm button:hover{background:var(--soft)}#trm button[aria-pressed=false]{color:var(--mut);text-decoration:line-through}
 #pb.bare{left:auto;right:20px;transform:none;width:auto;padding:0;gap:8px;border:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}#pb.bare :is(#fl,#rb){background:color-mix(in srgb,var(--card) var(--pa,30%),transparent);-webkit-backdrop-filter:blur(var(--pf,3px));backdrop-filter:blur(var(--pf,3px));box-shadow:0 4px 14px color-mix(in srgb,#343a3e33 var(--pa,30%),transparent)}#pb.bare>:not(#fl,#rb){display:none}#pb.bare.nr #fl{display:none}#rb{min-height:40px;align-items:center;gap:8px;padding:0 14px 0 10px;white-space:nowrap}#rb:not([hidden]){display:flex}#pb:not(.bare) #rb,#rb[hidden]{display:none}#rb svg{width:19px;height:19px}#pb:not(.bare) #fl span{display:none}#pb.bare #fl{width:auto;display:flex;align-items:center;gap:8px;padding:0 14px 0 10px;white-space:nowrap}
 #au{flex:none;display:flex;align-items:center;color:var(--mut);font-size:12px;font-weight:400;line-height:20px;text-decoration:none;white-space:nowrap}
@@ -217,6 +222,40 @@ function above(c){const e=c&&$('c'+c.id),l=$('list'),p=$('pb').getBoundingClient
 /* An edit clears the tick, because the tick was for the old text. Typing the old text again, or Esc, brings it back */
 function retext(value){const v=value.trim(),[x0,v0]=JSON.parse(e0),same=(sel.me?v:v||sel.x)===(v0?.fix??x0).trim(),u=v0==='ok'||v0?.k||v0?.u?{u:1}:{},put=o=>{if(Object.keys(o).length)V[sel.id]=o;else delete V[sel.id]};
   if(sel.me)sel.x=value;if(same){if(v0)V[sel.id]=v0;else delete V[sel.id]}else put(!sel.me&&v&&v!==sel.x?{fix:v,k:0,...u}:u);if(sel.me)store()}
+/* Words selected in the transcript get a small bar: Summarize asks the AI, which also chooses the sources, and Write My Own takes the reader's text, with every selected sentence as a source. A page on its own has no AI, so there is only the second.
+   at: null, or {q: the [sentence, words] selected, r: their range, m: 'pick', 'write', 'busy' or 'bad'} */
+const QP=document.createElement('div');QP.id='qp';QP.hidden=true;QP.setAttribute('role','group');QP.setAttribute('aria-label','Selected Text');document.body.append(QP);
+let taken=null,pressed=false,wait4=0;
+const held=on=>{if(window.Highlight&&CSS.highlights){if(on)CSS.highlights.set('taken',new Highlight(on));else CSS.highlights.delete('taken')}};
+/* Above the first selected line. When that is out of sight, below the last one, or at the top of the transcript */
+function hover(){if(!taken||!taken.r.startContainer.isConnected)return;const r=taken.r.getBoundingClientRect(),b=$('tx').getBoundingClientRect(),p=$('s'+taken.q[0][0])?.querySelector('p').getBoundingClientRect(),w=QP.offsetWidth,h=QP.offsetHeight,end=Math.min(b.bottom,$('pb').getBoundingClientRect().top||b.bottom);
+  if(!r.height)return;let y=r.top-h-6;if(y<b.top+4)y=r.bottom+6+h<end?Math.max(b.top+4,r.bottom+6):b.top+4;QP.style.top=Math.min(y,end-h-6)+'px';QP.style.left=Math.max(8,Math.min(innerWidth-w-8,Math.max(r.left,p?.left??0)))+'px'}
+function bar(m,text=''){taken.m=m;const own='<button data-qp="write">Write My Own</button>',ai=window.saidwhere.condense,to=ai&&window.saidwhere.mind?.();
+  QP.innerHTML=m==='pick'?(ai?'<button data-qp="ai" title="'+E(to?'The selected text goes to '+to:'Needs an AI service')+'">Summarize</button><i></i>':'')+own
+    :m==='write'?'<textarea rows="1" aria-label="Your Point" placeholder="Write the point"></textarea><button data-qp="add" disabled>Add</button>'
+    :m==='busy'?'<span role="status">Summarizing…</span><i></i><button data-qp="stop">Cancel</button>'
+    :'<span class="bad" role="alert">'+E(text)+'</span><i></i><button data-qp="ai">Try Again</button>';
+  QP.hidden=false;held(m==='pick'?null:taken.r);hover();if(m==='write')QP.firstChild.focus({preventScroll:true})}
+const unbar=()=>{taken=null;QP.hidden=true;held(null)};
+/* The bar waits until the selection is finished. Text that is being written, or a summary under way, is not given up for another selection */
+function offerBar(){clearTimeout(wait4);wait4=setTimeout(()=>{if(pressed||taken&&taken.m!=='pick')return;const g=getSelection(),R=g.rangeCount&&!g.isCollapsed&&g.getRangeAt(0),q=R&&!link&&!dg&&$('seg').contains(R.startContainer)?picked():[];if(!q.length){if(taken)unbar();return}if(taken&&JSON.stringify(taken.q)===JSON.stringify(q)){hover();return}taken={q,r:R.cloneRange()};bar('pick')},120)}
+/* A new point goes under the heading of the summary whose sources are nearest to it */
+function nearest(q){const i=D.top.findIndex(t=>t.id==='hs'),l=i<0?D.top.filter(t=>t.id!=='hc'&&t.id!=='ha'):D.top.slice(i,i+1+kids(i)),a=q[0][0],z=q.at(-1)[0];let best=l[0]||D.top.at(-1),d=Infinity;
+  for(const t of l)for(const c of t.claims)for(const[s]of c.c){const n=s<a?a-s:s>z?s-z:0;if(n<d){d=n;best=t}}
+  if(!best){best={id:uid(),topic:LB.s,h:1,claims:[]};D.top.push(best)}return best}
+function jot(o){unbar();if(ed)finish('blur');if(ren)named(true);getSelection().removeAllRanges();const t=nearest(o.c),c=Object.assign(fresh(t),o),y=$('tx').scrollTop;t.claims.push(c);if(!c.f)flag=false;keep();mine=false;pick(c);$('tx').scrollTop=y;mine=true;tab(0);show();draw();undo('Added under “'+short(t.topic)+'”')}
+async function sumUp(){const me=taken;if(!me)return;bar('busy');try{const o=await window.saidwhere.condense(me.q,()=>{if(taken===me)sumUp()});if(taken!==me)return;if(o)jot(o);else bar('pick')}catch(e){if(taken===me)bar('bad',e.message)}}
+const written=()=>{const v=QP.querySelector('textarea')?.value.trim();if(v)jot({x:v,c:taken.q})};
+document.addEventListener('selectionchange',offerBar);
+document.addEventListener('pointerdown',e=>{if(QP.contains(e.target))return;pressed=true;if(taken&&(taken.m==='bad'||taken.m==='write'&&!QP.querySelector('textarea').value.trim()))unbar()},true);
+for(const k of['pointerup','pointercancel'])addEventListener(k,()=>{pressed=false;offerBar()},true);
+$('tx').addEventListener('scroll',()=>hover(),{passive:true});addEventListener('resize',()=>hover());
+/* A press on a button leaves the words selected */
+QP.onmousedown=e=>{if(!e.target.closest('textarea'))e.preventDefault()};
+QP.onclick=e=>{const k=e.target.closest('[data-qp]')?.dataset.qp;if(k==='ai')sumUp();else if(k==='write')bar('write');else if(k==='add')written();else if(k==='stop'){window.saidwhere.uncondense();unbar();getSelection().removeAllRanges()}};
+QP.oninput=()=>{QP.querySelector('[data-qp=add]').disabled=!QP.querySelector('textarea').value.trim();hover()};
+QP.onkeydown=e=>{e.stopPropagation();if(e.isComposing||e.keyCode===229)return;if(e.key==='Escape'){e.preventDefault();if(taken?.m==='busy')window.saidwhere.uncondense();unbar();getSelection().removeAllRanges()}else if(e.key==='Enter'&&!e.shiftKey&&e.target.matches('textarea')){e.preventDefault();if(!e.repeat)written()}};
+document.addEventListener('keydown',e=>{if(e.key!=='Escape'||!taken||QP.contains(e.target))return;e.preventDefault();e.stopPropagation();if(taken.m==='busy')window.saidwhere.uncondense();unbar();getSelection().removeAllRanges()},true);
 /* What only makes sense around the viewer, such as the AI services, goes from a saved file */
 if(!('inApp' in document.documentElement.dataset))for(const x of document.querySelectorAll('.web'))x.remove();
 (function tips(d) {
@@ -631,7 +670,7 @@ const PK='saidwhere:fastest';let rate=1,peak=2,face=()=>{};try{const v=+localSto
   /* Space: press to play or pause (whatever is playing; if nothing is, read the point or topic clicked since the pause, else resume; with Shift always read the selected one). Hold for double speed, for both the recording and reading aloud. It never presses the focused button (Enter does that) and is left alone while typing */
   let dn=false,was=false,held=false,ht=0;const going=()=>rk?on2:!p.paused,sw=()=>rk?talk():flip(),
     boost=on=>{fast=on;p.playbackRate=on?peak:rate;label(on?peak:rate);refast()},lift=()=>{clearTimeout(ht);dn=false;if(held){held=false;boost(false)}};
-  document.addEventListener('keydown',e=>{const S=e.shiftKey,at=S?sel?'c:'+sel.id:ts?'t:'+ts:cue:cue;if(e.code!=='Space'||e.isComposing||!p.src&&!rk&&!at&&(!D.timed||S||e.target.closest?.('button,input,textarea,label,[role=button]'))||e.metaKey||e.ctrlKey||e.altKey||e.target.closest?.('#fx,#find,#tn,#hd input,#trm input'))return;e.preventDefault();e.stopPropagation();
+  document.addEventListener('keydown',e=>{const S=e.shiftKey,at=S?sel?'c:'+sel.id:ts?'t:'+ts:cue:cue;if(e.code!=='Space'||e.isComposing||!p.src&&!rk&&!at&&(!D.timed||S||e.target.closest?.('button,input,textarea,label,[role=button]'))||e.metaKey||e.ctrlKey||e.altKey||e.target.closest?.('#fx,#find,#tn,#hd input,#trm input,#qp'))return;e.preventDefault();e.stopPropagation();
     if(e.repeat||dn||mh||S&&!at)return;dn=true;was=going()&&!(S&&at!==rk);if(!was){if(at&&at!==rk)readAt(at);else sw()}ht=setTimeout(()=>{if(going()){held=true;boost(true)}},300)},true);
   document.addEventListener('keyup',e=>{if(e.code!=='Space'||!dn)return;e.preventDefault();e.stopPropagation();const h=held;lift();if(!h&&was&&going())sw()},true);
   /* Holding the mouse on the transcript while it plays does the same as holding Space, and letting go is then not a click: nothing is picked and playback stays where it is. Moving before that is selecting or dragging as always, and touch keeps its own long press */
