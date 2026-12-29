@@ -38,7 +38,7 @@ header:has(:is(#gl,#dm,#kl):not([hidden])){z-index:19}:is(#gl,#kl){max-height:ca
 
 /* Runs inside the viewer's own script, right after say() */
 const TIPS = tips.toString(), CODE = String.raw`
-/* Added by Saidwhere, see src/viewer.js.
+/* Added by SaidWhere, see src/viewer.js.
    c.alt: [sentence, quote] for each quote that is in another sentence than the AI said */
 const used=(c,k)=>c.c.findIndex(([i,q])=>i===c.alt[k][0]&&q===c.alt[k][1]);
 const why=c=>V[c.id]?.u?'Unticked: the text changed':ed&&done(c)?'Changing the text clears the tick':'';

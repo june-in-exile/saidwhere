@@ -1,14 +1,14 @@
-# Saidwhere
+# SaidWhere
 
 See where in the meeting each point of a summary was said.
 
-**[Open Saidwhere](https://saidwhere.vercel.app)** | [20-second introduction](https://saidwhere.vercel.app/intro) | [Live demo](https://saidwhere.vercel.app/demo)
+**[Open SaidWhere](https://saidwhere.vercel.app)** | [20-second introduction](https://saidwhere.vercel.app/intro) | [Live demo](https://saidwhere.vercel.app/demo)
 
 ## Why
 
-An AI can write meeting minutes in a minute, but finding out whether they are right still means going through the whole meeting again. Saidwhere links every point to the exact sentences it came from, so you can judge in seconds whether it holds up, and hear it when you have the recording. Points without a source are flagged.
+An AI can write meeting minutes in a minute, but finding out whether they are right still means going through the whole meeting again. SaidWhere links every point to the exact sentences it came from, so you can judge in seconds whether it holds up, and hear it when you have the recording. Points without a source are flagged.
 
-![A summary says ten raised beds. Saidwhere puts that point beside the sentence at 1:20, “Let's start with eight”, and the reader corrects it. A point nobody said has no source and is flagged. There are three ways to start: with a recording, and AI writes the transcript and the summary; with a transcript, and AI writes the summary; or with a transcript and your own summary. All three lead to the same view.](docs/how-it-works.png)
+![A summary says ten raised beds. SaidWhere puts that point beside the sentence at 1:20, “Let's start with eight”, and the reader corrects it. A point nobody said has no source and is flagged. There are three ways to start: with a recording, and AI writes the transcript and the summary; with a transcript, and AI writes the summary; or with a transcript and your own summary. All three lead to the same view.](docs/how-it-works.png)
 
 ## What it looks like
 
@@ -22,7 +22,7 @@ The summary is on the left, the transcript on the right, and lines lead from eac
 2. **Press Said Where?**, and choose your own [AI service](docs/ai-services.md) with an API key, or a free code if you have one.
 3. **Go through the points.** Click one to see and hear where it was said, correct it if needed, and tick it when it is right. The title, the date and the attendees can be changed there too.
 
-Saidwhere doesn't decide whether a summary is right. It puts the evidence beside each point, and you judge.
+SaidWhere doesn't decide whether a summary is right. It puts the evidence beside each point, and you judge.
 
 [Using the page](docs/usage.md) has the rest, such as exports and earlier meetings.
 
