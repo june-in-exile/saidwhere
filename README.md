@@ -37,7 +37,7 @@ There is also a [skill](skills/saidwhere). Claude finds the sources and hands yo
 
 ## Privacy
 
-On the page, your meetings are kept in your own browser. When you press **Said Where?** or start a transcription, the meeting goes to the AI service you chose, or to our server if you use a free code. Importing a podcast connects your browser to the podcast's servers.
+On the page, your meetings are kept in your own browser. When you press **Said Where?** or start a transcription, the meeting goes to the AI service you chose, or to our server if you use a free code. **Summarize** sends only the words you selected in the transcript, to the AI service you chose. Importing a podcast connects your browser to the podcast's servers.
 
 With the skill, Claude reads the transcript, so it goes to the AI provider your Claude Code uses. The finished file stays on your computer.
 
