@@ -199,9 +199,13 @@ async function flow(url, browser, tmp) {
     const spot = async () => { await far.scrollIntoViewIfNeeded(); const r = await far.locator('p').boundingBox(); return [r.x + 60, r.y + r.height / 2] };
     const start = (await far.locator('.t').innerText()).match(/[\d:]+/)[0].split(':').reduce((n, x) => n * 60 + +x, 0);
     await v.locator('#player').evaluate(a => { a.currentTime = 8; return a.play() });
-    await p.mouse.move(...await spot()); await p.mouse.down(); await p.waitForTimeout(500); assert.equal(await speed(), 2); const [x, y] = await spot(); await p.mouse.move(x + 40, y); assert.equal(await speed(), 2, 'moving while held keeps the speed');
+    await p.mouse.move(...await spot()); await p.mouse.down(); await p.waitForTimeout(500); assert.equal(await speed(), 2); const [x, y] = await spot(); assert.equal(await v.locator('#hs').innerText(), '2×'); await p.mouse.move(x + 6, y); assert.equal(await speed(), 2, 'a hand that trembles keeps the speed');
     await p.mouse.up(); assert.equal(await speed(), 1); assert.ok(await at() < start, 'it plays on from where it was'); assert.equal(await v.locator('body').evaluate(() => String(getSelection())), ''); assert.equal(await v.locator('.cl.on, .cl.sel').count(), was);
     const r = await v.locator('#seg .s p').first().boundingBox(), h = r.y + r.height / 2; await p.mouse.move(r.x + 60, h); await p.mouse.down(); await p.mouse.move(r.x + 120, h, { steps: 4 }); await p.waitForTimeout(500); assert.equal(await speed(), 1); await p.mouse.up(); assert.notEqual(await v.locator('body').evaluate(() => String(getSelection())), '');
+    /* Dragging after holding gives the speed back, and does what it would have done without holding: select words, or take the sentence to a point */
+    const text = () => v.locator('body').evaluate(() => String(getSelection())), hold = async () => { await v.locator('#player').evaluate(a => a.play()); await p.mouse.move(r.x + 60, h); await p.mouse.down(); await p.waitForTimeout(500); assert.equal(await speed(), 2) };
+    await v.locator('#qp').waitFor(); await p.keyboard.press('Escape'); await hold(); await p.mouse.move(r.x + 160, h, { steps: 5 }); assert.equal(await speed(), 1); assert.equal(await v.locator('#hs').isVisible(), false); assert.ok((await text()).length > 5); await p.mouse.up(); await v.locator('#qp').waitFor(); await p.keyboard.press('Escape'); assert.equal(await text(), '');
+    { const to = await v.locator('.cl').first().boundingBox(); await hold(); await p.mouse.move(to.x + 60, to.y + 15, { steps: 8 }); assert.equal(await v.locator('body.drag').count(), 1, 'the sentence is dragged'); assert.equal(await speed(), 1); await p.keyboard.press('Escape'); await p.mouse.up(); assert.equal(await v.locator('body.drag').count(), 0); assert.equal(await text(), '') }
     await p.mouse.click(...await spot()); await p.mouse.click(...await spot()); await p.waitForTimeout(100); assert.ok(await at() >= start, 'a click still plays from there');
     await v.locator('#player').evaluate(a => a.pause()); await p.mouse.move(...await spot()); await p.mouse.down(); await p.waitForTimeout(500); assert.equal(await speed(), 1, 'not while paused'); await p.mouse.up() }
   await card(0).locator('.ck').click(); assert.match(await v.locator('#prog').innerText(), /1 \/ 3/);
@@ -219,6 +223,10 @@ async function flow(url, browser, tmp) {
   await p.click('#out'); await v.locator('[data-xo=ok]').click(); assert.match(await v.locator('#dn').innerText(), /^1 checked of 3 points$/);
   h2 = (await saved('#dm [data-f=html]', v))[1]; q = await reopen(h2, 'checked'); assert.equal(await q.locator('.cl').count(), 1); assert.doesNotMatch(await q.innerText('body'), /Reworded by hand/); assert.ok(!h2.includes('Reworded')); await q.close();
   await p.click('#out'); await v.locator('[data-xo=all]').click(); await p.click('#out'); for (let i = 0; i < 2; i++) { await v.locator('body').press('ControlOrMeta+z') } assert.equal(await v.locator('.cl').count(), 4);
+  /* Undo and redo work from the bar as well, where Esc leaves the focus on the button of the menu it closed. Not behind an open window */
+  await p.locator('#out').focus(); await p.keyboard.press('Enter'); await v.locator('#dm').waitFor(); await p.keyboard.press('Escape'); assert.equal(await p.evaluate(() => document.activeElement.id), 'out');
+  for (let i = 0; i < 2; i++) await p.keyboard.press('ControlOrMeta+Shift+z'); assert.equal(await v.locator('.cl').count(), 3, 'redo from the bar'); await p.evaluate(() => document.getElementById('set').showModal()); await p.locator('#set .x').focus(); await p.keyboard.press('ControlOrMeta+z'); assert.equal(await v.locator('.cl').count(), 3, 'not behind a window'); await p.keyboard.press('Escape');
+  await p.locator('#out').focus(); for (let i = 0; i < 2; i++) await p.keyboard.press('ControlOrMeta+z'); assert.equal(await v.locator('.cl').count(), 4, 'undo from the bar');
 
   /* Reload, the same as files, without a recording: the title is back and so are the ticks. Another title keeps them too */
   await restart(p); await pick('transcript', fx('subtitles.srt')); await says('tnote', /subtitles\.srt, 5 sentences/); await pick('transcript', fx('claims/subtitles.json')); await says('anote', /3 points/); /* also when it is chosen as the transcript */ await says('tnote', /subtitles\.srt, 5/);
@@ -1300,12 +1308,22 @@ async function outline(url, browser) {
   const html = await p.evaluate(async () => { const i = (await navigator.clipboard.read())[0]; return (await i.getType('text/html')).text() }); assert.match(html, /<h3[^>]*>One<\/h3>[^]*Beta[^]*Inside[^]*Gamma[^]*Alpha[^]*<h4[^>]*>Two<\/h4>[^]*<h5[^>]*>Three<\/h5>/);
   /* No point has a style until one is chosen, also one that only groups others. Styles combine, go into an export and come off again */
   const look = t => cl(t).locator('.say').evaluate(e => { const s = getComputedStyle(e); return [s.fontWeight, s.fontStyle, s.textDecorationLine] }), plain = ['400', 'normal', 'none'], wear = async (t, ...l) => { await cl(t).hover(); await cl(t).locator('.grip').click(); for (const x of l) await v.locator('#gm').getByRole('button', { name: x, exact: true }).click(); await p.keyboard.press('Escape') };
-  assert.deepEqual(await look('Beta'), plain); await wear('Gamma', 'Bold', 'Italic', 'Underline', 'Strikethrough'); assert.deepEqual(await look('Gamma'), ['700', 'italic', 'underline line-through']); assert.deepEqual(await look('Beta'), plain);
+  await tg.click(); assert.deepEqual(await look('Beta'), plain); await wear('Gamma', 'Bold', 'Italic', 'Underline', 'Strikethrough'); assert.deepEqual(await look('Gamma'), ['700', 'italic', 'underline line-through']); assert.deepEqual(await look('Beta'), plain);
   await p.click('#out'); await v.locator('#dm [data-f=copy]').click(); await p.waitForTimeout(200); assert.match(await p.evaluate(async () => (await (await navigator.clipboard.read())[0].getType('text/html')).text()), /<s><u><i><b>Gamma<\/b><\/i><\/u><\/s>/);
-  await wear('Gamma', 'Bold', 'Italic', 'Underline');
+  await wear('Gamma', 'Bold', 'Italic', 'Underline'); await tg.click();
   /* Kept after a reload; toggles start open again, like headings */
   await p.reload(); await v.locator('.cl').first().waitFor(); assert.deepEqual(await look('Gamma'), ['400', 'normal', 'line-through']); assert.deepEqual(await seen(), ['Beta', 'Inside', 'Gamma', 'Alpha']); assert.equal(await v.locator('.tg').count(), 1); assert.equal((await levels()).find(([t]) => t === 'Delta')[1], 3);
   await menu(cl('Beta'), 'Delete'); assert.deepEqual(await seen(), []); await v.locator('body').press('ControlOrMeta+z'); assert.equal((await seen()).length, 4);
+  /* A source says what a click does, and once it is picked, how to remove it */
+  for (const [f, says] of [['subtitles.srt', 'Click to hear this moment'], ['plain.txt', 'Click to find it in the transcript']]) {
+    const c = await browser.newContext(), t = await c.newPage(), S = parseTranscript(file('test/fixtures/' + f).toString()); await t.setContent(build(adapted(), check(S, { conclusion: [], actions: [], summary: [{ topic: 'One', claims: [{ text: 'A', cites: S.segments.slice(0, 2).map(s => [s.id, s.text]) }] }] }, { title: 'Tips', when: '', key: 'tips' }).data));
+    const q = t.locator('.cl.on .q'), tips = () => q.evaluateAll(l => l.map(e => e.title || e.dataset.tip)); await t.locator('.cl .h').first().click(); assert.deepEqual(await tips(), [says, says]);
+    await q.first().locator('span').last().click(); assert.deepEqual(await tips(), ['Press Delete to remove this source', says]);
+    /* The + at the end of the list says that it adds a heading */
+    await t.keyboard.press('Escape'); await t.keyboard.press('Escape'); await t.getByRole('button', { name: 'New Heading', exact: true }).click(); assert.equal(await t.locator('.top.big #tn').count(), 1); await c.close() }
+  /* On a phone the buttons of a long heading go below it, not over each other or out of sight */
+  { const c = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }), t = await c.newPage(); await t.setContent(build(adapted(), check(parseTranscript(T), { conclusion: [], actions: [], summary: [{ topic: 'Why the hearing was called and who asked for it', claims: [{ text: 'A', cites: [[1, 'launch']] }] }] }, { title: 'Phone', when: '', key: 'phone' }).data));
+    const at = await t.locator('.top', { hasText: 'Why the hearing' }).evaluate(e => { const [h, a, b] = [e.querySelector('[role=heading]'), ...e.querySelectorAll('.ed button')].map(x => x.getBoundingClientRect()); return { apart: a.right <= b.left + 1, whole: b.right <= e.getBoundingClientRect().right, below: a.top >= h.bottom - 1 } }); assert.deepEqual(at, { apart: true, whole: true, below: true }); await c.close() }
   assert.deepEqual(noise, []); await ctx.close(); console.log('ok outline', url.slice(0, 7));
 }
 /* Words selected in the transcript become a point, by the AI or in the reader's own words */
@@ -1322,12 +1340,19 @@ async function selecting(url, browser) {
   await drag(1, 3); await shown(); await bar.getByText('Write My Own').click(); assert.equal(await bar.getByText('Add').isDisabled(), true); await p.keyboard.type('My own / point'); await p.keyboard.press('Enter'); await gone();
   assert.equal(await n(), 5); assert.deepEqual(await under('Launch'), ['The date is open', 'My own / point']); const own = await sources(); assert.equal(own.length, 3); assert.match(own[1], /A third of the payment tests are still failing/); assert.match(await v.locator('#um').innerText(), /Launch/);
   await v.locator('body').press('ControlOrMeta+z'); assert.equal(await n(), 4);
+  /* After a toggle it is an ordinary point */
+  { const c = v.locator('.cl', { hasText: 'The date is open' }); await c.hover(); await c.locator('.grip').click(); await v.locator('#gm').getByText('Toggle List').click(); await v.locator('.tg').waitFor(); await drag(1, 3); await shown(); await bar.getByText('Write My Own').click(); await p.keyboard.type('Plain'); await p.keyboard.press('Enter'); await gone(); assert.deepEqual(await under('Launch'), ['The date is open', 'Plain']); assert.equal(await v.locator('.tg').count(), 1);
+    for (let i = 0; i < 2; i++) await v.locator('body').press('ControlOrMeta+z'); assert.equal(await v.locator('.tg').count(), 0); assert.equal(await n(), 4) }
   /* What is typed is not lost to a click elsewhere, and Esc gives it up */
   await drag(5, 5); await shown(); await bar.getByText('Write My Own').click(); await p.keyboard.type('Half'); await v.locator('#lw').click({ position: { x: 5, y: 5 } }); assert.equal(await bar.locator('textarea').inputValue(), 'Half'); await bar.locator('textarea').focus(); await p.keyboard.press('Escape'); await gone(); assert.equal(await n(), 4);
-  /* Without a service the settings open, and saving them goes on. The AI chooses the sources; an answer that can't be used gets a second try */
+  /* Without a service the bar says so. The reader can still write it alone, or close it, and only Set Up opens the settings; saving them goes on. The AI chooses the sources; an answer that can't be used gets a second try */
   ai.queue = ['Sorry.', reply(JSON.stringify([{ topic: '', claims: [{ text: 'A third still fails', cites: [[2, 'still failing']] }] }]))];
-  await drag(1, 3); await shown(); await bar.getByText('Summarize').click(); await p.waitForSelector('#set[open]'); await p.fill('#aiurl', ai.at); await p.fill('#aikey', 'k'); await put(p, '#aimodel', 'm'); await p.click('#saveset'); await gone();
+  await drag(1, 3); await shown(); await bar.getByText('Summarize').click(); await bar.getByText('Summarize needs an AI service.').waitFor(); assert.deepEqual(await bar.locator('button').allInnerTexts(), ['Set Up', 'Write My Own']); assert.equal(await p.locator('#set[open]').count(), 0);
+  await bar.getByText('Write My Own').click(); assert.equal(await bar.locator('textarea').count(), 1); await p.keyboard.press('Escape'); await gone(); await drag(1, 3); await shown(); await bar.getByText('Summarize').click(); await bar.getByText('Set Up').waitFor(); await v.locator('#lw').click({ position: { x: 5, y: 5 } }); await gone();
+  await drag(1, 3); await shown(); await bar.getByText('Summarize').click(); await bar.getByText('Set Up').click(); await p.waitForSelector('#set[open]'); await p.fill('#aiurl', ai.at); await p.fill('#aikey', 'k'); await put(p, '#aimodel', 'm'); await p.click('#saveset'); await gone();
   assert.equal(await n(), 5); assert.deepEqual(await sources(), ['“still failing”']); assert.deepEqual(await under('Launch'), ['The date is open', 'A third still fails']);
+  /* The window of the settings left the focus outside the summary, where Ctrl+Z works too */
+  await p.keyboard.press('ControlOrMeta+z'); assert.equal(await n(), 4); await p.keyboard.press('ControlOrMeta+Shift+z'); assert.equal(await n(), 5);
   assert.equal(ai.asked.length, 2); assert.match(ai.asked[0][0], /2\|0:04 Bob: A third/); assert.doesNotMatch(ai.asked[0][0], /Good morning|before March 7/, 'only the selected words are sent');
   /* It fails, is tried again, and is cancelled */
   ai.queue = ['No.', 'No.', 'No.', 'No.']; await drag(5, 5); await shown(); await bar.getByText('Summarize').click(); await bar.getByText(/can’t be used/).waitFor(); await bar.getByRole('button').click(); await bar.getByText(/can’t be used/).waitFor(); await bar.locator('button').focus(); await p.keyboard.press('Escape'); await gone(); assert.equal(await n(), 5);

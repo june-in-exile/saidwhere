@@ -47,7 +47,7 @@ When you opened the page from disk, other HTML files you open from your computer
 
 ## Listening
 
-Click a sentence, or a source under a point, to play the recording from there. If none is loaded, the page asks for it. Once you have closed that window, clicking the text doesn't ask again until you reopen the page, but clicking a time still does. While it plays, hold the mouse down anywhere on the transcript to play at the fastest speed, the same as holding Space. Letting go returns to the normal speed and doesn't jump to that sentence. Shift ← → goes to the previous or next timestamp, and F searches the transcript. Press ? for all the shortcuts.
+Click a sentence, or a source under a point, to play the recording from there. If none is loaded, the page asks for it. Once you have closed that window, clicking the text doesn't ask again until you reopen the page, but clicking a time still does. While it plays, hold the mouse down anywhere on the transcript to play at the fastest speed, the same as holding Space. Letting go returns to the normal speed and doesn't jump to that sentence. Dragging while you hold also returns to the normal speed, and selects words or takes the sentence along as usual. Shift ← → goes to the previous or next timestamp, and F searches the transcript. Press ? for all the shortcuts.
 
 **Read Aloud**, beside **Load Recording** at the bottom right, starts at the top of what is in view, whenever you like. In the window you can also choose **Read Aloud Instead**: a voice on your device then reads the transcript from that sentence on, and clicking another one goes on from there without asking. It is a voice reading the text, not the recording, so it can't tell you whether the transcript is right. A note points to the button that loads the recording later. Once it is loaded, it plays instead.
 
@@ -61,12 +61,14 @@ A point is flagged when one of its quotes isn't in the transcript, or when the A
 
 Select words in the transcript, in one sentence or across several, and a small bar opens beside them:
 
-- **Summarize** has your AI service write one point from the selected words and choose which of them are its sources. Only the selected words are sent, with their times and speakers. Without a service of your own the settings open first: a free code doesn't cover this.
+- **Summarize** has your AI service write one point from the selected words and choose which of them are its sources. Only the selected words are sent, with their times and speakers. Without a service of your own the bar says so, and **Set Up** opens the settings; once they are saved, the summary goes on. A free code doesn't cover this.
 - **Write My Own** takes your own text. Every sentence you selected becomes a source. Enter adds the point, Shift+Enter starts a new line, and Esc closes the bar.
 
 The point goes under the heading of the summary whose sources are nearest to what you selected. You can drag it elsewhere, edit it, or undo it. A page made by the skill or saved with **HTML Page** has no AI service, so it only has **Write My Own**.
 
 ## Arranging the summary
+
+**New Heading**, at the end of the summary, adds a large heading. The + under a run of points adds a point.
 
 Click the six dots beside a point or heading to turn it into something else, duplicate it or delete it.
 

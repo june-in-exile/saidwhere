@@ -58,7 +58,7 @@ function above(c){const e=c&&$('c'+c.id),l=$('list'),p=$('pb').getBoundingClient
 function retext(value){const v=value.trim(),[x0,v0]=JSON.parse(e0),same=(sel.me?v:v||sel.x)===(v0?.fix??x0).trim(),u=v0==='ok'||v0?.k||v0?.u?{u:1}:{},put=o=>{if(Object.keys(o).length)V[sel.id]=o;else delete V[sel.id]};
   if(sel.me)sel.x=value;if(same){if(v0)V[sel.id]=v0;else delete V[sel.id]}else put(!sel.me&&v&&v!==sel.x?{fix:v,k:0,...u}:u);if(sel.me)store()}
 /* Words selected in the transcript get a small bar: Summarize asks the AI, which also chooses the sources, and Write My Own takes the reader's text, with every selected sentence as a source. A page on its own has no AI, so there is only the second.
-   at: null, or {q: the [sentence, words] selected, r: their range, m: 'pick', 'write', 'busy' or 'bad'} */
+   at: null, or {q: the [sentence, words] selected, r: their range, m: 'pick', 'need', 'write', 'busy' or 'bad'} */
 const QP=document.createElement('div');QP.id='qp';QP.hidden=true;QP.setAttribute('role','group');QP.setAttribute('aria-label','Selected Text');document.body.append(QP);
 let taken=null,pressed=false,wait4=0;
 const held=on=>{if(window.Highlight&&CSS.highlights){if(on)CSS.highlights.set('taken',new Highlight(on));else CSS.highlights.delete('taken')}};
@@ -68,26 +68,28 @@ function hover(){if(!taken||!taken.r.startContainer.isConnected)return;const r=t
 function bar(m,text=''){taken.m=m;const own='<button data-qp="write">Write My Own</button>',ai=window.saidwhere.condense,to=ai&&window.saidwhere.mind?.();
   QP.innerHTML=m==='pick'?(ai?'<button data-qp="ai" title="'+E(to?'The selected text goes to '+to:'Needs an AI service')+'">Summarize</button><i></i>':'')+own
     :m==='write'?'<textarea rows="1" aria-label="Your Point" placeholder="Write the point"></textarea><button data-qp="add" disabled>Add</button>'
+    :m==='need'?'<span role="status">Summarize needs an AI service.</span><i></i><button data-qp="set">Set Up</button>'+own
     :m==='busy'?'<span role="status">Summarizing…</span><i></i><button data-qp="stop">Cancel</button>'
     :'<span class="bad" role="alert">'+E(text)+'</span><i></i><button data-qp="ai">Try Again</button>';
   QP.hidden=false;held(m==='pick'?null:taken.r);hover();if(m==='write')QP.firstChild.focus({preventScroll:true})}
 const unbar=()=>{taken=null;QP.hidden=true;held(null)};
 /* The bar waits until the selection is finished. Text that is being written, or a summary under way, is not given up for another selection */
+/* Without a service the bar says so first, and only Set Up opens the settings */
 function offerBar(){clearTimeout(wait4);wait4=setTimeout(()=>{if(pressed||taken&&taken.m!=='pick')return;const g=getSelection(),R=g.rangeCount&&!g.isCollapsed&&g.getRangeAt(0),q=R&&!link&&!dg&&$('seg').contains(R.startContainer)?picked():[];if(!q.length){if(taken)unbar();return}if(taken&&JSON.stringify(taken.q)===JSON.stringify(q)){hover();return}taken={q,r:R.cloneRange()};bar('pick')},120)}
 /* A new point goes under the heading of the summary whose sources are nearest to it */
 function nearest(q){const i=D.top.findIndex(t=>t.id==='hs'),l=i<0?D.top.filter(t=>t.id!=='hc'&&t.id!=='ha'):D.top.slice(i,i+1+kids(i)),a=q[0][0],z=q.at(-1)[0];let best=l[0]||D.top.at(-1),d=Infinity;
   for(const t of l)for(const c of t.claims)for(const[s]of c.c){const n=s<a?a-s:s>z?s-z:0;if(n<d){d=n;best=t}}
   if(!best){best={id:uid(),topic:LB.s,h:1,claims:[]};D.top.push(best)}return best}
-function jot(o){unbar();if(ed)finish('blur');if(ren)named(true);getSelection().removeAllRanges();const t=nearest(o.c),c=Object.assign(fresh(t),o),y=$('tx').scrollTop;t.claims.push(c);if(!c.f)flag=false;keep();mine=false;pick(c);$('tx').scrollTop=y;mine=true;tab(0);show();draw();undo('Added under “'+short(t.topic)+'”')}
+function jot(o){unbar();if(ed)finish('blur');if(ren)named(true);getSelection().removeAllRanges();const t=nearest(o.c),c=Object.assign(fresh(t),o),y=$('tx').scrollTop;/* Like the point before it, but not a toggle: nothing is to go under it yet */if(c.n===3)delete c.n;t.claims.push(c);if(!c.f)flag=false;keep();mine=false;pick(c);$('tx').scrollTop=y;mine=true;tab(0);show();draw();undo('Added under “'+short(t.topic)+'”')}
 async function sumUp(){const me=taken;if(!me)return;bar('busy');try{const o=await window.saidwhere.condense(me.q,()=>{if(taken===me)sumUp()});if(taken!==me)return;if(o)jot(o);else bar('pick')}catch(e){if(taken===me)bar('bad',e.message)}}
 const written=()=>{const v=QP.querySelector('textarea')?.value.trim();if(v)jot({x:v,c:taken.q})};
 document.addEventListener('selectionchange',offerBar);
-document.addEventListener('pointerdown',e=>{if(QP.contains(e.target))return;pressed=true;if(taken&&(taken.m==='bad'||taken.m==='write'&&!QP.querySelector('textarea').value.trim()))unbar()},true);
+document.addEventListener('pointerdown',e=>{if(QP.contains(e.target))return;pressed=true;if(taken&&(['bad','need'].includes(taken.m)||taken.m==='write'&&!QP.querySelector('textarea').value.trim()))unbar()},true);
 for(const k of['pointerup','pointercancel'])addEventListener(k,()=>{pressed=false;offerBar()},true);
 $('tx').addEventListener('scroll',()=>hover(),{passive:true});addEventListener('resize',()=>hover());
 /* A press on a button leaves the words selected */
 QP.onmousedown=e=>{if(!e.target.closest('textarea'))e.preventDefault()};
-QP.onclick=e=>{const k=e.target.closest('[data-qp]')?.dataset.qp;if(k==='ai')sumUp();else if(k==='write')bar('write');else if(k==='add')written();else if(k==='stop'){window.saidwhere.uncondense();unbar();getSelection().removeAllRanges()}};
+QP.onclick=e=>{const k=e.target.closest('[data-qp]')?.dataset.qp;if(k==='ai'&&!window.saidwhere.mind())bar('need');else if(k==='ai'||k==='set')sumUp();else if(k==='write')bar('write');else if(k==='add')written();else if(k==='stop'){window.saidwhere.uncondense();unbar();getSelection().removeAllRanges()}};
 QP.oninput=()=>{QP.querySelector('[data-qp=add]').disabled=!QP.querySelector('textarea').value.trim();hover()};
 QP.onkeydown=e=>{e.stopPropagation();if(e.isComposing||e.keyCode===229)return;if(e.key==='Escape'){e.preventDefault();if(taken?.m==='busy')window.saidwhere.uncondense();unbar();getSelection().removeAllRanges()}else if(e.key==='Enter'&&!e.shiftKey&&e.target.matches('textarea')){e.preventDefault();if(!e.repeat)written()}};
 document.addEventListener('keydown',e=>{if(e.key!=='Escape'||!taken||QP.contains(e.target))return;e.preventDefault();e.stopPropagation();if(taken.m==='busy')window.saidwhere.uncondense();unbar();getSelection().removeAllRanges()},true);
@@ -104,6 +106,8 @@ window.saidwhere={
     return JSON.parse(JSON.stringify({title:val('t'),top,ticks:v}))},looked:null,save:null,full:null,changed:null,again(){store();save()},
   /* The title was changed outside. Without one it is what the page was made with */
   title(v){put('t',v||D.title);meta()},
+  /* Undo and redo, for keys pressed in the bar outside */
+  unkey:e=>unkey(e),
   /* Opens or closes the menu of 'down' or 'gb', and closes the other one; null closes both */
   menu(k,key){if(k!=='down'&&!$('dm').hidden)$('down').onclick({detail:1});if(k!=='gb'){settings(false);$('kl').hidden=true}if(k)$(k).onclick({detail:key?0:1})}};
 `;
