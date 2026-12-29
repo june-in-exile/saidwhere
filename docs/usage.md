@@ -70,6 +70,7 @@ Click the six dots beside a point or heading to turn it into something else, dup
 
 - **Headings** come in three sizes: large, medium and small. A heading folds, moves and is deleted together with everything under it, smaller headings included.
 - **Toggle List** makes a point that folds. Click its triangle to hide or show what is under it. To put a point in it, drag the point onto it, or press Tab on the point below it. Toggles are open again when you come back, and exports include what is folded.
+- **Text Style** makes the whole point bold, italic, underlined or struck through, in any combination. No point has a style until you choose one. Exports keep them.
 
 ## Exports
 
