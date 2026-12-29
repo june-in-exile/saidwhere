@@ -55,6 +55,15 @@ A transcript without times can only be read aloud: click a sentence, a source un
 
 A point is flagged when one of its quotes isn't in the transcript, or when the AI had doubts about it. Open it to see why. If only the sentence number was wrong, it is corrected without asking. Tick the point when it is right, delete it, or drag the right sentence onto it. The blue dot shows only the flagged points. Changing a point's text clears its tick.
 
+## Adding a point from the transcript
+
+Select words in the transcript, in one sentence or across several, and a small bar opens beside them:
+
+- **Summarize** has your AI service write one point from the selected words and choose which of them are its sources. Only the selected words are sent, with their times and speakers. Without a service of your own the settings open first: a free code doesn't cover this.
+- **Write My Own** takes your own text. Every sentence you selected becomes a source. Enter adds the point, Shift+Enter starts a new line, and Esc closes the bar.
+
+The point goes under the heading of the summary whose sources are nearest to what you selected. You can drag it elsewhere, edit it, or undo it. A page made by the skill or saved with **HTML Page** has no AI service, so it only has **Write My Own**.
+
 ## Exports
 
 Exports don't carry the flags. To export only what you have checked, choose **Checked Only** in Settings.

@@ -151,6 +151,19 @@ export function fillPrompt(body, transcript, summary = '') {
   return a + t + c + u + d;
 }
 
+/* ---------- One point from a selected passage ---------- */
+
+/* picked: [sentence number, words] for each sentence, as the viewer has them. Only these words are sent, and only they can be sources */
+export const passage = (J, picked) => { const by = new Map(J.segments.map(s => [s.id, s])); return { ...J, segments: picked.map(([i, text]) => ({ ...by.get(i), text })) } };
+/* The AI's answer as { x, c, f, alt }, like a point of the page. Throws when it isn't one point with a source in the passage */
+export function onePoint(P, text) {
+  const C = readAnswer(text), r = review(P, C, { title: '' }), l = r.ok ? r.data.top.flatMap(t => t.claims) : [];
+  if (!r.ok) throw new AnswerError('bad', r.errors[0]);
+  if (l.length !== 1 || !l[0].x) throw new AnswerError('bad', 'It must have exactly one point, with a text.');
+  if (!l[0].c.length) throw new AnswerError('bad', 'None of its excerpts is in the sentences you were given.');
+  const { x, c, f, alt } = l[0]; return { x, c, ...(f ? { f } : {}), ...(alt ? { alt } : {}) };
+}
+
 /* Python opens a transcript as UTF-8, drops a BOM, replaces broken bytes and turns every line ending into \n */
 export const decode = bytes => new TextDecoder('utf-8').decode(bytes).replace(/\r\n?/g, '\n');
 
