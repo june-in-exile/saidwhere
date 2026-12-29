@@ -79,7 +79,8 @@ export function brand(template) {
   h = swap(h, "ember:'Ember'", "ember:'Dark orange'");
   /* A bug in the template: .cl reuses --p, the color of flagged points, for its padding. Inside a point the color is then lost, and with it the dot and the color of the doubt */
   h = all(h, '.cl{--p:', '.cl{--pad:', 2);
-  h = all(h, 'calc(var(--p) + min(', 'calc(var(--pad) + min(', 5);
+  h = all(h, '.und{--p:', '.und{--pad:', 2);
+  h = all(h, 'calc(var(--p) + min(', 'calc(var(--pad) + min(', 8);
   /* The border of an empty tick box is a fixed beige in the template; here it is a neutral gray that also reaches 3:1 */
   return swap(h, '</style></head>', '.ck:not([aria-checked=true]){border-color:color-mix(in srgb,var(--mut) 85%,var(--card))}\n</style></head>');
 }
