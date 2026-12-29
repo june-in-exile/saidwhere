@@ -473,9 +473,14 @@ document.addEventListener('keydown',e=>{if(e.isComposing||e.keyCode===229)return
   if(e.target.id==='fx'){if(e.key==='Escape')finish('no');else if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();if(!e.repeat)finish('ok')}return}
   if(e.target.id==='tn'){if(e.key==='Escape'||e.key==='Enter'){e.preventDefault();const i=ren&&D.top.findIndex(t=>t.id===ren);named(e.key==='Enter');$('top'+i)?.focus({preventScroll:true})}return}
   if(e.key==='Escape'&&link){$('lo').click();return}if(e.key==='Escape'&&qs){qs=false;stay(list);return}if(e.key==='Escape'&&ts){unts();return}if(e.key==='Escape'&&sel){const i=sel.id;pick(null);$('c'+i)?.querySelector('.h').focus({preventScroll:true});return}
+  if(e.shiftKey&&(e.key==='ArrowLeft'||e.key==='ArrowRight')&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.target.closest?.('input,textarea,#sp,#gm,#gp,#dw')&&!String(getSelection())){if(skip(e.key==='ArrowRight'))e.preventDefault();return}
   if(!e.key.startsWith('Arrow')||e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||e.target.closest?.('#find,#sk,#sp,#gm,#gp,#dw'))return;
   e.preventDefault();if(e.key==='ArrowUp'||e.key==='ArrowDown'){step(e.key==='ArrowDown');return}
   const p=$('player');if(p.src&&D.timed){pin=null;follow=true;p.currentTime=Math.max(0,Math.min(p.duration||1e9,p.currentTime+(e.key==='ArrowRight'?5:-5)))}});
+/* Shift with left or right goes to the timestamp before or after the sentence being played, and a paused recording stays paused. While the transcript is read aloud, the reading moves instead. With text selected, the keys extend the selection as usual */
+const inOrder=[...S].sort((a,b)=>a.p-b.p);
+function skip(on){const p=$('player'),rec=!!p.src;if(!D.timed||!rec&&!script(rk))return false;const i=inOrder.findIndex(s=>s.id===now),s=inOrder[Math.max(0,Math.min(inOrder.length-1,i+(on?1:-1)))];if(!s)return false;
+  if(!rec){readAt('s:'+s.id);return true}pin=s;p.currentTime=s.p;now=s.id;lit();follow=true;keepUp();return true}
 $('sk').onpointerup=e=>e.target.blur();
 $('seg').onclick=e=>{const r=e.target.closest('.s');if(!r||moved)return;const tb=!mute&&e.target.closest('[data-play]');if(link&&sel&&!tb){cite(r);return}if(!tb&&String(getSelection()))return;play(by[r.dataset.s],tb);if(tb)return;
   const s=e.target.closest('.s.c');if(!s)return;const l=back[s.dataset.s],c=l[(l.indexOf(sel)+1)%l.length];if(flag&&!c.f)flag=false;const y=s.getBoundingClientRect().top;mine=false;
@@ -494,6 +499,8 @@ $('fF').onclick=()=>{flag=!flag;if(flag&&sel&&!sel.f)pick(null);else{list();show
 /* Only a magnifier until it is clicked, and the magnifier stays where it is; clicking it again, Esc, or leaving the box empty closes it */
 const seek=o=>{$('find').hidden=!o;$('fs').setAttribute('aria-expanded',o)};seek(false);$('fs').onmousedown=e=>{if(!$('find').hidden)e.preventDefault()};
 $('fs').onclick=()=>{const o=$('find').hidden||!!$('find').value.trim();seek(o);if(o)$('find').focus()};
+/* F opens it too, and leaves the browser's own find to Command or Ctrl F. With a Chinese keyboard on, the key is known by its place */
+document.addEventListener('keydown',e=>{if(!(e.key.toLowerCase()==='f'||e.code==='KeyF'&&e.key>'\x7f')||e.isComposing||e.repeat||e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||dg||e.target.closest?.('input:not([type=range]),textarea'))return;e.preventDefault();tab(1);seek(true);$('find').focus();$('find').select()});
 $('find').onblur=e=>{if(!e.target.value.trim()&&document.activeElement!==e.target){e.target.value='';seek(false)}};
 $('find').onkeydown=e=>{if(e.key!=='Escape'||e.isComposing)return;e.preventDefault();e.stopPropagation();if(e.target.value){e.target.value='';e.target.oninput(e)}seek(false);$('fs').focus()};
 $('find').oninput=e=>{mine=true;forget();find=e.target.value.trim();segs();$('tx').scrollTop=0;draw()};
@@ -531,7 +538,7 @@ const PK='meeting-trace:fastest';let rate=1,peak=2,face=()=>{};try{const v=+loca
   document.addEventListener('click',e=>{if(!e.target.closest('#sp'))menu(false)});$('sp').onkeydown=e=>{if(e.key==='Escape'){menu(false);$('sb').focus()}}}
 /* Shortcut list: opened from the settings or with ?. The other shortcuts keep working while it is open; click elsewhere or press Esc to close */
 {const kl=$('kl'),show=o=>{kl.hidden=!o;if(o)settings(false)},K=s=>s.split(' ').map(k=>`<kbd>${k}</kbd>`).join(' '),m=/Mac|iPhone|iPad/.test(navigator.platform)?'⌘':'Ctrl';
-  kl.innerHTML=[[K('Space'),'Play or pause. If nothing is playing, read the point you picked'],[K('Space')+' <small>hold</small>','Play at the fastest speed (<span id="pk"></span>×)'],[K('Shift Space'),'Read the selected point aloud, even while the recording plays'],D.timed&&[K('← →'),'Skip 5 seconds in the recording'],[K('↑ ↓'),'Previous or next point'],[K('/'),'Tick the selected point'],[K('Tab'),'Make it a sub-point'],[K('Shift Tab'),'Move it back out'],[K('Enter'),'Edit the selected point or heading'],[K('Delete'),'Remove what is selected'],[K('Esc'),'Cancel or deselect'],[K(m+' Z'),'Undo'],[K(m+' Shift Z'),'Redo'],[K('Shift ?'),'Show or hide this list']].filter(Boolean).map(([k,x])=>`<span>${k}</span><span>${x}</span>`).join('');
+  kl.innerHTML=[[K('Space'),'Play or pause. If nothing is playing, read the point you picked'],[K('Space')+' <small>hold</small>','Play at the fastest speed (<span id="pk"></span>×)'],[K('Shift Space'),'Read the selected point aloud, even while the recording plays'],D.timed&&[K('← →'),'Skip 5 seconds in the recording'],D.timed&&[K('Shift ← →'),'Previous or next timestamp in the transcript'],[K('↑ ↓'),'Previous or next point'],[K('F'),'Search the transcript'],[K('/'),'Tick the selected point'],[K('Tab'),'Make it a sub-point'],[K('Shift Tab'),'Move it back out'],[K('Enter'),'Edit the selected point or heading'],[K('Delete'),'Remove what is selected'],[K('Esc'),'Cancel or deselect'],[K(m+' Z'),'Undo'],[K(m+' Shift Z'),'Redo'],[K('Shift ?'),'Show or hide this list']].filter(Boolean).map(([k,x])=>`<span>${k}</span><span>${x}</span>`).join('');
   $('kb').onmousedown=e=>e.preventDefault();$('kb').onclick=()=>show(true);
   document.addEventListener('click',e=>{if(!e.target.closest('#gp')||e.target.closest('#gb'))show(false)});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!kl.hidden){e.preventDefault();e.stopPropagation();show(false)}else if((e.key==='?'||e.key==='？')&&!e.isComposing&&!e.repeat&&!e.target.closest?.('input:not([type=range]),textarea')){e.preventDefault();show(kl.hidden)}},true)}
