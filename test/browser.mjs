@@ -126,7 +126,7 @@ async function flow(url, browser, tmp) {
 
   /* Exports are clean, and the menu says that something is still flagged */
   await p.click('#out'); assert.match(await v.locator('#dn').innerText(), /^All 6 points, 5 still flagged$/);
-  text = await copied('#dm [data-f=copy]', v); assert.match(text, /• The launch moves\n• Everybody was told\n• No source at all\n• Nobody knows/); assert.doesNotMatch(text, /not found|flagged|Saidwhere/i);
+  text = await copied('#dm [data-f=copy]', v); assert.match(text, /• The launch moves\n• Everybody was told\n• No source at all\n• Nobody knows/); assert.doesNotMatch(text, /not found|flagged|SaidWhere/i);
   /* With the pointer in it, only the entry under it changes, not the whole menu */
   await p.click('#out'); await v.locator('#dm [data-f=md]').hover(); assert.deepEqual(await v.locator('#dm').evaluate(m => { const s = getComputedStyle(m); return [s.textDecorationLine, s.color === getComputedStyle(document.body).color] }), ['none', true]); await p.keyboard.press('Escape'); assert.equal(await v.locator('#dm').isVisible(), false); await p.click('#gear'); await v.locator('#gl').waitFor(); await p.keyboard.press('Escape'); assert.equal(await v.locator('#gl').isVisible(), false);
   const strip = () => p.evaluate(() => JSON.stringify([...document.querySelectorAll('#bar>*')].map(e => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height] }))), bar = await strip();
@@ -235,7 +235,7 @@ async function flow(url, browser, tmp) {
 
   /* The saved file works on its own */
   const alone = await ctx.newPage(); writeFileSync(join(tmp, 'saved.html'), html); await alone.goto(pathToFileURL(join(tmp, 'saved.html')).href);
-  assert.equal(await alone.locator('.cl').count(), 4); /* its recording plays, with nothing to load */ await alone.waitForFunction(() => document.getElementById('player').duration > 69); assert.equal(await alone.locator('#rec').count(), 0); assert.equal(await alone.locator('#pb.bare').count(), 0); /* its headings are all open */ assert.equal((await alone.innerText('#sw')).replace(/\s+/g, ' '), 'Saidwhere built by june-in-exile'); assert.equal(await alone.locator('#sw>svg').count(), 1); assert.equal(await alone.locator('#sw a').getAttribute('href'), 'https://github.com/june-in-exile'); assert.match(await alone.locator('link[rel=icon]').getAttribute('href'), /^data:image\/svg/); assert.equal(await alone.evaluate(() => window.hacked), undefined);
+  assert.equal(await alone.locator('.cl').count(), 4); /* its recording plays, with nothing to load */ await alone.waitForFunction(() => document.getElementById('player').duration > 69); assert.equal(await alone.locator('#rec').count(), 0); assert.equal(await alone.locator('#pb.bare').count(), 0); /* its headings are all open */ assert.equal((await alone.innerText('#sw')).replace(/\s+/g, ' '), 'SaidWhere built by june-in-exile'); assert.equal(await alone.locator('#sw>svg').count(), 1); assert.equal(await alone.locator('#sw a').getAttribute('href'), 'https://github.com/june-in-exile'); assert.match(await alone.locator('link[rel=icon]').getAttribute('href'), /^data:image\/svg/); assert.equal(await alone.evaluate(() => window.hacked), undefined);
 
   assert.equal(await alone.locator('.cl .ck[aria-checked=true]').count(), 0);
   /* It has no bar, so its own settings switch between light and dark */
