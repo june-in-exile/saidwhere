@@ -20,7 +20,7 @@ const ICON = LOGO ? `<link rel="icon" href="data:image/svg+xml,${encodeURICompon
 export const adapted = () => viewer(read('template/template.html'), { logo: LOGO, icon: ICON });
 
 /* The same viewer as the skill's page template. Its build.py fills in the title and the data */
-export const forSkill = () => adapted().replace('<!DOCTYPE html>\n', '<!DOCTYPE html>\n<!-- Generated from the Saidwhere viewer. Changes made here are lost: make them in src/ or template/ and run "npm run build" -->\n');
+export const forSkill = () => adapted().replace('<!DOCTYPE html>\n', '<!DOCTYPE html>\n<!-- Generated from the SaidWhere viewer. Changes made here are lost: make them in src/ or template/ and run "npm run build" -->\n');
 
 export function build() {
   const template = adapted();

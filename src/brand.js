@@ -1,6 +1,6 @@
 /* The product name, the logo and the default colors. Change them here, then run `npm run build`.
    The logo is src/logo.svg: when that file exists, the build puts it beside the name and uses it as the tab icon. */
-export const NAME = 'Saidwhere';
+export const NAME = 'SaidWhere';
 /* Who made it: beside the name, here and on every page that is saved or made with the skill. A line leads to the author the way one leads from a point to its source.
    In a narrower window it is one small line, without the drawing. Where that stands is up to the page */
 const AUTHOR = 'june-in-exile';
