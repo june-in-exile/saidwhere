@@ -147,13 +147,13 @@ export function viewer(template, { logo = '', icon = '' } = {}) {
   sub('if(c.me)c.x=t.topic;else', 'if(c.me){c.x=t.topic;delete V[c.id]}else');
 
   /* Export */
-  sub('print window">PDF</button>', 'print window">PDF</button><button data-f="html" class="web" data-n="With Transcript" title="A page like this one, in a single file">HTML Page</button><button data-f="bare" class="web" data-n="Without Recording" hidden title="The same page, without the recording in it">HTML Page</button>');
+  sub('print window">PDF</button>', 'print window">PDF</button><button data-f="html" class="web">HTML Page</button>');
   /* Times that may be off are said to be so, here and in a page that was exported */
   sub('<div id="pe"></div></div>', '<div id="pe"></div><p id="drift" role="note" hidden></p></div>');
-  sub('#pe{display:flex;', '#drift{margin-top:8px;font-size:14px;line-height:19px;color:var(--mut)}#dm [data-f=bare][hidden]{display:none}#pe{display:flex;');
+  sub('#pe{display:flex;', '#drift{margin-top:8px;font-size:14px;line-height:19px;color:var(--mut)}#pe{display:flex;');
   sub("$('gb').onclick=", "if(D.timing){$('drift').textContent=D.timing==='earlier'?'This transcript was made from an earlier download of the episode. If its ads have changed since, the times may be off.':'This is the show’s own transcript. If ads were added to the audio, the times may be off.';$('drift').hidden=false}$('gb').onclick=");
   sub("$('gb').onclick=", "if($('sv'))$('sv').onclick=()=>{settings(false);window.saidwhere.services?.()};$('gb').onclick=");
-  sub("(only,f)=>f==='copy'?copy(only):", "(only,f)=>f==='html'||f==='bare'?window.saidwhere.save?.(only,f==='bare'):f==='copy'?copy(only):");
+  sub("(only,f)=>f==='copy'?copy(only):", "(only,f)=>f==='html'?window.saidwhere.save?.(only):f==='copy'?copy(only):");
   const note = part(h, /none=xo==='ok'&&!k;\$\('dn'\)\.textContent=none\?.*?;for\(/, 'the note in the export menu');
   sub(note, "z=C.filter(c=>c.f&&!done(c)&&say(c).trim()).length,none=xo==='ok'&&!k;$('dn').textContent=none?'Nothing is checked yet. Choose All to export every point.':xo==='ok'?`${k} checked of ${n} points`:`All ${n} points${z?`, ${z} still flagged`:''}${window.saidwhere.notice?.()||''}`;for(");
 
@@ -165,7 +165,7 @@ export function viewer(template, { logo = '', icon = '' } = {}) {
   sub('<div id="sp">', '<div id="tp" hidden><button id="trk" hidden aria-expanded="false" aria-controls="trm"></button><div id="trm" hidden></div></div><div id="sp">');
   sub("const B=$('pb');if(rk||", "const B=$('pb');B.classList.toggle('bare',!rk&&!$('player').src);if(rk||");
   /* The recording that plays is the one an exported page takes along */
-  sub("e=>{const f=e.target.files[0];if(!f)return;const p=$('player');if(p.src)URL.revokeObjectURL(p.src);p.src=URL.createObjectURL(f);", "async e=>{const L=[...e.target.files];if(!L.length)return;const p=$('player'),f=await tracks(L,p);$('pb').classList.remove('bare');const hb=document.querySelector('#dm [data-f=html]');if(hb){hb.dataset.n='With Recording';hb.nextElementSibling.hidden=false}");
+  sub("e=>{const f=e.target.files[0];if(!f)return;const p=$('player');if(p.src)URL.revokeObjectURL(p.src);p.src=URL.createObjectURL(f);", "async e=>{const L=[...e.target.files];if(!L.length)return;const p=$('player'),f=await tracks(L,p);$('pb').classList.remove('bare');");
   /* A page exported with its recording has it at the end, in base64. It plays as if it had been loaded by hand */
   sub('\npick(null);\n}</script>', "\n$('pb').classList.toggle('bare',!$('player').src);pick(null);\n" + TRACKS + REC + "}</script>");
   /* The timeline counts minutes, and says so */
