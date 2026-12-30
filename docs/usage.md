@@ -113,7 +113,7 @@ After **Stop** you can listen to it, and then:
 
 **Download** saves it as a file. Right after **Stop**, Chrome and Edge have it in the menu of the player (⋮) instead.
 
-The recording is written to this browser every second, unencrypted. After a reload or a crash it is listed again, up to the last second or so, and can be used, but not continued. Recordings go after 7 days, and the list shows the date. Once a recording has become a transcript, you find it under **Histories**, **Recordings**. Double-click its date there to give it a name, which a download has too. Leave the name empty to go back to the date. Deleting the meeting deletes it too, and **Delete All** deletes every recording. **Use for Playback** loads it for the meeting it belongs to.
+The recording is written to this browser every second, unencrypted. After a reload or a crash it is listed again, up to the last second or so, and can be used, but not continued. Recordings go after 7 days, and the list shows the date. Double-click the name of a recording, which is its date at first, to give it another, which a download has too. The icons beside it use, download and discard it. Once a recording has become a transcript, you find it under **Histories**, **Recordings**, where it can be renamed as well. Leave the name empty to go back to the date. Deleting the meeting deletes it too, and **Delete All** deletes every recording. **Use for Playback** loads it for the meeting it belongs to.
 
 While one tab works on a recording, other tabs don't show it and can't delete it. If the browser runs out of room, the page asks you to stop and download.
 

@@ -60,7 +60,7 @@ function paintMic() {
   show('record', mode === 'idle' && !ask || mode === 'file' || mode === 'shut'); $('record').disabled = mode !== 'idle' || !RECORDS || !!job;
   show('rback', ask); show('ralone', ask); $('rback').disabled = $('ralone').disabled = !!job; show('meter', runs()); show('rcancel', mic.state === 'requesting'); show('rpause', mic.state === 'recording'); show('rresume', mic.state === 'paused'); show('rstop', mic.state === 'recording' || mic.state === 'paused');
   show('rplay', mode === 'done'); show('ruse', mode === 'done' || mode === 'used' && !text); show('rdiscard', mode === 'done' || mode === 'used'); show('rsave', mode === 'used' || mode === 'done' && !PLAYER_SAVES); show('new2', text && (mode === 'used' || mode === 'shut')); show('live', runs());
-  const said = micWhy || (mode === 'used' ? own.name : !RECORDS ? 'This browser can’t record here. Add a file instead.' : mode === 'file' ? 'Remove the recording you added to record a new one' : mode === 'shut' ? 'Start a new meeting to record' : mic.state === 'requesting' ? mic.asks === 'screen' ? 'Waiting for the computer’s sound' : 'Waiting for the microphone' : { recording: 'Recording', paused: 'Paused' }[mic.state] ?? (mode === 'done' ? `Recorded ${tapeLine(shown)}` : ''));
+  const said = micWhy || (mode === 'used' ? own.title ?? own.name : !RECORDS ? 'This browser can’t record here. Add a file instead.' : mode === 'file' ? 'Remove the recording you added to record a new one' : mode === 'shut' ? 'Start a new meeting to record' : mic.state === 'requesting' ? mic.asks === 'screen' ? 'Waiting for the computer’s sound' : 'Waiting for the microphone' : { recording: 'Recording', paused: 'Paused' }[mic.state] ?? (mode === 'done' ? `Recorded ${tapeLine(shown)}` : ''));
   if ($('rstat').textContent !== said) $('rstat').textContent = said; $('rstat').classList.toggle('bad', !!micWhy && (mode === 'idle' && !ask || !!mic.lost && live()));
   micHint(); listTapes();
 }
@@ -131,13 +131,28 @@ async function bringBack(name) { await lookUp(); const t = tapes.find(t => t.nam
 /* Those that are not in the box above: what has no transcript yet, and the one that the transcript here was made from */
 let listed = '', listedKept = '';
 const aside = () => tapes.filter(t => t !== shown && t.file !== (have.recording ?? 0) && (!t.transcripts?.length || isFrom(t, nameFor(heardFor())) && !have.recording && !!have.transcript?.J.timed && !played.includes(t.file)));
+const blocked = () => busy() || !!have.recording || !!BOX.transcript.value.trim(), asideKey = () => JSON.stringify([aside().map(t => [t.id, t.transcripts, t.kept, t.title]), blocked()]);
 function listTapes() {
-  const L = aside(), off = busy() || !!have.recording || !!BOX.transcript.value.trim(), key = JSON.stringify([L.map(t => [t.id, t.transcripts, t.kept, t.title]), off]); if (key === listed) return; listed = key;
-  $('tapes').hidden = !L.length; $('tapes').replaceChildren(...L.map(t => {
-    const li = el('li'), again = !!t.transcripts?.length, id = li.dataset.id = t.id, name = `${again ? 'Recording' : 'Unsaved recording'}, ${tapeLabel(t)}`, use = el('button', again ? 'Use for Playback' : 'Use'), get = el('button', 'Download'), rid = el('button', 'Discard', 'rid'), text = el('span', name);
-    use.disabled = !again && off; use.onclick = () => again ? playTape(t) : useTape(t); get.onclick = () => saveTape(t); rid.onclick = () => discard(t, () => rowOf('tapes', id)?.querySelector('.rid')); text.append(el('small', t.kept ? ` kept until ${until(t)}` : ' only in this tab'));
-    for (const b of [rid, get, use]) b.setAttribute('aria-label', `${b.textContent} ${name}`); li.append(text, rid, get, use); return li;
-  }));
+  const L = aside(), key = asideKey(); if (naming || key === listed) return; listed = key;
+  $('tapes').hidden = !L.length; $('tapes').replaceChildren(...L.map(asideRow));
+}
+/* again: it has a transcript, so it is only there to listen to */
+function asideRow({ id, transcripts }) {
+  const again = !!transcripts?.length, [use, get, rid] = ['use', 'get', 'rid'].map(c => el('button', undefined, c)), row = () => tapes.find(t => t.id === id), press = f => () => { const t = row(); if (t) f(t) };
+  const draw = (t, writes) => {
+    const name = `the recording ${tapeLabel(t)}`, verb = again ? 'Use for Playback' : 'Use'; glyph(use, again ? 'play' : 'use', verb, `${verb}: ${name}`); glyph(get, 'get', 'Download', `Download ${name}`); glyph(rid, 'bin', 'Discard', `Discard ${name}`);
+    return [again ? 'Recording' : 'Unsaved recording', (writes || t.title) && tapeLine(t), keptFor(t)];
+  };
+  use.disabled = !again && blocked(); use.onclick = press(again ? playTape : useTape); get.onclick = press(saveTape); rid.onclick = press(t => discard(t, () => rowOf('tapes', id)?.querySelector('.rid')));
+  return tapeRow(id, 'tapes', draw, [use, get, rid]);
+}
+/* A recording in either list: its name, which a double click changes, what is known of it, and its buttons. draw: labels the buttons and gives the parts of the second line */
+const keptFor = t => t.kept ? `kept until ${until(t)}` : 'only in this tab';
+function tapeRow(id, list, draw, buttons) {
+  const li = el('li'), text = el('span', undefined, 'in'), b = el('b'), small = el('small'), row = () => tapes.find(t => t.id === id);
+  /* While the name is a field, what it stood for goes to the line below */
+  const paint = writes => { const t = row(); if (!t) return; b.textContent = tapeName(t); small.textContent = draw(t, writes).filter(Boolean).join(' · ') };
+  li.dataset.id = id; b.tabIndex = 0; b.setAttribute('role', 'button'); text.append(nameRow({ at: b, label: 'Recording name', now: () => { const t = row(); return t && { value: t.title ?? '', hint: tapeLine(t) } }, draw: paint, save: s => nameTape(id, s, list) }), small); li.append(text, ...buttons); return li;
 }
 /* Under Histories: the recordings that have become a transcript, which can be given a name */
 const tapeSize = t => { const n = t.bytes ?? t.file?.size ?? 0; return n < 1e6 ? `${Math.ceil(n / 1000)} kB` : `${(n / 1e6).toFixed(1)} MB` };
@@ -149,21 +164,22 @@ function listKept() {
   $('krec').hidden = !L.length; $('ktapes').replaceChildren(...L.map(keptRow));
 }
 function keptRow({ id }) {
-  const li = el('li'), text = el('span', undefined, 'in'), b = el('b'), small = el('small'), get = el('button', undefined, 'get'), rid = el('button', undefined, 'rid'), row = () => tapes.find(t => t.id === id);
-  /* While the name is a field, what it stood for goes to the line below */
-  const draw = writes => {
-    const t = row(); if (!t) return; b.textContent = tapeName(t); small.textContent = [(writes || t.title) && tapeLine(t), tapeSize(t), t.kept ? `kept until ${until(t)}` : 'only in this tab'].filter(Boolean).join(' · ');
+  const get = el('button', undefined, 'get'), rid = el('button', undefined, 'rid'), row = () => tapes.find(t => t.id === id);
+  const draw = (t, writes) => {
     glyph(get, 'get', 'Download', `Download the recording ${tapeLabel(t)}`); glyph(rid, 'bin', 'Delete', `Delete the recording ${tapeLabel(t)}`);
+    return [(writes || t.title) && tapeLine(t), tapeSize(t), keptFor(t)];
   };
   get.onclick = () => { const t = row(); if (t) saveTape(t) };
   rid.onclick = () => { const t = row(); if (t) sureTape(t, 'Delete', ridOf('ktapes', id), () => { const n = [...$('ktapes').children].indexOf(rowOf('ktapes', id)); dropTape(t); listMeetings(); nextRid('ktapes', Math.max(n, 0)) }) };
-  li.dataset.id = id; b.tabIndex = 0; b.setAttribute('role', 'button'); text.append(nameRow({ at: b, label: 'Recording name', now: () => { const t = row(); return t && { value: t.title ?? '', hint: tapeLine(t) } }, draw, save: s => nameTape(id, s) }), small); li.append(text, get, rid); return li;
+  return tapeRow(id, 'ktapes', draw, [get, rid]);
 }
-/* Without a name it is called by its date again */
-function nameTape(id, value) {
+/* Without a name it is called by its date again. list: where it was written. That row changes by itself, so its list isn't built anew and the focus stays */
+function nameTape(id, value, list) {
   const t = tapes.find(t => t.id === id), title = tidyName(value) || undefined; if (!t || title === t.title) return;
-  const call = title => { const same = listedKept === keptKey(); noted(id, { title }); if (same) listedKept = keptKey(); listTapes() }; call(title);
-  if (t.kept) shelf.note(id, { title }).catch(() => { noted(id, { title: t.title }); listTapes(); listKept(); tell('knote', 'The name could not be kept. Try again.', true) });
+  const above = list === 'tapes', same = above ? listed === asideKey() : listedKept === keptKey(); noted(id, { title });
+  if (same && above) listed = asideKey(); else if (same) listedKept = keptKey();
+  if (above) listKept(); else listTapes();
+  if (t.kept) shelf.note(id, { title }).catch(() => { noted(id, { title: t.title }); listTapes(); listKept(); tell($('meets').open ? 'knote' : 'anote', 'The name could not be kept. Try again.', true) });
 }
 /* A recording without a transcript is all there is of what was said */
 function sureTape(t, verb, back, f) {

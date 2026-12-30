@@ -108,7 +108,7 @@ textarea::placeholder,.fields input::placeholder{color:var(--mut);opacity:1}
 @media(max-width:640px){:is(#choose,#import,.file) .i{display:none}}#rplay{display:block;width:100%;height:36px}#choose,#import{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 11px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:14px;font-weight:600;cursor:pointer}#import:disabled{cursor:default}:is(#choose,#import:enabled):hover{border-color:var(--g)}
 #live{color:var(--err);border-color:var(--err);font-weight:650;font-variant-numeric:tabular-nums}#live span{white-space:pre}:not(.shut)>.head>.file:has(:disabled){opacity:.45;pointer-events:none}body:not(.opened) #live:not([hidden]){margin-left:auto}body:not(.opened) #live:not([hidden])+#old{margin-left:0}
 @media(min-width:641px){#tape[data-mode=idle]{gap:8px;overflow:auto}#tape[data-mode=idle] :is(.name,.why){display:none}#tape[data-mode=idle] #mic{display:contents}#tape[data-mode=idle] #rstat{order:-1}#tape[data-mode=idle] :is(#record,#choose,#import){box-sizing:border-box;flex:none;width:100%;max-width:230px;height:40px;gap:8px;font-size:14px}#tape[data-mode=idle] #record::before{margin:0}#tape:not([data-mode=idle]) :is(#choose,#import),#tape:is([data-mode=file],[data-mode=shut]) #mic,#tape:not([data-mode=file],[data-mode=shut],[data-mode=idle]) :is(.name,.why,.acts){display:none}}
-#tapes{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:8px}#tapes li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:8px 8px 8px 16px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:14px}#tapes span{flex:1 1 200px}#tapes small{color:var(--mut);font-size:13px}
+#tapes{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:8px}
 #stext,#ttext,#tape{height:224px}.two .note{position:relative;box-sizing:border-box;height:68px;margin:-69px 1px 1px;-webkit-line-clamp:3;padding:5px 14px 0;line-height:19px;pointer-events:none}.two .note:not(:empty){border-top:1px solid var(--line);border-bottom:4px solid transparent}
 .two textarea:has(+.note:not(:empty)){border-bottom:69px solid var(--field);outline:1px solid var(--line);outline-offset:-1px}.two textarea:has(+.note:not(:empty)):focus{outline:2px solid var(--g)}.two .over textarea:has(+.note:not(:empty)),.two .over:has(.note:not(:empty)) textarea{border-bottom-color:var(--field);outline-color:var(--gfill)}
 /* What went wrong can take a line more */
@@ -177,12 +177,12 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
 #models>*{padding:7px 10px;border-radius:6px;line-height:20px;overflow-wrap:anywhere}#models p{color:var(--mut)}#models p.bad{color:var(--err)}#models [role=option]{cursor:pointer}#models small{display:block;font-size:12px;line-height:16px;font-weight:400;color:var(--mut)}#models .at{background:var(--soft)}#models [aria-selected=true]{color:var(--g);font-weight:650}
 
 /* The meetings kept in this browser */
-#krec h3{margin:4px 0 8px;font-size:15px}:is(#kept,#ktapes){list-style:none;margin:0;padding:0;display:grid;gap:8px}:is(#kept,#ktapes) li{display:flex;align-items:center;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:4px}#kept li.at{border-color:var(--gfill)}
-#meets li .in{position:relative;flex:1;padding:6px 10px;border-radius:8px}#meets li :is(b,small){display:block}#meets li b{font-size:15px;line-height:21px;font-weight:650}#meets li small{font-size:13px;line-height:18px;color:var(--mut)}#ktapes b,#ktapes small{overflow-wrap:anywhere}#kept :is(b,small){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#krec h3{margin:4px 0 8px;font-size:15px}:is(#kept,#ktapes){list-style:none;margin:0;padding:0;display:grid;gap:8px}:is(#kept,#ktapes,#tapes) li{display:flex;align-items:center;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:4px}#kept li.at{border-color:var(--gfill)}
+:is(#meets,#tapes) li .in{position:relative;flex:1;padding:6px 10px;border-radius:8px}:is(#meets,#tapes) li :is(b,small){display:block}:is(#meets,#tapes) li b{font-size:15px;line-height:21px;font-weight:650}:is(#meets,#tapes) li small{font-size:13px;line-height:18px;color:var(--mut)}:is(#ktapes,#tapes) :is(b,small){overflow-wrap:anywhere}#kept :is(b,small){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* A meeting opens from its name. The press counts on the whole row */
 #kept .to{display:block;flex:0 1 auto;min-height:0;padding:0;border:0;border-radius:0;background:none;text-align:left}#kept .to::after{content:'';position:absolute;inset:0;border-radius:8px}#kept .in:has(.to:not([aria-disabled]):hover){background:var(--soft)}#kept .to:focus-visible{outline:none}#kept .to:focus-visible::after{outline:3px solid var(--g);outline-offset:1px}
 /* The name shows that it can be changed as the title of a summary does */
-.call{display:flex}.call b{position:relative;z-index:1;margin:-1px 0 -1px -6px;padding:1px 6px;border-radius:6px;user-select:none;-webkit-user-select:none;touch-action:manipulation}#ktapes b{cursor:default}#ktapes b:hover{background:var(--soft)}#kept b:hover{background:var(--line)}#ktapes b:focus-visible{outline-width:2px;outline-offset:0}
+.call{display:flex}.call b{position:relative;z-index:1;margin:-1px 0 -1px -6px;padding:1px 6px;border-radius:6px;user-select:none;-webkit-user-select:none;touch-action:manipulation}:is(#ktapes,#tapes) b{cursor:default}:is(#ktapes,#tapes) b:hover{background:var(--soft)}#kept b:hover{background:var(--line)}:is(#ktapes,#tapes) b:focus-visible{outline-width:2px;outline-offset:0}
 /* As high as the name it stands for, so the rows below stay where they are */
 .call input{position:relative;flex:1;height:28px;margin:-7px 0 0 -8px;padding:0 7px;font-size:16px;color:var(--ink);background:var(--field);border:1px solid color-mix(in srgb,var(--mut) 85%,var(--card));border-radius:8px}.call input:focus-visible{outline-width:2px;outline-offset:-1px}.call input::placeholder{color:var(--mut);opacity:1}
 .slim{display:none}
@@ -191,7 +191,7 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
 /* Asks before something is deleted */
 #sure{width:min(440px,calc(100vw - 32px))}#sure::backdrop{background:rgb(0 0 0/.35)}#sure .body{gap:8px}#sure h2{font-size:18px;line-height:25px;font-weight:700;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}#sure p{font-size:15px;line-height:22px;color:var(--mut)}#sure .go{display:flex;gap:10px}#sure .go button{min-width:104px}#syes,#syes:hover:enabled{background:var(--err);border-color:var(--err);color:light-dark(#fff,#2b0f0c)}
 #stay:not([hidden]){display:flex;gap:10px;align-items:flex-start;padding:2px 10px;cursor:pointer}#stay input{flex:none;width:18px;height:18px;margin:1px 0 0;accent-color:var(--gfill)}#stay b{display:block;font-size:15px;line-height:20px;font-weight:600}#stay small{display:block;font-size:14px;line-height:19px;color:var(--mut)}
-#meets>.info{flex:none;margin:0 16px 16px}#meets .go:has(#wipe[hidden]){display:none}#meets :is(.rid,.get){flex:none;width:36px;padding:0;border-color:transparent;background:none;color:var(--mut)}#meets :is(.rid,.get):hover{background:var(--soft);color:var(--ink)}#kept .none{border:0;background:none;padding:0;color:var(--mut)}
+#meets>.info{flex:none;margin:0 16px 16px}#meets .go:has(#wipe[hidden]){display:none}:is(#meets,#tapes) :is(.use,.rid,.get){flex:none;width:36px;padding:0;border-color:transparent;background:none;color:var(--mut)}:is(#meets,#tapes) :is(.use,.rid,.get):hover:enabled{background:var(--soft);color:var(--ink)}#kept .none{border:0;background:none;padding:0;color:var(--mut)}
 
 #result{flex:1;min-height:0;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);background:var(--bg)}
 #view{grid-area:1/1}#view iframe{display:block;width:100%;height:100%;border:0}
@@ -212,7 +212,7 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
   #input main>.go{position:fixed;z-index:4;left:0;right:0;bottom:0;flex-wrap:wrap;gap:6px 10px;margin:0;padding:6px 16px max(10px,env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
   #input :is(.file,button){min-height:44px}#stext,#tape{height:160px}#ttext{height:192px}.two{grid-template-columns:minmax(0,1fr);gap:10px}#rec::before{display:none}
   /* Cards that open from their name. The press counts on the whole row, with the icon */
-  #tape:has(#make:not([hidden])){height:auto;min-height:160px}#meets :is(.rid,.get),#sure .go button{min-height:44px}#meets :is(.rid,.get){width:44px}#meets li{gap:0}#meets li .in{padding-right:0}#recs,#pods{display:block}#podhas{text-align:center;font-size:14px;margin-top:8px}#podhas .row{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:8px}#podhas button,#import{min-height:44px}#import{width:100%}#pname{overflow-wrap:anywhere}#phint{color:var(--mut)}#pods:has(#podhas:not([hidden]) #pdrop:not([hidden])) #import{display:none}#pod{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;border:0;border-radius:0}#pod .body{flex:1}.plain,#input [data-slot]:not(.open) :is(.file,textarea,.note,#tape,#mic,#tapes,#import,#podhas){display:none}#input .two .panel{padding-block:4px}#input .two .open{padding-bottom:14px}
+  #tape:has(#make:not([hidden])){height:auto;min-height:160px}:is(#meets,#tapes) :is(.use,.rid,.get),#sure .go button{min-height:44px}:is(#meets,#tapes) :is(.use,.rid,.get){width:44px}:is(#meets,#tapes) li{gap:0}:is(#meets,#tapes) li .in{padding-right:0}#recs,#pods{display:block}#podhas{text-align:center;font-size:14px;margin-top:8px}#podhas .row{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:8px}#podhas button,#import{min-height:44px}#import{width:100%}#pname{overflow-wrap:anywhere}#phint{color:var(--mut)}#pods:has(#podhas:not([hidden]) #pdrop:not([hidden])) #import{display:none}#pod{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;border:0;border-radius:0}#pod .body{flex:1}.plain,#input [data-slot]:not(.open) :is(.file,textarea,.note,#tape,#mic,#tapes,#import,#podhas){display:none}#input .two .panel{padding-block:4px}#input .two .open{padding-bottom:14px}
   .head{position:relative;flex-wrap:wrap;margin:0}.head h2{flex:1 0 calc(100% - 48px)}.shut .head{opacity:1}
   #input .fold{display:flex;gap:10px;width:100%;min-height:50px;padding:0;border:0;border-radius:6px;background:none;justify-content:flex-start;font-size:17px;font-weight:700}.fold::before{content:'';position:absolute;inset:0 -14px auto;height:50px}
   .fold::after{content:'›';width:12px;flex:none;text-align:center;font-size:20px;line-height:1;font-weight:400;color:var(--mut)}.fold[aria-expanded=true]::after{transform:rotate(90deg)}
@@ -234,7 +234,7 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
 
 </style></head><body>
 <!-- The icons, drawn with the line of the element that uses them -->
-<svg hidden fill="none" stroke="currentColor"><symbol id="i-open" viewBox="0 0 24 24"><path d="M4 18.5v-13h5.5l2 2.5H18v3M4 18.5l3-7.5h14.5l-3 7.5z"/></symbol><symbol id="i-get" viewBox="0 0 24 24"><path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 19.5h14"/></symbol><symbol id="i-bin" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7M10.2 10.5v5.5M13.8 10.5v5.5"/></symbol><symbol id="i-wave" viewBox="0 0 24 24"><path d="M4 10v4M8 6.5v11M12 3.5v17M16 7.5v9M20 10v4"/></symbol><symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></symbol><symbol id="i-cam" viewBox="0 0 24 24"><rect x="3" y="6" width="12.5" height="12" rx="2.5"/><path d="M15.5 10.8L21 7.5v9l-5.5-3.3"/></symbol><symbol id="i-pod" viewBox="0 0 24 24"><circle cx="12" cy="10.5" r="2"/><path d="M8.2 14.3a5.4 5.4 0 1 1 7.6 0M6 17.2a9 9 0 1 1 12 0M12 14.5V21"/></symbol><symbol id="i-ai" viewBox="0 0 24 24"><path d="M10 6l1.7 4.3L16 12l-4.3 1.7L10 18l-1.7-4.3L4 12l4.3-1.7z"/><path d="M18.5 3v4M16.5 5h4M18.5 17v4M16.5 19h4"/></symbol><symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13.5a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7l-1.5 1.5M14 10.5a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7l1.5-1.5"/></symbol><symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15.5" r="4.7"/><path d="M11.4 12.1L20 3.5M16.5 7l3 3M13.8 9.7l2.2 2.2"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></symbol><symbol id="i-hid" viewBox="0 0 24 24"><path d="M9.8 5.8A9 9 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.8 3.5M6.3 7.2A16.5 16.5 0 0 0 2.5 12S6 18.5 12 18.5a9 9 0 0 0 4.4-1.2M10 10a2.8 2.8 0 0 0 4 4M4 4l16 16"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="M6.5 9.5l5.5 5.5 5.5-5.5"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.8"/><path d="M12 11v5M12 7.8v.1"/></symbol><symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3.5h8l4 4v13H6zM9 12h6M9 15.5h6"/></symbol><symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 4.5h14a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-7L7.5 20.5v-4H5A1.5 1.5 0 0 1 3.5 15V6A1.5 1.5 0 0 1 5 4.5zM8 9h8M8 12.5h5"/></symbol><symbol id="i-old" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5M4 4v4.5h4.5M12 7.8V12l3 2"/></symbol></svg>
+<svg hidden fill="none" stroke="currentColor"><symbol id="i-open" viewBox="0 0 24 24"><path d="M4 18.5v-13h5.5l2 2.5H18v3M4 18.5l3-7.5h14.5l-3 7.5z"/></symbol><symbol id="i-use" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></symbol><symbol id="i-get" viewBox="0 0 24 24"><path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 19.5h14"/></symbol><symbol id="i-bin" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7M10.2 10.5v5.5M13.8 10.5v5.5"/></symbol><symbol id="i-wave" viewBox="0 0 24 24"><path d="M4 10v4M8 6.5v11M12 3.5v17M16 7.5v9M20 10v4"/></symbol><symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></symbol><symbol id="i-cam" viewBox="0 0 24 24"><rect x="3" y="6" width="12.5" height="12" rx="2.5"/><path d="M15.5 10.8L21 7.5v9l-5.5-3.3"/></symbol><symbol id="i-pod" viewBox="0 0 24 24"><circle cx="12" cy="10.5" r="2"/><path d="M8.2 14.3a5.4 5.4 0 1 1 7.6 0M6 17.2a9 9 0 1 1 12 0M12 14.5V21"/></symbol><symbol id="i-ai" viewBox="0 0 24 24"><path d="M10 6l1.7 4.3L16 12l-4.3 1.7L10 18l-1.7-4.3L4 12l4.3-1.7z"/><path d="M18.5 3v4M16.5 5h4M18.5 17v4M16.5 19h4"/></symbol><symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13.5a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7l-1.5 1.5M14 10.5a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7l1.5-1.5"/></symbol><symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15.5" r="4.7"/><path d="M11.4 12.1L20 3.5M16.5 7l3 3M13.8 9.7l2.2 2.2"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></symbol><symbol id="i-hid" viewBox="0 0 24 24"><path d="M9.8 5.8A9 9 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.8 3.5M6.3 7.2A16.5 16.5 0 0 0 2.5 12S6 18.5 12 18.5a9 9 0 0 0 4.4-1.2M10 10a2.8 2.8 0 0 0 4 4M4 4l16 16"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="M6.5 9.5l5.5 5.5 5.5-5.5"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.8"/><path d="M12 11v5M12 7.8v.1"/></symbol><symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3.5h8l4 4v13H6zM9 12h6M9 15.5h6"/></symbol><symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 4.5h14a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-7L7.5 20.5v-4H5A1.5 1.5 0 0 1 3.5 15V6A1.5 1.5 0 0 1 5 4.5zM8 9h8M8 12.5h5"/></symbol><symbol id="i-old" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5M4 4v4.5h4.5M12 7.8V12l3 2"/></symbol></svg>
 <!-- One bar for every screen: the logo, the name and the light/dark button never move. The logo and the name lead to the home page, wherever this page is served from -->
 <header id="bar">
   <a id="home" href="./"><span id="logo" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><g fill="currentColor" opacity=".6"><rect x="2" y="28" width="10" height="18" rx="5"/><rect x="18" y="18" width="10" height="38" rx="5"/><rect x="52" y="24" width="10" height="26" rx="5"/></g><path fill="#DC6831" d="M40 2A9.5 9.5 0 0 1 45 19.6V57A5 5 0 0 1 35 57V19.6A9.5 9.5 0 0 1 40 2Z"/></svg></span><h1>SaidWhere</h1></a>
@@ -2227,7 +2227,7 @@ const nextRid = (list, n) => { const L = $(list).querySelectorAll('.rid'); (L[Ma
 const day = t => { const d = new Date(t), p = x => String(x).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}` };
 let loose = false;
 const loss = () => tight ? 'There is no room to keep the meeting you have now, so it would be lost. Delete an old one, or press again to go on without it.' : have.transcript ? 'The summary you added is not kept with a meeting yet and would be lost. Press again to go on without it.' : 'What is in the boxes now is not a meeting yet and would be lost. Press again to go on without it.';
-/* Buttons that are only an icon, in the two lists under Histories. What each does and to what is in its label */
+/* Buttons that are only an icon, in the lists of meetings and recordings. What each does and to what is in its label */
 const glyph = (b, icon, tip, label) => { b.innerHTML = `<svg class="i" aria-hidden="true"><use href="#i-${icon}"/></svg>`; b.dataset.tip = tip; b.setAttribute('aria-label', label); return b };
 /* naming: ends the name that is being written. While there is one, no list is built anew. owed: the meetings are to be listed after it. pressed: is a button of the mouse down? */
 let naming = null, owed = false, pressed = false;
@@ -2242,7 +2242,7 @@ function nameRow({ at, name = at, label, opens, now, draw, save }) {
     /* What is pressed next must not move away under the pointer, so the row changes back only after that */
     const end = (keeps, back = false) => {
       if (naming !== end) return; naming = null; if (keeps) save(i.value);
-      const close = () => { i.replaceWith(at); draw(false); if (back) at.focus(); if (owed && !naming) listMeetings(); else listKept() }; if (pressed && !back) addEventListener('pointerup', () => setTimeout(close), { once: true }); else close();
+      const close = () => { i.replaceWith(at); draw(false); if (back) at.focus(); if (owed && !naming) listMeetings(); else listKept(); listTapes() }; if (pressed && !back) addEventListener('pointerup', () => setTimeout(close), { once: true }); else close();
     };
     naming = end; draw(true); at.replaceWith(i); i.focus(); i.select();
     /* While characters are being put together, as for Chinese, these keys belong to that */
@@ -2439,7 +2439,7 @@ function paintMic() {
   show('record', mode === 'idle' && !ask || mode === 'file' || mode === 'shut'); $('record').disabled = mode !== 'idle' || !RECORDS || !!job;
   show('rback', ask); show('ralone', ask); $('rback').disabled = $('ralone').disabled = !!job; show('meter', runs()); show('rcancel', mic.state === 'requesting'); show('rpause', mic.state === 'recording'); show('rresume', mic.state === 'paused'); show('rstop', mic.state === 'recording' || mic.state === 'paused');
   show('rplay', mode === 'done'); show('ruse', mode === 'done' || mode === 'used' && !text); show('rdiscard', mode === 'done' || mode === 'used'); show('rsave', mode === 'used' || mode === 'done' && !PLAYER_SAVES); show('new2', text && (mode === 'used' || mode === 'shut')); show('live', runs());
-  const said = micWhy || (mode === 'used' ? own.name : !RECORDS ? 'This browser can’t record here. Add a file instead.' : mode === 'file' ? 'Remove the recording you added to record a new one' : mode === 'shut' ? 'Start a new meeting to record' : mic.state === 'requesting' ? mic.asks === 'screen' ? 'Waiting for the computer’s sound' : 'Waiting for the microphone' : { recording: 'Recording', paused: 'Paused' }[mic.state] ?? (mode === 'done' ? `Recorded ${tapeLine(shown)}` : ''));
+  const said = micWhy || (mode === 'used' ? own.title ?? own.name : !RECORDS ? 'This browser can’t record here. Add a file instead.' : mode === 'file' ? 'Remove the recording you added to record a new one' : mode === 'shut' ? 'Start a new meeting to record' : mic.state === 'requesting' ? mic.asks === 'screen' ? 'Waiting for the computer’s sound' : 'Waiting for the microphone' : { recording: 'Recording', paused: 'Paused' }[mic.state] ?? (mode === 'done' ? `Recorded ${tapeLine(shown)}` : ''));
   if ($('rstat').textContent !== said) $('rstat').textContent = said; $('rstat').classList.toggle('bad', !!micWhy && (mode === 'idle' && !ask || !!mic.lost && live()));
   micHint(); listTapes();
 }
@@ -2510,13 +2510,28 @@ async function bringBack(name) { await lookUp(); const t = tapes.find(t => t.nam
 /* Those that are not in the box above: what has no transcript yet, and the one that the transcript here was made from */
 let listed = '', listedKept = '';
 const aside = () => tapes.filter(t => t !== shown && t.file !== (have.recording ?? 0) && (!t.transcripts?.length || isFrom(t, nameFor(heardFor())) && !have.recording && !!have.transcript?.J.timed && !played.includes(t.file)));
+const blocked = () => busy() || !!have.recording || !!BOX.transcript.value.trim(), asideKey = () => JSON.stringify([aside().map(t => [t.id, t.transcripts, t.kept, t.title]), blocked()]);
 function listTapes() {
-  const L = aside(), off = busy() || !!have.recording || !!BOX.transcript.value.trim(), key = JSON.stringify([L.map(t => [t.id, t.transcripts, t.kept, t.title]), off]); if (key === listed) return; listed = key;
-  $('tapes').hidden = !L.length; $('tapes').replaceChildren(...L.map(t => {
-    const li = el('li'), again = !!t.transcripts?.length, id = li.dataset.id = t.id, name = `${again ? 'Recording' : 'Unsaved recording'}, ${tapeLabel(t)}`, use = el('button', again ? 'Use for Playback' : 'Use'), get = el('button', 'Download'), rid = el('button', 'Discard', 'rid'), text = el('span', name);
-    use.disabled = !again && off; use.onclick = () => again ? playTape(t) : useTape(t); get.onclick = () => saveTape(t); rid.onclick = () => discard(t, () => rowOf('tapes', id)?.querySelector('.rid')); text.append(el('small', t.kept ? ` kept until ${until(t)}` : ' only in this tab'));
-    for (const b of [rid, get, use]) b.setAttribute('aria-label', `${b.textContent} ${name}`); li.append(text, rid, get, use); return li;
-  }));
+  const L = aside(), key = asideKey(); if (naming || key === listed) return; listed = key;
+  $('tapes').hidden = !L.length; $('tapes').replaceChildren(...L.map(asideRow));
+}
+/* again: it has a transcript, so it is only there to listen to */
+function asideRow({ id, transcripts }) {
+  const again = !!transcripts?.length, [use, get, rid] = ['use', 'get', 'rid'].map(c => el('button', undefined, c)), row = () => tapes.find(t => t.id === id), press = f => () => { const t = row(); if (t) f(t) };
+  const draw = (t, writes) => {
+    const name = `the recording ${tapeLabel(t)}`, verb = again ? 'Use for Playback' : 'Use'; glyph(use, again ? 'play' : 'use', verb, `${verb}: ${name}`); glyph(get, 'get', 'Download', `Download ${name}`); glyph(rid, 'bin', 'Discard', `Discard ${name}`);
+    return [again ? 'Recording' : 'Unsaved recording', (writes || t.title) && tapeLine(t), keptFor(t)];
+  };
+  use.disabled = !again && blocked(); use.onclick = press(again ? playTape : useTape); get.onclick = press(saveTape); rid.onclick = press(t => discard(t, () => rowOf('tapes', id)?.querySelector('.rid')));
+  return tapeRow(id, 'tapes', draw, [use, get, rid]);
+}
+/* A recording in either list: its name, which a double click changes, what is known of it, and its buttons. draw: labels the buttons and gives the parts of the second line */
+const keptFor = t => t.kept ? `kept until ${until(t)}` : 'only in this tab';
+function tapeRow(id, list, draw, buttons) {
+  const li = el('li'), text = el('span', undefined, 'in'), b = el('b'), small = el('small'), row = () => tapes.find(t => t.id === id);
+  /* While the name is a field, what it stood for goes to the line below */
+  const paint = writes => { const t = row(); if (!t) return; b.textContent = tapeName(t); small.textContent = draw(t, writes).filter(Boolean).join(' · ') };
+  li.dataset.id = id; b.tabIndex = 0; b.setAttribute('role', 'button'); text.append(nameRow({ at: b, label: 'Recording name', now: () => { const t = row(); return t && { value: t.title ?? '', hint: tapeLine(t) } }, draw: paint, save: s => nameTape(id, s, list) }), small); li.append(text, ...buttons); return li;
 }
 /* Under Histories: the recordings that have become a transcript, which can be given a name */
 const tapeSize = t => { const n = t.bytes ?? t.file?.size ?? 0; return n < 1e6 ? `${Math.ceil(n / 1000)} kB` : `${(n / 1e6).toFixed(1)} MB` };
@@ -2528,21 +2543,22 @@ function listKept() {
   $('krec').hidden = !L.length; $('ktapes').replaceChildren(...L.map(keptRow));
 }
 function keptRow({ id }) {
-  const li = el('li'), text = el('span', undefined, 'in'), b = el('b'), small = el('small'), get = el('button', undefined, 'get'), rid = el('button', undefined, 'rid'), row = () => tapes.find(t => t.id === id);
-  /* While the name is a field, what it stood for goes to the line below */
-  const draw = writes => {
-    const t = row(); if (!t) return; b.textContent = tapeName(t); small.textContent = [(writes || t.title) && tapeLine(t), tapeSize(t), t.kept ? `kept until ${until(t)}` : 'only in this tab'].filter(Boolean).join(' · ');
+  const get = el('button', undefined, 'get'), rid = el('button', undefined, 'rid'), row = () => tapes.find(t => t.id === id);
+  const draw = (t, writes) => {
     glyph(get, 'get', 'Download', `Download the recording ${tapeLabel(t)}`); glyph(rid, 'bin', 'Delete', `Delete the recording ${tapeLabel(t)}`);
+    return [(writes || t.title) && tapeLine(t), tapeSize(t), keptFor(t)];
   };
   get.onclick = () => { const t = row(); if (t) saveTape(t) };
   rid.onclick = () => { const t = row(); if (t) sureTape(t, 'Delete', ridOf('ktapes', id), () => { const n = [...$('ktapes').children].indexOf(rowOf('ktapes', id)); dropTape(t); listMeetings(); nextRid('ktapes', Math.max(n, 0)) }) };
-  li.dataset.id = id; b.tabIndex = 0; b.setAttribute('role', 'button'); text.append(nameRow({ at: b, label: 'Recording name', now: () => { const t = row(); return t && { value: t.title ?? '', hint: tapeLine(t) } }, draw, save: s => nameTape(id, s) }), small); li.append(text, get, rid); return li;
+  return tapeRow(id, 'ktapes', draw, [get, rid]);
 }
-/* Without a name it is called by its date again */
-function nameTape(id, value) {
+/* Without a name it is called by its date again. list: where it was written. That row changes by itself, so its list isn't built anew and the focus stays */
+function nameTape(id, value, list) {
   const t = tapes.find(t => t.id === id), title = tidyName(value) || undefined; if (!t || title === t.title) return;
-  const call = title => { const same = listedKept === keptKey(); noted(id, { title }); if (same) listedKept = keptKey(); listTapes() }; call(title);
-  if (t.kept) shelf.note(id, { title }).catch(() => { noted(id, { title: t.title }); listTapes(); listKept(); tell('knote', 'The name could not be kept. Try again.', true) });
+  const above = list === 'tapes', same = above ? listed === asideKey() : listedKept === keptKey(); noted(id, { title });
+  if (same && above) listed = asideKey(); else if (same) listedKept = keptKey();
+  if (above) listKept(); else listTapes();
+  if (t.kept) shelf.note(id, { title }).catch(() => { noted(id, { title: t.title }); listTapes(); listKept(); tell($('meets').open ? 'knote' : 'anote', 'The name could not be kept. Try again.', true) });
 }
 /* A recording without a transcript is all there is of what was said */
 function sureTape(t, verb, back, f) {
