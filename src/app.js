@@ -791,7 +791,7 @@ const nextRid = (list, n) => { const L = $(list).querySelectorAll('.rid'); (L[Ma
 const day = t => { const d = new Date(t), p = x => String(x).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}` };
 let loose = false;
 const loss = () => tight ? 'There is no room to keep the meeting you have now, so it would be lost. Delete an old one, or press again to go on without it.' : have.transcript ? 'The summary you added is not kept with a meeting yet and would be lost. Press again to go on without it.' : 'What is in the boxes now is not a meeting yet and would be lost. Press again to go on without it.';
-/* Buttons that are only an icon, in the two lists under Histories. What each does and to what is in its label */
+/* Buttons that are only an icon, in the lists of meetings and recordings. What each does and to what is in its label */
 const glyph = (b, icon, tip, label) => { b.innerHTML = `<svg class="i" aria-hidden="true"><use href="#i-${icon}"/></svg>`; b.dataset.tip = tip; b.setAttribute('aria-label', label); return b };
 /* naming: ends the name that is being written. While there is one, no list is built anew. owed: the meetings are to be listed after it. pressed: is a button of the mouse down? */
 let naming = null, owed = false, pressed = false;
@@ -806,7 +806,7 @@ function nameRow({ at, name = at, label, opens, now, draw, save }) {
     /* What is pressed next must not move away under the pointer, so the row changes back only after that */
     const end = (keeps, back = false) => {
       if (naming !== end) return; naming = null; if (keeps) save(i.value);
-      const close = () => { i.replaceWith(at); draw(false); if (back) at.focus(); if (owed && !naming) listMeetings(); else listKept() }; if (pressed && !back) addEventListener('pointerup', () => setTimeout(close), { once: true }); else close();
+      const close = () => { i.replaceWith(at); draw(false); if (back) at.focus(); if (owed && !naming) listMeetings(); else listKept(); listTapes() }; if (pressed && !back) addEventListener('pointerup', () => setTimeout(close), { once: true }); else close();
     };
     naming = end; draw(true); at.replaceWith(i); i.focus(); i.select();
     /* While characters are being put together, as for Chinese, these keys belong to that */
