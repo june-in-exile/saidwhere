@@ -1,5 +1,7 @@
 /* Recordings kept in this browser, so that a reload or a crash doesn't lose them. IndexedDB has room for them, localStorage doesn't. tapes: what is known of each, parts: its sound in pieces, under [id, number] */
-export const DAYS = 7;
+export const DAYS = 7, MOST_DAYS = 30;
+/* How many days the reader wants, whatever is in the storage or was typed */
+export const daysOf = v => { const n = Math.round(Number(v)); return v === null || v === undefined || String(v).trim() === '' || !Number.isFinite(n) ? DAYS : Math.min(MOST_DAYS, Math.max(1, n)) };
 export const expired = (t, now) => t.expiresAt <= now;
 export const until = t => { const d = new Date(t.expiresAt); return `${'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[d.getMonth()]} ${d.getDate()}` };
 /* list: [number, sound] in any order. What comes after a gap can't be played */

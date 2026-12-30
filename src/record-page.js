@@ -67,6 +67,18 @@ function paintMic() {
 /* ---------- Kept in this browser, for a reload or a crash ---------- */
 /* Not from disk: there every other HTML file on the computer could read them. A tab that works on a recording holds its lock until the tab is closed, so no other tab shows or deletes it */
 const LOCK = 'saidwhere:rec:', shelf = RECORDS && !DISK && !DEMO && navigator.locks && window.indexedDB ? tapeStore(indexedDB) : null;
+/* How long a recording is kept, under Settings. More days count for those that are here already, too. Fewer count only for new ones, so that nothing goes without being asked about */
+const KEEP_DAYS = 'saidwhere:days', keepDays = () => daysOf(store.get(KEEP_DAYS)), lastsUntil = t => t.startedAt + keepDays() * 864e5;
+const DAYS_HINT = $('dayshint').textContent; $('keeps').hidden = !shelf; $('days').max = MOST_DAYS; $('days').value = keepDays();
+$('days').onchange = e => {
+  const v = e.target.value.trim(); if (v) store.set(KEEP_DAYS, String(daysOf(v))); e.target.value = keepDays(); const n = Number(v); $('dayshint').textContent = v && n > MOST_DAYS ? `${MOST_DAYS} days is the most.` : v && n < 1 ? '1 day is the least.' : DAYS_HINT; if (!v) return;
+  longer(); listTapes(); listKept();
+};
+$('gear').addEventListener('click', () => { $('dayshint').textContent = DAYS_HINT });
+/* Also called whenever the recordings are looked up: the days may have been changed in another tab, or while another tab had the recording */
+function longer() {
+  for (const t of tapes.filter(t => t.kept && lastsUntil(t) > t.expiresAt)) { const expiresAt = lastsUntil(t); noted(t.id, { expiresAt }); shelf.note(t.id, { expiresAt }).catch(() => { noted(t.id, { expiresAt: t.expiresAt }); listTapes(); listKept() }) }
+}
 const holds = new Map(), gone = new Set(), LOST = 'This recording can’t be read any more.', TAKEN = 'This recording is in use in another tab.';
 /* writing: everything that is still being written, one after the other. failing: the recording that found no room */
 let writing = Promise.resolve(), failing = '', amount = 0;
@@ -76,25 +88,25 @@ const askLock = id => new Promise(ok => { navigator.locks.request(LOCK + id, { i
 const letGo = id => { holds.get(id)?.(); holds.delete(id) };
 function keepPart(tape, n, sound) {
   if (!shelf) return;
-  amount = (n ? amount : 0) + sound.size; const t = { ...tape, bytes: amount, expiresAt: tape.startedAt + DAYS * 864e5 };
+  amount = (n ? amount : 0) + sound.size; const t = { ...tape, bytes: amount, expiresAt: lastsUntil(tape) };
   writing = writing.then(async () => { if (gone.has(t.id) || failing === t.id) return; if (!n) await claim(t.id); await shelf.part(t, n, await sound.arrayBuffer()) }).catch(() => { failing = t.id; micHint() });
 }
 /* Finished: now its length is known. Only when all of it is written is it safe to leave the page */
 function keptAll(tape) {
   if (!shelf) return;
-  const more = { length: tape.length, bytes: tape.file.size, expiresAt: tape.startedAt + DAYS * 864e5 };
+  const more = { length: tape.length, bytes: tape.file.size, expiresAt: lastsUntil(tape) };
   writing = writing.then(async () => { if (gone.has(tape.id) || failing === tape.id) return; const { transcripts, downloadedAt, title } = tapes.find(t => t.id === tape.id) ?? {}; await shelf.note(tape.id, { ...more, transcripts, downloadedAt, title }); noted(tape.id, { ...more, kept: true }); ready() }).catch(() => { failing = tape.id; micHint() });
 }
 /* What is there now, without what another tab works on. The one being recorded is not in the list yet */
 async function lookUp() {
   if (!shelf) return false;
   let L, held; try { await writing; L = await shelf.list(); held = new Set((await navigator.locks.query()).held.map(l => l.name)) } catch (e) { return false }
-  const others = L.filter(t => !holds.has(t.id) && held.has(LOCK + t.id)), here = L.filter(t => !holds.has(t.id) && !held.has(LOCK + t.id) && !gone.has(t.id)), old = here.filter(t => expired(t, Date.now()));
+  const others = L.filter(t => !holds.has(t.id) && held.has(LOCK + t.id)), here = L.filter(t => !holds.has(t.id) && !held.has(LOCK + t.id) && !gone.has(t.id)), old = here.filter(t => expired(t, Date.now()) && !(lastsUntil(t) > Date.now()));
   for (const t of old) if (await claim(t.id)) { await shelf.drop(t.id).catch(() => { }); letGo(t.id) }
   const now = here.filter(t => !old.includes(t) && !holds.has(t.id) && !gone.has(t.id)), files = new Map(tapes.map(t => [t.id, t.file]));
   tapes = [...tapes.filter(t => !t.kept || holds.has(t.id)), ...now.map(t => ({ ...t, kept: true, file: files.get(t.id) }))].sort((a, b) => a.startedAt - b.startedAt);
   /* Not ready(): this runs by itself, and a message that was just given stays */
-  states(); paintMic(); if ($('meets').open) listKept(); return others.length > 0;
+  if (document.activeElement !== $('days')) $('days').value = keepDays(); longer(); states(); paintMic(); if ($('meets').open) listKept(); return others.length > 0;
 }
 /* The file of a recording, null when it is gone */
 async function fileFor(t) {
@@ -115,11 +127,13 @@ const ELSEWHERE = 'A recording that is in use in another tab is still there. Dis
 async function heldOf(id) { const held = new Set((await navigator.locks.query()).held.map(l => l.name)); return (await shelf.list()).some(t => isFrom(t, id) && !holds.has(t.id) && held.has(LOCK + t.id)) }
 /* What the other meetings were made from. but: the id of one that is about to be deleted */
 const needed = (m, but) => { const left = new Set(meetings().filter(([id]) => id !== but).map(([, o]) => madeFrom(o)).filter(Boolean)), now = heardFor(); if (now && nameFor(now) !== madeFrom(m)) left.add(nameFor(now)); return left };
-/* The meeting is deleted, and with it its recording, unless another meeting was made from the same one */
+/* The recordings that only this meeting was made from. Once it is deleted, the reader says whether they go too. No answer keeps them */
 const goesWith = (m, but) => { const id = madeFrom(m), left = needed(m, but); return tapes.filter(t => isFrom(t, id) && !t.transcripts.some(x => left.has(x))) };
-function dropWith(m) {
-  const id = madeFrom(m), left = needed(m); for (const t of goesWith(m)) dropTape(t);
-  if (shelf && id && !left.has(id)) heldOf(id).then(held => { if (held) tell('knote', ELSEWHERE, 'warn') }, () => { });
+function sureWith(m, goes, next) {
+  const id = madeFrom(m), elsewhere = () => { if (shelf && id && !needed(m).has(id)) heldOf(id).then(held => { if (held) tell('knote', ELSEWHERE, 'warn') }, () => { }) }; elsewhere();
+  if (!goes.length) return;
+  const one = goes.length === 1, [t] = goes, [its, them] = one ? ['its recording', 'it'] : ['its recordings', 'them'], ids = goes.map(t => t.id);
+  sure(`Delete ${its} too?`, `The meeting is deleted. ${one ? `Its recording, ${tapeLabel(t)}, stays` : `Its ${goes.length} recordings stay`} under Recordings ${t.kept ? `until ${until(t)}` : 'until you close this tab'} if you keep ${them}. Deleting ${them} can’t be undone.`, one ? 'Delete Recording' : 'Delete Recordings', next, () => { for (const t of tapes.filter(t => ids.includes(t.id))) dropTape(t); listMeetings(); next(); elsewhere() }, one ? 'Keep Recording' : 'Keep Recordings');
 }
 async function dropAll() {
   await lookUp(); for (const t of tapes) dropTape(t); listKept(); await writing;
@@ -131,7 +145,7 @@ async function bringBack(name) { await lookUp(); const t = tapes.find(t => t.nam
 /* Those that are not in the box above: what has no transcript yet, and the one that the transcript here was made from */
 let listed = '', listedKept = '';
 const aside = () => tapes.filter(t => t !== shown && t.file !== (have.recording ?? 0) && (!t.transcripts?.length || isFrom(t, nameFor(heardFor())) && !have.recording && !!have.transcript?.J.timed && !played.includes(t.file)));
-const blocked = () => busy() || !!have.recording || !!BOX.transcript.value.trim(), asideKey = () => JSON.stringify([aside().map(t => [t.id, t.transcripts, t.kept, t.title]), blocked()]);
+const blocked = () => busy() || !!have.recording || !!BOX.transcript.value.trim(), asideKey = () => JSON.stringify([aside().map(t => [t.id, t.transcripts, t.kept, t.title, t.expiresAt]), blocked()]);
 function listTapes() {
   const L = aside(), key = asideKey(); if (naming || key === listed) return; listed = key;
   $('tapes').hidden = !L.length; $('tapes').replaceChildren(...L.map(asideRow));
@@ -156,7 +170,7 @@ function tapeRow(id, list, draw, buttons) {
 }
 /* Under Histories: the recordings that have become a transcript, which can be given a name */
 const tapeSize = t => { const n = t.bytes ?? t.file?.size ?? 0; return n < 1e6 ? `${Math.ceil(n / 1000)} kB` : `${(n / 1e6).toFixed(1)} MB` };
-const finished = () => tapes.filter(t => t.transcripts?.length), keptKey = () => JSON.stringify(finished().map(t => [t.id, t.kept, tapeSize(t), t.title]));
+const finished = () => tapes.filter(t => t.transcripts?.length), keptKey = () => JSON.stringify(finished().map(t => [t.id, t.kept, tapeSize(t), t.title, t.expiresAt]));
 function listKept() {
   const L = finished(), key = keptKey(); $('wipe').hidden = !tapes.length && !meetings().length;
   /* Built anew only when it is another list, so the focus stays where it is, and never while a name is written */
