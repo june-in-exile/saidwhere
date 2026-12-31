@@ -1410,7 +1410,8 @@ async function outline(url, browser) {
   for (const [f, says] of [['subtitles.srt', 'Click to hear this moment'], ['plain.txt', 'Click to find it in the transcript']]) {
     const c = await browser.newContext(), t = await c.newPage(), S = parseTranscript(file('test/fixtures/' + f).toString()); await t.setContent(build(adapted(), check(S, { conclusion: [], actions: [], summary: [{ topic: 'One', claims: [{ text: 'A', cites: S.segments.slice(0, 2).map(s => [s.id, s.text]) }] }] }, { title: 'Tips', when: '', key: 'tips' }).data));
     const q = t.locator('.cl.on .q'), tips = () => q.evaluateAll(l => l.map(e => e.title || e.dataset.tip)); await t.locator('.cl .h').first().click(); assert.deepEqual(await tips(), [says, says]);
-    await q.first().locator('span').last().click(); assert.deepEqual(await tips(), ['Press Delete to remove this source', says]);
+    /* The pointer goes away first: what it is on has no title, see tips.js */
+    await q.first().locator('span').last().click(); await t.mouse.move(2, 2); assert.deepEqual(await tips(), ['Press Delete to remove this source', says]);
     /* The + at the end of the list says that it adds a heading */
     await t.keyboard.press('Escape'); await t.keyboard.press('Escape'); await t.getByRole('button', { name: 'New Heading', exact: true }).click(); assert.equal(await t.locator('.top.big #tn').count(), 1); await c.close() }
   /* On a phone the buttons of a long heading go below it, not over each other or out of sight */
