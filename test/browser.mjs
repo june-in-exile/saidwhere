@@ -243,11 +243,12 @@ async function flow(url, browser, tmp) {
   for (let i = 0; i < 2; i++) await p.keyboard.press('ControlOrMeta+Shift+z'); assert.equal(await v.locator('.cl').count(), 3, 'redo from the bar'); await p.evaluate(() => document.getElementById('set').showModal()); await p.locator('#set .x').focus(); await p.keyboard.press('ControlOrMeta+z'); assert.equal(await v.locator('.cl').count(), 3, 'not behind a window'); await p.keyboard.press('Escape');
   await p.locator('#out').focus(); for (let i = 0; i < 2; i++) await p.keyboard.press('ControlOrMeta+z'); assert.equal(await v.locator('.cl').count(), 4, 'undo from the bar');
 
-  /* Reload, the same as files, without a recording: the title is back and so are the ticks. Another title keeps them too */
+  /* Reload, the same as files: the recording that was added comes back with them, the title is back and so are the ticks. Another title keeps them too */
   await restart(p); await pick('transcript', fx('subtitles.srt')); await says('tnote', /subtitles\.srt, 5 sentences/); await pick('transcript', fx('claims/subtitles.json')); await says('anote', /3 points/); /* also when it is chosen as the transcript */ await says('tnote', /subtitles\.srt, 5/);
   assert.deepEqual([await p.inputValue('#title'), await p.inputValue('#when')], ['Launch <img src=x onerror=top.hacked=1> $&', '2026-01-05 09:30']);
   await p.click('#go'); await opened(); assert.match(await v.locator('#prog').innerText(), /1 \/ 3/);
-  assert.equal(await p.evaluate(() => document.querySelector('#view iframe').contentDocument.getElementById('player').src), '');
+  /* From disk no recording is kept */
+  if (url.startsWith('http')) await p.waitForFunction(() => document.querySelector('#view iframe').contentDocument.getElementById('player').duration > 69); else assert.equal(await p.evaluate(() => document.querySelector('#view iframe').contentDocument.getElementById('player').src), '');
   await p.click('#back'); await know(p, 'title', 'Another title'); await p.click('#go'); await opened(); assert.match(await v.locator('#prog').innerText(), /1 \/ 3/);
 
   /* One kind of tooltip everywhere, also on a disabled button, and none of the browser's own beside it */
