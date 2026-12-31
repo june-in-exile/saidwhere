@@ -24,7 +24,7 @@ The last transcript, with its summary, comes back when you open the page again. 
 
 ## Without an API key
 
-On the [hosted copy](https://saidwhere.vercel.app), **Said Where?** offers two ways when you haven't filled in a service yet:
+On the [hosted copy](https://saidwhere.xyz), **Said Where?** offers two ways when you haven't filled in a service yet:
 
 - **API Key**, recommended, opens the settings.
 - **Free Code** is for a code you were given. It works for a limited number of uses a day, and the window shows how many are left with the code you enter. The page remembers the last code you entered. One that is refused stays in the box, so you can correct it, until you close the window.
@@ -63,7 +63,7 @@ A transcript without times can only be read aloud: click a sentence, a source un
 
 ## Cutting the recording
 
-**Cut Audio** is a page of its own, at [/cut](https://saidwhere.vercel.app/cut), that turns a long recording into a shorter one by its transcript. Choose a recording there and Speech to Text makes the transcript. No summary is made. Or open it from the input screen: the **Cut Audio** button beside Start Here, or **Cut Audio** under Recording once the transcript has times. It then goes on with what is there. Recordings that are still kept in this browser are listed on the page, those you made and those you added: one with a transcript opens at once, the others are transcribed first. A transcript you choose under **History** brings its recording along if that is still kept.
+**Cut Audio** is a page of its own, at [/cut](https://saidwhere.xyz/cut), that turns a long recording into a shorter one by its transcript. Choose a recording there and Speech to Text makes the transcript. No summary is made. Or open it from the input screen: the **Cut Audio** button beside Start Here, or **Cut Audio** under Recording once the transcript has times. It then goes on with what is there. Recordings that are still kept in this browser are listed on the page, those you made and those you added: one with a transcript opens at once, the others are transcribed first. A transcript you choose under **History** brings its recording along if that is still kept.
 
 Click a sentence to play from there. That never changes anything. Space plays and pauses, wherever you clicked last.
 

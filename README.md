@@ -2,7 +2,7 @@
 
 See where each point of a summary was said.
 
-**[Open SaidWhere](https://saidwhere.vercel.app)** | [20-second introduction](https://saidwhere.vercel.app/intro) | [Live demo](https://saidwhere.vercel.app/demo)
+**[Open SaidWhere](https://saidwhere.xyz)** | [20-second introduction](https://saidwhere.xyz/intro) | [Live demo](https://saidwhere.xyz/demo)
 
 ## Why
 
@@ -14,11 +14,11 @@ An AI can sum up a meeting, a podcast or a lecture in a minute, but finding out 
 
 ![The summary screen for the demo, a Senate hearing with Nvidia CEO Jensen Huang. On the left, a point about when Huang learned of an investigation is open, with its two sources, at 49:04 and 49:28, and a flag saying the two dates disagree. Lines lead from each source to the same sentences, highlighted, in the transcript on the right.](docs/summary-screen.png)
 
-The summary is on the left, the transcript on the right, and lines lead from each point to its sources. This is the [demo](https://saidwhere.vercel.app/demo), a real three-hour Senate hearing with its recording. It opens without any setup.
+The summary is on the left, the transcript on the right, and lines lead from each point to its sources. This is the [demo](https://saidwhere.xyz/demo), a real three-hour Senate hearing with its recording. It opens without any setup.
 
 ## How to use it
 
-1. **Open [saidwhere.vercel.app](https://saidwhere.vercel.app)** and add a recording or a transcript, record a meeting there, also an online one with everyone's voice in it, or import a podcast. If you already have a summary, add it too. Otherwise AI writes one.
+1. **Open [saidwhere.xyz](https://saidwhere.xyz)** and add a recording or a transcript, record a meeting there, also an online one with everyone's voice in it, or import a podcast. If you already have a summary, add it too. Otherwise AI writes one.
 2. **Press Said Where?**, and choose your own [AI service](docs/ai-services.md) with an API key, or a free code if you have one.
 3. **Go through the points.** Click one to see and hear where it was said, correct it if needed, and tick it when it is right. The title, the date and the attendees can be changed there too.
 
@@ -28,7 +28,7 @@ SaidWhere doesn't decide whether a summary is right. It puts the evidence beside
 
 ## Cut a recording by its transcript
 
-[Cut Audio](https://saidwhere.vercel.app/cut) makes a long recording shorter without a sound editor. Delete a sentence from the transcript and it is gone from the sound too. You can also mute sentences or drag them into another order, one at a time or a whole section, then save the result as a WAV file. The recording itself is never changed, and cutting sends nothing anywhere. Only making a transcript, when the recording has none yet, needs a speech-to-text service or a free code.
+[Cut Audio](https://saidwhere.xyz/cut) makes a long recording shorter without a sound editor. Delete a sentence from the transcript and it is gone from the sound too. You can also mute sentences or drag them into another order, one at a time or a whole section, then save the result as a WAV file. The recording itself is never changed, and cutting sends nothing anywhere. Only making a transcript, when the recording has none yet, needs a speech-to-text service or a free code.
 
 [Cutting the recording](docs/usage.md#cutting-the-recording) has the details and the keyboard shortcuts.
 
