@@ -11,7 +11,7 @@ npm test
 - `src/cards.js` has what the closed cards of the input screen say on a phone.
 - `src/recorder.js` records the microphone and the computer's sound, `src/tape-store.js` keeps the recordings in IndexedDB, and `src/record-page.js` is what the page shows of them.
 - `src/podcast.js` reads links, feeds and the transcripts of podcasts, and `src/podcast-page.js` is the window that imports an episode.
-- `src/edit.js` works out which pieces of a recording are left when sentences are removed or moved, and joins them. `src/cut-page.js` is the page for it, Cut Audio. It is `index.html` under another address, `/cut`, or `#cut` when opened from disk.
+- `src/edit.js` works out which pieces of a recording are left when sentences are deleted, muted or moved, and joins them. `src/cut-page.js` is the page for it, Cut Audio. It is `index.html` under another address, `/cut`, or `#cut` when opened from disk.
 - `src/tips.js` draws the tooltips, the same ones in both.
 - `src/viewer.js` holds the changes the build makes to the viewer.
 - `src/brand.js` holds the name and the default colors, `src/logo.svg` the logo.
@@ -25,6 +25,8 @@ SAIDWHERE_SKILL=1 npm test
 
 # The whole flow in a real Chrome
 PLAYWRIGHT=/path/to/node_modules/playwright-core npm run test:browser
+# It opens many Chromes at once. If they time out, run a few parts of the main one at a time
+PLAYWRIGHT=/path/to/node_modules/playwright-core ONLY=lengths,flow node test/browser.mjs
 
 # Whether the tests notice mistakes: puts one small mistake after another into src/ and lists those that no test noticed.
 # All of it takes about nine minutes. A file or some of its lines are faster
