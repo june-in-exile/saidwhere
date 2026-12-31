@@ -79,6 +79,8 @@ async function keys() {
 /* Sentences that share a whole second: a muted one among them still plays from there, and not the start of the recording */
 async function whole() {
   const t = await open(), { p, row, press } = t; await p.goto(url); await t.fill([0, 3, 3, 3, 3, 6].map((s, i) => `[00:0${s}] Ann: ${WORDS[i]}`).join('\n')); await p.setInputFiles('#ctwo', rec); await t.ready(); await row(2).locator('.hush').click(); await press(2); assert.equal(await t.said('cplay'), 'Pause'); assert.match(await t.said('ctime'), /^0:0[34]/); await p.waitForTimeout(500); assert.equal(await t.said('cplay'), 'Pause');
+  /* Nothing is heard after it either: it ends all the same */
+  await p.click('#cplay'); for (const i of [4, 5]) await row(i).locator('.hush').click(); await press(2); assert.equal(await t.said('cplay'), 'Pause'); assert.match(await t.said('ctime'), /^0:0[34]/); await p.click('#cplay'); await t.stopped();
 }
 async function sections(viewport, name) {
   const t = await open(viewport), { p, row, said, ready, press, gone, muted, picked } = t; await p.goto(url); if (viewport.width < 600) { await p.click('[data-slot=transcript] .fold') } await p.fill('#ttext', vtt); await p.click('#tocut a'); await p.setInputFiles('#ctwo', rec); await ready();
