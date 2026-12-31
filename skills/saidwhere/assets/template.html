@@ -80,7 +80,7 @@ svg{width:100%;height:100%;display:block}#map{cursor:grab;touch-action:none}#map
 .q.cur{box-shadow:inset 0 0 0 2px var(--gfill)}
 time,.t{font-variant-numeric:tabular-nums;font-size:13px;color:var(--g);font-weight:650;white-space:nowrap;flex:none}
 .warn{background:var(--pbg);color:var(--p);border-radius:8px;padding:7px 10px;font-size:14px;margin:0}
-#fx{width:100%;margin:-6px 0 -2px -11px;outline:none;font:inherit;font-size:16px;line-height:1.5;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:5px 10px;min-height:38px;border-color:var(--gfill);resize:none;field-sizing:content}.bd{flex:none;display:flex;align-items:center;justify-content:flex-end;min-width:22px;height:1.6em}[hidden]{display:none!important}
+#fx{width:100%;margin:-6px 0 -2px -11px;outline:none;font:inherit;font-size:16px;line-height:1.5;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:5px 10px;min-height:38px;border-color:var(--gfill);resize:none;field-sizing:content}#sx{display:block;box-sizing:border-box;width:calc(100% + 22px);margin:-6px -11px;outline:none;font:inherit;line-height:inherit;color:var(--ink);background:var(--card);border:1px solid var(--gfill);border-radius:8px;padding:5px 10px;resize:none;field-sizing:content;cursor:text}.who+#sx{margin-top:2px}@media(hover:none){#sx{font-size:16px}}.bd{flex:none;display:flex;align-items:center;justify-content:flex-end;min-width:22px;height:1.6em}[hidden]{display:none!important}
 .act{display:flex;flex-wrap:wrap;gap:7px;font-size:14px}.act button{background:var(--card)}.act button[aria-pressed=true]{background:var(--mk)}
 .bar{position:sticky;top:0;background:var(--bg);z-index:2;padding:9px 0;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px}
 #lw{display:flex;flex-direction:column;min-height:0}#list{flex:1;min-height:0}.bar.lb{position:relative;z-index:3;margin-left:34px;justify-content:flex-end;gap:12px;flex:none}
@@ -88,7 +88,7 @@ time,.t{font-variant-numeric:tabular-nums;font-size:13px;color:var(--g);font-wei
 .s{display:grid;grid-template-columns:62px minmax(0,1fr);gap:8px;padding:6px 6px;border-radius:5px;font-size:15px;scroll-margin:120px}
 .s .t{background:none;border:0;padding:0;min-height:0;text-align:left;color:var(--mut);font-weight:500;align-self:start;line-height:1.6;white-space:normal}
 .s .t:hover{color:var(--g);text-decoration:underline}
-.s p{margin:0;overflow-wrap:anywhere}.s.c p,.pl .s p{cursor:pointer}.pl .s:not(.on):hover{background:var(--soft)}
+.s p{margin:0;overflow-wrap:anywhere;touch-action:manipulation}.s.c p,.pl .s p{cursor:pointer}.pl .s:not(.on):hover{background:var(--soft)}
 .s.c .t{color:var(--g);font-weight:700}
 .s.now{box-shadow:inset 3px 0 var(--gfill)}.s.now .t{color:var(--g);font-weight:700}
 .s.on{background:var(--gbg)}.s.tw{background:var(--soft)}.s.tw p::before{content:"Other track: ";color:var(--mut);font-size:13px}
@@ -171,7 +171,7 @@ header:has(:is(#gl,#dm,#kl):not([hidden])){z-index:19}:is(#gl,#kl){max-height:ca
 <script>{
 const D=/*DATA*/null;
 const $=i=>document.getElementById(i),E=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const S=D.seg.map(a=>({id:a[0],t:a[1],ap:a[2],w:a[3],x:a[4],tw:a[5],p:a[7]})),by={};S.forEach(s=>by[s.id]=s);
+const S=D.seg.map(a=>({id:a[0],t:a[1],ap:a[2],w:a[3],x:a[4],x0:a[4],tw:a[5],p:a[7]})),by={};S.forEach(s=>by[s.id]=s);
 const T=t=>{const h=t/3600|0,m=(t%3600)/60|0,s=String(t%60).padStart(2,'0');return h?`${h}:${String(m).padStart(2,'0')}:${s}`:`${m}:${s}`};
 /* The interface is in English; content (summary, transcript, copied minutes) stays in its own language */
 const CX=D.top.map(t=>t.topic+t.claims.map(c=>c.x).join('')).join(''),CL=/[\u3040-\u30ff]/.test(CX)?'ja':/[\u4e00-\u9fff]/.test(CX)?'zh-Hant':'en';for(const i of['hd','list','seg','dg','um'])$(i).lang=CL;
@@ -188,7 +188,21 @@ const bin=()=>window.frameElement?.bin?.()||localStorage,got=k=>{try{return JSON
   return obj(V) ? Object.fromEntries(Object.entries(V).filter(([, v]) => ['string', 'number'].includes(typeof v) || obj(v) && ['undefined', 'string'].includes(typeof v.fix))) : null;
 },KEY=D.key,SIG=(s=>{let h=0;for(let i=0;i<s.length;i++)h=h*31+s.charCodeAt(i)|0;return s.length+'.'+h})(JSON.stringify(D.top,(k,v)=>k==='l'?undefined:v)),DOC=KEY+':doc:'+SIG;
 /* Sources always go by time, and by position within the same sentence */
-const byTime=([a,p],[b,q])=>by[a].t-by[b].t||a-b||by[a].x.indexOf(p)-by[b].x.indexOf(q);
+const spotOf=(s,q)=>{const k=s.x0.indexOf(q);return k<0?s.x.indexOf(q):k},byTime=([a,p],[b,q])=>by[a].t-by[b].t||a-b||spotOf(by[a],p)-spotOf(by[b],q);
+/* The reader can correct a sentence of the transcript. A source keeps the words it was made with, and qt gives them as they read now.
+   shift: what the words q of a have become in b. The two are laid side by side word by word, in Chinese and Japanese sign by sign (aligned), so several corrections in one sentence stay apart. Where an end of q falls on a word that was changed, it takes the whole of what stands there now */
+const PARTS=/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]|(?:(?![\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}])[\p{L}\p{N}\p{M}'’])+|\s+|./gsu,parts=s=>{let k=0;return(s.match(PARTS)||[]).map(x=>{const p={x,k};k+=x.length;return p})},pairs=new Map();
+/* to: for each part of a its place among those of b, or -1. Words count for more than the spaces between them */
+function aligned(a,b){const key=JSON.stringify([a,b]),was=pairs.get(key);if(was)return was;const A=parts(a),B=parts(b),to=A.map(()=>-1);let i=0,n=A.length,m=B.length;
+  while(i<n&&i<m&&A[i].x===B[i].x){to[i]=i;i++}while(n>i&&m>i&&A[n-1].x===B[m-1].x)to[--n]=--m;
+  const w=m-i+1,h=n-i;if(h*w<1e6){const L=new Uint32Array((h+1)*w),at=(y,x)=>L[y*w+x],worth=y=>/[\p{L}\p{N}]/u.test(A[i+y].x)?4:1;
+    for(let y=h-1;y>=0;y--)for(let x=w-2;x>=0;x--)L[y*w+x]=Math.max(at(y+1,x),at(y,x+1),A[i+y].x===B[i+x].x?at(y+1,x+1)+worth(y):0);
+    for(let y=0,x=0;y<h&&x<w-1;)if(A[i+y].x===B[i+x].x&&at(y,x)===at(y+1,x+1)+worth(y))to[i+y++]=i+x++;else if(at(y+1,x)>=at(y,x+1))y++;else x++}
+  if(pairs.size>500)pairs.clear();const r={A,B,to};pairs.set(key,r);return r}
+const shift=(a,b,q)=>{const k=a.indexOf(q),z=k+q.length;if(k<0||!q||b.includes(q))return q;if(q===a)return b;const{A,B,to}=aligned(a,b),i=A.findLastIndex(p=>p.k<=k),j=A.findLastIndex(p=>p.k<z);
+    let from,end;if(to[i]>=0)from=B[to[i]].k+k-A[i].k;else{const p=to.findLast((x,n)=>n<i&&x>=0);from=p===undefined?0:B[p].k+B[p].x.length}
+    if(to[j]>=0)end=B[to[j]].k+z-A[j].k;else{const p=to.find((x,n)=>n>j&&x>=0);end=p===undefined?b.length:B[p].k}return b.slice(from,end).trim()||b},
+  qt=([i,q])=>{const s=by[i];return s.x===s.x0?q:shift(s.x0,s.x,q)};
 /* D.top is one flat list of headings, like a document: t.h=1 is a large heading, 3 a small one and missing a medium one (hl gives 1, 2 or 3), and everything up to the next heading that is as large or larger belongs to it. All can hold points. Conclusion, actions and summary are only the headings a new page starts with (build.py marks them b='c', 'a' or nothing); after that the user can rename, move, convert or delete them */
 const LB={ja:{c:'結論',a:'アクション',s:'要約'},'zh-Hant':{c:'結論',a:'行動',s:'摘要'},en:{c:'Conclusion',a:'Actions',s:'Summary'}}[CL];
 D.top.forEach((t,i)=>{t.id='t'+i});const ORIG={};D.top.forEach(t=>t.claims.forEach(c=>ORIG[c.id]=JSON.stringify(c.c.sort(byTime))));/* Sub-points: claims is a flat list in order and l is the level (0 or missing = main point). Everything below a point that is deeper than it belongs to it */
@@ -207,6 +221,8 @@ let C=[],back={},labs=new Set();const index=()=>{C=[];nos=new Map();back={};labs
 let sd=JSON.stringify(D.top);const store=()=>{const t=JSON.stringify(D.top);try{bin().setItem(DOC,JSON.stringify({top:D.top,v:3}));if(t!==sd){sd=t;window.saidwhere.changed?.()}}catch(e){window.saidwhere.full?.()}},keep=()=>{index();store();commit()};let nid=0;const uid=()=>'u'+Date.now().toString(36)+(nid++),fresh=t=>({id:uid(),x:'',c:[],me:1,...(n=>n?{n}:{})(t.claims.length?t.claims.findLast(c=>!lv(c))?.n:t.p&&2)});
 let V=ticks(got(KEY))||D.now?.[1]||{};
 for(const k in V){const v=V[k];if(v?.fix&&v.k===undefined)V[k]=v.ok?'ok':{fix:v.fix,k:1}}
+/* A corrected sentence is in V under fixed(s), with the words it was made for (o): in another transcript it says nothing. reword puts them all into S, and gives the first one that changed */
+const fixed=s=>'@s'+s.id,reword=()=>{let f=null;for(const s of S){const v=V[fixed(s)],x=v?.o===s.x0&&typeof v.fix==='string'&&v.fix?v.fix:s.x0;if(x!==s.x){s.x=x;f??=s.id}}return f};reword();
 const fix=c=>V[c.id]?.fix,done=c=>V[c.id]==='ok'||!!V[c.id]?.k,say=c=>fix(c)||c.x;
 /* Added by SaidWhere, see src/viewer.js.
    c.alt: [sentence, quote] for each quote that is in another sentence than the AI said */
@@ -293,10 +309,12 @@ if(!('inApp' in document.documentElement.dataset))for(const x of document.queryS
 /* Escape closes an open menu, also one opened with the mouse from the bar outside, when nothing in it has the focus */
 document.addEventListener('keydown',e=>{const d=!$('dm').hidden;if(e.key!=='Escape'||!d&&$('gl').hidden||e.target.closest?.('#dw,#gp'))return;e.preventDefault();e.stopPropagation();if(d)$('down').onclick({detail:0});else settings(false,true)},true);
 window.saidwhere={
-  /* The summary as it is now, for a file of its own: the points that the settings let through, with the edits as their text and the ticks. What was deleted or reworded isn't in it */
+  /* The sentences of the transcript that the reader corrected, as they read now */
+  words:()=>Object.fromEntries(S.filter(s=>s.x!==s.x0).map(s=>[s.id,s.x])),
+  /* The summary as it is now, for a file of its own: the points that the settings let through, with the edits as their text and the ticks. What was deleted or reworded isn't in it. The corrected sentences (words) go into its transcript, so the sources are given in those words too */
   snap(only){const v={},top=D.top.map(t=>({...t,claims:chosen(t.claims,only)})).filter((t,i,a)=>!only||t.claims.length||a.slice(i+1,i+1+kids(i)).some(t=>t.claims.length));
-    for(const k in V)if(k[0]==='@'&&k!=='@title')v[k]=V[k];
-    for(const t of top){for(const c of t.claims){c.x=say(c);if(done(c))v[c.id]='ok';delete c.f0;delete c.alt0}if(t.o?.c&&V[t.o.c.id])v[t.o.c.id]=V[t.o.c.id]}
+    for(const k in V)if(k[0]==='@'&&k!=='@title'&&!k.startsWith('@s'))v[k]=V[k];
+    for(const t of top){for(const c of t.claims){c.x=say(c);c.c=c.c.map(q=>[q[0],qt(q)]);if(c.alt)c.alt=c.alt.map(q=>[q[0],qt(q)]);if(done(c))v[c.id]='ok';delete c.f0;delete c.alt0}if(t.o?.c){if(V[t.o.c.id])v[t.o.c.id]=V[t.o.c.id];const now=l=>l.map(q=>[q[0],qt(q)]),o=t.o.c;t.o={...t.o,c:{...o,c:now(o.c),...(o.alt?{alt:now(o.alt)}:{})}}}}
     return JSON.parse(JSON.stringify({title:val('t'),top,ticks:v}))},looked:null,save:null,full:null,changed:null,again(){store();save()},
   /* The title was changed outside. Without one it is what the page was made with */
   title(v){put('t',v||D.title);meta()},
@@ -307,7 +325,7 @@ window.saidwhere={
 
 let sv=JSON.stringify(V);const save=()=>{const t=JSON.stringify(V);try{bin().setItem(KEY,t);if(t!==sv){sv=t;window.saidwhere.changed?.()}}catch(e){window.saidwhere.full?.()}};
 /* One undo step per action, Ctrl+Z to undo and Ctrl+Shift+Z to redo. Typing, and a new point that is still empty, are not steps */
-let ed=false,ren=null;const state=()=>JSON.stringify([D.top,V]);let cur=state(),past=[],next=[];
+let ed=false,ren=null,te=null;const state=()=>JSON.stringify([D.top,V]);let cur=state(),past=[],next=[];
 const commit=()=>{if(ed||ren||C.some(c=>c.me&&!c.x.trim()&&!c.c.length))return;const s=state();if(s===cur)return;past.push(cur);if(past.length>100)past.shift();next=[];cur=s;$('ud').hidden=true};
 const changed=c=>!c.me&&(!!fix(c)||JSON.stringify(c.c)!==ORIG[c.id]);
 const badge=c=>(!done(c)&&c.f?'<span class="dot" role="img" aria-label="Flagged" title="Flagged: open to see why"></span>':'')+(changed(c)?'<button class="rst" data-rst="1" aria-label="Restore Original" title="Restore Original"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v5h5M4.6 10A8 8 0 1 1 4 13.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>':'')+(labs.has(c)?'':`<button class="ck" role="checkbox" data-ok="1" aria-checked="${done(c)}" aria-label="Looks Right" title="Looks Right (/)"></button>`),bk=c=>[done(c),changed(c),labs.has(c)].join();
@@ -344,17 +362,18 @@ const BLANK='New Point';
 const hh=(c,on)=>`<div class="h" role="button" tabindex="0" aria-expanded="${on}"${on?' title="Double-click or Enter to edit, Delete to remove"':''}><span class="say${say(c).trim()?'':' nil'}">${E(say(c).trim()?say(c):c.me?BLANK:'(no text)')}</span></div>`;
 function card(c){const on=c===sel,tg=c.n===3&&!flag,o=tg&&!shutt.has(c.id),A=D.top[c.ti].claims,kid=A[A.indexOf(c)+1];
   return `<article class="cl${on?' on':''}${tg?' tog':''}" id="c${E(c.id)}" data-c="${E(c.id)}"${c.st?` data-st="${c.st}"`:''}${lv(c)&&!flag?` data-l="${lv(c)}" style="--l:${lv(c)}"`:''}${nos.has(c)?` data-n="${nos.get(c)}"`:c.n===2||tg?'':' data-b="1"'}>${grip('c',c.id)}${tg?`<button class="tg" data-tg="${E(c.id)}" aria-expanded="${o}" aria-label="${o?'Collapse':'Expand'}" title="${o?'Collapse':'Expand'}"><i aria-hidden="true">›</i></button>`:''}${on&&ed?`<textarea id="fx" rows="1" aria-label="Point" placeholder="Write the point">${E(say(c))}</textarea>`:hh(c,on)}${rp('c:'+c.id)}<span class="bd" data-k="${bk(c)}">${badge(c)}</span>`+under(c,on)+
-  (on?`<div class="ev">${c.c.map(([i,q],n)=>`<div role="button" tabindex="0" class="q${qs&&n===qi?' cur':''}" title="${qs&&n===qi?'Press Delete to remove this source':D.timed&&!(mute&&!$('player').src)?'Click to hear this moment':'Click to find it in the transcript'}" data-q="${n}"><span class="t">${tl(by[i])}</span><span>“${E(q)}”</span>${link?`<button class="x" data-x="${n}" aria-label="Remove This Source">Remove</button>`:''}</div>`).join('')}${c.c.length?'':'<p class="tip">Drag a sentence here from the right to add a source, or leave it without one.</p>'}${c.f?`<p class="warn">${E(c.f)}</p>`:''}${offers(c)}<div class="act tch"><button class="tch" data-fix="1">Edit</button><button class="tch" data-link="1" aria-pressed="${link}">${link?'Done':c.c.length?'Change Sources':'Add Source'}</button><button class="tch" data-del="1">Delete</button></div></div>`:'')+'</article>'+(o&&!(kid&&lv(kid)>lv(c))?`<button class="und" id="und${E(c.id)}" data-under="${E(c.id)}" style="--l:${lv(c)+1}">Empty toggle. Click to add a point.</button>`:'')}
+  (on?`<div class="ev">${c.c.map(([i,q],n)=>`<div role="button" tabindex="0" class="q${qs&&n===qi?' cur':''}" title="${qs&&n===qi?'Press Delete to remove this source':D.timed&&!(mute&&!$('player').src)?'Click to hear this moment':'Click to find it in the transcript'}" data-q="${n}"><span class="t">${tl(by[i])}</span><span>“${E(qt([i,q]))}”</span>${link?`<button class="x" data-x="${n}" aria-label="Remove This Source">Remove</button>`:''}</div>`).join('')}${c.c.length?'':'<p class="tip">Drag a sentence here from the right to add a source, or leave it without one.</p>'}${c.f?`<p class="warn">${E(c.f)}</p>`:''}${offers(c)}<div class="act tch"><button class="tch" data-fix="1">Edit</button><button class="tch" data-link="1" aria-pressed="${link}">${link?'Done':c.c.length?'Change Sources':'Add Source'}</button><button class="tch" data-del="1">Delete</button></div></div>`:'')+'</article>'+(o&&!(kid&&lv(kid)>lv(c))?`<button class="und" id="und${E(c.id)}" data-under="${E(c.id)}" style="--l:${lv(c)+1}">Empty toggle. Click to add a point.</button>`:'')}
 
+/* The words of a sentence, with what the open point quotes marked, or the box to correct them in */
+const words=s=>{let x=E(s.x);if(te===s.id)x=`<textarea id="sx" rows="1" aria-label="Sentence" autocomplete="off">${x}</textarea>`;else for(const c of sel?.c||[])if(c[0]===s.id)x=x.replace(E(qt(c)),m=>`<mark>${m}</mark>`);return`<p>${D.names&&s.w!=='?'?`<b class="who">${E(s.w)}</b> `:''}${x}</p>`};
 function segs(){
-  const cur=new Map();if(sel)sel.c.forEach(([i,q])=>cur.set(i,[...(cur.get(i)||[]),q]));
+  righted('blur');const cur=new Set(sel?.c.map(([i])=>i));
   const tw=new Set(sel?sel.c.map(([i])=>by[i].tw).filter(i=>i&&!cur.has(i)):[]);
   let pa=null,h='';const f=find.toLowerCase();
   for(const s of S){if(f&&!s.x.toLowerCase().includes(f))continue;
     if(s.ap&&!pa&&!f&&D.est.length)h+=`<div class="gap">From ${T(s.t)}, the export put a long stretch under one timestamp, so times here are estimated from text length.</div>`;pa=s.ap;
-    let x=E(s.x);for(const q of cur.get(s.id)||[])x=x.replace(E(q),m=>`<mark>${m}</mark>`);
     const b=back[s.id];
-    h+=`<div class="s${b?' c':''}${cur.has(s.id)?' on':''}${tw.has(s.id)?' tw':''}" id="s${s.id}" data-s="${s.id}"><button class="t" data-play="${s.t}"${mute?'':' title="'+(b?'Cited by the summary. ':'')+(dry()?'Read Aloud':'Play')+' from Here"'}>${tl(s)}</button><p>${D.names&&s.w!=='?'?`<b class="who">${E(s.w)}</b> `:''}${x}</p></div>`}
+    h+=`<div class="s${b?' c':''}${cur.has(s.id)?' on':''}${tw.has(s.id)?' tw':''}" id="s${s.id}" data-s="${s.id}"><button class="t" data-play="${s.t}"${mute?'':' title="'+(b?'Cited by the summary. ':'')+(dry()?'Read Aloud':'Play')+' from Here"'}>${tl(s)}</button>${words(s)}</div>`}
   $('seg').innerHTML=h||'<p class="none">No matching sentences.</p>';rows=null;lit();
 }
 const mid=(el,box)=>{const a=el.getBoundingClientRect(),b=box.getBoundingClientRect();return a.top-b.top};
@@ -426,10 +445,10 @@ let pin=null,now=null;
 const lit=()=>{for(const e of $('seg').querySelectorAll('.now'))e.classList.remove('now');if(now)$('s'+now)?.classList.add('now')};
 /* The transcript follows the recording. The sentence being played moves down to a fixed height, well above the player, and from there the text scrolls up a sentence at a time.
    Scrolling it out of view stops that; scrolling back to it, playing or seeking, or the Now Playing button starts it again. It waits while text is being selected or sources are being picked */
-let follow=true,held2=false,hand=-1e9,gl2=0;/* The strip over the transcript has a height only while it is open */function lid(){return document.querySelector('.sb').offsetHeight-1}const low=()=>{const b=$('tx').getBoundingClientRect();return Math.max(90,Math.min(b.height*.55,$('pb').getBoundingClientRect().top-b.top-150))},
+let follow=true,held2=false,hand=-1e9,gl2=0,calm=0;/* The strip over the transcript has a height only while it is open */function lid(){return document.querySelector('.sb').offsetHeight-1}const low=()=>{const b=$('tx').getBoundingClientRect();return Math.max(90,Math.min(b.height*.55,$('pb').getBoundingClientRect().top-b.top-150))},
   shown=()=>{const a=now&&off(now);return a!==null&&a!==undefined&&a>=lid()&&a<=$('pb').getBoundingClientRect().top-$('tx').getBoundingClientRect().top-40},
   here2=()=>{$('nb').hidden=!now||!$('tx').clientHeight||follow||!sounds()||shown()||!$('bt').hidden},
-  keepUp=jump=>{const b=$('tx');here2();if(!now||!follow||!b.clientHeight||held2||link||dg?.on||!jump&&String(getSelection()))return;const a=off(now);if(a===null)return;const l=low(),far=a<lid()||a>l+b.clientHeight*.6;if(!far&&a<=l)return;
+  keepUp=jump=>{const b=$('tx');here2();if(!now||!follow||te!==null||performance.now()<calm||!b.clientHeight||held2||link||dg?.on||!jump&&String(getSelection()))return;const a=off(now);if(a===null)return;const l=low(),far=a<lid()||a>l+b.clientHeight*.6;if(!far&&a<=l)return;
     slideTx(a-(far?b.clientHeight*.3:l),far)},
   byHand=()=>{hand=performance.now();gl2++},
   /* Our own short animation: the browser's smooth scrolling would swallow a turn of the wheel made while it runs */
@@ -486,7 +505,7 @@ function edit(el){const g=k=>el.closest(`[data-${k}]`)?.dataset[k];let i;
   if((i=g('use'))!==undefined){use(c,+i);return true}
   if((i=g('x'))!==undefined){uncite(+i);return true}
   return false}
-const uncite=i=>{const c=sel,q=c.c[i];if(!q)return;c.c.splice(i,1);qs=c.c.length>0;src();undo(`Removed source “${short(q[1])}”`)};
+const uncite=i=>{const c=sel,q=c.c[i];if(!q)return;c.c.splice(i,1);qs=c.c.length>0;src();undo(`Removed source “${short(qt(q))}”`)};
 /* A point keeps the focus, and its outline, after it is folded again: the keys still act on it */
 const focal=()=>{const h=document.activeElement?.closest?.('#list .h'),k=h?.closest('.cl')?.id;return k?C.find(c=>'c'+c.id===k):null};
 /* Delete removes whatever is selected, or the folded point that has the focus */
@@ -525,14 +544,14 @@ let ex=0;function over(){const e=document.elementFromPoint(dg.x,dg.y),L=$('list'
     if(top!==undefined&&!open.has(D.top[top].id)&&!flag)ex=setTimeout(()=>{if(!dg?.on)return;open.add(D.top[top].id);stay(list);dg.n=null;over()},500)}}
 const chip=()=>{const g=$('dg');g.style.transform=`translate(${Math.min(dg.x+14,innerWidth-g.offsetWidth-8)}px,${dg.y+10}px)`};
 function give(n,q){let c;const L=$('list'),y=n.getBoundingClientRect().top;if(n.dataset.c)c=C.find(c=>c.id==n.dataset.c);else{const t=D.top[n.dataset.add??n.dataset.top];c=fresh(t);t.claims.push(c);reveal(t)}
-  if(c!==sel){prune(c);linking(false);sel=c}for(const[s,x]of q){qi=c.c.findIndex(([i,y])=>i===s&&y===x);if(qi<0)qi=c.c.push([s,x])-1}qs=true;src();{const m=n.dataset.c&&$('c'+c.id);if(m)L.scrollTop+=m.getBoundingClientRect().top-y}show();draw();if(c.me&&!c.x.trim())startEdit()}
+  if(c!==sel){prune(c);linking(false);sel=c}for(const[s,x]of q){qi=c.c.findIndex(y=>y[0]===s&&(y[1]===x||qt(y)===x));if(qi<0)qi=c.c.push([s,x])-1}qs=true;src();{const m=n.dataset.c&&$('c'+c.id);if(m)L.scrollTop+=m.getBoundingClientRect().top-y}show();draw();if(c.me&&!c.x.trim())startEdit()}
 /* A selection can span several sentences, and each becomes its own source */
 const picked=()=>{const g=getSelection(),o=[];if(!g.rangeCount||g.isCollapsed)return o;const R=g.getRangeAt(0);for(const e of $('seg').querySelectorAll('.s')){const p=e.querySelector('p');if(!R.intersectsNode(p))continue;const a=document.createRange();a.selectNodeContents(p);const w=p.querySelector('.who');if(w)a.setStartAfter(w);
   if(R.compareBoundaryPoints(Range.START_TO_START,a)>0)a.setStart(R.startContainer,R.startOffset);if(R.compareBoundaryPoints(Range.END_TO_END,a)<0)a.setEnd(R.endContainer,R.endOffset);const q=String(a).trim(),s=by[e.dataset.s];if(q&&s.x.includes(q))o.push([s.id,q])}return o};
 /* Press on a sentence and drag left to take all of it. Moving within the transcript is ordinary text selection; it only counts as a drag past the left edge. With words already selected, only those are taken */
 const grab=(r,e,q)=>{const s=by[r.dataset.s],far=!q?.length;if(far)q=[[s.id,s.x]];dg={q,far,at:'#s'+s.id,out:()=>dg.x<$('tx').getBoundingClientRect().left,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,p:e.pointerId}};
 $('seg').addEventListener('mousedown',e=>{if(dg?.q&&!dg.far)e.preventDefault()});
-$('seg').addEventListener('pointerdown',e=>{if(e.button||e.pointerType==='touch'||link)return;const r=e.target.closest('.s');if(!r)return;let q=null;
+$('seg').addEventListener('pointerdown',e=>{if(e.button||e.pointerType==='touch'||link||e.target.id==='sx')return;const r=e.target.closest('.s');if(!r)return;let q=null;
   {const g=getSelection();if(g.rangeCount&&!g.isCollapsed&&[...g.getRangeAt(0).getClientRects()].some(b=>e.clientX>=b.left&&e.clientX<=b.right&&e.clientY>=b.top&&e.clientY<=b.bottom))q=picked()}
   grab(r,e,q)});
 /* Sources on the left can be dragged too: out of their own point, to copy them to another */
@@ -543,7 +562,7 @@ $('list').addEventListener('pointerdown',e=>{const g=e.target.closest('[data-gri
 document.addEventListener('pointermove',e=>{if(!dg||e.pointerId!==dg.p)return;dg.x=e.clientX;dg.y=e.clientY;
   if(dg.far){if(!dg.on&&!dg.out())return;getSelection().removeAllRanges();document.querySelector(dg.at)?.classList.add('pull')}
   if(!dg.on){if(Math.hypot(dg.x-dg.x0,dg.y-dg.y0)<4)return;dg.on=true;if(!dg.q)getSelection().removeAllRanges();document.body.classList.add('drag');
-    if(!dg.q)for(const e of dg.t?(i=>Array.from({length:kids(i)+1},(_,k)=>'sec'+(i+k)))(D.top.indexOf(dg.t)):dg.b.map(c=>'c'+c.id))$(e)?.classList.add('src');$('dg').textContent=short(dg.q?`“${dg.q[0][1]}”`+(dg.q.length>1?` +${dg.q.length-1}`:''):dg.t?dg.t.topic:say(dg.c).trim()||BLANK)+(dg.b?.length>1?` +${dg.b.length-1}`:'');$('dg').dataset.do='';$('dg').hidden=false;drift()}aim()});
+    if(!dg.q)for(const e of dg.t?(i=>Array.from({length:kids(i)+1},(_,k)=>'sec'+(i+k)))(D.top.indexOf(dg.t)):dg.b.map(c=>'c'+c.id))$(e)?.classList.add('src');$('dg').textContent=short(dg.q?`“${qt(dg.q[0])}”`+(dg.q.length>1?` +${dg.q.length-1}`:''):dg.t?dg.t.topic:say(dg.c).trim()||BLANK)+(dg.b?.length>1?` +${dg.b.length-1}`:'');$('dg').dataset.do='';$('dg').hidden=false;drift()}aim()});
 const drop=ok=>{const d=dg;dg=null;clearTimeout(ex);if(d?.q&&!d.on&&!d.far)getSelection().removeAllRanges();if(!d?.on)return;moved=true;setTimeout(()=>moved=false);document.body.classList.remove('drag');$('dg').hidden=$('dl').hidden=true;
   if(d.q){document.querySelector('.pull')?.classList.remove('pull');for(const x of $('list').querySelectorAll('.into'))x.classList.remove('into');if(ok&&d.n){getSelection().removeAllRanges();give(d.n,d.q)}return}
   if(!ok||!d.s){stay(list);return}
@@ -623,8 +642,8 @@ function finish(how){if(!ed)return;ed=false;const c=sel;if(how==='no'){const[x,v
   $('fx').outerHTML=hh(c,true);keep();mark(c);if(how!=='blur')$('c'+c.id).querySelector('.h').focus({preventScroll:true})}
 $('list').addEventListener('focusout',e=>{if(e.target.id==='fx'&&!tabbing&&document.activeElement!==e.target)finish('blur')});
 function reset(c){delete V[c.id];if(c.alt0!==undefined){if(c.alt0)c.alt=c.alt0;else delete c.alt;delete c.alt0}if(c.f0!==undefined){if(c.f0)c.f=c.f0;else delete c.f;delete c.f0}c.c=JSON.parse(ORIG[c.id]);save();keep();if(c===sel){qi=0;qs=false}const y=$('tx').scrollTop;stay(()=>{list();segs()});$('tx').scrollTop=y;draw();undo('Restored original')}
-function hop(from,to){if(!from.length)return;const g=c=>JSON.stringify([D.top[c.ti].id,c.x,c.c,lv(c),c.st,V[c.id]]),o=new Map(C.map(c=>[c.id,g(c)])),id=sel?.id,y=$('tx').scrollTop;to.push(cur);cur=from.pop();[D.top,V]=JSON.parse(cur);index();store();save();meta();
-  sel=C.find(c=>c.id===id)||null;qs=false;ts=null;qi=0;linking(false);$('ud').hidden=true;const d=C.find(c=>o.get(c.id)!==g(c));if(d){reveal(D.top[d.ti]);bare(d)}if(sel)bare(sel);stay(()=>{list();segs()});$('tx').scrollTop=y;if(d)$('c'+d.id)?.scrollIntoView({block:'nearest'});draw()}
+function hop(from,to){if(te!==null){const back=from===past;righted('blur');[from,to]=back?[past,next]:[next,past]}if(!from.length)return;const g=c=>JSON.stringify([D.top[c.ti].id,c.x,c.c,lv(c),c.st,V[c.id]]),o=new Map(C.map(c=>[c.id,g(c)])),id=sel?.id,y=$('tx').scrollTop;to.push(cur);cur=from.pop();[D.top,V]=JSON.parse(cur);const w=reword();index();store();save();meta();
+  sel=C.find(c=>c.id===id)||null;qs=false;ts=null;qi=0;linking(false);$('ud').hidden=true;const d=C.find(c=>o.get(c.id)!==g(c));if(d){reveal(D.top[d.ti]);bare(d)}if(sel)bare(sel);stay(()=>{list();segs()});$('tx').scrollTop=y;if(d)$('c'+d.id)?.scrollIntoView({block:'nearest'});else if(w!==null&&!inside(w))goto(w);draw()}
 const unkey=e=>{if(!(e.metaKey||e.ctrlKey)||e.altKey||dg||e.target.closest?.('input:not([type=range]),textarea'))return;const k=e.key.toLowerCase();if(k==='z'){e.preventDefault();e.shiftKey?hop(next,past):hop(past,next)}else if(k==='y'){e.preventDefault();hop(next,past)}};document.addEventListener('keydown',unkey);
 document.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.repeat||e.defaultPrevented||e.isComposing||e.metaKey||e.ctrlKey||e.altKey||e.target.closest?.('button,input,textarea,label,[role=button]'))return;const ti=D.top.findIndex(t=>t.id===ts);if(ti>=0){e.preventDefault();rename(ti)}else if(sel){e.preventDefault();startEdit()}});
 const tick=c=>{if(labs.has(c))return;const v=V[c.id];if(v?.fix){v.k=v.k?0:1;delete v.u}else if(v==='ok')delete V[c.id];else V[c.id]='ok';mark(c)};
@@ -643,9 +662,35 @@ const inOrder=[...S].sort((a,b)=>a.p-b.p);
 function skip(on){const p=$('player'),rec=!!p.src;if(!D.timed||!rec&&!script(rk))return false;const i=inOrder.findIndex(s=>s.id===now),s=inOrder[Math.max(0,Math.min(inOrder.length-1,i+(on?1:-1)))];if(!s)return false;
   if(!rec){readAt('s:'+s.id);return true}pin=s;p.currentTime=s.p;now=s.id;lit();follow=true;keepUp();return true}
 $('sk').onpointerup=e=>e.target.blur();
-$('seg').onclick=e=>{const r=e.target.closest('.s');if(!r||moved)return;const tb=!mute&&e.target.closest('[data-play]');if(link&&sel&&!tb){cite(r);return}if(!tb&&String(getSelection()))return;play(by[r.dataset.s],tb);if(tb)return;
-  const s=e.target.closest('.s.c');if(!s)return;const l=back[s.dataset.s],c=l[(l.indexOf(sel)+1)%l.length];if(flag&&!c.f)flag=false;const y=s.getBoundingClientRect().top;mine=false;
-  pick(c,c.c.findIndex(([i])=>i==s.dataset.s),true);const n=$('s'+s.dataset.s);$('tx').scrollTop+=n.getBoundingClientRect().top-y;mine=true;tab(0);draw()};
+/* Correct a sentence: double-click it, Enter or a click elsewhere finishes, Esc drops this edit, and an empty box brings back what was there first. It is kept while it is typed, and exports and the sources have the new words.
+   te: the sentence being corrected, t0: what to go back to, on3: the recording goes on afterwards */
+let t0=null,on3=false,wt=[],tap=null;const calmly=()=>{for(const t of wt.splice(0))clearTimeout(t)};
+function correct(s,at){const p=$('player');calmly();te=s.id;t0={v:V[fixed(s)],x:s.x};if(p.src&&!p.paused)p.pause();if(rk)hush();
+  const n=$('s'+s.id).querySelector('p');n.outerHTML=words(s);const f=$('sx');f.focus({preventScroll:true});f.setSelectionRange(...at||[f.value.length,f.value.length])}
+function retype(){const s=by[te],f=$('sx'),v=f.value.replace(/\s+/g,' ').trim(),k=fixed(s);if(f.value===f.defaultValue){if(t0.v)V[k]=t0.v;else delete V[k];s.x=t0.x}
+  else{if(v&&v!==s.x0)V[k]={fix:v,k:0,o:s.x0};else delete V[k];s.x=v||s.x0}save()}
+function righted(how){if(te===null)return;const s=by[te],f=$('sx');if(how==='no'&&f)f.value=f.defaultValue;if(f)retype();te=null;
+  /* A source the reader took from the words as they were before this edit goes along. The others go by the first words (qt) */
+  if(s.x!==t0.x){let n=0;for(const c of[...C,...D.top.flatMap(t=>t.o?.c||[])])for(const q of c.c)if(q[0]===s.id&&!s.x0.includes(q[1])){const x=shift(t0.x,s.x,q[1]);if(x!==q[1]){q[1]=x;n++}}if(n)keep();else commit();/* Where there are no keys to undo it with, the note has a button */if(matchMedia('(hover:none)').matches)undo('Corrected the sentence')}
+  $('s'+s.id)?.querySelector('p').replaceWith(document.createRange().createContextualFragment(words(s)));
+  if(sel)for(const e of $('c'+sel.id)?.querySelectorAll('.q')||[]){const q=sel.c[e.dataset.q];if(q?.[0]===s.id)e.querySelector('.t+span').textContent=`“${qt(q)}”`}
+  draw();if(how!=='blur'&&on3)$('player').play().catch(()=>{})}
+$('seg').addEventListener('input',e=>{if(e.target.id==='sx')retype()});addEventListener('pagehide',()=>righted('blur'));
+$('seg').addEventListener('focusout',e=>{if(e.target.id==='sx'&&document.activeElement!==e.target)righted('blur')});
+$('seg').addEventListener('keydown',e=>{if(e.target.id!=='sx')return;e.stopPropagation();if(e.isComposing||e.keyCode===229)return;if(e.key==='Escape'){e.preventDefault();righted('no')}else if(e.key==='Enter'){e.preventDefault();if(!e.repeat)righted('ok')}});
+/* The word that the double click selected, as a place in the sentence, so typing replaces it */
+const wordAt=(s,r)=>{const g=getSelection();if(!g.rangeCount||g.isCollapsed)return null;const p=r.querySelector('p'),R=g.getRangeAt(0),a=document.createRange(),w=p.querySelector('.who');if(!p.contains(R.startContainer)||w?.contains(R.startContainer))return null;
+  a.selectNodeContents(p);if(w)a.setStartAfter(w);a.setEnd(R.startContainer,R.startOffset);const q=String(g).trimEnd(),k=String(a).length-(w?1:0);return q&&s.x.startsWith(q,k)?[k,k+q.length]:null};
+let down=null;$('seg').addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY,e.pointerType]},true);
+$('seg').onclick=e=>{const r=e.target.closest('.s');if(!r||moved||e.target.id==='sx')return;const s=by[r.dataset.s],t=e.target.closest('[data-play]'),tb=!mute&&t;if(link&&sel&&!tb){cite(r);return}
+  /* The second click counts for the sentence of the first. A touch screen may not count clicks itself. Pressing twice and dragging selects words, as anywhere */
+  const p=$('player'),two=!t&&tap&&(e.detail===2||down?.[2]==='touch'&&tap.s===s&&e.timeStamp-tap.t<400),still=!e.detail||!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])<4,first=tap;tap=null;
+  if(two&&still){const at=first.s===s?wordAt(s,r):null;getSelection().removeAllRanges();on3=first.on;correct(first.s,at);return}
+  if(!tb&&String(getSelection()))return;if(e.detail<2&&!t)tap={s,t:e.timeStamp,on:!!p.src&&!p.paused};
+  /* It may be the first of two clicks. So the transcript stays where it is for a moment, and the window that asks for a recording doesn't come at once */
+  calmly();const wait=e.detail&&!t,soon=(f,ms=300)=>wait?wt.push(setTimeout(f,ms)):f();if(wait)calm=performance.now()+280;
+  if(p.src||dry())play(s,tb);else soon(()=>play(s,tb),500);soon(()=>keepUp());if(!tb&&r.classList.contains('c')){const l=back[s.id],c=l[(l.indexOf(sel)+1)%l.length];if(flag&&!c.f)flag=false;const y=r.getBoundingClientRect().top;mine=false;
+    pick(c,c.c.findIndex(([i])=>i===s.id),true);const n=$('s'+s.id);$('tx').scrollTop+=n.getBoundingClientRect().top-y;mine=true;if(matchMedia('(max-width:640px)').matches)soon(()=>tab(0));else tab(0);draw()}};
 $('links').onclick=e=>{const l=e.target.closest('[data-l]'),c=l&&C.find(c=>c.id==l.dataset.l);if(c)pick(c,+l.dataset.k,true)};
 /* The timeline can be dragged: the colored stretch follows the pointer and the transcript scrolls with it. On release the recording moves there too */
 {const M=$('map'),L=.3,tOf=e=>{const r=M.getBoundingClientRect();return Math.max(0,Math.min(D.end,(e.clientY-r.top-P)/(r.height-2*P)*D.end))},here=()=>timeAt($('tx').scrollTop+$('tx').clientHeight*L);
@@ -684,7 +729,7 @@ const PK='saidwhere:fastest';let rate=1,peak=2,face=()=>{};try{const v=+localSto
   /* Space: press to play or pause (whatever is playing; if nothing is, read the point or topic clicked since the pause, else resume; with Shift always read the selected one). Hold for double speed, for both the recording and reading aloud. It never presses the focused button (Enter does that) and is left alone while typing */
   let dn=false,was=false,held=false,ht=0;const going=()=>rk?on2:!p.paused,sw=()=>rk?talk():flip(),
     boost=on=>{fast=on;p.playbackRate=on?peak:rate;label(on?peak:rate);refast()},lift=()=>{clearTimeout(ht);dn=false;if(held){held=false;boost(false)}};
-  document.addEventListener('keydown',e=>{const S=e.shiftKey,at=S?sel?'c:'+sel.id:ts?'t:'+ts:cue:cue;if(e.code!=='Space'||e.isComposing||!p.src&&!rk&&!at&&(!D.timed||S||e.target.closest?.('button,input,textarea,label,[role=button]'))||e.metaKey||e.ctrlKey||e.altKey||e.target.closest?.('#fx,#find,#tn,#hd input,#trm input,#qp'))return;e.preventDefault();e.stopPropagation();
+  document.addEventListener('keydown',e=>{const S=e.shiftKey,at=S?sel?'c:'+sel.id:ts?'t:'+ts:cue:cue;if(e.code!=='Space'||e.isComposing||!p.src&&!rk&&!at&&(!D.timed||S||e.target.closest?.('button,input,textarea,label,[role=button]'))||e.metaKey||e.ctrlKey||e.altKey||e.target.closest?.('#fx,#sx,#find,#tn,#hd input,#trm input,#qp'))return;e.preventDefault();e.stopPropagation();
     if(e.repeat||dn||mh||S&&!at)return;dn=true;was=going()&&!(S&&at!==rk);if(!was){if(at&&at!==rk)readAt(at);else sw()}ht=setTimeout(()=>{if(going()){held=true;boost(true)}},300)},true);
   document.addEventListener('keyup',e=>{if(e.code!=='Space'||!dn)return;e.preventDefault();e.stopPropagation();const h=held;lift();if(!h&&was&&going())sw()},true);
   /* Holding the mouse anywhere on the page while it plays, but not on a control or a menu, where pressing has its own use, does the same as holding Space, and letting go is then not a click: nothing is picked and playback stays where it is. Moving is selecting or dragging as always, also after holding: the speed goes back and the selection starts at the words that are then under the place that was pressed. A hand that only trembles does not count. Touch keeps its own long press */
@@ -709,7 +754,7 @@ const PK='saidwhere:fastest';let rate=1,peak=2,face=()=>{};try{const v=+localSto
   document.addEventListener('click',e=>{if(!e.target.closest('#sp'))menu(false)});$('sp').onkeydown=e=>{if(e.key==='Escape'){menu(false);$('sb').focus()}}}
 /* Shortcut list: opened from the settings or with ?. The other shortcuts keep working while it is open; click elsewhere or press Esc to close */
 {const kl=$('kl'),show=o=>{kl.hidden=!o;if(o)settings(false)},K=s=>s.split(' ').map(k=>`<kbd>${k}</kbd>`).join(' '),m=/Mac|iPhone|iPad/.test(navigator.platform)?'⌘':'Ctrl';
-  kl.innerHTML=[[K('Space'),'Play or pause. If nothing is playing, read the point you picked'],[K('Space')+' <small>hold</small>','Play at the fastest speed (<span id="pk"></span>×). While it plays, holding the mouse on the page does the same'],[K('Shift Space'),'Read the selected point aloud, even while the recording plays'],D.timed&&[K('← →'),'Skip 5 seconds in the recording'],D.timed&&[K('Shift ← →'),'Previous or next timestamp in the transcript'],[K('↑ ↓'),'Previous or next point'],[K('F'),'Search the transcript'],[K('/'),'Tick the selected point'],[K('Tab'),'Make it a sub-point'],[K('Shift Tab'),'Move it back out'],[K('Enter'),'Edit the selected point or heading'],[K('Delete'),'Remove what is selected'],[K('Esc'),'Cancel or deselect'],[K(m+' Z'),'Undo'],[K(m+' Shift Z'),'Redo'],[K('Shift ?'),'Show or hide this list']].filter(Boolean).map(([k,x])=>`<span>${k}</span><span>${x}</span>`).join('');
+  kl.innerHTML=[[K('Space'),'Play or pause. If nothing is playing, read the point you picked'],[K('Space')+' <small>hold</small>','Play at the fastest speed (<span id="pk"></span>×). While it plays, holding the mouse on the page does the same'],[K('Shift Space'),'Read the selected point aloud, even while the recording plays'],D.timed&&[K('← →'),'Skip 5 seconds in the recording'],D.timed&&[K('Shift ← →'),'Previous or next timestamp in the transcript'],[K('↑ ↓'),'Previous or next point'],[K('F'),'Search the transcript'],[K('/'),'Tick the selected point'],[K('Tab'),'Make it a sub-point'],[K('Shift Tab'),'Move it back out'],[K('Enter'),'Edit the selected point or heading'],[K('Double-click'),'Edit a point, a heading or a sentence of the transcript'],[K('Delete'),'Remove what is selected'],[K('Esc'),'Cancel or deselect'],[K(m+' Z'),'Undo'],[K(m+' Shift Z'),'Redo'],[K('Shift ?'),'Show or hide this list']].filter(Boolean).map(([k,x])=>`<span>${k}</span><span>${x}</span>`).join('');
   $('kb').onmousedown=e=>e.preventDefault();$('kb').onclick=()=>show(true);
   document.addEventListener('click',e=>{if(!e.target.closest('#gp')||e.target.closest('#gb'))show(false)});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!kl.hidden){e.preventDefault();e.stopPropagation();show(false)}else if((e.key==='?'||e.key==='？')&&!e.isComposing&&!e.repeat&&!e.target.closest?.('input:not([type=range]),textarea')){e.preventDefault();show(kl.hidden)}},true)}

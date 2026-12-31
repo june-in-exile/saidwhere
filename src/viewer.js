@@ -99,10 +99,12 @@ if(!('inApp' in document.documentElement.dataset))for(const x of document.queryS
 /* Escape closes an open menu, also one opened with the mouse from the bar outside, when nothing in it has the focus */
 document.addEventListener('keydown',e=>{const d=!$('dm').hidden;if(e.key!=='Escape'||!d&&$('gl').hidden||e.target.closest?.('#dw,#gp'))return;e.preventDefault();e.stopPropagation();if(d)$('down').onclick({detail:0});else settings(false,true)},true);
 window.saidwhere={
-  /* The summary as it is now, for a file of its own: the points that the settings let through, with the edits as their text and the ticks. What was deleted or reworded isn't in it */
+  /* The sentences of the transcript that the reader corrected, as they read now */
+  words:()=>Object.fromEntries(S.filter(s=>s.x!==s.x0).map(s=>[s.id,s.x])),
+  /* The summary as it is now, for a file of its own: the points that the settings let through, with the edits as their text and the ticks. What was deleted or reworded isn't in it. The corrected sentences (words) go into its transcript, so the sources are given in those words too */
   snap(only){const v={},top=D.top.map(t=>({...t,claims:chosen(t.claims,only)})).filter((t,i,a)=>!only||t.claims.length||a.slice(i+1,i+1+kids(i)).some(t=>t.claims.length));
-    for(const k in V)if(k[0]==='@'&&k!=='@title')v[k]=V[k];
-    for(const t of top){for(const c of t.claims){c.x=say(c);if(done(c))v[c.id]='ok';delete c.f0;delete c.alt0}if(t.o?.c&&V[t.o.c.id])v[t.o.c.id]=V[t.o.c.id]}
+    for(const k in V)if(k[0]==='@'&&k!=='@title'&&!k.startsWith('@s'))v[k]=V[k];
+    for(const t of top){for(const c of t.claims){c.x=say(c);c.c=c.c.map(q=>[q[0],qt(q)]);if(c.alt)c.alt=c.alt.map(q=>[q[0],qt(q)]);if(done(c))v[c.id]='ok';delete c.f0;delete c.alt0}if(t.o?.c){if(V[t.o.c.id])v[t.o.c.id]=V[t.o.c.id];const now=l=>l.map(q=>[q[0],qt(q)]),o=t.o.c;t.o={...t.o,c:{...o,c:now(o.c),...(o.alt?{alt:now(o.alt)}:{})}}}}
     return JSON.parse(JSON.stringify({title:val('t'),top,ticks:v}))},looked:null,save:null,full:null,changed:null,again(){store();save()},
   /* The title was changed outside. Without one it is what the page was made with */
   title(v){put('t',v||D.title);meta()},
@@ -212,7 +214,7 @@ export function viewer(template, { logo = '', icon = '' } = {}) {
      Without times there can be no recording, so there is only the button to read aloud */
   sub('id="fl" data-tip="Load Recording">', 'id="fl">'); sub('<input type="file" id="aud"', '<span aria-hidden="true">Load Recording</span><input type="file" multiple id="aud"'); sub('<input type="file" id="aud2"', '<input type="file" multiple id="aud2"');
   /* The tracks button stands before the speed, and only shows when there are several */
-  sub("e.target.closest?.('#fx,#find,#tn,#hd input')", "e.target.closest?.('#fx,#find,#tn,#hd input,#trm input,#qp')");
+  sub("e.target.closest?.('#fx,#sx,#find,#tn,#hd input')", "e.target.closest?.('#fx,#sx,#find,#tn,#hd input,#trm input,#qp')");
   sub('<div id="sp">', '<div id="tp" hidden><button id="trk" hidden aria-expanded="false" aria-controls="trm"></button><div id="trm" hidden></div></div><div id="sp">');
   sub("const B=$('pb');if(rk||", "const B=$('pb');B.classList.toggle('bare',!rk&&!$('player').src);if(rk||");
   /* The recording that plays is the one an exported page takes along */
