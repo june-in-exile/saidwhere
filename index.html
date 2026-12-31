@@ -3852,7 +3852,9 @@ $('edits').onclick = openCut; $('cplay').onclick = () => { if (playing) stopCut(
 $('cend').onclick = () => moveCut(cutting.place, null); $('cdel').onclick = () => { if (selected().length && !cutting.place) cutSpan(selected()) };
 $('clist').addEventListener('pointerdown', dragStart);
 /* On the window, for a list that is drawn again loses the pointer. The press that ends a drag is not one on the dots, also when the drag was called off before */
-addEventListener('pointermove', dragMove); for (const [type, drops] of [['pointerup', true], ['pointercancel', false]]) addEventListener(type, e => { clearTimeout(pressing); holdAt = null; if (drag?.id === e.pointerId) dragEnd(drops); if (dragEnded) setTimeout(() => { dragEnded = false }) });
+addEventListener('pointermove', dragMove); for (const [type, drops] of [['pointerup', true], ['pointercancel', false]]) addEventListener(type, e => { clearTimeout(pressing); holdAt = null; if (drag?.id === e.pointerId) dragEnd(drops) });
+/* Letting go after a drag or a hold is not a press. The click of a finger comes a moment after it lets go, sometimes after the page's own timers, so what was ended is forgotten only at the next press or key */
+addEventListener('keydown', () => { dragEnded = false }, true);
 $('cwave').onclick = e => { if (!cutNow) return; const r = $('cwave').getBoundingClientRect(), t = (e.clientX - r.left) / r.width * cutting.sound.seconds; if (t < cutNow.frames / cutNow.rate) playCut(t) };
 $('cnew').onclick = () => { if (freshCut()) $('cone').focus() }; $('cnew').onblur = () => { if (cutRisky) { cutRisky = false; tell('cnote', '') } }; $('cmake').onclick = () => hear();
 for (const id of ['cone', 'ctwo']) $(id).onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f && (isMedia(f) || !f.type)) takeCut(f) };
