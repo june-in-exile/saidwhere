@@ -668,3 +668,15 @@ export function page(template, data) {
   const json = JSON.stringify({ ...data, seg: '@' }).replace('"seg":"@"', () => `"seg":[${seg}]`).replaceAll('<', '\\u003c');
   return fill(fill(template, '__TITLE__', data.title.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`)), '/*DATA*/null', json);
 }
+
+/* The transcript with the sentences that the reader corrected in the summary. They are kept with the ticks, and count only for the words they were made for (reword in template/template.html) */
+export const reworded = (J, ticks) => ({ ...J, segments: J.segments.map((s, i) => { const v = ticks?.['@s' + (s.id ?? i + 1)]; return v && [s.text, squeeze(s.text)].includes(v.o) && typeof v.fix === 'string' && v.fix ? { ...s, text: v.fix } : s }) });
+/* A transcript as a file that can be read in again, the same as the viewer writes it (transcript in template/template.html). Subtitles start where the recording plays from. A subtitle stays until the next one starts, but no longer than it takes to say it slowly */
+export function transcriptFile(J, f) {
+  const say = s => (s.who && s.who !== '?' ? s.who + ': ' : '') + s.text.replace(/\s+/g, ' ').trim();
+  if (f === 'txt') return J.segments.map(s => (J.timed ? `[${clock(Math.floor(s.t))}] ` : '') + say(s) + '\n').join('');
+  const two = (v, k = 2) => String(v).padStart(k, '0'), at = x => { const n = Math.round(x * 1000); return `${two(Math.floor(n / 36e5))}:${two(Math.floor(n / 6e4) % 60)}:${two(Math.floor(n / 1000) % 60)},${two(n % 1000, 3)}` };
+  const L = [...J.segments].sort((a, b) => a.play - b.play), later = s => L.find(x => x.play > s.play)?.play ?? (J.end > s.play ? J.end : Infinity);
+  return L.map((s, i) => `${i + 1}\n${at(s.play)} --> ${at(Math.min(later(s), s.play + Math.max(5, [...s.text].length / 5)))}\n${say(s)}\n`).join('\n');
+}
+export const transcriptName = (title, f) => `${title.replace(/[\\/:*?"<>|\x00-\x1f]+/g, '-').trim() || 'meeting'} transcript.${f}`;
