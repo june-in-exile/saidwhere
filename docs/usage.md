@@ -53,6 +53,16 @@ Click a sentence, or a source under a point, to play the recording from there. I
 
 A transcript without times can only be read aloud: click a sentence, a source under a point, or **Read Aloud** at the bottom right. There is no **Load Recording** then, as nothing says where in the recording a sentence is. The page only uses voices that are built into the device, so nothing is sent anywhere. Without one, it doesn't offer to read.
 
+## Cutting the recording
+
+**Cut Audio** is a page of its own, at [/cut](https://saidwhere.vercel.app/cut), that turns a long recording into a shorter one by its transcript. Choose a recording there and Speech to Text makes the transcript. No summary is made. Or open it from the input screen: the **Cut Audio** button beside Your Meeting, or **Cut Audio** under Recording once the transcript has times. It then goes on with what is there. Recordings you made in SaidWhere that are still kept in this browser are listed on the page: one with a transcript opens at once, the others are transcribed first. A meeting you choose under **Histories** brings its recording along if that was made here. A file you uploaded or a podcast is not kept, so after a reload you choose it again.
+
+Click a sentence to play from there. That never cuts anything. **Cut**, at the end of the line, crosses the sentence out and leaves it out of the sound, and **Restore** brings it back. For a longer part, press **Cut a Section**, then the first and the last sentence: everything between goes too. A section of four or more folds into one line, which you can show or restore as a whole. Sentences cut one by one stay where they are, and fold the next time you open the page. **Undo** and **Redo**, or Ctrl+Z and Ctrl+Shift+Z (Cmd on a Mac), go through your changes until you leave the page. With the keyboard, ↑ ↓ go from line to line, and Delete cuts or restores.
+
+**Play** plays the result, without what was cut. **Hear the Cut** plays from the sentence before a cut to the end of the one after it. Listen to each one: the page cuts at the times in the transcript, or in the pause there if there is one, but where people speak without a pause or at the same time, part of a word can be left over or go missing. Then cut the sentence beside it too, or restore it. Transcripts with whole seconds only are less exact than those the page makes from a recording.
+
+**Export WAV** saves the result as a new file, about 11 MB a minute in stereo. The recording itself is never changed, cutting and exporting send nothing, and a summary stays as it is. What you cut is kept in this browser, so you can go on later with the same recording, also after correcting words in the transcript. It is deleted with its meeting. **New Recording** starts over, and the transcript you had is under **Histories**. The whole sound has to fit in memory: an hour in stereo works in Chrome on a computer, and a longer one is exported with less detail.
+
 ## Flagged points
 
 A point is flagged when one of its quotes isn't in the transcript, or when the AI had doubts about it. Open it to see why. If only the sentence number was wrong, it is corrected without asking. Tick the point when it is right, delete it, or drag the right sentence onto it. The blue dot shows only the flagged points. Changing a point's text clears its tick.

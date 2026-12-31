@@ -104,7 +104,7 @@ async function lookUp() {
   const now = here.filter(t => !old.includes(t) && !holds.has(t.id) && !gone.has(t.id)), files = new Map(tapes.map(t => [t.id, t.file]));
   tapes = [...tapes.filter(t => !t.kept || holds.has(t.id)), ...now.map(t => ({ ...t, kept: true, file: files.get(t.id) }))].sort((a, b) => a.startedAt - b.startedAt);
   /* Not ready(): this runs by itself, and a message that was just given stays */
-  if (document.activeElement !== $('days')) $('days').value = keepDays(); longer(); states(); paintMic(); if ($('meets').open) listKept(); return others.length > 0;
+  if (document.activeElement !== $('days')) $('days').value = keepDays(); longer(); states(); paintMic(); if ($('meets').open) listKept(); if (cutScreen) tapesCut(); return others.length > 0;
 }
 /* The file of a recording, null when it is gone */
 async function fileFor(t) {

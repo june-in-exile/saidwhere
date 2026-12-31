@@ -388,10 +388,14 @@ export function cuts(length, loud, most = 300, look = 45) {
   return out;
 }
 /* Samples from -1 to 1 as a WAV file with one channel of 16 bits */
+export function wavHead(frames, rate, channels) {
+  const b = new ArrayBuffer(44), v = new DataView(b), size = 2 * channels * frames, s = (at, t) => { for (let i = 0; i < 4; i++) v.setUint8(at + i, t.charCodeAt(i)) };
+  s(0, 'RIFF'); v.setUint32(4, 36 + size, true); s(8, 'WAVE'); s(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, channels, true);
+  v.setUint32(24, rate, true); v.setUint32(28, 2 * channels * rate, true); v.setUint16(32, 2 * channels, true); v.setUint16(34, 16, true); s(36, 'data'); v.setUint32(40, size, true);
+  return b;
+}
 export function wav(x, rate) {
-  const b = new ArrayBuffer(44 + 2 * x.length), v = new DataView(b), s = (at, t) => { for (let i = 0; i < 4; i++) v.setUint8(at + i, t.charCodeAt(i)) };
-  s(0, 'RIFF'); v.setUint32(4, 36 + 2 * x.length, true); s(8, 'WAVE'); s(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
-  v.setUint32(24, rate, true); v.setUint32(28, 2 * rate, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); s(36, 'data'); v.setUint32(40, 2 * x.length, true);
+  const b = new ArrayBuffer(44 + 2 * x.length), v = new DataView(b); new Uint8Array(b).set(new Uint8Array(wavHead(x.length, rate, 1)));
   for (let i = 0; i < x.length; i++) v.setInt16(44 + 2 * i, Math.max(-1, Math.min(1, x[i])) * 32767, true);
   return b;
 }
@@ -616,8 +620,8 @@ export function renamed(J, C, o, data) {
     return { ...c, c: cites.map(([i, q]) => [i, squeeze(q)]), ...(alt ? { alt: alt.map(([i, q]) => [i, squeeze(q)]) } : {}) };
   }) }))];
 }
-/* What the page keeps of its meetings: a record each (FILE and the transcript's id) with a key, and under that key the ticks, the changed points (key:doc:…) and when either was last changed (key:at). LAST is what is in the boxes, HEARD what the last recordings became */
-export const FILE = 'saidwhere:file:', LAST = 'saidwhere:last', HEARD = 'saidwhere:heard';
+/* What the page keeps of its meetings: a record each (FILE and the transcript's id) with a key, and under that key the ticks, the changed points (key:doc:…) and when either was last changed (key:at). LAST is what is in the boxes, HEARD what the last recordings became, EDITS and a name what was cut out of a recording (edit.js) */
+export const FILE = 'saidwhere:file:', LAST = 'saidwhere:last', HEARD = 'saidwhere:heard', EDITS = 'saidwhere:edit:';
 /* The record of a meeting. Its key names what is read, written and deleted with it, and from disk another file can have put anything there. So a key that isn't one of a meeting's ticks is left out */
 export const sane = m => { if (!isObj(m) || m.key === undefined || typeof m.key === 'string' && /^trace-[\w-]+$/.test(m.key)) return m; const { key, ...rest } = m; return rest };
 /* All of that goes from one storage to the other, or, without room, none of it: then this gives null. When the other one has the same meeting, the ticks and points changed last win, whole, and a record that was opened wins over one that wasn't. Otherwise gives the keys for which the other one's were newer */
@@ -639,6 +643,7 @@ export function carry(from, to) {
   const names = new Set([...new Set([...records(to), ...M])].map(k => (put.has(k) ? JSON.parse(put.get(k)) : one(to, k))?.key)); for (const key of lost) if (key && !names.has(key)) for (const k of group(to, key)) drop.add(k);
   if (from.getItem(LAST) !== null) { leave.add(LAST); if (from.getItem(LAST)) put.set(LAST, from.getItem(LAST)) }
   if (from.getItem(HEARD) !== null) { leave.add(HEARD); const all = [from, to].flatMap(b => { const l = read(b, HEARD); return Array.isArray(l) ? l.filter(Array.isArray) : [] }); put.set(HEARD, JSON.stringify(all.filter(([x], i) => all.findIndex(([y]) => x === y) === i).slice(0, 5))) }
+  for (const k of keys(from).filter(k => k.startsWith(EDITS))) { leave.add(k); if (to.getItem(k) === null || (read(from, k)?.at || 0) > (read(to, k)?.at || 0)) put.set(k, from.getItem(k)) }
   const was = [...new Set([...put.keys(), ...drop])].map(k => [k, to.getItem(k)]);
   try { for (const k of drop) to.removeItem(k); for (const [k, v] of put) to.setItem(k, v) } catch (e) { for (const [k] of was) to.removeItem(k); for (const [k, v] of was) if (v !== null) to.setItem(k, v); return null }
   for (const k of leave) from.removeItem(k); return newer;
