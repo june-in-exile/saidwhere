@@ -1618,6 +1618,14 @@ async function tooltips(url, browser) {
   } finally { await ctx.close() }
   console.log('ok tooltips', url.slice(0, 7));
 }
+/* What a reader keeps at the older address is not at the new one, so there the demo and the introduction open on the same site */
+async function olderAddress(url, browser) {
+  for (const [host, to] of [['saidwhere.vercel.app', 'https://saidwhere.vercel.app'], ['saidwhere.xyz', 'https://saidwhere.xyz']]) {
+    const ctx = await browser.newContext(); await ctx.route('**/*', r => r.request().url() === `https://${host}/` ? r.fulfill({ contentType: 'text/html', body: file('index.html') }) : r.abort());
+    const p = await ctx.newPage(); await p.goto(`https://${host}/`); assert.deepEqual(await p.evaluate(() => [document.getElementById('demo').href, document.getElementById('intro').href]), [`${to}/demo`, `${to}/intro`]); await ctx.close();
+  }
+  console.log('ok older address');
+}
 /* The demo is a finished example that needs no service and keeps nothing. When it doesn't come, the page says so */
 async function demo(url, browser) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } }), p = await ctx.newPage(), noise = []; p.on('pageerror', e => noise.push(e.message)); p.setDefaultTimeout(15000); let there = true;
@@ -1634,6 +1642,6 @@ async function demo(url, browser) {
 const closed = c => Promise.race([c.close(), new Promise(r => setTimeout(r, 5000))]);
 /* At the same time, each in a browser of its own, because they use the clipboard. ONLY=lengths,flow runs just those */
 const disk = pathToFileURL(join(root, 'index.html')).href, alone = async (f, url) => { if (process.env.ONLY && !process.env.ONLY.split(',').includes(f.name)) return; const c = await chromium.launch({ channel: 'chrome' }); try { await f(url, c, mkdtempSync(join(tmp, 'run-'))) } finally { await closed(c) } };
-const done = await Promise.allSettled([alone(speakerSide, disk), alone(correcting, disk), alone(correcting, `http://127.0.0.1:${server.address().port}/`), alone(outline, disk), alone(selecting, disk), alone(selecting, `http://127.0.0.1:${server.address().port}/`), alone(firstTime, disk), alone(transcribing, disk), alone(lengths, disk), alone(splitting, disk), alone(aloud, disk), alone(meetings, disk), alone(stored, disk), alone(stored, `http://127.0.0.1:${server.address().port}/`), alone(losses, `http://127.0.0.1:${server.address().port}/`), alone(replacing, `http://127.0.0.1:${server.address().port}/`), alone(cards, `http://127.0.0.1:${server.address().port}/`), alone(recording, `http://127.0.0.1:${server.address().port}/`), alone(podcasts, `http://127.0.0.1:${server.address().port}/`), alone(waiting, disk), alone(anthropic, disk), alone(tooltips, disk), alone(demo, `http://127.0.0.1:${server.address().port}/`), alone(addresses, disk), alone(addresses, `http://127.0.0.1:${server.address().port}/`), alone(flow, disk), alone(flow, `http://127.0.0.1:${server.address().port}/`)]);
+const done = await Promise.allSettled([alone(speakerSide, disk), alone(correcting, disk), alone(correcting, `http://127.0.0.1:${server.address().port}/`), alone(outline, disk), alone(selecting, disk), alone(selecting, `http://127.0.0.1:${server.address().port}/`), alone(firstTime, disk), alone(transcribing, disk), alone(lengths, disk), alone(splitting, disk), alone(aloud, disk), alone(meetings, disk), alone(stored, disk), alone(stored, `http://127.0.0.1:${server.address().port}/`), alone(losses, `http://127.0.0.1:${server.address().port}/`), alone(replacing, `http://127.0.0.1:${server.address().port}/`), alone(cards, `http://127.0.0.1:${server.address().port}/`), alone(recording, `http://127.0.0.1:${server.address().port}/`), alone(podcasts, `http://127.0.0.1:${server.address().port}/`), alone(waiting, disk), alone(anthropic, disk), alone(tooltips, disk), alone(demo, `http://127.0.0.1:${server.address().port}/`), alone(olderAddress, disk), alone(addresses, disk), alone(addresses, `http://127.0.0.1:${server.address().port}/`), alone(flow, disk), alone(flow, `http://127.0.0.1:${server.address().port}/`)]);
 server.close(); rmSync(tmp, { recursive: true }); { const bad = done.filter(r => r.reason); for (const r of bad.slice(1)) console.error(r.reason); if (bad.length) throw bad[0].reason }
 process.exit(0);
