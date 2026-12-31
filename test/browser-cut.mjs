@@ -31,6 +31,9 @@ const open = async (viewport = { width: 1200, height: 800 }) => {
     fill: async text => { await p.fill('#ttext', text); await p.click('#edits') }, playing: async n => p.waitForFunction(x => document.querySelector('#clist .now .words')?.textContent.includes(x), WORDS[n].slice(0, 5)), stopped: () => p.waitForFunction(() => document.getElementById('cplay').textContent === 'Play'),
     shot: n => process.env.SHOTS && p.screenshot({ path: join(process.env.SHOTS, n + '.png') }), wide: () => p.evaluate(() => document.documentElement.scrollWidth > innerWidth) };
 };
+/* An MP3 as Chrome reads it. It begins a moment late, as every MP3 does */
+const readMp3 = async (p, f) => { const got = await p.evaluate(async s => { const a = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer), x = a.getChannelData(0); return { ch: a.numberOfChannels, seconds: a.duration, x: Array.from(x, v => Math.round(v * 32768)) } }, readFileSync(f).toString('base64')); return { ...got, bytes: statSync(f).size } };
+const pitchAt = (x, s) => PITCH.map((f, i) => [power(x, Math.round(s * RATE), f), i]).sort((a, b) => b[0] - a[0])[0][1];
 const exported = async ({ p, ready }) => { const [d] = await Promise.all([p.waitForEvent('download'), p.click('#csave').then(() => p.click('#cwav'))]); await ready(); return [d.suggestedFilename(), read(await d.path())] };
 
 async function cutting() {
@@ -232,21 +235,32 @@ async function exporting(viewport, name) {
   const boxes = await p.evaluate(() => ['back', 'cnew', 'csave', 'old', 'gear'].map(id => { const r = document.getElementById(id).getBoundingClientRect(); return [r.left, r.top, r.width] })); assert.ok(boxes.every((b, i) => !i || b[0] > boxes[i - 1][0] && b[1] === boxes[0][1]), 'one row, in this order'); assert.ok(boxes.every(b => b[2] < 50), 'icons'); assert.equal(await t.wide(), false);
   assert.equal(await p.getAttribute('#cnew', 'aria-label'), 'Start a New One'); assert.deepEqual(await p.locator('#clist .line').first().locator('button').evaluateAll(L => L.map(b => b.className)), ['said', 'hush', 'grip'], 'only the speaker at the end of a line'); assert.equal(await p.isVisible('#cdel'), false, 'the Delete key does it'); assert.equal(await label(), 'Export');
   /* The panel opens and closes like the other menus */
-  await p.click('#csave'); assert.equal(await p.getAttribute('#csave', 'aria-expanded'), 'true'); assert.match(await said('cwav'), /WAV.*about \d+ MB/); await t.shot('export-' + name); const r = await p.locator('#cexp').boundingBox(); assert.ok(r.x >= 0 && r.x + r.width <= viewport.width, 'it is on the screen');
+  await p.click('#csave'); assert.equal(await p.getAttribute('#csave', 'aria-expanded'), 'true'); assert.match(await said('cwav'), /WAV.*about \d+ MB/); assert.match(await said('cmp3'), /^MP3Smaller file, about \d+ MB$/); assert.deepEqual(await p.locator('#cforms button').evaluateAll(L => L.map(b => b.id)), ['cmp3', 'cwav']); await t.shot('export-' + name); const r = await p.locator('#cexp').boundingBox(); assert.ok(r.x >= 0 && r.x + r.width <= viewport.width, 'it is on the screen');
   await p.keyboard.press('Delete'); await p.keyboard.press('m'); assert.equal(await p.locator('#clist .line').count(), 6, 'its keys are not for the list'); await p.keyboard.press('Escape'); assert.equal(await p.isVisible('#cexp'), false); assert.equal(await p.evaluate(() => document.activeElement.id), 'csave'); await p.click('#csave'); await p.click('#ctime'); assert.equal(await p.isVisible('#cexp'), false);
+  /* By keyboard, the first format has the focus */
+  await p.focus('#csave'); await p.keyboard.press('Enter'); assert.equal(await p.evaluate(() => document.activeElement.id), 'cmp3'); await p.keyboard.press('Escape');
   /* Slow, so that there is time to press Pause */
-  await p.evaluate(() => { const later = window.setTimeout; window.setTimeout = (f, ms, ...a) => later(f, ms || 700, ...a) });
-  await p.click('#csave'); await p.click('#cwav'); assert.equal(await p.isVisible('#cwav'), false); assert.match(await said('csave'), /^\d+%$/); await p.click('#cpause'); const at = await share(); assert.ok(+at < 100); assert.equal(await said('cpause'), 'Resume'); assert.match(await said('cstate'), /^Paused at/); assert.match(await label(), /^Export, paused at/); await t.shot('paused-' + name);
-  await p.waitForTimeout(1800); assert.equal(await share(), at, 'it waits'); assert.equal(files, 0); assert.equal(await p.isDisabled('#cnew'), true); assert.equal(await p.locator('#clist .hush').first().isDisabled(), true, 'nothing is cut meanwhile');
-  /* Closing the panel stops nothing */
-  await p.click('#ctime'); assert.equal(await p.isVisible('#cexp'), false); await p.click('#csave'); const [d] = await Promise.all([p.waitForEvent('download'), p.click('#cpause')]); await ready(); const w = read(await d.path()); assert.ok(Math.abs(w.seconds - 12) < .4, 'all of it is there'); assert.ok(w.step < 2200, 'no jump where it waited'); assert.equal(await p.isVisible('#cexp'), false); assert.equal(await label(), 'Export');
-  /* Called off, running and paused */
-  for (const wait of [false, true]) { await p.click('#csave'); await p.click('#cwav'); if (wait) await p.click('#cpause'); await p.click('#cquit'); await ready(); await note(/Export canceled/); await p.waitForTimeout(1600); assert.equal(files, 1) }
+  await p.evaluate(() => { const later = window.setTimeout, post = Worker.prototype.postMessage; window.setTimeout = (f, ms, ...a) => later(f, ms || 700, ...a); Worker.prototype.postMessage = function (...a) { later(() => post.apply(this, a), 700) } });
+  for (const as of ['MP3', 'WAV']) {
+    const pick = '#c' + as.toLowerCase(), before = files; await p.click('#csave'); await p.click(pick); assert.equal(await p.isVisible('#cforms'), false); assert.match(await said('cstate'), new RegExp(`^Exporting ${as}, \\d+%$`)); assert.match(await said('csave'), /^\d+%$/); await p.waitForFunction(() => +document.getElementById('cbarx').getAttribute('aria-valuenow') > 0); await p.click('#cpause');
+    const at = await share(); assert.ok(+at > 0 && +at < 100, at); assert.equal(await said('cpause'), 'Resume'); assert.match(await said('cstate'), /^Paused at/); assert.match(await label(), /^Export, paused at/); await t.shot(`paused-${as}-${name}`);
+    await p.waitForTimeout(1800); assert.equal(await share(), at, 'it waits'); assert.equal(files, before); assert.equal(await p.isDisabled('#cnew'), true); assert.equal(await p.locator('#clist .hush').first().isDisabled(), true, 'nothing is cut meanwhile');
+    /* Closing the panel stops nothing */
+    await p.click('#ctime'); assert.equal(await p.isVisible('#cexp'), false); await p.click('#csave'); const [d] = await Promise.all([p.waitForEvent('download'), p.click('#cpause')]); await ready(); assert.equal(d.suggestedFilename(), `talk-cut.${as.toLowerCase()}`); await note(new RegExp(`Exported as talk-cut.${as.toLowerCase()}`));
+    if (as === 'WAV') { const w = read(await d.path()); assert.ok(Math.abs(w.seconds - 12) < .4, 'all of it is there'); assert.ok(w.step < 2200, 'no jump where it waited') }
+    else { const m = await readMp3(p, await d.path()); assert.equal(m.ch, 2); assert.ok(Math.abs(m.seconds - 12) < .4, `all of it is there: ${m.seconds}`); assert.deepEqual([0, 1, 2, 3, 4, 5].map(k => pitchAt(m.x, 2 * k + .8)), [0, 1, 2, 3, 4, 5]); assert.ok(Math.abs(m.bytes - 192000) < 4000, String(m.bytes)) }
+    assert.equal(await p.isVisible('#cexp'), false); assert.equal(await label(), 'Export');
+    /* Called off, running and paused */
+    for (const wait of [false, true]) { await p.click('#csave'); await p.click(pick); if (wait) await p.click('#cpause'); await p.click('#cquit'); await ready(); await note(/Export canceled/); await p.waitForTimeout(1600); assert.equal(files, before + 1) }
+  }
   await cut(1); assert.equal(await t.gone(), 'Two'); await p.click('#cnew'); assert.equal(await p.isVisible('#cfirst'), true); assert.equal(await p.isVisible('#csave'), false); assert.equal(await p.isVisible('#cnew'), false);
 }
 /* From disk there is one file only, so there the page is #cut */
 async function disk() {
   const f = join(tmp, 'page.html'); writeFileSync(f, html); const t = await open(), { p } = t; await p.goto('file://' + f); await p.click('#tocut a'); assert.equal(await p.evaluate(() => location.hash), '#cut'); await p.reload(); assert.equal(await p.isVisible('#cfirst'), true); await p.click('#back'); assert.equal(await p.evaluate(() => location.hash), ''); assert.equal(await p.isVisible('#input'), true); await p.goBack(); assert.equal(await p.isVisible('#cut'), true);
+  /* The encoder too comes out of the file itself. A recording with one channel stays that way */
+  const mono = join(tmp, 'mono.wav'); writeFileSync(mono, tone(12, t => 8000 * Math.sin(2 * Math.PI * PITCH[Math.floor(t / 2)] * t), 1)); await p.click('#back'); await t.fill(vtt); await p.setInputFiles('#ctwo', mono); await t.ready(); await t.cut(1); await p.click('#csave'); const [d] = await Promise.all([p.waitForEvent('download'), p.click('#cmp3')]), m = await readMp3(p, await d.path());
+  assert.equal(m.ch, 1); assert.ok(Math.abs(m.seconds - 10) < .4, String(m.seconds)); assert.ok(Math.abs(m.bytes - 80000) < 5000, String(m.bytes)); assert.deepEqual([0, 1, 2, 3, 4].map(k => pitchAt(m.x, 2 * k + .8)), [0, 2, 3, 4, 5]);
 }
 async function hour() {
   const t = await open(), { p, said } = t, long = join(tmp, 'hour.wav'), n = 3600 * RATE, block = Buffer.alloc(RATE * 4 * 60), { openSync, writeSync, closeSync } = await import('node:fs'); for (let i = 0; i < RATE * 60; i++) { const v = Math.round(6000 * Math.sin(2 * Math.PI * 300 * i / RATE)); block.writeInt16LE(v, 4 * i); block.writeInt16LE(v, 4 * i + 2) }
@@ -256,6 +270,9 @@ async function hour() {
   await p.setInputFiles('#ctwo', long); await p.waitForFunction(() => !document.getElementById('csave').disabled || document.getElementById('cnote').classList.contains('bad')); console.log('hour read in', took(), await said('cnote'));
   await p.evaluate(() => { const L = [...document.querySelectorAll('#clist .line')]; for (let i = 5; i < 1200; i += 40) { L[i].querySelector('.said').focus(); L[i].querySelector('.said').dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true })) } }); console.log('30 cuts in', took());
   const [d] = await Promise.all([p.waitForEvent('download'), p.click('#csave').then(() => p.click('#cwav'))]), size = statSync(await d.path()).size, b = readFileSync(await d.path()).subarray(0, 44), s = (size - 44) / b.readUInt32LE(28); console.log('exported in', took(), Math.round(size / 1e6), 'MB', s, 'seconds of 3600'); assert.ok(Math.abs(s - 3510) < 12);
+  /* The page answers all the while: the longest time between two ticks */
+  await t.ready(); await p.evaluate(() => { let was = performance.now(); window.stall = 0; setInterval(() => { const now = performance.now(); window.stall = Math.max(window.stall, now - was); was = now }, 20) });
+  was = Date.now(); p.setDefaultTimeout(400000); const [e] = await Promise.all([p.waitForEvent('download'), p.click('#csave').then(() => p.click('#cmp3'))]), bytes = statSync(await e.path()).size, stall = await p.evaluate(() => window.stall); console.log('exported as MP3 in', took(), Math.round(bytes / 1e6), 'MB, longest stall', Math.round(stall), 'ms'); assert.ok(Math.abs(bytes / 16000 - 3510) < 12, String(bytes)); assert.ok(stall < 500, `${stall} ms`);
 }
 try {
   const flows = process.env.LONG ? { hour } : { cutting, keys, whole, 'on a wide screen': () => sections({ width: 1200, height: 800 }, 'wide'), 'on a phone': () => sections({ width: 375, height: 740 }, 'phone'), direct, recorded, uploaded, later, unkept, reviewed, disk, touched, 'exporting on a wide screen': () => exporting({ width: 1200, height: 800 }, 'wide'), 'exporting on a phone': () => exporting({ width: 375, height: 740 }, 'phone'), 'moving on a wide screen': () => moved({ width: 1100, height: 800 }, 'move'), 'moving on a phone': () => moved({ width: 375, height: 780 }, 'move-phone') };
