@@ -39,3 +39,8 @@ test('the free service is passed on only when there is one, and its answers are 
   await assert.rejects(load(...two, 'http://free.example/free/v1'), /FREE_SERVICE_URL is set, but/);
   await assert.rejects(load(...two, 'https://free.example/v1'), /FREE_SERVICE_URL is set, but.*\/free\/v1/);
 });
+
+test('the demo and the page for cutting audio have files of their own, so their addresses can be opened directly', async () => {
+  const { scripts } = JSON.parse(await (await import('node:fs/promises')).readFile(new URL('../package.json', import.meta.url), 'utf8'));
+  for (const page of ['demo', 'cut']) assert.match(scripts.site, new RegExp(`cp index\\.html dist/${page}\\.html`));
+});

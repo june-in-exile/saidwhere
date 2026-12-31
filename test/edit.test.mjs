@@ -1,0 +1,108 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { FADE, NO_EDITS, destOf, editName, joints, piecesOf, plan, quietAt, redo, render, cutRuns, saneEdits, sentencesOf, sourceOf, switchLines, undo, aroundCut } from '../src/edit.js';
+import { parseTranscript, wav, wavHead } from '../src/core.js';
+
+const S = [[0, 2], [2, 4], [4, 6], [6, 8]].map(([start, end]) => ({ start, end, text: 'x' })), even = () => 1, near = (a, b, e = .011) => assert.ok(Math.abs(a - b) <= e, `${a} is not ${b}`);
+const frozen = x => { Object.values(x).forEach(v => v && typeof v === 'object' && frozen(v)); return Object.freeze(x) };
+
+test('sentences are removed and put back, with undo and redo, and nothing given is changed', () => {
+  const a = switchLines(frozen({ ...NO_EDITS }), [2, 1], true); assert.deepEqual(a.gone, [1, 2]);
+  const b = switchLines(frozen(a), [1], false); assert.deepEqual(b.gone, [2]);
+  assert.deepEqual(undo(b).gone, [1, 2]); assert.deepEqual(undo(undo(b)).gone, []); assert.deepEqual(redo(undo(frozen(b))).gone, [2]);
+  assert.equal(switchLines(a, [1], true), a, 'nothing to do is not a step'); assert.equal(undo(NO_EDITS), NO_EDITS); assert.equal(redo(b), b);
+  assert.deepEqual(redo(switchLines(undo(b), [3], true)).gone, [1, 2, 3], 'a new change ends what could be redone');
+});
+test('neighbours that are gone are one cut', () => assert.deepEqual(cutRuns([0, 1, 3, 5, 6]), [[0, 1], [3, 3], [5, 6]]));
+test('the quietest place in a stretch is found, and never outside it', () => {
+  near(quietAt(t => t > .5 && t < .6 ? 0 : 1, .2, .9), .55, .051); assert.ok(quietAt(t => t < .2 ? 0 : 1, .3, .4) >= .3); assert.equal(quietAt(even, 2, 1), 2);
+});
+test('nothing removed is the whole recording', () => assert.deepEqual(piecesOf(S, [], 9, even), [{ start: 0, end: 9 }]));
+test('a sentence in the middle leaves two pieces, cut close to where it began and ended', () => {
+  const P = piecesOf(S, [1], 8, even); assert.equal(P.length, 2); assert.equal(P[0].start, 0); near(P[0].end, 2, .16); near(P[1].start, 4, .16); assert.equal(P[1].end, 8);
+});
+test('without a pause the cut is at the time itself, however quiet it is beside it', () => {
+  assert.deepEqual(piecesOf(S, [1], 8, t => t > 1.88 && t < 1.94 || t > 4.06 && t < 4.12 ? 0 : 1), [{ start: 0, end: 2 }, { start: 4, end: 8 }]);
+});
+test('speech to text gives times a little early, so the cut comes after them, at a quiet place close by', () => {
+  const H = S.map(s => ({ ...s, heard: true })), [a, b] = piecesOf(H, [1], 8, even); near(a.end, 2.05); near(b.start, 4.05);
+  const [c, d] = piecesOf(H, [1], 8, t => t > 2.07 && t < 2.09 || t > 4.01 && t < 4.03 ? 1e-4 : 1); near(c.end, 2.08, .015); near(d.start, 4.02, .015);
+  const [e] = piecesOf(H, [1], 8, t => t < 1.99 || t > 2.2 ? 0 : 1); assert.ok(e.end >= 2 && e.end <= 2.15, String(e.end));
+  const gap = [{ start: 0, end: 2, heard: true }, { start: 2.04, end: 4, heard: true }, { start: 4.04, end: 6, heard: true }], [f] = piecesOf(gap, [1], 6, even); near(f.end, 2.09);
+});
+test('a long pause is shortened also when it is quieter further on', () => {
+  const [a, b] = piecesOf([{ start: 0, end: 2 }, { start: 5, end: 6 }, { start: 10, end: 12 }], [1], 12, t => t < 5 ? 5 - t : t); assert.ok(a.end >= 2 && a.end <= 2.31, String(a.end)); assert.ok(b.start >= 9.69 && b.start <= 10, String(b.start));
+});
+test('of a long pause around a removed sentence only a natural one is left', () => {
+  const L = [{ start: 0, end: 2 }, { start: 5, end: 6 }, { start: 10, end: 12 }], [a, b] = piecesOf(L, [1], 12, t => t < 2 || t >= 5 && t < 6 || t >= 10 ? 1 : 0);
+  assert.ok(a.end >= 2 && a.end <= 2.31, String(a.end)); assert.ok(b.start >= 9.69 && b.start <= 10, String(b.start));
+});
+test('what comes before the first sentence and after the last stays', () => {
+  const L = [{ start: 5, end: 6 }, { start: 6, end: 7 }], P = piecesOf(L, [0], 20, even); near(P[0].end, 5, .31); assert.equal(P[0].start, 0);
+  const Q = piecesOf(L, [1], 20, even); assert.equal(Q.at(-1).end, 20); near(Q.at(-1).start, 7, .31);
+});
+test('everything removed leaves only what no sentence covers', () => assert.deepEqual(piecesOf(S, [0, 1, 2, 3], 8, even).filter(p => p.end - p.start > .4), []));
+test('sentences that overlap give no piece that runs backwards', () => {
+  const L = [{ start: 0, end: 3 }, { start: 2, end: 5 }, { start: 2.5, end: 6 }, { start: 5.5, end: 9 }];
+  for (const gone of [[0], [1], [2], [1, 2], [0, 2], [3]]) { const P = piecesOf(L, gone, 9, even); P.forEach((p, i) => { assert.ok(p.end > p.start); if (i) assert.ok(p.start >= P[i - 1].end) }) }
+});
+test('times in whole seconds are rounded down, so the cut is looked for in the second after them', () => {
+  const L = [{ start: 0, end: 5, rough: true }, { start: 5, end: 9, rough: true }, { start: 9, end: 12, rough: true }], P = piecesOf(L, [1], 12, t => t > 5.6 && t < 5.7 || t > 9.4 && t < 9.5 ? 0 : 1);
+  near(P[0].end, 5.65, .06); near(P[1].start, 9.45, .06);
+});
+test('the plan is as long as its pieces without the fades, within 0.1 seconds', () => {
+  const P = [{ start: 0, end: 2 }, { start: 3, end: 5 }, { start: 6, end: 7.5 }], p = plan(P, 48000); near(p.frames / 48000, 5.5 - 2 * FADE, .001);
+});
+test('a place in the result and in the recording lead to each other', () => {
+  const p = plan([{ start: 0, end: 2 }, { start: 4, end: 6 }], 1000); near(sourceOf(p, 1), 1); near(sourceOf(p, 2.5), 4.52, .002); near(destOf(p, 4.52), 2.5, .002); near(destOf(p, 3), 1.98, .002); near(destOf(p, 99), p.frames / 1000);
+  assert.deepEqual(joints(p).map(x => +x.toFixed(2)), [1.99]);
+});
+test('the sound is the pieces with a fade between them, in any size of steps and with every channel', () => {
+  const C = [Float32Array.from({ length: 6000 }, (_, i) => i / 6000), new Float32Array(6000).fill(-.5)], p = plan([{ start: 0, end: 2 }, { start: 4, end: 6 }], 1000), all = render(C, p, 0, p.frames);
+  assert.equal(all.length, p.frames * 2); for (let i = 0; i < p.frames; i++) assert.ok(Math.abs(all[2 * i + 1] + 16384) <= 1, `level at ${i}`); assert.ok(Math.abs(all[2 * 500] - 32767 * 500 / 6000) <= 1);
+  const parts = []; for (let i = 0; i < p.frames; i += 333) parts.push(...render(C, p, i, Math.min(p.frames, i + 333))); assert.deepEqual(parts, [...all]);
+});
+test('the head of a WAV file says how many channels it has', () => {
+  const v = new DataView(wavHead(100, 48000, 2)); assert.equal(v.byteLength, 44); assert.deepEqual([v.getUint16(22, true), v.getUint32(24, true), v.getUint32(28, true), v.getUint16(32, true), v.getUint32(40, true), v.getUint32(4, true)], [2, 48000, 192000, 4, 400, 436]);
+  assert.deepEqual(new Uint8Array(wav(new Float32Array(3), 16000)).slice(0, 44), new Uint8Array(wavHead(3, 16000, 1)));
+});
+test('the times come from the recording when it made the transcript, and else from the transcript', () => {
+  const J = { end: 9, segments: [{ t: 0, play: .5, text: 'A b', who: 'Ann' }, { t: 4, play: 4.5, text: 'c', who: '?' }] };
+  assert.deepEqual(sentencesOf([{ start: .2, end: 3.7, text: 'a b' }, { start: 4.1, end: 8, text: 'c' }], J), [{ start: .2, end: 3.7, text: 'A b', who: 'Ann', rough: false, heard: true }, { start: 4.1, end: 8, text: 'c', who: '', rough: false, heard: true }]);
+  assert.deepEqual(sentencesOf(null, J), [{ start: 0, end: 4, text: 'A b', who: 'Ann', rough: true, heard: false }, { start: 4, end: 9, text: 'c', who: '', rough: true, heard: false }]);
+  assert.equal(sentencesOf(null, { end: 9, segments: [{ t: 2, play: 2.25, text: 'x', who: '?' }] })[0].start, 2.25, 'exact times stay exact');
+});
+const vttOf = L => parseTranscript('WEBVTT\n\n' + L.map(([a, b, x]) => `00:0${a.toFixed(3)} --> 00:0${b.toFixed(3)}\n${x}\n`).join('\n'));
+test('exact times inside a second are kept, so nothing of the sentence before is cut', () => {
+  const L = sentencesOf(null, vttOf([[1, 4.8, 'A is'], [4.9, 6, 'B is'], [7.5, 9, 'C is']])); assert.deepEqual(L.map(s => [s.start, s.end, s.rough]).slice(0, 2), [[1, 4.9, false], [4.9, 7.5, false]]);
+  assert.equal(piecesOf(L, [1], 9.5, even)[0].end, 4.9);
+});
+test('one exact time at half a second does not make a transcript one of whole seconds', () => assert.ok(sentencesOf(null, vttOf([[1.5, 3, 'A is'], [4.2, 6, 'B is']])).every(s => !s.rough)));
+test('of two sentences in the same whole second, each can be cut out', () => {
+  const L = [0, 5, 5, 9].map((start, i, l) => ({ start, end: l[i + 1] ?? 12, rough: true })); for (const i of [1, 2]) { const P = piecesOf(L, [i], 12, even); assert.equal(P.length, 2); assert.ok(P[1].start - P[0].end >= .4, JSON.stringify(P)) }
+  const Q = piecesOf([0, 5, 5, 9].map((start, i, l) => ({ start, end: l[i + 1] ?? 12, rough: true })), [1], 12, t => Math.abs(t - 5.7)); assert.ok(Q.length === 2 && Q[1].start > Q[0].end);
+});
+test('the edits keep their name when a word is corrected, and lose it when the times change', () => {
+  assert.equal(editName(S), editName(S.map((s, i) => ({ ...s, text: 'other', end: i === 3 ? 99 : s.end }))), 'the last end is a guess from the length of the text'); assert.notEqual(editName(S), editName(S.map(s => ({ ...s, start: s.start + 1 }))));
+});
+test('what was kept is only used when it makes sense', () => {
+  assert.deepEqual(saneEdits({ gone: [3, 1, 1], seconds: 8 }, 4), { gone: [1, 3], seconds: 8 });
+  for (const x of [null, 5, {}, { gone: 'x' }, { gone: [-1, 4, 1.5, '2', null] }]) assert.deepEqual(saneEdits(x, 4), { gone: [], seconds: 0 });
+});
+
+test('a cut is heard from the sentence before it to the end of the one after it', () => {
+  const S = Array.from({ length: 6 }, (_, i) => ({ start: 2 * i, end: 2 * i + 2 })), p = plan([{ start: 0, end: 4 }, { start: 8, end: 12 }], 1000), near = (a, b) => assert.ok(Math.abs(a - b) < .05, `${a} is not ${b}`);
+  /* Two neighbours are one cut, whichever of them is pressed */
+  for (const i of [2, 3]) { const c = aroundCut(S, [2, 3], p, i); assert.deepEqual([c.before, c.after], [1, 4]); near(c.from, 2); near(c.to, 6) }
+});
+test('very short sentences beside a cut bring the next ones along, and very long ones are not heard whole', () => {
+  const short = [0, 2, 2.3, 2.6, 4, 4.3, 4.6].map((start, i, L) => ({ start, end: L[i + 1] ?? 7 })), a = aroundCut(short, [3], plan([{ start: 0, end: 2.6 }, { start: 4, end: 7 }], 1000), 3);
+  assert.deepEqual([a.before, a.after], [2, 4]); assert.ok(a.from < 2, 'from an earlier one'); assert.ok(a.to > 5, 'to a later one');
+  const long = [{ start: 0, end: 60 }, { start: 60, end: 62 }, { start: 62, end: 120 }], b = aroundCut(long, [1], plan([{ start: 0, end: 60 }, { start: 62, end: 120 }], 1000), 1);
+  assert.ok(b.from > 50 && b.from < 58 && b.to > 62 && b.to < 70, `${b.from} to ${b.to}`);
+});
+test('a cut at the beginning or the end has one side only', () => {
+  const S = [0, 2, 4].map(start => ({ start, end: start + 2 })), a = aroundCut(S, [0], plan([{ start: 2, end: 6 }], 1000), 0), z = aroundCut(S, [2], plan([{ start: 0, end: 4 }], 1000), 2);
+  assert.deepEqual([a.before, a.after, a.from], [undefined, 1, 0]); assert.deepEqual([z.before, z.after, z.to], [1, undefined, 4]);
+  assert.equal(aroundCut(S, [0, 1, 2], plan([], 1000), 1), null, 'nothing is left to hear');
+});

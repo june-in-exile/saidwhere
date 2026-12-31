@@ -92,7 +92,7 @@ async function flow(url, browser, tmp) {
 
   /* Files that are not a transcript say so */
   await pick('transcript', docx); await says('tnote', /document\.docx can’t be used here\. Use SRT, VTT, Markdown, JSON or TXT, or paste/);
-  assert.deepEqual(await p.$$eval('input[type=file]', l => l.map(e => e.accept)), ['.md,.markdown,.txt,.json', '.srt,.vtt,.md,.markdown,.json,.txt', 'audio/*,video/*']);
+  assert.deepEqual(await p.$$eval('input[type=file]', l => l.map(e => e.accept)), ['.md,.markdown,.txt,.json', '.srt,.vtt,.md,.markdown,.json,.txt', 'audio/*,video/*', 'audio/*,video/*', 'audio/*,video/*']);
   for (const x of [PARTLY, PARTLY.slice(0, 200)]) { await p.fill('#ttext', x); await says('tnote', /a summary with its sources\. It belongs under Summary/) }
   /* No way to carry a prompt to another chat and its answer back */
   assert.doesNotMatch(await p.innerText('body'), /prompt|paste (the|its|answer)|copy|AI chat/i);

@@ -6,7 +6,7 @@ import { valid } from './schema.mjs';
 import { build } from '../build.mjs';
 import { LOOKS } from '../src/brand.js';
 import { sound, ticks, viewer } from '../src/viewer.js';
-import { FILE, HEARD, LAST, TO_ANSWER, apart, asSubtitles, askAgain, carry, check, checkSegments, clock, covered, cuts, decode, deltas, endpoint, fillPrompt, lastStart, lastThought, numbered, onePoint, outline, page, passage, parseTranscript, promptBody, readAnswer, review, sha1, stranger, validWhen, wav } from '../src/core.js';
+import { EDITS, FILE, HEARD, LAST, TO_ANSWER, apart, asSubtitles, askAgain, carry, check, checkSegments, clock, covered, cuts, decode, deltas, endpoint, fillPrompt, lastStart, lastThought, numbered, onePoint, outline, page, passage, parseTranscript, promptBody, readAnswer, review, sha1, stranger, validWhen, wav } from '../src/core.js';
 
 const text = p => file(p).toString(), claims = JSON.parse(text('docs/claims.schema.json')), segments = JSON.parse(text('docs/segments.schema.json'));
 const J = parseTranscript('[00:01] Ann: Hello there.\n[00:05] Bob: Bye 😀 now.\n'), o = { title: 'T', when: '2026-01-05' };
@@ -299,4 +299,9 @@ test('samples become a WAV file', () => {
   const v = new DataView(wav(new Float32Array([0, 1, -1, 2]), 16000)), s = i => String.fromCharCode(...new Uint8Array(v.buffer, i, 4));
   assert.deepEqual([s(0), s(8), s(12), s(36)], ['RIFF', 'WAVE', 'fmt ', 'data']); assert.equal(v.byteLength, 52); assert.equal(v.getUint32(4, true), 44); assert.equal(v.getUint32(24, true), 16000); assert.equal(v.getUint32(40, true), 8);
   assert.deepEqual([0, 1, 2, 3].map(i => v.getInt16(44 + 2 * i, true)), [0, 32767, -32767, 32767]);
+});
+test('what was cut out of a recording moves along with the meetings, and does not replace what is there', () => {
+  const shelf = o => { const m = new Map(Object.entries(o)); return { get length() { return m.size }, key: i => [...m.keys()][i] ?? null, getItem: k => m.get(k) ?? null, setItem: (k, v) => { m.set(k, v) }, removeItem: k => { m.delete(k) }, all: () => Object.fromEntries(m) } };
+  const from = shelf({ [EDITS + 'a']: '1', [EDITS + 'b']: '2' }), to = shelf({ [EDITS + 'b']: '3' }); assert.ok(carry(from, to)); assert.deepEqual([from.all(), to.all()], [{}, { [EDITS + 'b']: '3', [EDITS + 'a']: '1' }]);
+  const old = '{"gone":[1],"at":5}', late = '{"gone":[2],"at":9}'; for (const [a, b] of [[old, late], [late, old]]) { const x = shelf({ [EDITS + 'c']: a }), y = shelf({ [EDITS + 'c']: b }); carry(x, y); assert.equal(y.getItem(EDITS + 'c'), late, 'the cuts changed last win'); assert.equal(x.getItem(EDITS + 'c'), null) }
 });

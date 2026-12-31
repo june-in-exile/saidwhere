@@ -8,8 +8,8 @@
   "engines": { "node": ">=20" },
   "scripts": {
     "build": "node build.mjs",
-    "site": "mkdir -p dist && cp index.html dist/ && cp index.html dist/demo.html && cp slides/saidwhere-intro.html dist/intro.html && node examples/demo-meeting.mjs > dist/demo-meeting.json && cp examples/huang-hearing/recording.mp3 dist/demo-recording.mp3",
+    "site": "mkdir -p dist && cp index.html dist/ && cp index.html dist/demo.html && cp index.html dist/cut.html && cp slides/saidwhere-intro.html dist/intro.html && node examples/demo-meeting.mjs > dist/demo-meeting.json && cp examples/huang-hearing/recording.mp3 dist/demo-recording.mp3",
     "test": "node --test test/*.test.mjs",
-    "test:browser": "node test/browser.mjs && node test/browser-free.mjs"
+    "test:browser": "node test/browser.mjs && node test/browser-free.mjs && node test/browser-cut.mjs"
   }
 }

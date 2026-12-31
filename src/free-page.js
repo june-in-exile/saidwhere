@@ -65,7 +65,7 @@ async function freeParts(f) {
 }
 /* Opens a meeting there and sends what it needs. The summary is only asked for when no other service does it */
 async function freeSend(signal, say) {
-  const f = have.recording, t = have.transcript, needs = t ? 'summary' : mind().url || given && have.claims ? 'transcript' : 'both', summary = BOX.summary.value; let R = { parts: [] };
+  const f = have.recording, t = have.transcript, needs = t ? 'summary' : cutScreen || mind().url || given && have.claims ? 'transcript' : 'both', summary = BOX.summary.value; let R = { parts: [] };
   if (needs !== 'summary') { say('Preparing the recording'); R = await freeParts(f); if (signal.aborted) return }
   /* Not cut off by a cancel: the job may be there already, and only its ticket can delete it */
   say('Starting'); const ticket = await freely.open({ code: freeCode, needs, ...needs === 'summary' ? {} : { seconds: R.seconds, parts: R.parts.length } }), j = { ticket, needs, summary, id: t?.id, name: t ? '' : f.name };
@@ -102,7 +102,7 @@ async function freeRun() {
   $('ask').classList.add('busy'); tick(); const timer = setInterval(tick, 1000);
   try {
     if (!freeJob.get()) await freeSend(me.signal, say);
-    if (!me.signal.aborted && await freeFollow(me.signal, say)) { const j = freeJob.get(); freeLeave(); over = j?.needs === 'transcript' && !(given && have.claims) ? askAI : () => { $('ask').close(); open() } }
+    if (!me.signal.aborted && await freeFollow(me.signal, say)) { const j = freeJob.get(); freeLeave(); over = cutScreen ? () => $('ask').close() : j?.needs === 'transcript' && !(given && have.claims) ? askAI : () => { $('ask').close(); open() } }
   } catch (e) {
     if (!me.signal.aborted) {
       if (e?.code !== 'lost') freeLeave(); const said = e instanceof TraceError ? e.message : 'Something went wrong. Try again.';
