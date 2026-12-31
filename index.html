@@ -105,9 +105,15 @@ textarea::placeholder,.fields input::placeholder{color:var(--mut);opacity:1}
 /* One filled button at a time, the likely next step. While Resume is there, Stop isn't it */
 :is(#record,#rback,#ruse,#rresume,#make,#make2),#rstop:has(+#rresume[hidden]){background:var(--g);border-color:var(--g);color:var(--on);font-weight:650}#record::before,#live::before{content:'';width:10px;height:10px;margin-right:8px;border-radius:50%;background:currentColor}
 #meter{display:flex;align-items:center;gap:12px}#rtime{font-size:26px;line-height:32px;font-variant-numeric:tabular-nums}#level{display:block;width:110px;height:8px;border-radius:4px;background:var(--line);overflow:hidden}#level i{display:block;height:100%;width:0;background:var(--gfill);transition:width .2s}@media(prefers-reduced-motion:reduce){#level i{transition:none}}
-@media(max-width:640px){:is(#choose,#import,.file) .i{display:none}}#rplay{display:block;width:100%;height:36px}#choose,#import{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 11px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:14px;font-weight:600;cursor:pointer}#import:disabled{cursor:default}:is(#choose,#import:enabled):hover{border-color:var(--g)}
+@media(max-width:640px){:is(#choose,#import,.file) .i{display:none}}#choose,#import{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 11px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:14px;font-weight:600;cursor:pointer}#import:disabled{cursor:default}:is(#choose,#import:enabled):hover{border-color:var(--g)}
 #live{color:var(--err);border-color:var(--err);font-weight:650;font-variant-numeric:tabular-nums}#live span{white-space:pre}:not(.shut)>.head>.file:has(:disabled){opacity:.45;pointer-events:none}body:not(.opened) #live:not([hidden]){margin-left:auto}body:not(.opened) #live:not([hidden])+#old{margin-left:0}
 @media(min-width:641px){#tape[data-mode=idle]{gap:8px;overflow:auto}#tape[data-mode=idle] :is(.name,.why){display:none}#tape[data-mode=idle] #mic{display:contents}#tape[data-mode=idle] #rstat{order:-1}#tape[data-mode=idle] :is(#record,#choose,#import){box-sizing:border-box;flex:none;width:100%;max-width:230px;height:40px;gap:8px;font-size:14px}#tape[data-mode=idle] #record::before{margin:0}#tape:not([data-mode=idle]) :is(#choose,#import),#tape:is([data-mode=file],[data-mode=shut]) #mic,#tape:not([data-mode=file],[data-mode=shut],[data-mode=idle]) :is(.name,.why,.acts){display:none}}
+/* The player of the recording in the box, and the timeline of the one that plays in the list. Play is white, so that Transcribe stays the one button in color */
+#rbox{width:100%;max-width:420px}.along{display:flex;align-items:center;gap:10px;font-size:13px;line-height:18px;color:var(--mut);font-variant-numeric:tabular-nums}.along input{appearance:none;flex:1;min-width:0;height:24px;margin:0;border-radius:6px;cursor:pointer;background:linear-gradient(var(--ink) 0 0) 0/calc(var(--at,0)*(100% - 12px) + 6px) 4px no-repeat,linear-gradient(color-mix(in srgb,var(--mut) 45%,var(--field)) 0 0) 0/100% 4px no-repeat}.along input::-webkit-slider-thumb{appearance:none;width:12px;height:12px;border-radius:50%;background:var(--ink)}.along input::-moz-range-thumb{width:12px;height:12px;border:0;border-radius:50%;background:var(--ink)}
+.keys{position:relative;display:flex;justify-content:center;gap:10px}.keys button{width:36px;padding:0;border-color:transparent;background:none}.keys button:hover{background:var(--soft)}.keys .i{width:22px;height:22px}#rhear,#rhear:hover{border-radius:50%;background:var(--ink);color:var(--bg)}#rhear .i,.hear .i{fill:currentColor}.keys #rspeed{position:absolute;right:0;width:auto;min-width:36px;padding:0 6px;border-color:var(--line);font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums}
+/* As high as the boxes beside it, or more when it needs that */
+#rec:has(#rbox:not([hidden])){display:flex;flex-direction:column}#tape:has(#rbox:not([hidden])){flex:1;height:auto}
+#tapes li{flex-wrap:wrap}#tapes .along{flex:0 0 100%;box-sizing:border-box;padding:0 10px 6px}#tapes .along[hidden]{display:none}
 #tapes{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:8px}
 #stext,#ttext,#tape{height:224px}.two .note{position:relative;box-sizing:border-box;height:68px;margin:-69px 1px 1px;-webkit-line-clamp:3;padding:5px 14px 0;line-height:19px;pointer-events:none}.two .note:not(:empty){border-top:1px solid var(--line);border-bottom:4px solid transparent}
 .two textarea:has(+.note:not(:empty)){border-bottom:69px solid var(--field);outline:1px solid var(--line);outline-offset:-1px}.two textarea:has(+.note:not(:empty)):focus{outline:2px solid var(--g)}.two .over textarea:has(+.note:not(:empty)),.two .over:has(.note:not(:empty)) textarea{border-bottom-color:var(--field);outline-color:var(--gfill)}
@@ -192,7 +198,7 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
 /* Asks before something is deleted */
 #sure{width:min(440px,calc(100vw - 32px))}#sure::backdrop{background:rgb(0 0 0/.35)}#sure .body{gap:8px}#sure h2{font-size:18px;line-height:25px;font-weight:700;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}#sure p{font-size:15px;line-height:22px;color:var(--mut)}#sure .go{display:flex;gap:10px}#sure .go button{min-width:104px}#syes,#syes:hover:enabled{background:var(--err);border-color:var(--err);color:light-dark(#fff,#2b0f0c)}
 #stay:not([hidden]){display:flex;gap:10px;align-items:flex-start;padding:2px 10px;cursor:pointer}#stay input{flex:none;width:18px;height:18px;margin:1px 0 0;accent-color:var(--gfill)}#stay b{display:block;font-size:15px;line-height:20px;font-weight:600}#stay small{display:block;font-size:14px;line-height:19px;color:var(--mut)}
-#meets>.info{flex:none;margin:0 16px 16px}#meets .go:has(#wipe[hidden]){display:none}:is(#meets,#tapes) :is(.use,.rid,.get){flex:none;width:36px;padding:0;border-color:transparent;background:none;color:var(--mut)}:is(#meets,#tapes) :is(.use,.rid,.get):hover:enabled{background:var(--soft);color:var(--ink)}#kept .none{border:0;background:none;padding:0;color:var(--mut)}
+#meets>.info{flex:none;margin:0 16px 16px}#meets .go:has(#wipe[hidden]){display:none}:is(#meets,#tapes) :is(.hear,.use,.rid,.get){flex:none;width:36px;padding:0;border-color:transparent;background:none;color:var(--mut)}:is(#meets,#tapes) :is(.hear,.use,.rid,.get):hover:enabled{background:var(--soft);color:var(--ink)}#kept .none{border:0;background:none;padding:0;color:var(--mut)}
 
 #result{flex:1;min-height:0;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);background:var(--bg)}
 #view{grid-area:1/1}#view iframe{display:block;width:100%;height:100%;border:0}
@@ -213,12 +219,14 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
   #input main>.go{position:fixed;z-index:4;left:0;right:0;bottom:0;flex-wrap:wrap;gap:6px 10px;margin:0;padding:6px 16px max(10px,env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
   #input :is(.file,button){min-height:44px}#days{height:44px}#stext,#tape{height:160px}#ttext{height:192px}.two{grid-template-columns:minmax(0,1fr);gap:10px}#rec::before{display:none}
   /* Cards that open from their name. The press counts on the whole row, with the icon */
-  #tape:has(#make:not([hidden])){height:auto;min-height:160px}:is(#meets,#tapes) :is(.use,.rid,.get),#sure .go button{min-height:44px}:is(#meets,#tapes) :is(.use,.rid,.get){width:44px}:is(#meets,#tapes) li{gap:0}:is(#meets,#tapes) li .in{padding-right:0}#recs,#pods{display:block}#podhas{text-align:center;font-size:14px;margin-top:8px}#podhas .row{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:8px}#podhas button,#import{min-height:44px}#import{width:100%}#pname{overflow-wrap:anywhere}#phint{color:var(--mut)}#pods:has(#podhas:not([hidden]) #pdrop:not([hidden])) #import{display:none}#pod{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;border:0;border-radius:0}#pod .body{flex:1}.plain,#input [data-slot]:not(.open) :is(.file,textarea,.note,#tape,#mic,#tapes,#import,#podhas){display:none}#input .two .panel{padding-block:4px}#input .two .open{padding-bottom:14px}
+  #tape:has(#make:not([hidden])){height:auto;min-height:160px}:is(#meets,#tapes) :is(.hear,.use,.rid,.get),#sure .go button{min-height:44px}:is(#meets,#tapes) :is(.hear,.use,.rid,.get),.keys button{width:44px}.along input{height:36px}:is(#meets,#tapes) li{gap:0}:is(#meets,#tapes) li .in{padding-right:0}#recs,#pods{display:block}#podhas{text-align:center;font-size:14px;margin-top:8px}#podhas .row{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:8px}#podhas button,#import{min-height:44px}#import{width:100%}#pname{overflow-wrap:anywhere}#phint{color:var(--mut)}#pods:has(#podhas:not([hidden]) #pdrop:not([hidden])) #import{display:none}#pod{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;border:0;border-radius:0}#pod .body{flex:1}.plain,#input [data-slot]:not(.open) :is(.file,textarea,.note,#tape,#mic,#tapes,#import,#podhas){display:none}#input .two .panel{padding-block:4px}#input .two .open{padding-bottom:14px}
   .head{position:relative;flex-wrap:wrap;margin:0}.head h2{flex:1 0 calc(100% - 48px)}.shut .head{opacity:1}
   #input .fold{display:flex;gap:10px;width:100%;min-height:50px;padding:0;border:0;border-radius:6px;background:none;justify-content:flex-start;font-size:17px;font-weight:700}.fold::before{content:'';position:absolute;inset:0 -14px auto;height:50px}
   .fold::after{content:'›';width:12px;flex:none;text-align:center;font-size:20px;line-height:1;font-weight:400;color:var(--mut)}.fold[aria-expanded=true]::after{transform:rotate(90deg)}
   .state{flex:1;text-align:right;font-size:14px;font-weight:400;color:var(--mut);overflow:hidden;text-overflow:ellipsis}.fold[aria-expanded=true] .state{visibility:hidden}
   #input .head .file{flex:1 0 100%;margin:0 0 10px;border-color:var(--line)}
+  /* Four buttons leave no room for the name beside them */
+  #tapes li:has(.hear){justify-content:flex-end}#tapes li:has(.hear) .in{flex:0 0 100%;box-sizing:border-box;padding:6px 10px 0}
   #recs{text-align:center}#recs #tapes{text-align:left}#tape:not([data-mode=idle]) #choose{display:none}#tape[data-mode=idle] :is(.name,.why){display:none}#choose{width:100%;min-height:44px}#tape[data-mode=idle]{height:auto;padding:0;border:0;background:none}
   /* The bar has room for one row */
   #live{padding:0 8px}#live span,#bar:has(#live:not([hidden])) :is(#by,#old){display:none}
@@ -235,7 +243,7 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
 
 </style></head><body>
 <!-- The icons, drawn with the line of the element that uses them -->
-<svg hidden fill="none" stroke="currentColor"><symbol id="i-open" viewBox="0 0 24 24"><path d="M4 18.5v-13h5.5l2 2.5H18v3M4 18.5l3-7.5h14.5l-3 7.5z"/></symbol><symbol id="i-use" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></symbol><symbol id="i-get" viewBox="0 0 24 24"><path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 19.5h14"/></symbol><symbol id="i-bin" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7M10.2 10.5v5.5M13.8 10.5v5.5"/></symbol><symbol id="i-wave" viewBox="0 0 24 24"><path d="M4 10v4M8 6.5v11M12 3.5v17M16 7.5v9M20 10v4"/></symbol><symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></symbol><symbol id="i-cam" viewBox="0 0 24 24"><rect x="3" y="6" width="12.5" height="12" rx="2.5"/><path d="M15.5 10.8L21 7.5v9l-5.5-3.3"/></symbol><symbol id="i-pod" viewBox="0 0 24 24"><circle cx="12" cy="10.5" r="2"/><path d="M8.2 14.3a5.4 5.4 0 1 1 7.6 0M6 17.2a9 9 0 1 1 12 0M12 14.5V21"/></symbol><symbol id="i-ai" viewBox="0 0 24 24"><path d="M10 6l1.7 4.3L16 12l-4.3 1.7L10 18l-1.7-4.3L4 12l4.3-1.7z"/><path d="M18.5 3v4M16.5 5h4M18.5 17v4M16.5 19h4"/></symbol><symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13.5a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7l-1.5 1.5M14 10.5a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7l1.5-1.5"/></symbol><symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15.5" r="4.7"/><path d="M11.4 12.1L20 3.5M16.5 7l3 3M13.8 9.7l2.2 2.2"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></symbol><symbol id="i-hid" viewBox="0 0 24 24"><path d="M9.8 5.8A9 9 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.8 3.5M6.3 7.2A16.5 16.5 0 0 0 2.5 12S6 18.5 12 18.5a9 9 0 0 0 4.4-1.2M10 10a2.8 2.8 0 0 0 4 4M4 4l16 16"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="M6.5 9.5l5.5 5.5 5.5-5.5"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.8"/><path d="M12 11v5M12 7.8v.1"/></symbol><symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3.5h8l4 4v13H6zM9 12h6M9 15.5h6"/></symbol><symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 4.5h14a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-7L7.5 20.5v-4H5A1.5 1.5 0 0 1 3.5 15V6A1.5 1.5 0 0 1 5 4.5zM8 9h8M8 12.5h5"/></symbol><symbol id="i-old" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5M4 4v4.5h4.5M12 7.8V12l3 2"/></symbol></svg>
+<svg hidden fill="none" stroke="currentColor"><symbol id="i-open" viewBox="0 0 24 24"><path d="M4 18.5v-13h5.5l2 2.5H18v3M4 18.5l3-7.5h14.5l-3 7.5z"/></symbol><symbol id="i-use" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></symbol><symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 6.5v11M15 6.5v11" stroke-width="3"/></symbol><symbol id="i-less" viewBox="0 0 24 24"><path d="M5 6.5A9 9 0 1 1 3 12M5 2.5v4h4"/><text x="12" y="15.8" font-size="8.5" font-weight="700" text-anchor="middle" fill="currentColor" stroke="none">10</text></symbol><symbol id="i-more" viewBox="0 0 24 24"><path d="M19 6.5A9 9 0 1 0 21 12M19 2.5v4h-4"/><text x="12" y="15.8" font-size="8.5" font-weight="700" text-anchor="middle" fill="currentColor" stroke="none">10</text></symbol><symbol id="i-get" viewBox="0 0 24 24"><path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 19.5h14"/></symbol><symbol id="i-bin" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7M10.2 10.5v5.5M13.8 10.5v5.5"/></symbol><symbol id="i-wave" viewBox="0 0 24 24"><path d="M4 10v4M8 6.5v11M12 3.5v17M16 7.5v9M20 10v4"/></symbol><symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></symbol><symbol id="i-cam" viewBox="0 0 24 24"><rect x="3" y="6" width="12.5" height="12" rx="2.5"/><path d="M15.5 10.8L21 7.5v9l-5.5-3.3"/></symbol><symbol id="i-pod" viewBox="0 0 24 24"><circle cx="12" cy="10.5" r="2"/><path d="M8.2 14.3a5.4 5.4 0 1 1 7.6 0M6 17.2a9 9 0 1 1 12 0M12 14.5V21"/></symbol><symbol id="i-ai" viewBox="0 0 24 24"><path d="M10 6l1.7 4.3L16 12l-4.3 1.7L10 18l-1.7-4.3L4 12l4.3-1.7z"/><path d="M18.5 3v4M16.5 5h4M18.5 17v4M16.5 19h4"/></symbol><symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13.5a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7l-1.5 1.5M14 10.5a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7l1.5-1.5"/></symbol><symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15.5" r="4.7"/><path d="M11.4 12.1L20 3.5M16.5 7l3 3M13.8 9.7l2.2 2.2"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></symbol><symbol id="i-hid" viewBox="0 0 24 24"><path d="M9.8 5.8A9 9 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.8 3.5M6.3 7.2A16.5 16.5 0 0 0 2.5 12S6 18.5 12 18.5a9 9 0 0 0 4.4-1.2M10 10a2.8 2.8 0 0 0 4 4M4 4l16 16"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="M6.5 9.5l5.5 5.5 5.5-5.5"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.8"/><path d="M12 11v5M12 7.8v.1"/></symbol><symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3.5h8l4 4v13H6zM9 12h6M9 15.5h6"/></symbol><symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 4.5h14a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-7L7.5 20.5v-4H5A1.5 1.5 0 0 1 3.5 15V6A1.5 1.5 0 0 1 5 4.5zM8 9h8M8 12.5h5"/></symbol><symbol id="i-old" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5M4 4v4.5h4.5M12 7.8V12l3 2"/></symbol></svg>
 <!-- One bar for every screen: the logo, the name and the light/dark button never move. The logo and the name lead to the home page, wherever this page is served from -->
 <header id="bar">
   <a id="home" href="./"><span id="logo" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><g fill="currentColor" opacity=".6"><rect x="2" y="28" width="10" height="18" rx="5"/><rect x="18" y="18" width="10" height="38" rx="5"/><rect x="52" y="24" width="10" height="26" rx="5"/></g><path fill="#DC6831" d="M40 2A9.5 9.5 0 0 1 45 19.6V57A5 5 0 0 1 35 57V19.6A9.5 9.5 0 0 1 40 2Z"/></svg></span><h1>SaidWhere</h1></a>
@@ -295,7 +303,8 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
             <!-- On a phone the card already has the name of its button (.plain), so the button says what comes next (.slim) --><button id="record"><span class="plain">Record</span><span class="slim">Start</span></button>
             <p id="rstat" role="status"></p>
             <div id="meter" hidden><b id="rtime">0:00</b><i id="level" aria-hidden="true"><i></i></i></div>
-            <audio id="rplay" controls hidden aria-label="The recording"></audio>
+            <audio id="rplay" hidden></audio>
+            <div id="rbox" role="group" aria-label="Listen" hidden><div class="keys"><button id="rless" aria-label="Back 10 seconds" data-tip="Back 10 Seconds"><svg class="i" aria-hidden="true"><use href="#i-less"/></svg></button><button id="rhear"></button><button id="rmore" aria-label="Forward 10 seconds" data-tip="Forward 10 Seconds"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button><button id="rspeed" aria-label="Speed 1×" data-tip="Speed">1×</button></div></div>
             <!-- The likely next step stands on the right, as in the dialogs --><div class="row"><button id="ralone" hidden>Mic Only</button><button id="rback" hidden>Choose Again</button><button id="rcancel" hidden>Cancel</button><button id="rpause" hidden>Pause</button><button id="rstop" hidden>Stop</button><button id="rresume" hidden>Resume</button><button id="rdiscard" hidden>Discard</button><button id="rsave" hidden>Download</button><button id="ruse" hidden>Transcribe</button><button id="new2" hidden>Start a New Meeting</button></div>
             <p id="rhint"></p>
           </div>
@@ -2062,7 +2071,7 @@ let data = null, streams = '';
 let touched = 0;
 const rewrite = () => { if (!hook) return; const t = touched; hook.again(); touched = t; if (t) store.set(data.key + ':at', t); else store.drop(data.key + ':at') };
 /* The bar shows the parts that belong to the screen */
-const screen = res => { document.body.classList.toggle('opened', res); $('input').hidden = res; $('result').hidden = !res };
+const screen = res => { if (res) $('rplay').pause(); document.body.classList.toggle('opened', res); $('input').hidden = res; $('result').hidden = !res };
 const tally = (long, short) => $('sum').replaceChildren(el('span', long, 'long'), el('span', short, 'short'));
 /* A file name can be the meeting's title, unless it only says what kind of file it is */
 const named = t => { const from = t.name.replace(/\.[^.]+$/, ''), generic = /^(transcript|transcription|segments|subtitles?|captions?|meeting|recording|audio|untitled|text|output)([ _-]*\(?\d+\)?)?$/i.test(from); return generic ? '' : from };
@@ -2384,6 +2393,70 @@ if (DEMO) {
   }).catch(() => { document.body.classList.remove('demo'); tell('anote', 'The demo could not be loaded. Reload the page to try again.', true) });
 }
 
+/* ---------- Listening to a recording, to know which one it is ---------- */
+/* One player for the box and the list, so that only one recording plays at a time. playerHas: the id of the recording it has. leftAt: where each was left, in seconds */
+const tapeSound = $('rplay'), SPEEDS = [1, 1.5, 2, .75], SKIP = 10, STEP = 5, leftAt = new Map();
+let playerHas = '', loadTurn = 0, speed = 1;
+const boxTape = () => shown ?? usedTape();
+/* Not while the microphone is on, which would record it again, nor behind a summary */
+const canHear = id => !live() && !document.body.classList.contains('opened') && (boxTape()?.id === id || aside().some(t => t.id === id));
+const longOf = t => playerHas === t.id && tapeSound.duration > 0 && Number.isFinite(tapeSound.duration) ? tapeSound.duration : (t.length || 0) / 1000;
+const spotOf = t => playerHas === t.id && tapeSound.readyState ? tapeSound.currentTime : leftAt.get(t.id) ?? 0;
+
+/* Only the box has a button for the speed, so what plays in the list is never fast */
+function setSpeed() { const v = boxTape()?.id === playerHas ? speed : 1; if (tapeSound.playbackRate !== v) tapeSound.defaultPlaybackRate = tapeSound.playbackRate = v }
+
+function putAway() {
+  const t = tapes.find(t => t.id === playerHas); if (t) leftAt.set(t.id, tapeSound.ended ? 0 : spotOf(t));
+  loadTurn++; if (!playerHas) return;
+  playerHas = ''; tapeSound.pause(); URL.revokeObjectURL(tapeSound.src); tapeSound.removeAttribute('src'); tapeSound.load();
+}
+/* False when something else was pressed meanwhile, or the recording is gone */
+async function loadSound(t) {
+  if (playerHas === t.id) return true;
+  const turn = ++loadTurn, f = await fileFor(t); if (turn !== loadTurn || !canHear(t.id)) return false;
+  if (!f) { failed(LOST); return false }
+  putAway(); playerHas = t.id; tapeSound.src = URL.createObjectURL(f); tapeSound.currentTime = leftAt.get(t.id) ?? 0; setSpeed(); return true;
+}
+async function playPause(t) {
+  if (playerHas === t.id && !tapeSound.paused) { tapeSound.pause(); return }
+  /* A browser that wants another press for it gets one: the button still says Play */
+  if (canHear(t.id) && await loadSound(t)) tapeSound.play().catch(e => { if (e.name === 'NotSupportedError') tell('anote', 'This browser can’t play this recording. You can download it.', true) });
+}
+function goTo(t, to) { const s = Math.min(longOf(t), Math.max(0, to)); leftAt.set(t.id, s); if (playerHas === t.id) tapeSound.currentTime = s; paintSound() }
+
+/* The timeline with the time before it and the length after it */
+function timeline(id = '') {
+  const line = el('div', undefined, 'along'), bar = el('input'), row = () => tapes.find(t => t.id === line.dataset.id);
+  bar.type = 'range'; bar.min = 0; bar.step = .1; bar.value = 0; line.dataset.id = id; line.append(el('span'), bar, el('span'));
+  bar.oninput = () => { const t = row(); if (t) goTo(t, Number(bar.value)) };
+  bar.onkeydown = e => { const by = { ArrowRight: STEP, ArrowUp: STEP, ArrowLeft: -STEP, ArrowDown: -STEP }[e.key], t = row(); if (by && t) { e.preventDefault(); goTo(t, spotOf(t) + by) } };
+  return line;
+}
+function paintLine(line) {
+  const t = tapes.find(t => t.id === line.dataset.id); if (!t) return;
+  const [now, bar, end] = line.children, long = longOf(t), at = Math.min(long, spotOf(t)), [a, b] = [at, long].map(s => clock(Math.round(s * 10) / 10 | 0));
+  bar.max = long; bar.value = at; bar.style.setProperty('--at', long ? at / long : 0); bar.setAttribute('aria-label', `Position in the recording ${tapeLabel(t)}`); bar.setAttribute('aria-valuetext', `${a} of ${b}`); now.textContent = a; end.textContent = b;
+}
+/* Only when it changes, or a tooltip and a press on the icon would be lost */
+function paintPlay(b, t) {
+  const on = playerHas === t.id && !tapeSound.paused, verb = on ? 'Pause' : 'Play', label = `${verb} the recording ${tapeLabel(t)}`;
+  if (b.dataset.tip !== verb) glyph(b, on ? 'pause' : 'play', verb, label); else if (b.getAttribute('aria-label') !== label) b.setAttribute('aria-label', label);
+}
+function paintSound() {
+  const own = boxTape(); if (own) { $('rbox').querySelector('.along').dataset.id = own.id; paintPlay($('rhear'), own) }
+  for (const li of $('tapes').children) { const t = tapes.find(t => t.id === li.dataset.id), b = li.querySelector('.hear'); if (!t || !b) continue; paintPlay(b, t); b.disabled = live(); li.querySelector('.along').hidden = playerHas !== t.id }
+  for (const line of document.querySelectorAll('.along:not([hidden])')) paintLine(line);
+}
+/* After every change on the page: what can't be heard any more stops */
+function settleSound() { if (playerHas && !canHear(playerHas)) putAway(); setSpeed(); paintSound() }
+
+const inBox = f => () => { const t = boxTape(); if (t) f(t) };
+$('rbox').prepend(timeline());
+$('rhear').onclick = inBox(playPause); $('rless').onclick = inBox(t => goTo(t, spotOf(t) - SKIP)); $('rmore').onclick = inBox(t => goTo(t, spotOf(t) + SKIP));
+$('rspeed').onclick = () => { speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]; setSpeed(); $('rspeed').textContent = `${speed}×`; $('rspeed').setAttribute('aria-label', `Speed ${speed}×`) };
+for (const e of ['play', 'pause', 'timeupdate', 'seeked', 'loadedmetadata', 'durationchange']) tapeSound.addEventListener(e, paintSound);
+
 /* ---------- Recording on the page ---------- */
 /* mic, tapes and shown are in app.js, because the whole input screen looks at them. tapes: every recording made here that was not discarded. shown: the one that was just finished, until the reader says what to do with it */
 const RECORDS = !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder === 'function', SILENT = 5000;
@@ -2403,7 +2476,7 @@ function micFocus(id) { const at = document.activeElement; if (!at || at === doc
 if (RECORDS) mic = recorder({ media: navigator.mediaDevices, Recorder: MediaRecorder, now: () => performance.now(), on: heardFrom, keep: (...a) => keepPart(...a) });
 function heardFrom(state, { why = '', tape, stream, screen, alone: offer = false } = {}) {
   unsure(); micWhy = why; offered = offer; if (state === 'requesting') theirs = false; if (stream) listen(stream, screen);
-  if (tape) { tapes = [...tapes, tape]; shown = tape; lengths.set(tape.file, tape.length / 1000); $('rplay').src = URL.createObjectURL(tape.file); /* The name of what the player downloads */ $('rplay').title = tape.name; keptAll(tape) }
+  if (tape) { tapes = [...tapes, tape]; shown = tape; lengths.set(tape.file, tape.length / 1000); keptAll(tape) }
   if (state === 'idle' || tape) hushed(); wake(); if (why || tape) unfold('record');
   ready(); micFocus({ requesting: 'rcancel', recording: 'rstop', paused: 'rresume', stopped: 'ruse', idle: offered ? 'rback' : 'record' }[state]);
 }
@@ -2429,12 +2502,10 @@ async function wake() {
 /* Going to another tab, such as the meeting's own, doesn't stop anything */
 document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') return; if (live()) { mic.check(); wake() } else lookUp() });
 
-/* Chrome and those like it have a download in the menu of the player, so a recording that was just made needs no button for it. controlsList, which can take it out of that menu, is only known there. Safari and Firefox get the button */
-const PLAYER_SAVES = 'controlsList' in HTMLMediaElement.prototype;
 function micHint() {
   const quiet = mic.state === 'recording' && performance.now() - loudAt > SILENT, still = mic.state === 'recording' && !!meter?.other && meter.x.state === 'running' && !theirs && !mic.lost && mic.time() > SILENT, own = usedTape(), touch = matchMedia('(pointer:coarse)').matches;
   const text = mic.state === 'requesting' ? mic.asks === 'screen' ? 'Choose the tab of the meeting or the whole screen, and turn on its audio. The picture isn’t recorded.' : 'The browser asks whether this page may use the microphone.' : mic.state === 'paused' ? 'The microphone is still on.' : mic.state === 'recording' ? failing ? 'This recording can’t be kept in the browser any more. Stop and download it.' : quiet ? still ? 'No sound from the microphone or the computer' : 'No sound from the microphone' : still ? 'No sound from the computer so far' : touch ? 'Keep the screen on. Locking the phone can stop the recording.' : SHARES ? 'You can go to another tab meanwhile.' : 'This browser records only the microphone. You can go to another tab meanwhile.'
-    : shown ? '' : own ? have.transcript ? 'The transcript was made from it' : 'No transcript yet' : '';
+    : shown ? '' : own && have.transcript ? 'The transcript was made from it' : '';
   if ($('rhint').textContent !== text) $('rhint').textContent = text; $('rhint').classList.toggle('warn', quiet || still || !!failing && live());
 }
 const unsafe = t => !t.downloadedAt && !t.kept;
@@ -2445,10 +2516,10 @@ function paintMic() {
   $('tape').dataset.mode = $('recs').dataset.mode = mode;
   show('record', mode === 'idle' && !ask || mode === 'file' || mode === 'shut'); $('record').disabled = mode !== 'idle' || !RECORDS || !!job;
   show('rback', ask); show('ralone', ask); $('rback').disabled = $('ralone').disabled = !!job; show('meter', runs()); show('rcancel', mic.state === 'requesting'); show('rpause', mic.state === 'recording'); show('rresume', mic.state === 'paused'); show('rstop', mic.state === 'recording' || mic.state === 'paused');
-  show('rplay', mode === 'done'); show('ruse', mode === 'done' || mode === 'used' && !text); show('rdiscard', mode === 'done' || mode === 'used'); show('rsave', mode === 'used' || mode === 'done' && !PLAYER_SAVES); show('new2', text && (mode === 'used' || mode === 'shut')); show('live', runs());
+  show('rbox', mode === 'done' || mode === 'used'); show('ruse', mode === 'done' || mode === 'used' && !text); show('rdiscard', mode === 'done' || mode === 'used'); show('rsave', mode === 'done' || mode === 'used'); show('new2', text && (mode === 'used' || mode === 'shut')); show('live', runs());
   const said = micWhy || (mode === 'used' ? own.title ?? own.name : !RECORDS ? 'This browser can’t record here. Add a file instead.' : mode === 'file' ? 'Remove the recording you added to record a new one' : mode === 'shut' ? 'Start a new meeting to record' : mic.state === 'requesting' ? mic.asks === 'screen' ? 'Waiting for the computer’s sound' : 'Waiting for the microphone' : { recording: 'Recording', paused: 'Paused' }[mic.state] ?? (mode === 'done' ? `Recorded ${tapeLine(shown)}` : ''));
   if ($('rstat').textContent !== said) $('rstat').textContent = said; $('rstat').classList.toggle('bad', !!micWhy && (mode === 'idle' && !ask || !!mic.lost && live()));
-  micHint(); listTapes();
+  micHint(); listTapes(); settleSound();
 }
 /* ---------- Kept in this browser, for a reload or a crash ---------- */
 /* Not from disk: there every other HTML file on the computer could read them. A tab that works on a recording holds its lock until the tab is closed, so no other tab shows or deletes it */
@@ -2534,7 +2605,7 @@ const aside = () => tapes.filter(t => t !== shown && t.file !== (have.recording 
 const blocked = () => busy() || !!have.recording || !!BOX.transcript.value.trim(), asideKey = () => JSON.stringify([aside().map(t => [t.id, t.transcripts, t.kept, t.title, t.expiresAt]), blocked()]);
 function listTapes() {
   const L = aside(), key = asideKey(); if (naming || key === listed) return; listed = key;
-  $('tapes').hidden = !L.length; $('tapes').replaceChildren(...L.map(asideRow));
+  $('tapes').hidden = !L.length; $('tapes').replaceChildren(...L.map(asideRow)); paintSound();
 }
 /* again: it has a transcript, so it is only there to listen to */
 function asideRow({ id, transcripts }) {
@@ -2543,8 +2614,10 @@ function asideRow({ id, transcripts }) {
     const name = `the recording ${tapeLabel(t)}`, verb = again ? 'Use for Playback' : 'Use'; glyph(use, again ? 'play' : 'use', verb, `${verb}: ${name}`); glyph(get, 'get', 'Download', `Download ${name}`); glyph(rid, 'bin', 'Discard', `Discard ${name}`);
     return [again ? 'Recording' : 'Unsaved recording', (writes || t.title) && tapeLine(t), keptFor(t)];
   };
+  /* What has a transcript is listened to beside it, with the button that is there already */
+  const hear = again ? [] : [el('button', undefined, 'hear')]; for (const b of hear) b.onclick = press(playPause);
   use.disabled = !again && blocked(); use.onclick = press(again ? playTape : useTape); get.onclick = press(saveTape); rid.onclick = press(t => discard(t, () => rowOf('tapes', id)?.querySelector('.rid')));
-  return tapeRow(id, 'tapes', draw, [use, get, rid]);
+  return tapeRow(id, 'tapes', draw, [...hear, use, get, rid, ...hear.map(() => timeline(id))]);
 }
 /* A recording in either list: its name, which a double click changes, what is known of it, and its buttons. draw: labels the buttons and gives the parts of the second line */
 const keptFor = t => t.kept ? `kept until ${until(t)}` : 'only in this tab';
@@ -2578,7 +2651,7 @@ function nameTape(id, value, list) {
   const t = tapes.find(t => t.id === id), title = tidyName(value) || undefined; if (!t || title === t.title) return;
   const above = list === 'tapes', same = above ? listed === asideKey() : listedKept === keptKey(); noted(id, { title });
   if (same && above) listed = asideKey(); else if (same) listedKept = keptKey();
-  if (above) listKept(); else listTapes();
+  if (above) listKept(); else listTapes(); paintSound();
   if (t.kept) shelf.note(id, { title }).catch(() => { noted(id, { title: t.title }); listTapes(); listKept(); tell($('meets').open ? 'knote' : 'anote', 'The name could not be kept. Try again.', true) });
 }
 /* A recording without a transcript is all there is of what was said */
@@ -2596,11 +2669,11 @@ async function useTape(t) {
   if (t.kept && !await claim(t.id)) { failed(TAKEN); return }
   const f = await fileFor(t); if (!f) { failed(LOST); return }
   if (live() || have.recording || BOX.transcript.value.trim()) return;
-  shown = null; micWhy = ''; $('rplay').removeAttribute('src'); if (!$('when').value) setWhen(whenOf(t)); record(f);
+  tapeSound.pause(); shown = null; micWhy = ''; if (!$('when').value) setWhen(whenOf(t)); record(f);
 }
 async function playTape(t) { if (t.kept && !await claim(t.id)) { failed(TAKEN); return } const f = await fileFor(t); if (!f) { failed(LOST); return } if (isFrom(t, nameFor(heardFor()))) { playWith([f]); ready(); $('mind').focus() } }
 function dropTape(t) {
-  tapes = tapes.filter(x => x.id !== t.id); micWhy = ''; played = played.filter(f => f !== t.file); if (shown?.id === t.id) { shown = null; $('rplay').removeAttribute('src') } if (t.file && have.recording === t.file) { have.recording = null; unsetWhen(t) }
+  tapes = tapes.filter(x => x.id !== t.id); micWhy = ''; played = played.filter(f => f !== t.file); if (shown?.id === t.id) shown = null; if (t.file && have.recording === t.file) { have.recording = null; unsetWhen(t) }
   if (shelf) { gone.add(t.id); writing = writing.then(async () => { if (await claim(t.id)) { await shelf.drop(t.id); letGo(t.id) } else { gone.delete(t.id); setTimeout(failed, 0, TAKEN) } }).catch(() => { if (!t.kept) return; gone.delete(t.id); letGo(t.id); setTimeout(failed, 0, 'This recording could not be deleted. Try again.') }) }
   ready(); const at = document.activeElement; if (!$('meets').open && (!at || at === document.body || !at.offsetHeight)) ['record', 'new2', 'new', 'mind'].map($).find(b => !b.disabled && b.offsetHeight)?.focus();
 }

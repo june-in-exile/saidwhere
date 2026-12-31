@@ -106,14 +106,14 @@ If you cancel, or share something without its audio, nothing is recorded. The pa
 
 You can pause, and go to another tab meanwhile: the time in the bar on top leads back. On a phone, keep the screen on, because locking it can stop the recording. If the microphone is taken away, for example by a call, the page pauses or stops and keeps what it has.
 
-After **Stop** you can listen to it, and then:
+After **Stop** you can listen to it in the box: the timeline, 10 seconds back or forward, and the speed, from 0.75× to 2×. It stays there until the summary opens. Then:
 
 - **Transcribe** goes on as with [a recording you add](#starting-from-a-recording). Its date becomes the date of the meeting. If you stop it before there is a transcript, **Transcribe** starts it again.
 - **Discard** deletes it, after asking. There is no way to get it back.
 
-**Download** saves it as a file. Right after **Stop**, Chrome and Edge have it in the menu of the player (⋮) instead.
+**Download** saves it as a file.
 
-The recording is written to this browser every second, unencrypted. After a reload or a crash it is listed again, up to the last second or so, and can be used, but not continued. Recordings go after 7 days, and the list shows the date. The gear in the bar on top changes that, from 1 to 30 days. More days count for the recordings you have already, too; fewer count only for new ones. Safari may delete them sooner, when you haven't used the page for 7 days. Double-click the name of a recording, which is its date at first, to give it another, which a download has too. The icons beside it use, download and discard it. Once a recording has become a transcript, you find it under **Histories**, **Recordings**, where it can be renamed as well. Leave the name empty to go back to the date. After you delete its meeting, the page asks whether to delete it too, and **Delete All** deletes every recording. **Use for Playback** loads it for the meeting it belongs to.
+The recording is written to this browser every second, unencrypted. After a reload or a crash it is listed again, up to the last second or so, and can be used, but not continued. Recordings go after 7 days, and the list shows the date. The gear in the bar on top changes that, from 1 to 30 days. More days count for the recordings you have already, too; fewer count only for new ones. Safari may delete them sooner, when you haven't used the page for 7 days. Double-click the name of a recording, which is its date at first, to give it another, which a download has too. The icons beside it play, use, download and discard it, so you can hear which one it is before you use it. One recording plays at a time, and none while you record. Once a recording has become a transcript, you find it under **Histories**, **Recordings**, where it can be renamed as well. Leave the name empty to go back to the date. After you delete its meeting, the page asks whether to delete it too, and **Delete All** deletes every recording. **Use for Playback** loads it for the meeting it belongs to.
 
 While one tab works on a recording, other tabs don't show it and can't delete it. If the browser runs out of room, the page asks you to stop and download.
 
