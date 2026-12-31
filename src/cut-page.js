@@ -53,7 +53,7 @@ function freshCut() {
 }
 function takeCut(f) {
   if (busy()) { tell('cnote', FINISH, 'warn'); return } if (saving || job) return;
-  if (cutting) { readSound(f); return } if (BOX.transcript.value.trim() && !freshCut()) return;
+  if (cutting) { readSound(welcome(f)); return } if (BOX.transcript.value.trim() && !freshCut()) return;
   record(f);
 }
 async function dropOnCut(files) {
