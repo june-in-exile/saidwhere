@@ -1,5 +1,5 @@
 import { AnswerError, EDITS, FILE, HEARD, LAST, TO_ANSWER, TO_MODELS, TraceError, apart, asSubtitles, askAgain, carry, checkSegments, clock, cuts, decode, deltas, endpoint, fillPrompt, isClaims, isSegments, lastStart, numbered, onePoint, outline, page, passage, parseTranscript, readAnswer, reason, renamed, review, sane, sha1, stranger, validWhen, wav, wavHead } from './core.js';
-import { NO_EDITS, aroundCut, destOf, editName, piecesOf, plan, redo, cutRuns, saneEdits, sentencesOf, sourceOf, switchLines, undo } from './edit.js';
+import { NO_EDITS, aroundCut, destOf, editMarks, editName, piecesOf, plan, redo, cutRuns, saneEdits, sentencesOf, sourceOf, switchLines, undo } from './edit.js';
 import { cardStates } from './cards.js';
 import { fileOf, recorder, sharesSound, tapeLabel, tapeLine, tapeName, tidyName } from './recorder.js';
 import { DAYS, daysOf, expired, MOST_DAYS, tapeStore, until } from './tape-store.js';
@@ -16,7 +16,7 @@ let alone = false; const lone = () => alone || flagged() && keepIn(true), waits 
 /* The hosted demo, at /demo, is this page with a finished meeting opened in it. What is ticked or changed there stays in the tab, so it never joins the reader's own meetings */
 const DEMO = /\/demo(\.html)?$/.test(location.pathname);
 /* The page for cutting audio (cut-page.js) is this same page under another address. From disk there is only one file, so there it is #cut */
-const atCut = () => DISK ? location.hash === '#cut' : /\/cut(\.html)?$/.test(location.pathname);
+const atCut = () => DISK ? location.hash === '#cut' : /\/cut(\.html)?\/?$/.test(location.pathname);
 let cutScreen = false;
 const bin = () => DEMO || lone() ? sessionStorage : localStorage, OURS = /^(saidwhere:(file:|edit:|last$|heard$)|trace-)/, spot = k => OURS.test(k) ? bin() : localStorage;
 const store = { get(k) { try { return spot(k).getItem(k) } catch (e) { return null } }, set(k, v) { try { spot(k).setItem(k, v); return true } catch (e) { return false } }, drop(k) { try { spot(k).removeItem(k) } catch (e) { } }, keys() { try { return Object.keys(bin()) } catch (e) { return [] } } };
@@ -88,9 +88,9 @@ PHONE.addEventListener('change', arrange); if (PHONE.matches) arrange();
 let heard = null, origin = '', retry = '', answer = '', fault = '', size = '';
 /* The box shows a time and the words, not the service's format. Correcting words keeps the exact times. Anything else in the box is read like a pasted transcript */
 const asLine = s => `${clock(Math.floor(s.start))}  ${s.speaker ? s.speaker + ': ' : ''}`;
-function corrected(text) {
-  const l = text.split('\n'); if (!heard || l.length !== heard.length) return null;
-  const S = heard.map((s, i) => ({ ...s, text: l[i].startsWith(asLine(s)) ? l[i].slice(asLine(s).length).trim() : '' }));
+function corrected(text, H = heard) {
+  const l = text.split('\n'); if (!Array.isArray(H) || l.length !== H.length) return null;
+  const S = H.map((s, i) => ({ ...s, text: l[i].startsWith(asLine(s)) ? l[i].slice(asLine(s).length).trim() : '' }));
   return S.every(s => s.text) ? parseTranscript(asSubtitles({ segments: S })) : null;
 }
 /* Is it a summary that has its sources already, a claims.json? Also when it is cut off or broken, so that the reader learns what is wrong with it */
@@ -121,6 +121,7 @@ const settle = () => { given = false; opened = { ...have.transcript, summary: BO
 function leave(made, was) { const o = opened; opened = null; played = []; for (const k of was ? FIELDS : stale) typed.delete(k); if (!made && BOX.summary.value === o.summary) BOX.summary.value = ''; if (!given) readClaims('') }
 /* When it can't be kept, the one before it must not come back in its place */
 const keepLast = () => { if (have.transcript && !keep(LAST, { name: origin, text: BOX.transcript.value, heard: heardFor(), summary: BOX.summary.value, ...(timing ? { timing } : {}) })) { store.set(LAST, ''); room(false) } };
+const parsed = (text, j, H = heard) => corrected(text, H) ?? (isSegments(j) ? checkSegments(j) : reads(text));
 function readTranscript(own = false) {
   const text = BOX.transcript.value, name = origin, was = have.transcript?.id;
   have.transcript = null; tell('mnote', '');
@@ -130,7 +131,7 @@ function readTranscript(own = false) {
   else try {
     const j = /^\s*[[{]/.test(text) ? json(text) : undefined;
     if (linked(text)) throw new TraceError('This is a summary with its sources. It belongs under Summary.');
-    const J = corrected(text) ?? (isSegments(j) ? checkSegments(j) : reads(text)), who = [...new Set(J.segments.map(s => s.who))].filter(w => w !== '?');
+    const J = parsed(text, j), who = [...new Set(J.segments.map(s => s.who))].filter(w => w !== '?');
     have.transcript = { name, J, id: sha1(J.segments.map(s => s.text).join('\n')) };
     /* Most of the meeting under a few times: the rest is spread by text length and can be more than a minute off, which nobody should find out from the recording */
     const times = new Set(J.segments.map(s => s.turn)).size, guessed = J.estimated.reduce((n, [a, b]) => n + b - a, 0) > J.end / 2;
@@ -330,6 +331,8 @@ function settings(why = '', id = 'h4', next = null) {
   /* Room for four lines, so beside the addresses only what is missing is said */
   const check = unsaved();
   tell('snote', check ? check + why : why === GONE ? GONE + UNTIL : why || (DISK ? 'This page was opened from disk, so the API keys are kept only until this tab is closed.' : 'Kept in this browser, unencrypted.') + ' Your services have to allow requests from web pages.');
+  /* For cutting, only the transcript is needed */
+  $('h5').textContent = `Speech to Text (${cutScreen ? 'Required' : 'Optional'})`; $('h6').textContent = `AI Summary & Insights (${cutScreen ? 'Optional' : 'Required'})`;
   usual = $('snote').textContent;
   for (const b of $('set').querySelectorAll('.eye')) reveal(b, false);
   for (const [url, key] of [EAR, MIND]) keyFor[key] = $(key).value ? site($(url).value) : '';
@@ -685,7 +688,7 @@ $('go').onclick = open; $('back').onclick = () => { if (cutScreen) leaveCut(); e
 /* ---------- The address ---------- */
 /* An open summary has an address of its own, #id, and the home page is the address without one. So the browser's Back and Forward go between them, and a reload stays where it was. The part after # is never sent to the server, and it only opens a meeting kept in this browser.
    Written once everything a press does is done: going from one meeting to the next closes the first, which is not a visit to the home page. swap: correct the address, instead of adding a step to go back to. step: which one of the browser's steps this is, kept with it, so that one that can't be taken can be undone */
-const HOME = !DISK && atCut() ? location.pathname.replace(/[^/]*$/, '') : location.pathname, addressNow = () => cutScreen ? DISK ? [HOME, '#cut'] : [atCut() ? location.pathname : HOME.replace(/[^/]*$/, '') + 'cut', ''] : [HOME, data ? '#' + have.transcript.id : ''];
+const HOME = !DISK && atCut() ? location.pathname.replace(/cut(\.html)?\/?$/, '') : location.pathname, addressNow = () => cutScreen ? DISK ? [HOME, '#cut'] : [atCut() ? location.pathname : HOME.replace(/[^/]*$/, '') + 'cut', ''] : [HOME, data ? '#' + have.transcript.id : ''];
 let due = false, swaps = false, step = history.state?.n ?? 0;
 const note = (how, n, to) => { try { history[how]({ n }, '', to); step = n } catch (e) { } };
 function address(swap = false) {
@@ -901,7 +904,7 @@ function forget(id, m) {
   if (id === have.transcript?.id) clear();
 }
 /* Under this name is what was cut out of its recording. It is made from the times, see edit.js */
-const editsOf = m => { try { const J = parseTranscript(m.text); return J.timed ? EDITS + editName(sentencesOf(m.heard, J)) : '' } catch (e) { return '' } };
+const editsOf = m => { try { const J = parsed(m.text, /^\s*[[{]/.test(m.text) ? json(m.text) : undefined, m.heard ?? null); return J.timed ? EDITS + editName(sentencesOf(m.heard, J)) : '' } catch (e) { return '' } };
 /* The same meeting can be there twice, once with a word corrected. Then the other one still needs them */
 function dropEdits(m) { const k = editsOf(m); if (k && store.get(k) !== null && !meetings().some(([, o]) => editsOf(o) === k)) store.drop(k) }
 function clear() { entry = known = null; if (data) back(); have.recording = opened = null; played = []; for (const k in BOX) BOX[k].value = ''; readClaims(''); typed.clear(); for (const k of FIELDS) $(k).value = ''; heard = null; readTranscript() }

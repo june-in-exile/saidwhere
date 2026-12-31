@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FADE, NO_EDITS, destOf, editName, joints, piecesOf, plan, quietAt, redo, render, cutRuns, saneEdits, sentencesOf, sourceOf, switchLines, undo, aroundCut } from '../src/edit.js';
+import { FADE, NO_EDITS, destOf, editMarks, editName, joints, piecesOf, plan, quietAt, redo, render, cutRuns, saneEdits, sentencesOf, sourceOf, switchLines, undo, aroundCut } from '../src/edit.js';
 import { parseTranscript, wav, wavHead } from '../src/core.js';
 
 const S = [[0, 2], [2, 4], [4, 6], [6, 8]].map(([start, end]) => ({ start, end, text: 'x' })), even = () => 1, near = (a, b, e = .011) => assert.ok(Math.abs(a - b) <= e, `${a} is not ${b}`);
@@ -86,8 +86,8 @@ test('the edits keep their name when a word is corrected, and lose it when the t
   assert.equal(editName(S), editName(S.map((s, i) => ({ ...s, text: 'other', end: i === 3 ? 99 : s.end }))), 'the last end is a guess from the length of the text'); assert.notEqual(editName(S), editName(S.map(s => ({ ...s, start: s.start + 1 }))));
 });
 test('what was kept is only used when it makes sense', () => {
-  assert.deepEqual(saneEdits({ gone: [3, 1, 1], seconds: 8 }, 4), { gone: [1, 3], seconds: 8 });
-  for (const x of [null, 5, {}, { gone: 'x' }, { gone: [-1, 4, 1.5, '2', null] }]) assert.deepEqual(saneEdits(x, 4), { gone: [], seconds: 0 });
+  assert.deepEqual(saneEdits({ gone: [3, 1, 1], seconds: 8 }, S), { gone: [1, 3], seconds: 8 });
+  for (const x of [null, 5, {}, { gone: 'x' }, { gone: [-1, 4, 1.5, '2', null] }]) assert.deepEqual(saneEdits(x, S), { gone: [], seconds: 0 });
 });
 
 test('a cut is heard from the sentence before it to the end of the one after it', () => {
@@ -105,4 +105,10 @@ test('a cut at the beginning or the end has one side only', () => {
   const S = [0, 2, 4].map(start => ({ start, end: start + 2 })), a = aroundCut(S, [0], plan([{ start: 2, end: 6 }], 1000), 0), z = aroundCut(S, [2], plan([{ start: 0, end: 4 }], 1000), 2);
   assert.deepEqual([a.before, a.after, a.from], [undefined, 1, 0]); assert.deepEqual([z.before, z.after, z.to], [1, undefined, 4]);
   assert.equal(aroundCut(S, [0, 1, 2], plan([], 1000), 1), null, 'nothing is left to hear');
+});
+
+test('another transcript with the same times doesn’t get the cuts, one with corrected words does', () => {
+  const T = Array.from({ length: 100 }, (_, i) => ({ start: 5 * i, end: 5 * i + 5, text: `Budget line ${i}` })), x = { gone: [2], seconds: 500, marks: editMarks(T) }; assert.ok(x.marks.length <= 12);
+  assert.deepEqual(saneEdits(x, T).gone, [2]); assert.deepEqual(saneEdits(x, T.map((s, i) => i % 3 ? s : { ...s, text: 'corrected' })).gone, [2]); assert.deepEqual(saneEdits(x, T.map((s, i) => ({ ...s, text: `Medical ${i}` }))).gone, []);
+  assert.deepEqual(saneEdits({ ...x, marks: [null, 5] }, T).gone, []);
 });

@@ -24,8 +24,13 @@ export function sentencesOf(heard, J) {
 }
 /* Goes by the starts alone, so correcting a word keeps the edits. The last end can be a guess from the text */
 export const editName = S => sha1(S.map(s => s.start).join('\n'));
+/* A few words from all over the transcript, kept with the cuts. Two transcripts with a time every five seconds have the same starts, and must not get each other's cuts. Correcting some words still keeps them */
+const SAMPLES = 12;
+export const editMarks = S => Array.from({ length: Math.min(SAMPLES, S.length) }, (_, k, n = Math.min(SAMPLES, S.length)) => sha1(S[Math.floor(k * S.length / n)].text).slice(0, 8));
+const sameWords = (marks, S) => { const now = editMarks(S); return now.filter((m, i) => m === marks[i]).length * 3 >= now.length };
 /* Another file on the disk can have put anything there */
-export function saneEdits(x, count) {
+export function saneEdits(x, S) {
+  const count = S.length; if (Array.isArray(x?.marks) && !sameWords(x.marks, S)) return { gone: [], seconds: 0 };
   const gone = Array.isArray(x?.gone) ? [...new Set(x.gone.filter(i => Number.isInteger(i) && i >= 0 && i < count))].sort((a, b) => a - b) : [];
   return { gone, seconds: Number.isFinite(x?.seconds) && x.seconds > 0 ? x.seconds : 0 };
 }
