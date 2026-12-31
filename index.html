@@ -273,10 +273,10 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
 #cexp{position:absolute;z-index:21;right:0;top:calc(100% + 8px);box-sizing:border-box;width:250px;padding:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px #0003;font-size:14px}#cforms button{display:block;width:100%;height:auto;min-height:48px;padding:6px 10px;border-color:transparent;background:none;text-align:left}#cforms button:hover{background:var(--soft)}#cexp :is(b,small){display:block}#cexp b{font-weight:650}#cexp small{font-size:13px;font-weight:400;color:var(--mut)}
 #crun{padding:6px}#cbarx{height:6px;margin:10px 0 12px;border-radius:3px;background:var(--line);overflow:hidden}#cbarx i{display:block;height:100%;width:0;background:var(--gfill)}#crun .row{display:flex;gap:8px}#crun .row button{flex:1}
 #cut{flex:1;min-height:0;display:flex;flex-direction:column}#cut>*,#cbar,#clist{padding-inline:max(20px,calc(50% - 450px))}#cut>#cwork{padding:0}#cut .main{width:auto;min-width:0;font-weight:650}
-#ctop{flex:none;display:flex;align-items:center;gap:8px;padding-block:14px}#ctop>div{flex:1}#ctop h2{font-size:24px;line-height:1.2}#ctop p{font-size:14px;line-height:20px;color:var(--mut)}
+#ctop{flex:none;display:flex;align-items:center;gap:8px;padding-block:14px}#ctop>div{flex:1}#ctop h2{font-size:24px;line-height:1.2}
 #cut>#cfirst{width:min(620px,calc(100% - 40px));margin:5vh auto auto;padding:32px 28px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}#cfile{font-weight:650;overflow-wrap:anywhere}#cfile:empty{display:none}#cwhy{font-size:15px;line-height:23px;color:var(--mut);max-width:44ch}#cfirst .row{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:4px}
 #cut>#chere{flex:0 1 auto;min-height:120px;overflow-y:auto;width:min(620px,calc(100% - 40px));margin:16px auto auto;padding:16px 20px}#cut>#cfirst:has(+#chere:not([hidden])){flex:none;margin-bottom:0}#chere h3{font-size:15px}#ctapes{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}#ctapes button{display:block;width:100%;padding:8px 12px;text-align:left;white-space:normal}#ctapes :is(b,small){display:block}#ctapes b{font-size:15px;font-weight:650}#ctapes small{font-size:13px;color:var(--mut)}
-#cwork{flex:1;min-height:0;display:flex;flex-direction:column;border-top:1px solid var(--line)}#cbar{flex:none;display:flex;align-items:center;gap:8px;padding-block:8px;border-bottom:1px solid var(--line)}#cbar p{flex:1;font-size:14px;line-height:19px;color:var(--mut)}#cbar.choosing{background:var(--gbg)}#cbar.choosing p{color:var(--ink);font-weight:600}#cdel{color:var(--g)}#cdel.off{visibility:hidden}#cbar.choosing #cdel{display:none}@media not all and (pointer:coarse){#cdel{display:none}}
+#cwork{flex:1;min-height:0;display:flex;flex-direction:column;border-top:1px solid var(--line)}#cbar{flex:none;display:flex;align-items:center;gap:8px;padding-block:8px;border-bottom:1px solid var(--line)}#cbar p{flex:1;font-size:14px;line-height:19px;color:var(--mut)}#cbar.choosing{background:var(--gbg)}#cbar.choosing p{color:var(--ink);font-weight:600}#cdel{color:var(--g)}#cdel.off{visibility:hidden}#cbar.choosing #cdel{display:none}@media not all and (pointer:coarse){#cdel,#cundo,#credo{display:none}}
 #clist{flex:1;overflow-y:auto;list-style:none;margin:0;padding-block:8px 24px}#clist li{display:flex;align-items:flex-start;gap:4px;border-radius:8px}#clist button{border-color:transparent;background:none;min-height:40px}#clist button:not(.said){flex:none;color:var(--g)}#clist button:not(.said):hover:enabled{background:var(--soft)}
 #clist .said{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;flex:1;display:flex;align-items:baseline;justify-content:flex-start;gap:10px;padding:7px 8px;text-align:left;white-space:normal;font-size:16px;line-height:1.55}#clist .said:hover{background:var(--soft)}#clist .at{flex:none;width:58px;color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums}#clist .words{flex:1;overflow-wrap:anywhere}
 #cut label.main{background:var(--g);border-color:var(--g);color:var(--on,#fff)}#clist .muted .words{color:var(--mut);text-decoration:line-through 2px var(--g)}#clist .hush{width:40px;padding:0;color:var(--mut)}#clist .hush .i{width:20px;height:20px}#clist .muted .hush{color:var(--g)}#clist .now{background-color:var(--soft);background-image:linear-gradient(var(--g),var(--g));background-size:3px 100%;background-repeat:no-repeat}#clist .now .at{color:var(--g);font-weight:650}#clist .in{background-color:var(--gbg)}#clist.choosing .hush,#clist.choosing .do,#clist.choosing .line:not(.in) .grip,#clist .grip:disabled{visibility:hidden}
@@ -284,11 +284,11 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
 /* Where something was deleted: a line with the buttons that play the join and move its edges */
 #clist .join{flex-direction:column;align-items:stretch;gap:0;border-radius:0}#clist .join [hidden]{display:none}#clist .join button{min-height:32px;padding:4px 10px;font-size:13px;font-weight:600}#clist .join .top{display:flex;align-items:center;gap:4px;margin:0}#clist .join .top::before,#clist .join .top::after{content:'';flex:1;height:2px;background:var(--g)}#clist .join .top::before{flex:0 0 28px}#clist .hear{gap:6px;min-width:96px}#clist .hear .i{width:15px;height:15px;fill:currentColor}#clist .join .adjust:not(.is){color:var(--mut)}#clist .join .adjust[aria-expanded=true]{background:var(--soft)}
 .tune{display:grid;justify-items:start;gap:6px;margin:2px 0 8px 32px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:8px}.edge{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:14px}.edge span{width:130px}.edge output{width:78px;text-align:center;font-variant-numeric:tabular-nums}#clist .join .step{min-width:58px;padding:4px 6px;border-color:var(--line);background:var(--field);color:var(--ink);font-variant-numeric:tabular-nums}#clist .join .step:hover:enabled{border-color:var(--g)}#clist .join .auto{margin-left:-10px}#clist .auto[aria-disabled=true]{opacity:.45;cursor:default}#clist.choosing .join{visibility:hidden}
-#cfoot{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-block:10px;background:var(--card);border-top:1px solid var(--line)}#cwork[hidden]~#cfoot>:not(#cnote){display:none}#cwork[hidden]~#cfoot:has(#cnote:empty){display:none}#cwave{flex:1 0 100%;height:44px;display:flex;align-items:center;gap:2px;cursor:pointer}#cwave:empty{display:none}#cwave i{flex:1;min-height:3px;border-radius:2px;background:var(--mut)}#cwave .past{background:var(--gfill)}#cwave .none{visibility:hidden}
-#cplay{min-width:76px}#ctime{font-size:14px;font-variant-numeric:tabular-nums}#cfoot .note{flex:1;height:auto;margin:0}#intake{position:relative}#tocut{position:absolute;right:0;top:4px}
+/* The player is the floating bar of the summary page: its colors or the opposite ones, and its opacity and blur over the sentences that scroll under it. A note floats above it */#cut>#cfoot{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:18;width:min(760px,calc(100vw - 40px));display:flex;flex-direction:column;align-items:center;gap:8px;padding:0;pointer-events:none}#cfoot>*{pointer-events:auto}#cnote:empty{display:none}#cbox{display:flex;align-items:center;gap:12px;width:100%;padding:7px 14px 7px 9px;border:1px solid var(--line);border-radius:99px;background:color-mix(in srgb,var(--card) var(--pa,30%),transparent);-webkit-backdrop-filter:blur(var(--pf,3px));backdrop-filter:blur(var(--pf,3px));color:var(--ink);box-shadow:0 8px 24px color-mix(in srgb,#343a3e33 var(--pa,30%),transparent);font-size:14px}#clist{padding-bottom:124px;scroll-padding-bottom:124px}#cwork[hidden]~#cfoot>:not(#cnote){display:none}#cwork[hidden]~#cfoot:has(#cnote:empty){display:none}#cwave{flex:1 1 0;min-width:0;height:32px;display:flex;align-items:center;gap:2px;cursor:pointer}#cwave:empty{display:none}#cwave i{flex:1;min-height:3px;border-radius:2px;background:var(--mut)}#cwave .past{background:var(--gfill)}#cwave .none{visibility:hidden}
+#cplay{flex:none;width:40px;min-height:40px;padding:0;display:grid;place-items:center}#cplay svg{width:20px;height:20px}#ctime{flex:none;padding:0 4px;font-variant-numeric:tabular-nums;color:var(--mut);white-space:nowrap}#ctime:empty{display:none}#ctime b{color:var(--ink);font-weight:600}/* Before the recording is chosen, the bar holds only the button to choose it */#cbox:has(#cpick:not([hidden])){justify-content:center}#cbox:has(#cpick:not([hidden])) #cplay{display:none}#cfoot .note{width:auto;max-width:100%;height:auto;margin:0;padding:6px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:0 4px 12px #343a3e1f}#cbar.choosing :is(#cundo,#credo){display:none}#intake{position:relative}#tocut{position:absolute;right:0;top:4px}
 #tocut a{display:flex;align-items:center;gap:10px;min-height:42px;padding:5px 16px 5px 8px;border:1px solid var(--gfill);border-radius:22px;background:var(--gbg);color:var(--ink);font-size:15px;line-height:20px;text-decoration:none}#tocut a:hover{border-color:var(--g)}#tocut strong,#tocut .go-on{color:var(--g)}#tocut .new{flex:none;padding:2px 10px;border-radius:12px;background:var(--g);color:var(--on);font-size:13px;font-weight:700}#tocut .new[hidden]+span{margin-left:8px}#tocut .go-on{margin-left:auto;transition:transform .2s}#tocut a:hover .go-on{transform:translateX(3px)}
 @media(min-width:641px) and (max-width:960px){#tocut .how{display:none}}
-@media(max-width:640px){#cut>*,#cbar,#clist{padding-inline:12px}#ctop{padding-block:10px}.cuts #by{display:none}/* Five icons need the room of the name. The logo still leads home */body.cuts:has(#cwork:not([hidden])) #bar h1{position:absolute;width:1px;margin:0;padding:0;overflow:hidden;clip-path:inset(50%)}body.cuts:has(#cwork:not([hidden])) #bar #au{display:none}#clist .at{width:40px}#clist .said{gap:6px}#cwave{gap:1px;height:36px}#cfoot .note{order:9;flex:1 0 100%}#cundo{margin-left:auto}#cpick{flex:1 0 100%;order:-1}#ctop:has(~#cwork:not([hidden])) p{display:none}#cbar{flex-wrap:wrap}#cbar.choosing p{flex:1 0 100%}#cbar:not(.choosing){flex-wrap:nowrap}#cend{flex:1}.tune{margin-left:0}.tune,.edge{width:100%;box-sizing:border-box}.edge span{flex:1 0 100%}#clist .join .step{flex:1 1 0;min-width:0}#tocut{position:static;margin-top:10px}}
+@media(max-width:640px){#cut>*,#cbar,#clist{padding-inline:12px}#ctop{padding-block:10px}.cuts #by{display:none}/* Five icons need the room of the name. The logo still leads home */body.cuts:has(#cwork:not([hidden])) #bar h1{position:absolute;width:1px;margin:0;padding:0;overflow:hidden;clip-path:inset(50%)}body.cuts:has(#cwork:not([hidden])) #bar #au{display:none}#clist .at{width:40px}#clist .said{gap:6px}#cut>#cfoot{bottom:12px;width:calc(100vw - 24px)}#cbox{flex-wrap:wrap;gap:8px 12px;padding:9px 12px;border-radius:20px}#cwave{flex:1 0 100%;gap:1px}#cpick{flex:1 0 100%;order:-1}#clist{padding-bottom:160px;scroll-padding-bottom:160px}#cbar{flex-wrap:wrap}#cbar.choosing p{flex:1 0 100%}#cbar:not(.choosing){flex-wrap:nowrap}#cend{flex:1}.tune{margin-left:0}.tune,.edge{width:100%;box-sizing:border-box}.edge span{flex:1 0 100%}#clist .join .step{flex:1 1 0;min-width:0}#tocut{position:static;margin-top:10px}}
 @media(pointer:coarse){#cut :is(button,.file),#cexp button{min-height:44px}#clist button:not(.said,.grip){min-width:52px}#clist .join button{min-height:44px}}
 /* On a phone Export sits too far left for its menu to open under it: it hangs from the right of the bar instead */
 @media(max-width:640px){#cout{position:static}#cexp{right:14px}}
@@ -388,18 +388,18 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
 </div>
 <!-- Cutting a recording by its transcript, under /cut (cut-page.js) -->
 <div id="cut" hidden>
-  <div id="ctop"><div><h2>Cut Audio</h2><p>Delete, mute or move lines of the transcript, and the recording follows</p></div></div>
+  <div id="ctop"><div><h2>Cut Audio</h2></div><button id="csum" class="main" hidden disabled>Summarize</button></div>
   <section id="cfirst" class="panel" aria-label="The recording">
     <span class="tile"><svg class="i" aria-hidden="true"><use href="#i-wave"/></svg></span><p id="cfile"></p><p id="cwhy"></p>
     <div class="row"><label class="file">Choose Recording<input type="file" id="cone" accept="audio/*,video/*" aria-label="Choose the recording to cut"></label><button id="cmake" class="main" hidden>Transcribe</button></div>
   </section>
   <section id="chere" class="panel" aria-labelledby="h21" hidden><h3 id="h21">Recordings in This Browser</h3><ul id="ctapes"></ul></section>
   <div id="cwork" hidden>
-    <div id="cbar"><p id="cleft" role="status"></p><button id="cdel" class="off">Delete</button><button id="cend" hidden>To the End</button></div>
+    <div id="cbar"><p id="cleft" role="status"></p><button id="cdel" class="off">Delete</button><button id="cend" hidden>To the End</button><button id="cundo" disabled>Undo</button><button id="credo" disabled>Redo</button></div>
     <ol id="clist" aria-label="Sentences"></ol>
   </div>
   <div id="cdrop" hidden></div>
-  <div id="cfoot"><div id="cwave" aria-hidden="true"></div><button id="cplay" class="main" aria-keyshortcuts="Space" disabled>Play</button><span id="ctime"></span><p id="cnote" class="note" role="status"></p><label class="file" id="cpick">Choose Recording<input type="file" id="ctwo" accept="audio/*,video/*" aria-label="Choose the recording of this transcript"></label><button id="cundo" disabled>Undo</button><button id="credo" disabled>Redo</button></div>
+  <div id="cfoot"><p id="cnote" class="note" role="status"></p><div id="cbox"><button id="cplay" aria-label="Play" data-tip="Play (Space)" aria-keyshortcuts="Space" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6L19 12z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span id="ctime"></span><div id="cwave" aria-hidden="true"></div><label class="file" id="cpick">Choose Recording<input type="file" id="ctwo" accept="audio/*,video/*" aria-label="Choose the recording of this transcript"></label></div></div>
 </div>
 <div id="result" hidden>
   <div id="view"></div>
@@ -3478,6 +3478,17 @@ $('psave').onclick = $('psave2').onclick = () => { const f = episodeHere(); if (
 /* It works on the recording and the transcript that are on the input screen, and can also take them in itself. What is cut out is kept in this browser under a name made from the times (editName), the recording is not.
    cutting: null while there is nothing to cut, or {S: the sentences, name, edits, file, tried: the recording that was read last, sound: {a, C, rate, seconds, loud}, seconds: how long the recording was the last time, peaks: how loud it is all along, rows, sel: null, or {from, to}: the sentences that are selected, from the one where that began to the last one, place: null, or the sentences that go where the reader presses next, at: the sentence that Tab goes to, tuned: the join whose edges are shown, null for none, spot: the place in the result in seconds, odd: the recording seems to be another one} */
 const CUT_RATES = [48000, 44100, 32000, 24000], CUT_ROOM = 1.6e9, CUT_CHUNK = 10, CUT_BARS = 160, CUT_PEAKS = 4000;
+/* Undo is a button where there is no keyboard, and a key everywhere else */
+const CUT_MOD = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl', undoName = () => matchMedia('(pointer:coarse)').matches ? 'Undo' : `${CUT_MOD} Z`;
+/* The player looks as the summary page's settings say: the page's colors or the opposite look in the same hue, and how see-through and blurred it is */
+const PLAYER = 'saidwhere:player', SEE = [['saidwhere:opacity', '--pa', '%', 100], ['saidwhere:blur', '--pf', 'px', 20]];
+function toneCut() {
+  const v = look(), k = LOOKS[0].includes(v) ? 0 : 1, b = $('cbox'); if (store.get(PLAYER) === 'contrast') b.dataset.look = LOOKS[1 - k][LOOKS[k].indexOf(v)]; else delete b.dataset.look;
+  for (const [key, name, unit, most] of SEE) { const s = store.get(key); if (s !== null && s !== '' && +s >= 0 && +s <= most) b.style.setProperty(name, s + unit); else b.style.removeProperty(name) }
+}
+toneCut(); new MutationObserver(toneCut).observe(document.documentElement, { attributes: true, attributeFilter: ['data-look'] }); addEventListener('storage', e => { if (e.key === PLAYER || SEE.some(([key]) => key === e.key)) toneCut() });
+/* The glyphs of the player on the summary page */
+const CUT_PLAY = $('cplay').innerHTML, CUT_PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 5.5v13M16.5 5.5v13" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>';
 const CUT_SEEN = 'saidwhere:cut-seen', cutSeen = () => { $('tocut').querySelector('.new').hidden = !!store.get(CUT_SEEN) };
 let cutting = null, cutTurn = 0, playing = null, saving = null, wakeExport = null, cutNow = null, cutRisky = false;
 const cutLines = () => have.transcript?.J.timed ? sentencesOf(heardFor(), have.transcript.J) : null, cutSource = () => have.recording ?? (played.length === 1 ? played[0] : null);
@@ -3489,6 +3500,7 @@ function cutPlan() {
 
 /* ---------- Coming and going ---------- */
 function openCut() {
+  toneCut();
   /* One that was just made is not in use yet, so it goes to the list */
   if (cutScreen) return; if (mic.state === 'idle') shown = null; if (busy()) { tell('anote', FINISH, 'warn'); return }
   $('rplay').pause(); menu(false); store.set(CUT_SEEN, '1'); cutSeen(); cutScreen = true; showCut(); address(); ready(); scrollTo(0, 0);
@@ -3499,7 +3511,7 @@ function dropCut() { dragEnd(false); cutTurn++; if (saving) endExport(); stopCut
 /* Called whenever something in the boxes has changed (ready in app.js) */
 function syncCut() {
   const S = cutLines(), f = cutSource(), name = S && editName(S); cutRisky = false;
-  $('cwork').hidden = $('csave').hidden = $('cnew').hidden = !S; $('cfirst').hidden = !!S;
+  $('cwork').hidden = $('csave').hidden = $('csum').hidden = $('cnew').hidden = !S; $('cfirst').hidden = !!S;
   if (!S) { if (cutting) dropCut(); intakeCut(f); tapesCut(); return }
   if (cutting?.name !== name) {
     dropCut(); const was = saneEdits(kept(EDITS + name), S);
@@ -3631,7 +3643,7 @@ function drawCut() {
   if (!cutting) return; dragEnd(false); const { edits, rows, place } = cutting, was = document.activeElement, on = was?.closest?.('#clist li'), i = on ? on.matches('.join') ? joinLine(on) : rows.indexOf(on) : -1, list = $('clist'), top = list.scrollTop, long = cutNow ? cutNow.frames / cutNow.rate : 0;
   drawRows(); markSel(); list.classList.toggle('choosing', !!place); drawJoins(); list.replaceChildren(...listNow()); list.scrollTop = top; if (was !== document.activeElement && was?.isConnected) was.focus({ preventScroll: true }); else if (i >= 0 && !was.isConnected) keepFocus(i);
   $('cbar').classList.toggle('choosing', !!place); $('cend').hidden = !place; sayCut();
-  $('cundo').disabled = !edits.past.length || !!saving; $('credo').disabled = !edits.next.length || !!saving; $('cplay').disabled = !long || !!saving; $('csave').disabled = !long; drawExport(); $('cpick').hidden = !!cutting.file && !cutting.odd; $('cpick').classList.toggle('main', !cutting.file); $('cplay').classList.toggle('main', !!cutting.file); $('cnew').disabled = !!saving; tabLine(); paintCut(true);
+  $('cundo').disabled = !edits.past.length || !!saving; $('credo').disabled = !edits.next.length || !!saving; $('cplay').disabled = !long || !!saving; $('csave').disabled = !long; $('csum').disabled = !long || !!saving; drawExport(); $('cpick').hidden = !!cutting.file && !cutting.odd; $('cpick').classList.toggle('main', !cutting.file); $('cnew').disabled = !!saving; tabLine(); paintCut(true);
 }
 /* The line above the list */
 /* Without a keyboard there is no Delete key, so there the bar has a button for what is selected */
@@ -3656,8 +3668,8 @@ let cutMark = null;
 const inSight = li => { const a = li.getBoundingClientRect(), b = $('clist').getBoundingClientRect(); return a.bottom > b.top && a.top < b.bottom };
 function paintCut(all = false) {
   if (!cutting) return; const on = !!playing, now = on ? cutting.rows[lineAt(cutNow, cutting.S, cutting.edits.gone, cutting.spot)] ?? null : null;
-  if ($('cplay').textContent !== (on ? 'Pause' : 'Play')) $('cplay').textContent = on ? 'Pause' : 'Play';
-  $('ctime').textContent = cutNow ? `${clock(Math.floor(cutting.spot))} / ${clock(Math.round(cutNow.frames / cutNow.rate))}` : '';
+  const l = on ? 'Pause' : 'Play'; if ($('cplay').getAttribute('aria-label') !== l) { $('cplay').innerHTML = on ? CUT_PAUSE : CUT_PLAY; $('cplay').setAttribute('aria-label', l); $('cplay').dataset.tip = `${l} (Space)` }
+  $('ctime').innerHTML = cutNow ? `<b>${clock(Math.floor(cutting.spot))}</b> / ${clock(Math.round(cutNow.frames / cutNow.rate))}` : '';
   if (cutMark !== now) { /* Not while the reader looks at another part, or presses the buttons of a join */ const goes = playing?.join === undefined && (!cutMark || inSight(cutMark)); cutMark?.classList.remove('now'); now?.classList.add('now'); if (goes) now?.scrollIntoView({ block: 'nearest' }); cutMark = now }
   sayJoin(); if (all) drawBars(); if (cutNow) { const each = cutting.sound.seconds / CUT_BARS; [...$('cwave').children].forEach((b, k) => b.classList.toggle('past', (k + .5) * each < cutting.spot)) }
 }
@@ -3675,7 +3687,7 @@ const saidDone = text => { if (!$('cnote').textContent) tell('cnote', text) };
 function cutSpan(ids) {
   /* The next one is selected, so that Delete can be pressed again */
   const view = seenNow(), next = view[view.indexOf(ids.at(-1)) + 1] ?? view[view.indexOf(ids[0]) - 1]; cutting = { ...cutting, at: next ?? ids[0], sel: next === undefined ? null : { from: next, to: next, past: view.at(-1) === ids.at(-1) } };
-  if (!changeCut(switchLines(cutting.edits, ids, true))) return; saidDone(`${some(ids.length, 'sentence')} deleted. Undo brings ${ids.length === 1 ? 'it' : 'them'} back.`);
+  if (!changeCut(switchLines(cutting.edits, ids, true))) return; saidDone(`${some(ids.length, 'sentence')} deleted. ${undoName()} brings ${ids.length === 1 ? 'it' : 'them'} back.`);
 }
 /* Silent, and as long as before. When only some of them are, all become silent first */
 function muteLines(ids) { const L = new Set(cutting.edits.mute); changeCut(switchLines(cutting.edits, ids, ids.some(i => !L.has(i)), 'mute')) }
@@ -3819,19 +3831,30 @@ const CUT_FORMATS = {
   MP3: { button: 'cmp3', says: 'Smaller file', ext: 'mp3', type: 'audio/mpeg', size: (p, ch) => 125 * MP3_KBPS * mp3Across(ch) * p.frames / p.rate, head: () => [], coder: mp3Coder },
   WAV: { button: 'cwav', says: 'Full quality', ext: 'wav', type: 'audio/wav', size: (p, ch) => 44 + 2 * ch * p.frames, head: (p, ch) => [wavHead(p.frames, p.rate, ch)], coder: wavCoder },
 };
-/* In parts of ten seconds, so that the result is never in memory twice */
-async function exportCut(as) {
+/* In parts of ten seconds, so that the result is never in memory twice. use: what is done with the file instead of saving it (summarizeCut) */
+async function exportCut(as, use = null) {
   const p = cutNow, { C } = cutting.sound, F = CUT_FORMATS[as], id = Symbol(), mine = () => saving?.id === id, parts = F.head(p, C.length), step = CUT_CHUNK * p.rate, name = `${(cutting.file.name.replace(/\.[^.]*$/, '') || 'recording').replace(/[\\/:*?"<>|\x00-\x1f]+/g, '-')}-cut.${F.ext}`;
   try {
-    const coder = F.coder(p, C.length); saving = { id, as, coder, share: 0, paused: false }; stopCut(); cutting = { ...cutting, place: null }; drawCut(); $('cpause').focus();
+    const coder = F.coder(p, C.length); saving = { id, as, coder, share: 0, paused: false, use: !!use }; stopCut(); cutting = { ...cutting, place: null }; drawCut(); $('cpause').focus();
     for (let at = 0; at < p.frames; at += step) {
       const to = Math.min(p.frames, at + step), bytes = await coder.code(render(C, p, at, to), to === p.frames);
       while (mine() && saving.paused) await new Promise(r => { wakeExport = r }); if (!mine()) return;
       parts.push(new Blob(bytes)); saving = { ...saving, share: to / p.frames }; drawExport();
     }
-    const file = new Blob(parts); save(file, F.type, name); tell('cnote', `Exported as ${name}, ${megabytes(file.size)} MB.`);
+    const file = new Blob(parts); if (use) { endExport(); use(new File([file], name, { type: F.type })); return }
+    save(file, F.type, name); tell('cnote', `Exported as ${name}, ${megabytes(file.size)} MB.`);
   } catch (e) { if (mine() || !saving) tell('cnote', 'The export did not work. The browser may be out of memory: close other tabs and try again.', true) }
   if (mine()) endExport();
+}
+/* The result becomes the next meeting on the input screen, with the sentences that are heard in it at their new times, and the AI writes its summary. A muted sentence is not heard, so it is left out.
+   The recording is an MP3, so that an hour of it can be kept in this browser. What is here goes to History first, as with Start a New One. Title, date and attendees come along: it is still the same meeting */
+function summarizeCut() {
+  if (busy()) { tell('cnote', FINISH, 'warn'); return } if (saving || job) return;
+  const p = cutNow, { S, edits } = cutting, out = new Set([...edits.gone, ...edits.mute]), said = viewOf(edits.order, S.length).filter(i => !out.has(i)).map(i => ({ start: destLine(p, S, i), end: destEnd(p, S, i), text: S[i].text, speaker: S[i].who }));
+  if (!said.length) { tell('cnote', 'Nothing is heard in what is left, so there is nothing to summarize.', true); return }
+  if (!cutRisky && !stash()) { cutRisky = true; tell('cnote', loss(), 'warn'); return }
+  const fields = Object.fromEntries(FIELDS.map(k => [k, $(k).value]).filter(([, v]) => v.trim()));
+  exportCut('MP3', f => { leaveCut(); clear(); keepAdded([welcome(f)]); take(f, said); importFields(fields); askAI() });
 }
 /* One that waits is woken, to find that it is over */
 function endExport() { const was = saving; saving = null; was?.coder.close(); wakeExport?.(); wakeExport = null; exportMenu(false); drawCut() }
@@ -3839,9 +3862,9 @@ function pauseExport() { if (!saving) return; saving = { ...saving, paused: !sav
 /* The button says how far it is, so the panel can be closed meanwhile */
 function drawExport() {
   const b = $('csave'), done = saving && Math.round(saving.share * 100), how = !saving ? 'Export' : saving.paused ? `Export, paused at ${done}%` : `Export, ${done}%`;
-  b.classList.toggle('busy', !!saving); if (!saving) b.innerHTML = CUT_ICON; else if (saving.paused) b.innerHTML = '<svg class="i" aria-hidden="true"><use href="#i-pause"/></svg>'; else b.textContent = `${done}%`; b.setAttribute('aria-label', how); b.dataset.tip = how;
+  $('csum').textContent = saving?.use ? saving.paused ? 'Paused' : `${done}%` : 'Summarize'; b.classList.toggle('busy', !!saving); if (!saving) b.innerHTML = CUT_ICON; else if (saving.paused) b.innerHTML = '<svg class="i" aria-hidden="true"><use href="#i-pause"/></svg>'; else b.textContent = `${done}%`; b.setAttribute('aria-label', how); b.dataset.tip = how;
   $('cforms').hidden = !!saving; $('crun').hidden = !saving; if (cutNow) for (const F of Object.values(CUT_FORMATS)) $(F.button).lastChild.textContent = `${F.says}, about ${megabytes(F.size(cutNow, cutting.sound.C.length))} MB`; if (!saving) return;
-  $('cstate').textContent = saving.paused ? `Paused at ${done}%` : `Exporting ${saving.as}, ${done}%`; $('cbarx').setAttribute('aria-valuenow', done); $('cbarx').firstChild.style.width = `${done}%`; $('cpause').textContent = saving.paused ? 'Resume' : 'Pause';
+  $('cstate').textContent = saving.paused ? `Paused at ${done}%` : saving.use ? `Preparing the recording for the summary, ${done}%` : `Exporting ${saving.as}, ${done}%`; $('cbarx').setAttribute('aria-valuenow', done); $('cbarx').firstChild.style.width = `${done}%`; $('cpause').textContent = saving.paused ? 'Resume' : 'Pause';
 }
 function exportMenu(on) { const was = $('cexp').contains(document.activeElement); $('cexp').hidden = !on; $('csave').setAttribute('aria-expanded', on); if (!on && was) $('csave').focus() }
 $('csave').onclick = e => { const on = $('cexp').hidden; exportMenu(on); if (on && !e.detail) $(saving ? 'cpause' : 'cmp3').focus() };
@@ -3854,7 +3877,7 @@ $('clist').addEventListener('pointerdown', dragStart);
 /* On the window, for a list that is drawn again loses the pointer. The press that ends a drag is not one on the dots, also when the drag was called off before */
 addEventListener('pointermove', dragMove); for (const [type, drops] of [['pointerup', true], ['pointercancel', false]]) addEventListener(type, e => { clearTimeout(pressing); holdAt = null; if (drag?.id === e.pointerId) dragEnd(drops); if (dragEnded) setTimeout(() => { dragEnded = false }) });
 $('cwave').onclick = e => { if (!cutNow) return; const r = $('cwave').getBoundingClientRect(), t = (e.clientX - r.left) / r.width * cutting.sound.seconds; if (t < cutNow.frames / cutNow.rate) playCut(t) };
-$('cnew').onclick = () => { if (freshCut()) $('cone').focus() }; $('cnew').onblur = () => { if (cutRisky) { cutRisky = false; tell('cnote', '') } }; $('cmake').onclick = () => hear();
+$('cnew').onclick = () => { if (freshCut()) $('cone').focus() }; $('cnew').onblur = $('csum').onblur = () => { if (cutRisky) { cutRisky = false; tell('cnote', '') } }; $('csum').onclick = summarizeCut; $('cmake').onclick = () => hear();
 for (const id of ['cone', 'ctwo']) $(id).onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f && (isMedia(f) || !f.type)) takeCut(f) };
 /* ---------- The settings ---------- */
 for (const [id, key, ends] of [['cbefore', CUT_BEFORE], ['cafter', CUT_AFTER, true]]) {
@@ -3865,7 +3888,7 @@ for (const [id, key, ends] of [['cbefore', CUT_BEFORE], ['cafter', CUT_AFTER, tr
 /* ---------- The shortcuts: the same list as the viewer's, opened from the settings or with ? ---------- */
 const cutKeys = on => { $('ckeys').hidden = !on; $('ckb').setAttribute('aria-expanded', on); if (on) menu(false) };
 {
-  const mac = /Mac|iPhone|iPad/.test(navigator.platform), mod = mac ? '⌘' : 'Ctrl', K = s => s.split(' ').map(k => `<kbd>${k}</kbd>`).join(' ');
+  const mac = /Mac|iPhone|iPad/.test(navigator.platform), mod = CUT_MOD, K = s => s.split(' ').map(k => `<kbd>${k}</kbd>`).join(' ');
   $('ckeys').innerHTML = [['Space', 'Play or pause'], ['↑ ↓', 'Previous or next sentence'], ['Shift ↑ ↓', 'Select more. Shift and a click, or dragging over them, does the same'], ['Enter', 'Play from this sentence'], ['M', 'Mute what is selected, or unmute it'], ['Delete', 'Delete what is selected'], ['J', 'Play the join where something was deleted'], [(mac ? '⌥' : 'Alt') + ' ↑ ↓', 'Move what is selected. Dragging it does the same'], [mod + ' Z', 'Undo'], [mod + ' Shift Z', 'Redo'], ['Esc', 'Deselect, or stop moving'], ['Shift ?', 'Show or hide this list']].map(([k, x]) => `<span>${K(k)}</span><span>${x}</span>`).join('');
 }
 $('ckb').onclick = () => { cutKeys(true); $('gear').focus({ preventScroll: true }) };
