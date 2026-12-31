@@ -1,0 +1,132 @@
+{
+ "segments": {
+  "timed": true,
+  "end": 29,
+  "dual": true,
+  "estimated": [],
+  "segments": [
+   {
+    "id": 1,
+    "who": "me",
+    "t": 0,
+    "play": 0.125,
+    "approx": false,
+    "turn": 0,
+    "text": "The harbour closes at six in winter",
+    "twin": 2
+   },
+   {
+    "id": 2,
+    "who": "them",
+    "t": 0,
+    "play": 0.625,
+    "approx": false,
+    "turn": 1,
+    "text": "the harbour closes at six in the winter",
+    "twin": 1
+   },
+   {
+    "id": 3,
+    "who": "me",
+    "t": 5,
+    "play": 5.125,
+    "approx": false,
+    "turn": 2,
+    "text": "Tickets are sold on board only",
+    "twin": 4
+   },
+   {
+    "id": 4,
+    "who": "them",
+    "t": 5,
+    "play": 5.625,
+    "approx": false,
+    "turn": 3,
+    "text": "tickets are sold only on board",
+    "twin": 3
+   },
+   {
+    "id": 5,
+    "who": "me",
+    "t": 10,
+    "play": 10.125,
+    "approx": false,
+    "turn": 4,
+    "text": "Dogs travel for free on weekdays",
+    "twin": 6
+   },
+   {
+    "id": 6,
+    "who": "them",
+    "t": 10,
+    "play": 10.625,
+    "approx": false,
+    "turn": 5,
+    "text": "dogs travel free on the weekdays",
+    "twin": 5
+   },
+   {
+    "id": 7,
+    "who": "me",
+    "t": 15,
+    "play": 15.125,
+    "approx": false,
+    "turn": 6,
+    "text": "ok",
+    "twin": null
+   },
+   {
+    "id": 8,
+    "who": "them",
+    "t": 15,
+    "play": 15.625,
+    "approx": false,
+    "turn": 7,
+    "text": "ok",
+    "twin": null
+   },
+   {
+    "id": 9,
+    "who": "me",
+    "t": 20,
+    "play": 20.125,
+    "approx": false,
+    "turn": 8,
+    "text": "The last boat is often full",
+    "twin": 10
+   },
+   {
+    "id": 10,
+    "who": "them",
+    "t": 20,
+    "play": 20.625,
+    "approx": false,
+    "turn": 9,
+    "text": "we were late once and the last boat left",
+    "twin": 9
+   },
+   {
+    "id": 11,
+    "who": "me",
+    "t": 25,
+    "play": 25.125,
+    "approx": false,
+    "turn": 10,
+    "text": "Bring something warm to wear",
+    "twin": null
+   },
+   {
+    "id": 12,
+    "who": "them",
+    "t": 25,
+    "play": 25.625,
+    "approx": false,
+    "turn": 11,
+    "text": "and an umbrella",
+    "twin": null
+   }
+  ]
+ },
+ "numbered": "1|0:00 me: The harbour closes at six in winter\n2|0:00 them: the harbour closes at six in the winter\n3|0:05 me: Tickets are sold on board only\n4|0:05 them: tickets are sold only on board\n5|0:10 me: Dogs travel for free on weekdays\n6|0:10 them: dogs travel free on the weekdays\n7|0:15 me: ok\n8|0:15 them: ok\n9|0:20 me: The last boat is often full\n10|0:20 them: we were late once and the last boat left\n11|0:25 me: Bring something warm to wear\n12|0:25 them: and an umbrella\n",
+ "data": "{\"title\":\"Boats\",\"when\":\"2026-01-05 09:30\",\"made\":false,\"people\":\"\",\"key\":\"trace-84c0ea6d000b\",\"timed\":true,\"end\":29,\"est\":[],\"names\":false,\"seg\":[[1,0,0,\"me\",\"The harbour closes at six in winter\",2,1,0.125],[2,0,0,\"them\",\"the harbour closes at six in the winter\",1,1,0.625],[3,5,0,\"me\",\"Tickets are sold on board only\",4,0,5.125],[4,5,0,\"them\",\"tickets are sold only on board\",3,0,5.625],[5,10,0,\"me\",\"Dogs travel for free on weekdays\",6,1,10.125],[6,10,0,\"them\",\"dogs travel free on the weekdays\",5,1,10.625],[7,15,0,\"me\",\"ok\",null,0,15.125],[8,15,0,\"them\",\"ok\",null,0,15.625],[9,20,0,\"me\",\"The last boat is often full\",10,0,20.125],[10,20,0,\"them\",\"we were late once and the last boat left\",9,0,20.625],[11,25,0,\"me\",\"Bring something warm to wear\",null,0,25.125],[12,25,0,\"them\",\"and an umbrella\",null,0,25.625]],\"top\":[{\"topic\":\"A\",\"claims\":[{\"id\":\"0a86f702\",\"x\":\"Point 1\",\"c\":[[1,\"closes at six\"]]},{\"id\":\"c5d124f0\",\"x\":\"Point 2\",\"c\":[[6,\"dogs travel\"]]}]}],\"nq\":2,\"blk\":false}"
+}

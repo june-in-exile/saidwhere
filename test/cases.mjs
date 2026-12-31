@@ -24,6 +24,14 @@ export const CASES = [
   ['tracks.json', 'tracks', { title: 'Tracks', when: '2026-01-05 09:30' }],
   ['odd.txt', 'odd', { title: 'Odd', when: '2026-01-05 09:30' }],
   ['breaks.md', 'breaks', { title: 'Picnic', when: '2026-01-05 09:30' }],
+  ['late.json', 'late', { title: 'Vans', when: '2026-01-05 09:30' }],
+  ['once.txt', 'once', { title: 'Trains', when: '2026-01-05 09:30' }],
+  ['agenda.txt', 'agenda', { title: 'Agenda', when: '2026-01-05 09:30' }],
+  ['alike.json', 'alike', { title: 'Site', when: '2026-01-05 09:30' }],
+  ['halves.json', 'halves', { title: 'Boats', when: '2026-01-05 09:30' }],
+  ['short.srt', 'short', { title: 'Kiln', when: '2026-01-05 09:30' }],
+  ['limit.txt', 'limit', { title: 'Limit', when: '2026-01-05 09:30' }],
+  ['ninety.txt', 'ninety', { title: 'Ninety', when: '2026-01-05 09:30' }],
   ['subtitles.srt', 'failing', { title: 'Failing', when: '2026-01-05 09:30' }],
 ];
 /* Both files of a case, parsed */

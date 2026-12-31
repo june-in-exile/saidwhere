@@ -1,0 +1,62 @@
+{
+ "segments": {
+  "timed": false,
+  "end": 5,
+  "dual": false,
+  "estimated": [],
+  "segments": [
+   {
+    "id": 1,
+    "who": "Ann",
+    "t": 1,
+    "play": 0,
+    "approx": false,
+    "turn": 0,
+    "text": "The train leaves at 9:15.",
+    "twin": null
+   },
+   {
+    "id": 2,
+    "who": "Bob",
+    "t": 2,
+    "play": 0,
+    "approx": false,
+    "turn": 1,
+    "text": "Mine leaves at 10:40.",
+    "twin": null
+   },
+   {
+    "id": 3,
+    "who": "Bob",
+    "t": 3,
+    "play": 0,
+    "approx": false,
+    "turn": 2,
+    "text": "Twelve is too late for me.",
+    "twin": null
+   },
+   {
+    "id": 4,
+    "who": "Carol",
+    "t": 4,
+    "play": 0,
+    "approx": false,
+    "turn": 3,
+    "text": "Then we meet at noon.",
+    "twin": null
+   },
+   {
+    "id": 5,
+    "who": "Dan",
+    "t": 5,
+    "play": 0,
+    "approx": false,
+    "turn": 4,
+    "text": "Fine.",
+    "twin": null
+   }
+  ]
+ },
+ "numbered": "1|Ann: The train leaves at 9:15.\n2|Bob: Mine leaves at 10:40.\n3|Bob: Twelve is too late for me.\n4|Carol: Then we meet at noon.\n5|Dan: Fine.\n",
+ "data": "{\"title\":\"Trains\",\"when\":\"2026-01-05 09:30\",\"made\":false,\"people\":\"Ann, Bob, Carol, Dan\",\"key\":\"trace-0cf685db7e57\",\"timed\":false,\"end\":5,\"est\":[],\"names\":true,\"seg\":[[1,1,0,\"Ann\",\"The train leaves at 9:15.\",null,0,0],[2,2,0,\"Bob\",\"Mine leaves at 10:40.\",null,1,0],[3,3,0,\"Bob\",\"Twelve is too late for me.\",null,1,0],[4,4,0,\"Carol\",\"Then we meet at noon.\",null,0,0],[5,5,0,\"Dan\",\"Fine.\",null,0,0]],\"top\":[{\"topic\":\"A\",\"claims\":[{\"id\":\"0a86f702\",\"x\":\"Point 1\",\"c\":[[2,\"10:40\"]]},{\"id\":\"c5d124f0\",\"x\":\"Point 2\",\"c\":[[3,\"too late\"]]}]}],\"nq\":2,\"blk\":false}"
+}

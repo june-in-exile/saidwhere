@@ -1,0 +1,62 @@
+{
+ "segments": {
+  "timed": false,
+  "end": 5,
+  "dual": false,
+  "estimated": [],
+  "segments": [
+   {
+    "id": 1,
+    "who": "Ann",
+    "t": 1,
+    "play": 0,
+    "approx": false,
+    "turn": 0,
+    "text": "Ann and Bob carried the boxes to the lift, and Carol counted them again on the way, all ok",
+    "twin": null
+   },
+   {
+    "id": 2,
+    "who": "Bob",
+    "t": 2,
+    "play": 0,
+    "approx": false,
+    "turn": 1,
+    "text": "Ann and Bob carried the boxes to the lift, and Carol",
+    "twin": null
+   },
+   {
+    "id": 3,
+    "who": "Bob",
+    "t": 3,
+    "play": 0,
+    "approx": false,
+    "turn": 1,
+    "text": "counted them again on the way, all ok!",
+    "twin": null
+   },
+   {
+    "id": 4,
+    "who": "Ann",
+    "t": 4,
+    "play": 0,
+    "approx": false,
+    "turn": 2,
+    "text": "Yes.",
+    "twin": null
+   },
+   {
+    "id": 5,
+    "who": "Bob",
+    "t": 5,
+    "play": 0,
+    "approx": false,
+    "turn": 3,
+    "text": "No.",
+    "twin": null
+   }
+  ]
+ },
+ "numbered": "1|Ann: Ann and Bob carried the boxes to the lift, and Carol counted them again on the way, all ok\n2|Bob: Ann and Bob carried the boxes to the lift, and Carol\n3|Bob: counted them again on the way, all ok!\n4|Ann: Yes.\n5|Bob: No.\n",
+ "data": "{\"title\":\"Ninety\",\"when\":\"2026-01-05 09:30\",\"made\":false,\"people\":\"Ann, Bob\",\"key\":\"trace-54654b1b4899\",\"timed\":false,\"end\":5,\"est\":[],\"names\":true,\"seg\":[[1,1,0,\"Ann\",\"Ann and Bob carried the boxes to the lift, and Carol counted them again on the way, all ok\",null,1,0],[2,2,0,\"Bob\",\"Ann and Bob carried the boxes to the lift, and Carol\",null,0,0],[3,3,0,\"Bob\",\"counted them again on the way, all ok!\",null,0,0],[4,4,0,\"Ann\",\"Yes.\",null,1,0],[5,5,0,\"Bob\",\"No.\",null,0,0]],\"top\":[{\"topic\":\"A\",\"claims\":[{\"id\":\"0a86f702\",\"x\":\"Point 1\",\"c\":[[1,\"Carol counted\"]]},{\"id\":\"c5d124f0\",\"x\":\"Point 2\",\"c\":[[4,\"Yes\"]]}]}],\"nq\":2,\"blk\":false}"
+}

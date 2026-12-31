@@ -1,0 +1,92 @@
+{
+ "segments": {
+  "timed": true,
+  "end": 22,
+  "dual": false,
+  "estimated": [],
+  "segments": [
+   {
+    "id": 1,
+    "who": "7",
+    "t": 1,
+    "play": 1,
+    "approx": false,
+    "turn": 0,
+    "text": "Two vans go north.",
+    "twin": null
+   },
+   {
+    "id": 2,
+    "who": "Speaker 2",
+    "t": 4,
+    "play": 4,
+    "approx": false,
+    "turn": 1,
+    "text": "Who drives them?",
+    "twin": null
+   },
+   {
+    "id": 3,
+    "who": "Ann, Sales",
+    "t": 9,
+    "play": 9,
+    "approx": false,
+    "turn": 2,
+    "text": "The second van is ready.",
+    "twin": null
+   },
+   {
+    "id": 4,
+    "who": "THEM",
+    "t": 12,
+    "play": 12,
+    "approx": false,
+    "turn": 3,
+    "text": "Nobody knows yet.",
+    "twin": null
+   },
+   {
+    "id": 5,
+    "who": "Guest 12",
+    "t": 15,
+    "play": 15,
+    "approx": false,
+    "turn": 4,
+    "text": "I do.",
+    "twin": null
+   },
+   {
+    "id": 6,
+    "who": "Bob；Cy",
+    "t": 17,
+    "play": 17,
+    "approx": false,
+    "turn": 5,
+    "text": "Then it is settled.",
+    "twin": null
+   },
+   {
+    "id": 7,
+    "who": "participant",
+    "t": 19,
+    "play": 19,
+    "approx": false,
+    "turn": 6,
+    "text": "Good.",
+    "twin": null
+   },
+   {
+    "id": 8,
+    "who": "Speakers’ corner",
+    "t": 21,
+    "play": 21,
+    "approx": false,
+    "turn": 7,
+    "text": "Bye.",
+    "twin": null
+   }
+  ]
+ },
+ "numbered": "1|0:01 7: Two vans go north.\n2|0:04 Speaker 2: Who drives them?\n3|0:09 Ann, Sales: The second van is ready.\n4|0:12 THEM: Nobody knows yet.\n5|0:15 Guest 12: I do.\n6|0:17 Bob；Cy: Then it is settled.\n7|0:19 participant: Good.\n8|0:21 Speakers’ corner: Bye.\n",
+ "data": "{\"title\":\"Vans\",\"when\":\"2026-01-05 09:30\",\"made\":false,\"people\":\"Ann Sales, Bob Cy, Speakers’ corner\",\"key\":\"trace-4190d49a78b4\",\"timed\":true,\"end\":22,\"est\":[],\"names\":true,\"seg\":[[1,1,0,\"7\",\"Two vans go north.\",null,1,1.0],[2,4,0,\"Speaker 2\",\"Who drives them?\",null,0,4.0],[3,9,0,\"Ann, Sales\",\"The second van is ready.\",null,1,9.0],[4,12,0,\"THEM\",\"Nobody knows yet.\",null,0,12.0],[5,15,0,\"Guest 12\",\"I do.\",null,0,15.0],[6,17,0,\"Bob；Cy\",\"Then it is settled.\",null,0,17.0],[7,19,0,\"participant\",\"Good.\",null,0,19.0],[8,21,0,\"Speakers’ corner\",\"Bye.\",null,0,21.0]],\"top\":[{\"topic\":\"A\",\"claims\":[{\"id\":\"0a86f702\",\"x\":\"Point 1\",\"c\":[[1,\"Two vans\"]]},{\"id\":\"c5d124f0\",\"x\":\"Point 2\",\"c\":[[3,\"second van\"]]}]}],\"nq\":2,\"blk\":false}"
+}

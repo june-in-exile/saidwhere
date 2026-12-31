@@ -1,0 +1,5 @@
+Ann: The train leaves at 9:15.
+Bob: Mine leaves at 10:40.
+Twelve is too late for me.
+Carol: Then we meet at noon.
+Dan: Fine.

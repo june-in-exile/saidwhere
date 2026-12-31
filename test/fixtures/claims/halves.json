@@ -1,0 +1,25 @@
+[
+ {
+  "topic": "A",
+  "claims": [
+   {
+    "text": "Point 1",
+    "cites": [
+     [
+      1,
+      "closes at six"
+     ]
+    ]
+   },
+   {
+    "text": "Point 2",
+    "cites": [
+     [
+      6,
+      "dogs travel"
+     ]
+    ]
+   }
+  ]
+ }
+]

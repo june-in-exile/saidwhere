@@ -1,0 +1,25 @@
+[
+ {
+  "topic": "A",
+  "claims": [
+   {
+    "text": "Point 1",
+    "cites": [
+     [
+      2,
+      "10:40"
+     ]
+    ]
+   },
+   {
+    "text": "Point 2",
+    "cites": [
+     [
+      3,
+      "too late"
+     ]
+    ]
+   }
+  ]
+ }
+]

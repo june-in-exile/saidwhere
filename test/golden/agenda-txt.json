@@ -1,0 +1,72 @@
+{
+ "segments": {
+  "timed": false,
+  "end": 6,
+  "dual": false,
+  "estimated": [],
+  "segments": [
+   {
+    "id": 1,
+    "who": "?",
+    "t": 1,
+    "play": 0,
+    "approx": false,
+    "turn": 0,
+    "text": "09:30 is when the doors open",
+    "twin": null
+   },
+   {
+    "id": 2,
+    "who": "?",
+    "t": 2,
+    "play": 0,
+    "approx": false,
+    "turn": 1,
+    "text": "08:00 is when we set up",
+    "twin": null
+   },
+   {
+    "id": 3,
+    "who": "?",
+    "t": 3,
+    "play": 0,
+    "approx": false,
+    "turn": 2,
+    "text": "10:15 is the first talk",
+    "twin": null
+   },
+   {
+    "id": 4,
+    "who": "?",
+    "t": 4,
+    "play": 0,
+    "approx": false,
+    "turn": 3,
+    "text": "07:45 is breakfast",
+    "twin": null
+   },
+   {
+    "id": 5,
+    "who": "?",
+    "t": 5,
+    "play": 0,
+    "approx": false,
+    "turn": 4,
+    "text": "Bring your badges",
+    "twin": null
+   },
+   {
+    "id": 6,
+    "who": "?",
+    "t": 6,
+    "play": 0,
+    "approx": false,
+    "turn": 5,
+    "text": "Lunch is in the garden",
+    "twin": null
+   }
+  ]
+ },
+ "numbered": "1|?: 09:30 is when the doors open\n2|?: 08:00 is when we set up\n3|?: 10:15 is the first talk\n4|?: 07:45 is breakfast\n5|?: Bring your badges\n6|?: Lunch is in the garden\n",
+ "data": "{\"title\":\"Agenda\",\"when\":\"2026-01-05 09:30\",\"made\":false,\"people\":\"\",\"key\":\"trace-1fc6b7b90734\",\"timed\":false,\"end\":6,\"est\":[],\"names\":true,\"seg\":[[1,1,0,\"?\",\"09:30 is when the doors open\",null,0,0],[2,2,0,\"?\",\"08:00 is when we set up\",null,1,0],[3,3,0,\"?\",\"10:15 is the first talk\",null,0,0],[4,4,0,\"?\",\"07:45 is breakfast\",null,0,0],[5,5,0,\"?\",\"Bring your badges\",null,0,0],[6,6,0,\"?\",\"Lunch is in the garden\",null,0,0]],\"top\":[{\"topic\":\"A\",\"claims\":[{\"id\":\"0a86f702\",\"x\":\"Point 1\",\"c\":[[2,\"set up\"]]}]}],\"nq\":1,\"blk\":false}"
+}

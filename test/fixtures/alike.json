@@ -1,0 +1,74 @@
+[
+ {
+  "speaker": "me",
+  "start_ms": 125,
+  "end_ms": 3000,
+  "text": "The new site goes live on Monday"
+ },
+ {
+  "speaker": "them",
+  "start_ms": 4125,
+  "end_ms": 7000,
+  "text": "We should tell the support team first"
+ },
+ {
+  "speaker": "me",
+  "start_ms": 8125,
+  "end_ms": 11000,
+  "text": "Photos are missing for three pages"
+ },
+ {
+  "speaker": "them",
+  "start_ms": 12125,
+  "end_ms": 15000,
+  "text": "I can take those on Thursday morning"
+ },
+ {
+  "speaker": "me",
+  "start_ms": 16125,
+  "end_ms": 19000,
+  "text": "The contact form still sends to the old address"
+ },
+ {
+  "speaker": "them",
+  "start_ms": 20125,
+  "end_ms": 23000,
+  "text": "That was fixed last night already"
+ },
+ {
+  "speaker": "me",
+  "start_ms": 24125,
+  "end_ms": 27000,
+  "text": "Then only the price list is left"
+ },
+ {
+  "speaker": "them",
+  "start_ms": 28125,
+  "end_ms": 31000,
+  "text": "Finance promised it for tomorrow"
+ },
+ {
+  "speaker": "me",
+  "start_ms": 32125,
+  "end_ms": 35000,
+  "text": "Let us wait for that before we announce it"
+ },
+ {
+  "speaker": "them",
+  "start_ms": 36125,
+  "end_ms": 39000,
+  "text": "Agreed, no mail before Friday"
+ },
+ {
+  "speaker": "me",
+  "start_ms": 40125,
+  "end_ms": 43000,
+  "text": "The new site goes live on Monday"
+ },
+ {
+  "speaker": "them",
+  "start_ms": 44125,
+  "end_ms": 47000,
+  "text": "ok"
+ }
+]

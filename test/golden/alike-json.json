@@ -1,0 +1,132 @@
+{
+ "segments": {
+  "timed": true,
+  "end": 47,
+  "dual": false,
+  "estimated": [],
+  "segments": [
+   {
+    "id": 1,
+    "who": "me",
+    "t": 0,
+    "play": 0.125,
+    "approx": false,
+    "turn": 0,
+    "text": "The new site goes live on Monday",
+    "twin": null
+   },
+   {
+    "id": 2,
+    "who": "them",
+    "t": 4,
+    "play": 4.125,
+    "approx": false,
+    "turn": 1,
+    "text": "We should tell the support team first",
+    "twin": null
+   },
+   {
+    "id": 3,
+    "who": "me",
+    "t": 8,
+    "play": 8.125,
+    "approx": false,
+    "turn": 2,
+    "text": "Photos are missing for three pages",
+    "twin": null
+   },
+   {
+    "id": 4,
+    "who": "them",
+    "t": 12,
+    "play": 12.125,
+    "approx": false,
+    "turn": 3,
+    "text": "I can take those on Thursday morning",
+    "twin": null
+   },
+   {
+    "id": 5,
+    "who": "me",
+    "t": 16,
+    "play": 16.125,
+    "approx": false,
+    "turn": 4,
+    "text": "The contact form still sends to the old address",
+    "twin": null
+   },
+   {
+    "id": 6,
+    "who": "them",
+    "t": 20,
+    "play": 20.125,
+    "approx": false,
+    "turn": 5,
+    "text": "That was fixed last night already",
+    "twin": null
+   },
+   {
+    "id": 7,
+    "who": "me",
+    "t": 24,
+    "play": 24.125,
+    "approx": false,
+    "turn": 6,
+    "text": "Then only the price list is left",
+    "twin": null
+   },
+   {
+    "id": 8,
+    "who": "them",
+    "t": 28,
+    "play": 28.125,
+    "approx": false,
+    "turn": 7,
+    "text": "Finance promised it for tomorrow",
+    "twin": null
+   },
+   {
+    "id": 9,
+    "who": "me",
+    "t": 32,
+    "play": 32.125,
+    "approx": false,
+    "turn": 8,
+    "text": "Let us wait for that before we announce it",
+    "twin": null
+   },
+   {
+    "id": 10,
+    "who": "them",
+    "t": 36,
+    "play": 36.125,
+    "approx": false,
+    "turn": 9,
+    "text": "Agreed, no mail before Friday",
+    "twin": null
+   },
+   {
+    "id": 11,
+    "who": "me",
+    "t": 40,
+    "play": 40.125,
+    "approx": false,
+    "turn": 10,
+    "text": "The new site goes live on Monday",
+    "twin": null
+   },
+   {
+    "id": 12,
+    "who": "them",
+    "t": 44,
+    "play": 44.125,
+    "approx": false,
+    "turn": 11,
+    "text": "ok",
+    "twin": null
+   }
+  ]
+ },
+ "numbered": "1|0:00 me: The new site goes live on Monday\n2|0:04 them: We should tell the support team first\n3|0:08 me: Photos are missing for three pages\n4|0:12 them: I can take those on Thursday morning\n5|0:16 me: The contact form still sends to the old address\n6|0:20 them: That was fixed last night already\n7|0:24 me: Then only the price list is left\n8|0:28 them: Finance promised it for tomorrow\n9|0:32 me: Let us wait for that before we announce it\n10|0:36 them: Agreed, no mail before Friday\n11|0:40 me: The new site goes live on Monday\n12|0:44 them: ok\n",
+ "data": "{\"title\":\"Site\",\"when\":\"2026-01-05 09:30\",\"made\":false,\"people\":\"\",\"key\":\"trace-6d73b50ceded\",\"timed\":true,\"end\":47,\"est\":[],\"names\":true,\"seg\":[[1,0,0,\"me\",\"The new site goes live on Monday\",null,0,0.125],[2,4,0,\"them\",\"We should tell the support team first\",null,0,4.125],[3,8,0,\"me\",\"Photos are missing for three pages\",null,1,8.125],[4,12,0,\"them\",\"I can take those on Thursday morning\",null,0,12.125],[5,16,0,\"me\",\"The contact form still sends to the old address\",null,0,16.125],[6,20,0,\"them\",\"That was fixed last night already\",null,0,20.125],[7,24,0,\"me\",\"Then only the price list is left\",null,0,24.125],[8,28,0,\"them\",\"Finance promised it for tomorrow\",null,0,28.125],[9,32,0,\"me\",\"Let us wait for that before we announce it\",null,0,32.125],[10,36,0,\"them\",\"Agreed, no mail before Friday\",null,0,36.125],[11,40,0,\"me\",\"The new site goes live on Monday\",null,0,40.125],[12,44,0,\"them\",\"ok\",null,0,44.125]],\"top\":[{\"topic\":\"A\",\"claims\":[{\"id\":\"0a86f702\",\"x\":\"Point 1\",\"c\":[[3,\"three pages\"]]}]}],\"nq\":1,\"blk\":false}"
+}
