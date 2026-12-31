@@ -35,7 +35,7 @@ What is sent, and what is kept for how long, is under [Privacy](privacy.md).
 
 ## Earlier meetings
 
-**Histories**, in the bar on top, lists the meetings kept in this browser, the last opened first. Click one to go to it, from the input screen or from an open summary. Its ticks, edits and details come along, and only its recording has to be chosen anew. A transcript you haven't made a summary of yet is kept too when you open the list. A meeting from before the list existed may say that its transcript has to be added again, because it wasn't kept then.
+**Histories**, in the bar on top, lists the meetings kept in this browser, the last opened first. Click one to go to it, from the input screen or from an open summary. Its ticks, edits and details come along, and so does its recording while it is [kept](#starting-from-a-recording). A transcript you haven't made a summary of yet is kept too when you open the list. A meeting from before the list existed may say that its transcript has to be added again, because it wasn't kept then.
 
 An open summary has an address of its own, so a reload stays there, your browser's Back and Forward work, and you can bookmark it. The address works only in this browser, because the meeting is kept nowhere else. Click the logo to go to the home page.
 
@@ -141,7 +141,7 @@ Until you have stopped and chosen, the other boxes are locked, except the summar
 
 **Import**, then **Podcast**, takes a link from Apple Podcasts or the address of a show's RSS feed. A link to an episode goes straight to it, and a link to a show lists its episodes. Apple gives the latest 200, a feed all that are in it. Links from Spotify and YouTube don't work, because those sites don't let other pages read them.
 
-The page downloads the episode into this tab and then goes on as with [a recording you add](#starting-from-a-recording). Its title and date are those of the meeting. You can change them in the summary. The audio is kept in this browser once it has been transcribed, like [a recording you add](#starting-from-a-recording). Until then a reload loses it.
+The page downloads the episode into this tab and then goes on as with [a recording you add](#starting-from-a-recording). Its title and date are those of the meeting. You can change them in the summary. The audio is kept in this browser like [a recording you add](#starting-from-a-recording).
 
 Many shows don't let web pages read their audio. The page then says so: download the episode from the show's site or a podcast app, and choose the file as your recording.
 
@@ -159,7 +159,7 @@ A recording without a transcript goes to the speech-to-text service under **Sett
 
 The last five transcripts are kept in this browser, so choosing the same recording again brings its transcript back at once. To make a new one, clear the transcript and add the recording again.
 
-A recording you add is treated like one you make here: once it has a transcript it is kept in this browser, unencrypted, for as many days as [recordings](#recording-the-meeting-here) are, 7 at first. You find it under **Histories**, **Recordings**, where you can rename, download and delete it, and deleting its meeting asks whether it goes too. The same file is kept once, and adding it again starts its days anew. A file of more than 300 MB, or one the browser has no room for, isn't kept and works all the same, but has to be chosen again after a reload. The same goes for a page opened from disk, and for a recording you add beside a transcript of your own.
+A recording you add is treated like one you make here, whenever and wherever you add it: before there is a transcript, on the summary page of a meeting that had none, or under **Cut Audio**. It is kept in this browser, unencrypted, for as many days as [recordings](#recording-the-meeting-here) are, 7 at first. You find it under **Histories**, **Recordings**, where you can rename, download and delete it, and deleting its meeting asks whether it goes too. The same file is kept once, and adding it again starts its days anew. A file of more than 300 MB, or one the browser has no room for, isn't kept and works all the same, but has to be chosen again after a reload. The same goes for a page opened from disk. When you open the meeting again, its recording is loaded by itself.
 
 ## A summary that already has its sources
 
