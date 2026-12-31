@@ -378,7 +378,8 @@ export function asSubtitles(j) {
 
 /* A service can put the border between two sentences well before or after the place where they part, and cutting one out then takes words of the other. The times of words, where it sends them, show that.
    They are not exact either, so only a difference of more than SLACK counts. In 1,040 borders of three podcasts that was about one in a hundred */
-const SLACK = .25, letters = s => s.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+export const letters = s => s.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+const SLACK = .25;
 /* The words with where each begins in the text, in letters. null: they are not the words of these sentences, or have no times */
 function placed(S, W) {
   if (!Array.isArray(S) || !Array.isArray(W) || !S.every(s => isObj(s) && typeof s.text === 'string' && isNum(s.start) && isNum(s.end)) || !W.every(w => isObj(w) && typeof w.word === 'string' && isNum(w.start) && isNum(w.end))) return null;
@@ -395,6 +396,12 @@ export function fitTimes(S, words) {
     /* Words far out of order are wrong themselves, and no sentence loses more than half of its time */
     return last.end - next.start <= 2 * SLACK && end - one.start >= (one.end - one.start) / 2 && s.end - start >= (s.end - s.start) / 2 && end > one.start && start < s.end ? [...out.slice(0, -1), { ...one, end }, { ...s, start }] : [...out, s];
   }, []);
+}
+
+/* The sentences with the times of their words, for splitting one: w: for each word how many letters of the sentence come before it, and when it begins, in hundredths of a second after the sentence. Short, for it is kept with every transcript */
+export function keepWords(S, words) {
+  const L = placed(S, words); if (!L) return S; let at = 0, k = 0;
+  return S.map(s => { const from = at, w = []; at += letters(s.text).length; for (; k < L.length && L[k].from < at; k++) w.push(L[k].from - from, Math.round((L[k].start - s.start) * 100)); return { ...s, w } });
 }
 
 /* Where to cut a long recording, in seconds. Each piece is at most `most` long, and each cut is at the quietest half second in the `look` seconds before that.
