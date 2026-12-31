@@ -1,7 +1,7 @@
 <!-- The first-visit tour of the hosted demo (/demo). It is part of the home page but starts only there, once the demo's meeting is open in the viewer.
      Each step lights up what to use in the viewer and ticks itself off once the visitor has done it. It only watches the viewer, so it keeps working when the viewer changes how it draws a point -->
 <style>
-#tour{position:fixed;z-index:60;left:16px;bottom:84px;width:min(340px,calc(100vw - 32px));box-sizing:border-box;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.18);padding:14px 16px 12px;font-size:14px;line-height:1.5}
+#tour{position:fixed;z-index:60;left:16px;bottom:max(84px,var(--up,0px));width:min(340px,calc(100vw - 32px));box-sizing:border-box;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.18);padding:14px 16px 12px;font-size:14px;line-height:1.5}
 #tour[hidden],#tour-again[hidden]{display:none}
 #tour .tk{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:var(--mut);margin-bottom:6px}
 #tour .tk ol{display:flex;gap:4px;margin:0;padding:0;list-style:none}
@@ -16,8 +16,8 @@
 #tour .nav{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
 #tour .nav button,#tour .nav a{border:1px solid var(--line);background:var(--field);color:var(--ink);border-radius:8px;padding:5px 12px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;text-decoration:none}
 #tour .nav .go{background:var(--g);border-color:var(--g);color:var(--on)}
-#tour-again{position:fixed;z-index:60;left:16px;bottom:84px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:18px;padding:6px 14px;font-size:13px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.12);cursor:pointer}
-@media(max-width:700px){#tour,#tour-again{left:8px;bottom:76px}#tour{width:calc(100vw - 16px)}}
+#tour-again{position:fixed;z-index:60;left:16px;bottom:max(84px,var(--up,0px));border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:18px;padding:6px 14px;font-size:13px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.12);cursor:pointer}
+@media(max-width:700px){#tour,#tour-again{left:8px;bottom:max(76px,var(--up,0px))}#tour{width:calc(100vw - 16px)}}
 /* A pretend mouse pointer that shows where to click */
 #tour-cur{position:fixed;z-index:61;left:0;top:0;width:26px;height:26px;pointer-events:none;opacity:0;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
 #tour-cur[hidden]{display:none}
@@ -51,6 +51,8 @@
   const order=()=>qa('.cl').map(n=>n.dataset.c+'<'+(n.parentElement.closest('.cl')?.dataset.c||'')).join();
   const watch=()=>{const was=order();setTimeout(()=>{if(order()!==was)moves++},150)};
   function attach(f){F=f;D=f.contentDocument;const st=D.createElement('style');st.textContent=LIT;D.head.append(st);
+    /* Above the player while it plays, when it is taller */
+    new ResizeObserver(()=>{const b=q('#pb'),up=b.classList.contains('on')?innerHeight-F.getBoundingClientRect().top-b.getBoundingClientRect().top+10+'px':'0px';for(const e of[box,again])e.style.setProperty('--up',up)}).observe(q('#pb'));
     /* Arrow keys count only on the summary, not while typing; a play counts only when it came from clicking a source */
     D.addEventListener('keydown',e=>{if((e.key==='ArrowDown'||e.key==='ArrowUp')&&!e.target.closest?.('input,textarea,[contenteditable=true]'))moved=true},true);
     D.addEventListener('click',e=>{if(e.target.closest?.('.q'))asked=Date.now()},true);

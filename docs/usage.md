@@ -37,7 +37,7 @@ What is sent, and what is kept for how long, is under [Privacy](privacy.md).
 
 **History**, in the bar on top, lists the transcripts kept in this browser on the left, the last opened first, and the recordings on the right. On a phone they are two tabs. Click one to go to it, from the input screen or from an open summary. Its ticks, edits and details come along, and so does its recording while it is [kept](#starting-from-a-recording). A transcript you haven't made a summary of yet is kept too when you open the list. One from before the list existed may say that its transcript has to be added again, because it wasn't kept then.
 
-An open summary has an address of its own, so a reload stays there, your browser's Back and Forward work, and you can bookmark it. The address works only in this browser, because the summary is kept nowhere else. Click the logo to go to the home page.
+An open summary has an address of its own, under /summary, so a reload stays there, your browser's Back and Forward work, and you can bookmark it. The address works only in this browser, because the summary is kept nowhere else. Click the logo to go to the home page.
 
 Under the name of a transcript stands its recording, and a recording says how many transcripts use it. Point at one to see what belongs together, or press that line to keep it lit. On a phone it takes you to the other tab, with a button to go back. Double-click a name to change it. A transcript and its recording each have a name of their own, because several transcripts can come from one recording.
 
@@ -56,6 +56,8 @@ When you opened the page from disk, other HTML files you open from your computer
 ## Listening
 
 Click a sentence, or a source under a point, to play the recording from there. If none is loaded, the page asks for it. Once you have closed that window, clicking the text doesn't ask again until you reopen the page, but clicking a time still does. While it plays, hold the mouse down anywhere on the page, except on buttons, menus and the timeline, to play at the fastest speed, the same as holding Space. Letting go returns to the normal speed and doesn't count as a click. Dragging while you hold also returns to the normal speed, and selects words or takes along what you pressed, as usual. On a touch screen a long press selects words instead. Shift ← → goes to the previous or next timestamp, and F searches the transcript. Press ? for all the shortcuts.
+
+While the recording plays, the player shows how loud it is at that moment and the sentence being said, with the words that the open point quotes in color. Pausing brings back the small bar. The player has the colors of the page. Under **Player Colors** in the settings, **Contrast** makes it dark on a light page, and light on a dark one. On an iPhone or iPad, and when your device is set to reduce motion, there is no picture of the sound.
 
 **Read Aloud**, beside **Load Recording** at the bottom right, starts at the top of what is in view, whenever you like. In the window you can also choose **Read Aloud Instead**: a voice on your device then reads the transcript from that sentence on, and clicking another one goes on from there without asking. It is a voice reading the text, not the recording, so it can't tell you whether the transcript is right. A note points to the button that loads the recording later. Once it is loaded, it plays instead.
 
