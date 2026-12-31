@@ -37,3 +37,12 @@ for (const c of CASES) test(nameOf(c), () => {
     if (want.html) assert.equal(html, want.html); // with the skill's own template: the whole file, byte for byte
   }
 });
+
+/* The viewer puts ids into its HTML as they are. The two say no in other words, so this isn't a case of the ones above */
+test('an id that would become HTML is refused', () => {
+  const c = ['subtitles.srt', 'unsafe-id', { title: 'Launch', when: '2026-01-05 09:30' }], [J, C] = load(c), r = check(J, C, c[2]);
+  assert.equal(r.ok, false); assert.match(report(r.errors), /“id” may only have letters/);
+  if (!SKILL) return;
+  const p = python(join(root, 'test/fixtures', c[0]), join(root, `test/fixtures/claims/${c[1]}.json`), c[2]);
+  assert.equal(p.html, undefined); assert.match(p.refused, /"id" may only have letters/);
+});
