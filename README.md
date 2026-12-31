@@ -12,7 +12,7 @@ An AI can sum up a meeting, a podcast or a lecture in a minute, but finding out 
 
 ## What it looks like
 
-![The summary screen for the demo, a Senate hearing with Nvidia CEO Jensen Huang. On the left, a point about when Huang learned of an investigation is open, with its two sources, at 49:04 and 49:28, and a flag saying the two dates disagree. Lines lead from each source to the same sentences, highlighted, in the transcript on the right.](docs/summary-screen.png)
+![The summary screen for the demo, a Senate hearing with Nvidia CEO Jensen Huang. On the left, a point about when Huang learned of an investigation is open, with its two sources, at 49:04 and 49:28, and a flag saying the two dates disagree. Lines lead from each source to the same sentences, highlighted, in the transcript on the right. The first source is playing: the player at the bottom shows the sound and the sentence being said.](docs/summary-screen.png)
 
 The summary is on the left, the transcript on the right, and lines lead from each point to its sources. This is the [demo](https://saidwhere.xyz/demo), a real three-hour Senate hearing with its recording. It opens without any setup.
 

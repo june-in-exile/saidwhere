@@ -746,7 +746,7 @@ function listen(){const W=$('wf');try{if(W.hidden=!waves())return;if(!ax){ax=new
 function deaf(){wv4++;for(const e of ears.values())e.pause();ax?.suspend().catch(()=>{})}
 /* After a click in the transcript it waits, or the second click of a double-click would land on the box. The page's note and the timeline make room for its real height */
 let gt=0;function grow(){clearTimeout(gt);const o=!$('player').paused;if(o===on4)return;const w=calm+170-performance.now();if(o&&w>0){gt=setTimeout(grow,w);return}on4=o;$('pb').classList.toggle('on',o);if(o)listen();else deaf();live();if(o){keepUp();if(sel&&$('c'+sel.id)?.getBoundingClientRect().top<$('pb').getBoundingClientRect().top)above(sel)}railLater()}
-new ResizeObserver(()=>{document.body.style.setProperty('--ph',$('pb').offsetHeight+'px');live();railLater()}).observe($('pb'));
+new ResizeObserver(()=>{document.body.style.setProperty('--ph',$('pb').offsetHeight+'px');live();later()}).observe($('pb'));
 {const p=$('player'),sm=$('sm'),R=[.75,1,1.25,1.5,1.75,2,2.5,3,3.5,4];
   /* Time like YouTube: played / total, click for the time left. The width is fixed to the longest form, going by the transcript until a recording is loaded, so the progress bar does not stretch and shrink */
   let left=false;const clock=(t=p.currentTime)=>{const d=isFinite(p.duration)?p.duration|0:0,x=left&&d?'-'+T(Math.max(0,d-(t|0))):T(t|0),l=left?'Show Elapsed Time':'Show Time Left';$('tm').innerHTML=`<b>${x}</b>${d?' / '+T(d):''}`;$('pb').style.setProperty('--tw',Math.max(13,Math.max(T(Math.ceil(D.end)).length,T(d).length)*2+4)+'ch');$('tm').title=l;$('tm').setAttribute('aria-label',`${x}${d?' / '+T(d):''}. ${l}`)};clock();$('tm').onclick=()=>{left=!left;clock()};
