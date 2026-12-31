@@ -21,7 +21,7 @@ header{padding:5px 20px 5px 34px}
 @media(min-width:641px){#fF>span::after{content:' flagged'}}
 /* The same cards, boxes and corners as on the input screen, src/app.css */
 button,.file{background:var(--field)}#pb .file,:where(#dm,#sm,#gm) button{background:none}#sv,#kb{background:var(--field)}:is(#gl,#dm,#gm,#kl,#sm){border-radius:12px;box-shadow:0 12px 32px #0003}/* One rhythm in the settings, as in those of the input screen: 14 between the choices, 8 below a name. In the export menu everything starts where the words of its entries do */
-#gl{padding:14px}#gl>b{margin:14px 0 8px}#gl>b:first-child{margin-top:0}#gl :is(.sg,#lm),#gl #lm{margin-bottom:0}#gl .op{margin:14px 0 0}#dm>b{padding:7px 11px 6px}#dm .sg{margin:0 11px 6px}
+#gl{padding:14px}#gl>b{margin:14px 0 8px}#gl>b:first-child{margin-top:0}#gl :is(.sg,#lm),#gl #lm{margin-bottom:0}#gl .op{margin:14px 0 0}#dm .sg{margin:0 11px 6px}
 .cl.on{border-radius:10px;border-bottom-color:transparent;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gfill) 45%,transparent)}
 .q{border:1px solid var(--line)}.q.cur{border-color:var(--gfill);box-shadow:inset 0 0 0 1px var(--gfill)}
 .warn{display:flex;gap:9px;border-radius:9px;padding:9px 11px}.warn::before{content:'';flex:none;width:18px;height:18px;margin-top:2px;background:currentColor;-webkit-mask:var(--info) center/contain no-repeat;mask:var(--info) center/contain no-repeat}
@@ -131,7 +131,7 @@ export function viewer(template, { logo = '', icon = '' } = {}) {
   sub('if(c.me)c.x=t.topic;else', 'if(c.me){c.x=t.topic;delete V[c.id]}else');
 
   /* Export */
-  sub('print window">PDF</button>', 'print window">PDF</button><button data-f="html" class="web" data-n="With Transcript" title="A page like this one, in a single file">HTML Page</button>');
+  sub('print window">PDF</button>', 'print window">PDF</button><button data-f="html" class="web" title="A page like this one, in a single file">HTML Page</button>');
   sub("$('gb').onclick=", "if($('sv'))$('sv').onclick=()=>{settings(false);window.saidwhere.services?.()};$('gb').onclick=");
   sub("(only,f)=>f==='copy'?copy(only):", "(only,f)=>f==='html'?window.saidwhere.save?.(only):f==='copy'?copy(only):");
   const note = part(h, /none=xo==='ok'&&!k;\$\('dn'\)\.textContent=none\?.*?;for\(/, 'the note in the export menu');

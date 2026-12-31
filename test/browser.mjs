@@ -50,6 +50,8 @@ async function brain() {
   return b;
 }
 const helpers = p => ({
+  /* The export menu asks first what to export */
+  exporting: async (k = 'points') => { await p.click('#out'); await p.frameLocator('#view iframe').locator(`#dm [data-to=${k}]`).click() },
   v: p.frameLocator('#view iframe'), off: id => p.isDisabled(id), pick: (k, f) => p.setInputFiles(k === 'recording' ? '#pickrec' : `[data-slot=${k}] input[type=file]`, f),
   /* A summary that has its sources already has no box. Dropping it anywhere is enough */
   dropped: (name, x) => p.evaluate(([name, x]) => { const d = new DataTransfer(); d.items.add(new File([x], name)); document.body.dispatchEvent(new DragEvent('drop', { dataTransfer: d, bubbles: true, cancelable: true })) }, [name, x]),
@@ -120,10 +122,15 @@ async function flow(url, browser, tmp) {
   assert.equal(await brand(), sign);
 
   /* Exports are clean, and the menu says that something is still flagged */
-  await p.click('#out'); assert.match(await v.locator('#dn').innerText(), /^All 6 points, 5 still flagged$/);
+  await helpers(p).exporting(); assert.match(await v.locator('#dn').innerText(), /^All 6 points, 5 still flagged$/);
   text = await copied('#dm [data-f=copy]', v); assert.match(text, /• The launch moves\n• Everybody was told\n• No source at all\n• Nobody knows/); assert.doesNotMatch(text, /not found|flagged|Saidwhere/i);
   /* With the pointer in it, only the entry under it changes, not the whole menu */
-  await p.click('#out'); await v.locator('#dm [data-f=md]').hover(); assert.deepEqual(await v.locator('#dm').evaluate(m => { const s = getComputedStyle(m); return [s.textDecorationLine, s.color === getComputedStyle(document.body).color] }), ['none', true]); await p.keyboard.press('Escape'); assert.equal(await v.locator('#dm').isVisible(), false); await p.click('#gear'); await v.locator('#gl').waitFor(); await p.keyboard.press('Escape'); assert.equal(await v.locator('#gl').isVisible(), false);
+  await helpers(p).exporting(); await v.locator('#dm [data-f=md]').hover(); assert.deepEqual(await v.locator('#dm').evaluate(m => { const s = getComputedStyle(m); return [s.textDecorationLine, s.color === getComputedStyle(document.body).color] }), ['none', true]); await p.keyboard.press('Escape'); assert.equal(await v.locator('#dm').isVisible(), false); await p.click('#gear'); await v.locator('#gl').waitFor(); await p.keyboard.press('Escape'); assert.equal(await v.locator('#gl').isVisible(), false);
+  /* The transcript goes out whole, in two forms that can both be read in again. The menu starts at its first page every time, and goes back to it */
+  const before = parseTranscript(T).segments, lines = l => l.map(s => [s.who, s.t, s.text]);
+  for (const f of ['txt', 'srt']) { await helpers(p).exporting('transcript'); const [as, x] = await saved(`#dm [data-f=${f}]`, v); assert.match(as, new RegExp(` transcript\\.${f}$`)); assert.deepEqual(lines(parseTranscript(x).segments), lines(before)); if (f === 'srt') assert.match(x, /^1\n00:00:\d\d,\d{3} --> 00:00:\d\d,\d{3}\n/) }
+  await p.click('#out'); assert.deepEqual(await v.locator('#dm button:visible').allInnerTexts(), ['Points', 'Transcript']); await p.keyboard.press('Escape'); await p.focus('#out'); await p.keyboard.press('Enter'); await p.keyboard.press('ArrowDown'); await p.keyboard.press('Enter'); assert.deepEqual(await v.locator('#dm button:visible').allInnerTexts(), ['Transcript', 'Plain Text', 'Subtitles']);
+  await p.keyboard.press('Enter'); assert.equal(await v.locator(':focus').getAttribute('data-to'), 'transcript'); await p.keyboard.press('Escape'); assert.equal(await v.locator('#dm').isVisible(), false);
   const strip = () => p.evaluate(() => JSON.stringify([...document.querySelectorAll('#bar>*')].map(e => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height] }))), bar = await strip();
 
   /* One click takes the sentence that has the quote, another gives it back */
@@ -169,7 +176,7 @@ async function flow(url, browser, tmp) {
   await p.click('#go'); await opened(); assert.equal(await v.locator('.cl').count(), 4); assert.equal(await dots(), 1); assert.equal(await strip(), bar);
   await v.locator('#aud').setInputFiles(wav); await p.waitForFunction(() => document.querySelector('#view iframe').contentDocument.getElementById('player').duration > 69); assert.equal(await p.textContent('#sum'), '');
   const want = check(parseTranscript(T), JSON.parse(clean), { title: 'Launch <img src=x onerror=top.hacked=1> $&', when: '2026-01-05 09:30', key: await p.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k => k.startsWith('saidwhere:file:')))).key) });
-  await p.click('#out'); const [as, html] = await saved('#dm [data-f=html]', v);
+  await helpers(p).exporting(); const [as, html] = await saved('#dm [data-f=html]', v);
   assert.equal(as, 'Launch -img src=x onerror=top.hacked=1- $&.html'); /* The recording that played is at the end, in base64. The rest is build.py's page */
   const rec = /<script type="application\/octet-stream" class="rec" data-name="meeting\.wav" data-type="audio\/wav" data-off="0">([A-Za-z0-9+/=]+)<\/script><\/body>/;
   assert.equal(Buffer.from(html.match(rec)[1], 'base64').compare(b), 0); assert.equal(stripNow(html.replace(rec, '</body>')), stripNow(build(adapted(), want.data)));
@@ -183,12 +190,12 @@ async function flow(url, browser, tmp) {
   const [, , gone] = want.data.top.flatMap(t => t.claims.map(c => c.x)), reopen = async (h, n) => { const q = await ctx.newPage(); writeFileSync(join(tmp, n + '-saved.html'), h); await q.goto(pathToFileURL(join(tmp, n + '-saved.html')).href); return q };
   await card(1).locator('.h').click(); await card(1).locator('.h').dblclick(); await p.keyboard.press('ControlOrMeta+a'); await p.keyboard.type('Reworded by hand'); await p.keyboard.press('Enter');
   await card(2).locator('.h').click(); await p.keyboard.press('Delete'); assert.equal(await v.locator('.cl').count(), 3);
-  await p.click('#out'); let h2 = (await saved('#dm [data-f=html]', v))[1], q = await reopen(h2, 'all'); assert.deepEqual([await q.locator('.cl').count(), await q.locator('.ck[aria-checked=true]').count()], [3, 1]); assert.match(await q.innerText('body'), /Reworded by hand/); assert.ok(!h2.includes(gone));
+  await helpers(p).exporting(); let h2 = (await saved('#dm [data-f=html]', v))[1], q = await reopen(h2, 'all'); assert.deepEqual([await q.locator('.cl').count(), await q.locator('.ck[aria-checked=true]').count()], [3, 1]); assert.match(await q.innerText('body'), /Reworded by hand/); assert.ok(!h2.includes(gone));
   /* A tick in the file stays in the file */
   await q.locator('.cl .ck').nth(1).click(); await q.reload(); assert.equal(await q.locator('.ck[aria-checked=true]').count(), 2); await q.close(); assert.match(await v.locator('#prog').innerText(), /1 \/ 3/);
-  await p.click('#out'); await v.locator('[data-xo=ok]').click(); assert.match(await v.locator('#dn').innerText(), /^1 checked of 3 points$/);
+  await helpers(p).exporting(); await v.locator('[data-xo=ok]').click(); assert.match(await v.locator('#dn').innerText(), /^1 checked of 3 points$/);
   h2 = (await saved('#dm [data-f=html]', v))[1]; q = await reopen(h2, 'checked'); assert.equal(await q.locator('.cl').count(), 1); assert.doesNotMatch(await q.innerText('body'), /Reworded by hand/); assert.ok(!h2.includes('Reworded')); await q.close();
-  await p.click('#out'); await v.locator('[data-xo=all]').click(); await p.click('#out'); for (let i = 0; i < 2; i++) { await v.locator('body').press('ControlOrMeta+z') } assert.equal(await v.locator('.cl').count(), 4);
+  await helpers(p).exporting(); await v.locator('[data-xo=all]').click(); await p.click('#out'); for (let i = 0; i < 2; i++) { await v.locator('body').press('ControlOrMeta+z') } assert.equal(await v.locator('.cl').count(), 4);
 
   /* Reload, the same as files, without a recording: the title is back and so are the ticks. Another title keeps them too */
   await p.reload(); await pick('transcript', fx('subtitles.srt')); await says('tnote', /subtitles\.srt, 5 sentences/); await pick('transcript', fx('claims/subtitles.json')); await says('anote', /3 points/); /* also when it is chosen as the transcript */ await says('tnote', /subtitles\.srt, 5/);
@@ -248,7 +255,7 @@ async function flow(url, browser, tmp) {
   await v.locator('#trm input').fill('5'); assert.equal(await v.locator('#trm input').count(), 1, 'the leading track has no start');
   await p.waitForFunction(() => { const [a, b] = document.querySelector('#view iframe').contentDocument.querySelectorAll('audio'); return !a.paused && !b.paused && Math.abs(a.currentTime - 5 - b.currentTime) < .5 });
   await v.locator('#pp').click();
-  await p.click('#out'); const many = (await saved('#dm [data-f=html]', v))[1]; assert.deepEqual([...many.matchAll(/class="rec" data-name="([^"]+)" data-type="[^"]*" data-off="([^"]+)"/g)].map(m => m.slice(1)), [['meeting.wav', '0'], ['them.wav', '5']]);
+  await helpers(p).exporting(); const many = (await saved('#dm [data-f=html]', v))[1]; assert.deepEqual([...many.matchAll(/class="rec" data-name="([^"]+)" data-type="[^"]*" data-off="([^"]+)"/g)].map(m => m.slice(1)), [['meeting.wav', '0'], ['them.wav', '5']]);
   const both = await reopen(many, 'tracks'); await both.locator('#trk').waitFor(); assert.equal(await both.locator('audio').count(), 2); assert.deepEqual(await both.locator('audio').evaluateAll(l => l.map(a => a.off ?? 0)), [0, 5]); assert.equal(await both.locator('script.rec').count(), 0); await both.close();
   /* After Back they are still there, with their starts */
   await p.click('#back'); assert.equal(await p.textContent('[data-slot=recording] .name'), 'The recording is loaded on the next screen'); await p.click('#go'); await opened(); await v.locator('#trk').waitFor(); assert.deepEqual(await v.locator('audio').evaluateAll(l => l.map(a => a.off ?? 0)), [0, 5]);
@@ -428,7 +435,7 @@ async function firstTime(url, browser) {
     if (!await v.locator('.cl.on .q').count()) await v.locator('.cl .h').first().click();
     await v.locator('.cl.on .q').first().click(); await v.locator('dialog[open]').waitFor(); await v.locator('#nr').click(); await v.locator('.cl.on .q').first().click(); await p.waitForTimeout(150); assert.equal(await v.locator('dialog[open]').count(), 0); for (let k = 0; k < 2; k++) { await v.locator('.cl.on .q .t').first().click(); await v.locator('dialog[open]').waitFor(); await v.locator('#nr').click() } assert.equal(await v.locator('#fl>span').innerText(), 'Load Recording');
     /* No date was given, so none is made up */
-    await p.click('#out'); await p.evaluate(() => navigator.clipboard.writeText('')); await v.locator('#dm [data-f=copy]').click(); await p.waitForFunction(async () => await navigator.clipboard.readText()); assert.doesNotMatch(await p.evaluate(() => navigator.clipboard.readText()), /\d{4}-\d\d-\d\d/); assert.equal(await v.locator('.mv').innerText(), '');
+    await helpers(p).exporting(); await p.evaluate(() => navigator.clipboard.writeText('')); await v.locator('#dm [data-f=copy]').click(); await p.waitForFunction(async () => await navigator.clipboard.readText()); assert.doesNotMatch(await p.evaluate(() => navigator.clipboard.readText()), /\d{4}-\d\d-\d\d/); assert.equal(await v.locator('.mv').innerText(), '');
     /* The gear opens the same first things on both screens */
     const entries = at => at.locator('#lm button').evaluateAll(l => l.map(e => [e.dataset.look, e.getAttribute('aria-label'), e.getAttribute('aria-pressed')])); await p.click('#gear'); await v.locator('#gl').waitFor(); const there = await entries(v), first = await v.locator('#gl button').first().innerText(); await p.click('#back'); await p.click('#gear');
     assert.equal(await p.locator('#menu button').first().innerText(), first); assert.deepEqual(await entries(p), there); await p.click('#menu [data-look=wine], #menu [data-look=rose]'); assert.equal(await p.getAttribute('html', 'data-look'), 'rose'); await p.keyboard.press('Escape'); assert.equal(await p.isVisible('#menu'), false);
@@ -587,7 +594,7 @@ async function meetings(url, browser) {
   await row('Fruit').locator('.to').click(); await v.locator('.cl', { hasText: 'Fruit comes on Monday' }).waitFor(); assert.match(await v.locator('#prog').innerText(), /1 \/ 1/);
 
   /* An exported page has the open meeting and nothing of the others */
-  await p.click('#out'); const [d] = await Promise.all([p.waitForEvent('download'), v.locator('#dm [data-f=html]').click()]), html = readFileSync(await d.path(), 'utf8');
+  await helpers(p).exporting(); const [d] = await Promise.all([p.waitForEvent('download'), v.locator('#dm [data-f=html]').click()]), html = readFileSync(await d.path(), 'utf8');
   assert.match(html, /Apricots arrive/); assert.doesNotMatch(html, /Bicycles|shed is painted|Shed|Kim/); assert.doesNotMatch(html, /id="kept"|id="old"/);
 
   await p.click('#back'); assert.equal(await p.inputValue('#ttext'), A); assert.equal(await p.inputValue('#title'), 'Fruit');

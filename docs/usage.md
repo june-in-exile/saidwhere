@@ -49,9 +49,13 @@ A point is flagged when one of its quotes isn't in the transcript, or when the A
 
 ## Exports
 
-Exports don't carry the flags. To export only what you have checked, choose **Checked Only** in Settings.
+The export menu first asks what to export: **Points** or **Transcript**.
 
-**HTML Page**, in the export menu, saves a single file that works on its own. It has the summary as you see it, with your edits and ticks. The whole transcript is in it, so think before you share it. So is the recording, every track of it, when one is playing: the menu then says **With Recording**, the file is about a third larger than the recording, and whoever opens it can listen without loading anything. The other meetings kept in this browser are never in it.
+Exported points don't carry the flags. To export only what you have checked, choose **Checked Only** under **Points**.
+
+**Transcript** saves the whole transcript, with the speakers, whatever is checked: **Plain Text** (.txt) with a time before every sentence, or **Subtitles** (.srt). A transcript without times only has Plain Text. Times inside long blocks are estimated, as on the page. A subtitle stays until the next one starts, or for as long as it takes to say it slowly, because the page doesn't keep when a sentence ended.
+
+**HTML Page**, under **Points**, saves a single file that works on its own. It has the summary as you see it, with your edits and ticks. The whole transcript is in it, so think before you share it. So is the recording, every track of it, when one is playing: the menu then says **With Recording**, the file is about a third larger than the recording, and whoever opens it can listen without loading anything. The other meetings kept in this browser are never in it.
 
 ## Listening along
 
