@@ -750,10 +750,10 @@ const MENU = { out: 'down', gear: 'gb' }, ICON = $('out').innerHTML;
 /* The page as it is now. It gets a key of its own, so that what is ticked in the file and what is ticked here stay apart, also when both are opened in one browser */
 /* The tracks that play go along, each in base64 at the end of the page, so whoever opens the file can listen too */
 async function saveHTML(only) {
-  const { title, top, ticks } = hook.snap(only), key = `${data.key}-${sha1(JSON.stringify([title, top, ticks])).slice(0, 8)}`, off = hook.offs?.() || [];
+  const { title, top, ticks } = hook.snap(only), words = hook.words(), key = `${data.key}-${sha1(JSON.stringify([title, top, ticks, ...Object.entries(words)])).slice(0, 8)}`, off = hook.offs?.() || [];
   /* A recording that streams from the site, as the demo's does, stays out: it is large, and the viewer may not fetch it */
   const R = (hook.recs || []).some(r => r.url) ? [] : hook.recs || [];
-  let h = page(TEMPLATE, { ...data, title, top, key, now: [{ top, v: 3 }, ticks] });
+  let h = page(TEMPLATE, { ...data, title, top, seg: data.seg.map(s => words[s[0]] === undefined ? s : s.map((x, i) => i === 4 ? words[s[0]] : x)), key, now: [{ top, v: 3 }, ticks] });
   const B = await Promise.all(R.map(async r => base64(new Uint8Array(await r.arrayBuffer()))));
   if (R.length && data.timed) { const at = h.lastIndexOf('</body>'), attr = v => String(v).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`), parts = [h.slice(0, at)];
     R.forEach((r, i) => parts.push(`<script type="application/octet-stream" class="rec" data-name="${attr(r.name || 'recording')}" data-type="${attr(r.type)}" data-off="${+off[i] || 0}">`, ...B[i], '<\/script>'));

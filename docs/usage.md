@@ -84,6 +84,12 @@ Select words in the transcript, in one sentence or across several, and a small b
 
 The point goes under the heading of the summary whose sources are nearest to what you selected. You can drag it elsewhere, edit it, or undo it. A page made by the skill or saved with **HTML Page** has no AI service, so it only has **Write My Own**.
 
+## Correcting the transcript
+
+Double-click a sentence of the transcript in the summary to correct it, or tap it twice on a phone. The word you pressed is selected, so you can type over it. Enter or a click elsewhere finishes, and Esc drops what you typed. A recording that plays stops meanwhile, and goes on after Enter or Esc. Leave the sentence empty to get back what was there first. Ctrl+Z (⌘Z on a Mac) undoes a correction, like any other change.
+
+A correction is kept in this browser as you type, and is there again after a reload. The search, reading aloud, **Summarize** and every export use the new words, and a source that quotes the sentence shows them too. The text on the input screen stays as it was, so **Said Where?** and **Cut Audio** still work with that. To use the corrected text there, export the transcript and add it as a new one.
+
 ## Arranging the summary
 
 **New Heading**, at the end of the summary, adds a large heading. The + under a run of points adds a point.
@@ -100,7 +106,7 @@ The export menu first asks what to export: **Points** or **Transcript**.
 
 To export only the points you have checked, choose **Checked Only** at the top of **Points**. Copied text, Markdown and PDF don't carry the flags. **HTML Page** does: whoever opens it sees which points are still flagged, and why.
 
-**Transcript** saves the whole transcript, with the speakers, whatever is checked: **Plain Text** (.txt) with a time before every sentence, or **Subtitles** (.srt). A transcript without times only has Plain Text. Times inside long blocks are estimated, as on the page. A subtitle stays until the next one starts, or for as long as it takes to say it slowly, because the page doesn't keep when a sentence ended.
+**Transcript** saves the whole transcript, with the speakers and [your corrections](#correcting-the-transcript), whatever is checked: **Plain Text** (.txt) with a time before every sentence, or **Subtitles** (.srt). A transcript without times only has Plain Text. Times inside long blocks are estimated, as on the page. A subtitle stays until the next one starts, or for as long as it takes to say it slowly, because the page doesn't keep when a sentence ended.
 
 **HTML Page**, under **Points**, saves a single file that works on its own. It has the summary with your edits and ticks, or only its checked points if you chose **Checked Only**. The whole transcript is in it, so think before you share it. So is the recording, every track of it, when one is loaded: the file is then about a third larger than the recording, and whoever opens it can listen without loading anything. Without a recording, they can still have it read aloud by a voice of their own device. The other transcripts kept in this browser are never in it.
 
