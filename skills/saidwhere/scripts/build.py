@@ -40,6 +40,8 @@ for t in C:
                 err.append(f'{w}: sentence {i} does not contain "{q}"' + (f'; it is in sentence {at[0]}' if at else '') + f'\n    Transcript: {by[i]["text"]}')
             cited.add(i)
         nf += bool(c.get('flag'))
+        # The viewer puts the id into its HTML and its selectors as it is, so anything else in it could run as code when the page is opened
+        if c.get('id') and not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]*', str(c['id'])): err.append(f'{w}: "id" may only have letters, digits, - and _, and must start with a letter or digit')
         # The id follows the text, not the order, so ticks and edits stay on the right point after reordering
         k = str(c.get('id') or hashlib.sha1(c.get('text', '').encode()).hexdigest()[:8])
         if k in ids: err.append(f'{w}: duplicates another point')

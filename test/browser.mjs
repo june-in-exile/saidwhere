@@ -80,7 +80,8 @@ async function flow(url, browser, tmp) {
   const copied = async (id, at = p) => { await p.evaluate(() => navigator.clipboard.writeText('')); await at.locator(id).click(); return p.evaluate(async () => { for (let i = 0; i < 50; i++) { const t = await navigator.clipboard.readText(); if (t) return t; await new Promise(f => setTimeout(f, 20)) } }) };
   const card = n => v.locator('.cl').nth(n), opened = () => v.locator('.cl').first().waitFor();
   /* An answer that can't be used is asked for twice */
-  const ask = async x => { ai.queue = [x, x]; await p.click('#mind') }, refused = async (x, re) => { const n = ai.asked.length; await ask(x); await says('hnote', re); assert.equal(ai.asked.length, n + 2); assert.equal(await p.textContent('#start'), 'Try Again'); const again = ai.asked.at(-1)[2]; await p.click('#stop'); return again };
+  /* worked: the summary that is there has ticks or changes, so it is asked first */
+  const ask = async (x, worked = false) => { ai.queue = [x, x]; await p.click('#mind'); assert.equal(await p.isVisible('#sure'), worked); if (worked) await p.click('#syes') }, refused = async (x, re, worked) => { const n = ai.asked.length; await ask(x, worked); await says('hnote', re); assert.equal(ai.asked.length, n + 2); assert.equal(await p.textContent('#start'), 'Try Again'); const again = ai.asked.at(-1)[2]; await p.click('#stop'); return again };
   p.setDefaultTimeout(8000); await p.goto(url); asked.length = 0;
 
   /* The logo, the name and the light/dark button stand in the same place on every screen */
@@ -166,14 +167,14 @@ async function flow(url, browser, tmp) {
   await card(0).locator('.ck').click(); assert.equal(await on(0), 'true');
 
   /* Ticks and fixes are still there after a reload with the same text */
-  await restart(p); await p.waitForFunction(() => document.getElementById('when').value === '2026-01-05'); assert.equal(await p.inputValue('#ttext'), T.replaceAll('\r\n', '\n')); assert.equal(await off('#go'), false); await ask(PARTLY); await opened();
+  await restart(p); await p.waitForFunction(() => document.getElementById('when').value === '2026-01-05'); assert.equal(await p.inputValue('#ttext'), T.replaceAll('\r\n', '\n')); assert.equal(await off('#go'), false); await ask(PARTLY, true); await opened();
   assert.equal(await on(0), 'true');
 
   /* Going back keeps everything that was entered */
   await p.click('#back'); assert.equal(await p.inputValue('#ttext'), T.replaceAll('\r\n', '\n')); assert.equal(await off('#go'), false); assert.equal(await p.inputValue('#when'), '2026-01-05'); await p.click('#go'); await opened();
 
   /* An answer about another meeting still opens, and says what is probably wrong */
-  await p.click('#back'); await ask(JSON.stringify([{ topic: 'A', claims: [{ text: 'Budget', cites: [[1, 'the budget'], [2, 'two million']] }] }])); await opened();
+  await p.click('#back'); await ask(JSON.stringify([{ topic: 'A', claims: [{ text: 'Budget', cites: [[1, 'the budget'], [2, 'two million']] }] }]), true); await opened();
   assert.match(await p.innerText('#sum'), /Only 0 of 2 quotes are in this transcript\. The summary was probably made from another one/);
 
   /* A clean answer: the same page as build.py's data in the adapted viewer. Files dropped anywhere find their place, the recording too */
@@ -244,11 +245,12 @@ async function flow(url, browser, tmp) {
   for (let i = 0; i < 2; i++) await p.keyboard.press('ControlOrMeta+Shift+z'); assert.equal(await v.locator('.cl').count(), 3, 'redo from the bar'); await p.evaluate(() => document.getElementById('set').showModal()); await p.locator('#set .x').focus(); await p.keyboard.press('ControlOrMeta+z'); assert.equal(await v.locator('.cl').count(), 3, 'not behind a window'); await p.keyboard.press('Escape');
   await p.locator('#out').focus(); for (let i = 0; i < 2; i++) await p.keyboard.press('ControlOrMeta+z'); assert.equal(await v.locator('.cl').count(), 4, 'undo from the bar');
 
-  /* Reload, the same as files, without a recording: the title is back and so are the ticks. Another title keeps them too */
+  /* Reload, the same as files: the recording that was added comes back with them, the title is back and so are the ticks. Another title keeps them too */
   await restart(p); await pick('transcript', fx('subtitles.srt')); await says('tnote', /subtitles\.srt, 5 sentences/); await pick('transcript', fx('claims/subtitles.json')); await says('anote', /3 points/); /* also when it is chosen as the transcript */ await says('tnote', /subtitles\.srt, 5/);
   assert.deepEqual([await p.inputValue('#title'), await p.inputValue('#when')], ['Launch <img src=x onerror=top.hacked=1> $&', '2026-01-05 09:30']);
   await p.click('#go'); await opened(); assert.match(await v.locator('#prog').innerText(), /1 \/ 3/);
-  assert.equal(await p.evaluate(() => document.querySelector('#view iframe').contentDocument.getElementById('player').src), '');
+  /* From disk no recording is kept */
+  if (url.startsWith('http')) await p.waitForFunction(() => document.querySelector('#view iframe').contentDocument.getElementById('player').duration > 69); else assert.equal(await p.evaluate(() => document.querySelector('#view iframe').contentDocument.getElementById('player').src), '');
   await p.click('#back'); await know(p, 'title', 'Another title'); await p.click('#go'); await opened(); assert.match(await v.locator('#prog').innerText(), /1 \/ 3/);
 
   /* One kind of tooltip everywhere, also on a disabled button, and none of the browser's own beside it */
@@ -311,13 +313,13 @@ async function flow(url, browser, tmp) {
 
   /* On a phone: the bar is the same everywhere, nothing moves and nothing runs off the side */
   await p.setViewportSize({ width: 390, height: 800 }); await p.click('#back'); await helpers(p).card('transcript'); const small = await brand(), rest = await boxes();
-  await refused(PARTLY.slice(0, 200), /incomplete/); assert.equal(await boxes(), rest); assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390);
+  await refused(PARTLY.slice(0, 200), /incomplete/, true); assert.equal(await boxes(), rest); assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390);
   /* The credit stays inside the bar, clear of its buttons, however far the page is scrolled. Below the bar it would lie over the page and take its taps */
   /* A warning in the bar, long enough for two lines, starts clear of the credit */
   const clear = () => p.evaluate(() => { const m = document.querySelector('#sum'), was = m.innerHTML; m.textContent = 'The recording may be from another meeting. '.repeat(4); const a = document.querySelector('#au').getBoundingClientRect(), r = m.getBoundingClientRect(); m.innerHTML = was; return r.width > 0 && (r.left >= a.right || r.top >= a.bottom - 1) });
   const credit = () => p.evaluate(() => { const box = s => document.querySelector(s).getBoundingClientRect(), a = box('#au'), b = box('#bar'), n = document.createRange(); n.selectNodeContents(document.querySelector('#bar h1')); if (n.getBoundingClientRect().bottom > a.top + 2 && n.getBoundingClientRect().right > a.left) return false; return a.width > 0 && a.top >= b.top && a.bottom <= b.bottom && ['#back', '#old', '#gear', '#by'].every(s => { const r = box(s); return !r.width || r.left >= a.right || r.top >= a.bottom }) });
   for (const y of [0, 200, 440, 700]) { await p.evaluate(y => scrollTo(0, y), y); assert.equal(await credit(), true, `scrolled by ${y}`) }
-  await p.fill('#ttext', T); assert.equal(await boxes(), rest); await p.evaluate(() => scrollTo(0, 0)); await ask(PARTLY); await opened(); assert.equal(await brand(), small); for (const width of [320, 375, 641, 900, 1000, 1001, 1280]) { await p.setViewportSize({ width, height: 800 }); assert.equal(await credit(), true, `at ${width}px`); assert.equal(await clear(), true, `a warning at ${width}px`) }
+  await p.fill('#ttext', T); assert.equal(await boxes(), rest); await p.evaluate(() => scrollTo(0, 0)); await ask(PARTLY, true); await opened(); assert.equal(await brand(), small); for (const width of [320, 375, 641, 900, 1000, 1001, 1280]) { await p.setViewportSize({ width, height: 800 }); assert.equal(await credit(), true, `at ${width}px`); assert.equal(await clear(), true, `a warning at ${width}px`) }
   assert.deepEqual(noise, []); await ctx.close(); ai.stop(); console.log('ok', url.slice(0, 7));
 }
 /* A recording becomes the transcript, through a service that exists only here */
@@ -694,6 +696,18 @@ async function stored(url, browser, tmp) {
   console.log('ok stored', url.slice(0, 7));
 }
 /* What is kept is only lost when the reader says so. Each case once lost something, or could. All of them at the same time, each in a context of its own */
+/* Said Where? once more replaces the summary. With ticks or changes in it that is asked first, and nothing is sent before the answer */
+async function replacing(url, browser) {
+  const say = x => JSON.stringify([{ topic: 'Plan', claims: [{ text: x, cites: [[1, 'Apricots arrive']] }] }]), p = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage(), { v } = helpers(p), sent = []; p.setDefaultTimeout(8000);
+  let next = ''; await p.route(/ai\.example/, r => { if (r.request().method() === 'POST') sent.push(1); return r.fulfill({ headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, json: { choices: [{ message: { content: next } }] } }) });
+  await p.addInitScript(() => localStorage.setItem('saidwhere:ai', '{"url":"https://ai.example/v1","key":"k","model":"m"}')); await p.goto(url); await p.fill('#ttext', '[00:01] Ann: Apricots arrive on Monday.\n[00:09] Bob: We need forty crates.');
+  const again = async x => { next = say(x); await p.click('#mind') }, shows = async x => { await v.locator('.cl', { hasText: x }).first().waitFor() }, asks = () => p.isVisible('#sure');
+  await again('First'); await shows('First'); await p.click('#back'); await again('Second'); assert.equal(await asks(), false, 'nothing of the reader is in it'); await shows('Second'); assert.equal(sent.length, 2);
+  await v.locator('.cl .ck,.cl [role=checkbox],.cl input[type=checkbox]').first().click(); await p.click('#back'); await again('Third'); assert.equal(await asks(), true); assert.match(await p.textContent('#sure'), /ticks and changes/); assert.equal(sent.length, 2); await p.click('#sno'); assert.equal(await p.evaluate(() => document.activeElement.id), 'mind'); await p.click('#go'); await shows('Second');
+  await p.reload(); await shows('Second'); await p.click('#back'); await again('Third'); await p.click('#syes'); await shows('Third'); assert.equal(sent.length, 3); await p.click('#back'); await again('Fourth'); assert.equal(await asks(), false, 'the ticks went with the summary before'); await shows('Fourth');
+  /* A point that was reworded counts too */
+  await v.locator('.cl .h').first().dblclick(); await p.keyboard.type(' reworded'); await p.keyboard.press('Enter'); await v.locator('.cl', { hasText: 'reworded' }).first().waitFor(); await p.click('#back'); await again('Fifth'); assert.equal(await asks(), true); await p.click('#sno'); console.log('ok', url.slice(0, 7));
+}
 async function losses(url, browser) {
   const A = '[00:01] Ann: Apricots arrive on Monday.\n[00:09] Bob: We need forty crates.', B = '[00:01] Kim: Bicycles are moved in June.\n[00:09] Lee: The shed is painted first.', C = '[00:01] Zoe: Candles are sold out.\n[00:09] Max: Order more.';
   const points = (...l) => JSON.stringify([{ topic: 'Plan', claims: l.map(([text, no, quote]) => ({ text, cites: [[no, quote]] })) }]), FRUIT = points(['Fruit comes', 1, 'Apricots arrive']), SHED = points(['The bicycles move', 1, 'Bicycles are moved']);
@@ -1527,6 +1541,6 @@ async function demo(url, browser) {
 const closed = c => Promise.race([c.close(), new Promise(r => setTimeout(r, 5000))]);
 /* At the same time, each in a browser of its own, because they use the clipboard. ONLY=lengths,flow runs just those */
 const disk = pathToFileURL(join(root, 'index.html')).href, alone = async (f, url) => { if (process.env.ONLY && !process.env.ONLY.split(',').includes(f.name)) return; const c = await chromium.launch({ channel: 'chrome' }); try { await f(url, c, mkdtempSync(join(tmp, 'run-'))) } finally { await closed(c) } };
-const done = await Promise.allSettled([alone(outline, disk), alone(selecting, disk), alone(selecting, `http://127.0.0.1:${server.address().port}/`), alone(firstTime, disk), alone(transcribing, disk), alone(lengths, disk), alone(splitting, disk), alone(aloud, disk), alone(meetings, disk), alone(stored, disk), alone(stored, `http://127.0.0.1:${server.address().port}/`), alone(losses, `http://127.0.0.1:${server.address().port}/`), alone(cards, `http://127.0.0.1:${server.address().port}/`), alone(recording, `http://127.0.0.1:${server.address().port}/`), alone(podcasts, `http://127.0.0.1:${server.address().port}/`), alone(waiting, disk), alone(anthropic, disk), alone(tooltips, disk), alone(demo, `http://127.0.0.1:${server.address().port}/`), alone(addresses, disk), alone(addresses, `http://127.0.0.1:${server.address().port}/`), alone(flow, disk), alone(flow, `http://127.0.0.1:${server.address().port}/`)]);
+const done = await Promise.allSettled([alone(outline, disk), alone(selecting, disk), alone(selecting, `http://127.0.0.1:${server.address().port}/`), alone(firstTime, disk), alone(transcribing, disk), alone(lengths, disk), alone(splitting, disk), alone(aloud, disk), alone(meetings, disk), alone(stored, disk), alone(stored, `http://127.0.0.1:${server.address().port}/`), alone(losses, `http://127.0.0.1:${server.address().port}/`), alone(replacing, `http://127.0.0.1:${server.address().port}/`), alone(cards, `http://127.0.0.1:${server.address().port}/`), alone(recording, `http://127.0.0.1:${server.address().port}/`), alone(podcasts, `http://127.0.0.1:${server.address().port}/`), alone(waiting, disk), alone(anthropic, disk), alone(tooltips, disk), alone(demo, `http://127.0.0.1:${server.address().port}/`), alone(addresses, disk), alone(addresses, `http://127.0.0.1:${server.address().port}/`), alone(flow, disk), alone(flow, `http://127.0.0.1:${server.address().port}/`)]);
 server.close(); rmSync(tmp, { recursive: true }); { const bad = done.filter(r => r.reason); for (const r of bad.slice(1)) console.error(r.reason); if (bad.length) throw bad[0].reason }
 process.exit(0);

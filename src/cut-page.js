@@ -30,12 +30,12 @@ function syncCut() {
 }
 /* The recordings kept in this browser. The one that the transcript here was made from comes along by itself, once. Without a transcript they can be chosen */
 function tapesCut() {
-  const id = nameFor(heardFor()), own = cutting && !cutSource() && !cutting.file && tapes.find(t => isFrom(t, id)), L = cutting || have.recording ? [] : tapes.toReversed();
+  const id = hereId(), own = cutting && !cutSource() && !cutting.file && tapes.findLast(t => comesWith(t, id)), L = cutting || have.recording ? [] : tapes.toReversed();
   if (own && cutting.asked !== own.id) { cutting = { ...cutting, asked: own.id }; tapeSoundFor(own) }
   $('chere').hidden = !L.length; $('ctapes').replaceChildren(...L.map(t => { const li = el('li'), b = cutButton(undefined, '', () => takeTape(t.id)); b.append(el('b', tapeName(t)), el('small', [t.title && tapeLine(t), t.transcripts?.length ? 'Has a transcript' : 'No transcript yet'].filter(Boolean).join(' · '))); li.append(b); return li }));
 }
 async function tapeFile(t) { if (t.kept && !await claim(t.id)) { failed(TAKEN); return null } const f = await fileFor(t); if (!f) failed(LOST); return f }
-async function tapeSoundFor(t) { const f = await tapeFile(t); if (f && cutting && !cutSource() && !cutting.file && isFrom(t, nameFor(heardFor()))) { playWith([f]); ready() } }
+async function tapeSoundFor(t) { const f = await tapeFile(t); if (f && cutting && !cutSource() && !cutting.file && isFrom(t, hereId())) { playWith([f]); ready() } }
 /* Its newest meeting has the transcript, with the words that were corrected. Otherwise it is transcribed */
 async function takeTape(id) {
   const t = tapes.find(t => t.id === id), f = t && await tapeFile(t); if (!f || !cutScreen || cutting || have.recording || job || busy()) return;
@@ -53,7 +53,7 @@ function freshCut() {
 }
 function takeCut(f) {
   if (busy()) { tell('cnote', FINISH, 'warn'); return } if (saving || job) return;
-  if (cutting) { readSound(f); return } if (BOX.transcript.value.trim() && !freshCut()) return;
+  if (cutting) { readSound(welcome(f)); return } if (BOX.transcript.value.trim() && !freshCut()) return;
   record(f);
 }
 async function dropOnCut(files) {
@@ -85,7 +85,7 @@ async function readSound(f) {
     const C = Array.from({ length: a.numberOfChannels }, (_, i) => a.getChannelData(i)), other = cutting.seconds && Math.abs(cutting.seconds - a.duration) > .5 || apart(have.transcript.J, a.duration);
     cutting = { ...cutting, sound: { a, C, rate, seconds: a.duration, loud: loudness(C, rate) }, odd: !!other }; cutNow = cutPlan(); drawBars(C[0]); if (!other) shareCut(f);
     if (other) tell('cnote', 'This recording has another length than the one before, so the cuts may be in the wrong places. Listen to them first.', 'warn');
-    else tell('cnote', rate < 44100 ? `This recording is long, so it is exported with less detail (${rate / 1000} kHz).` : NEVER, rate < 44100 && 'warn'); if (!other) { transcribed(f, heardFor()); saidKept(f) }
+    else tell('cnote', rate < 44100 ? `This recording is long, so it is exported with less detail (${rate / 1000} kHz).` : NEVER, rate < 44100 && 'warn'); tapeFor(f, other ? '' : undefined); saidKept(f)
   } catch (e) { if (!on()) return; tell('cnote', e instanceof TraceError ? e.message : 'Your browser can’t read this recording. Try an MP3 or WAV file.', true); cutting = { ...cutting, file: null } }
   drawCut();
 }

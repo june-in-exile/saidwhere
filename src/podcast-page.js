@@ -9,7 +9,7 @@ function podStep(more, note = '', bad = false) {
   pod = { ...pod, ...more }; const s = pod.step, busyNow = s === 'load' || s === 'get', on = (id, x) => { $(id).hidden = !x };
   on('pfind', s === 'find' || s === 'load'); on('plist', s === 'list'); on('pone', s === 'one' || s === 'get'); on('pbar', busyNow); on('pback', s === 'list' || s === 'one'); on('pgo', s !== 'list');
   $('plink').disabled = s === 'load'; $('pgo').disabled = busyNow; $('pgo').textContent = s === 'one' || s === 'get' ? 'Import Episode' : 'Find Episodes'; $('phow').hidden = !pod.words; $('phow').disabled = s === 'get';
-  tell('pnote', note || (s === 'one' ? 'The audio is downloaded to this tab. A reload loses it.' : ''), bad); if (busyNow) podBar(0);
+  tell('pnote', note || (s === 'one' ? shelf ? `The audio is downloaded and kept in this browser for ${some(keepDays(), 'day')}.` : 'The audio is downloaded to this tab. A reload loses it.' : ''), bad); if (busyNow) podBar(0);
 }
 const podBar = part => { const b = $('pbar'); if (part) { const p = Math.round(part * 100); b.setAttribute('aria-valuenow', p); b.firstChild.style.width = p + '%' } else { b.removeAttribute('aria-valuenow'); b.firstChild.style.width = '' } };
 /* blocked: what to say when the server doesn't let web pages read it. The browser doesn't tell that from being offline */
@@ -63,7 +63,7 @@ function podImport() {
 function podTake(f, e, words, missed) {
   podJob = null; $('pod').close(); if (busy() || have.recording || BOX.transcript.value.trim()) return;
   episodes.add(f); sameAs.set(f, 'podcast|' + sha1(JSON.stringify([e.guid, e.url]))); importFields({ title: e.title, when: podDay(e) });
-  if (words) { heard = words[1]; origin = f.name; timing = 'publisher'; BOX.transcript.value = words[0]; BOX.transcript.scrollTop = 0; readTranscript(); if (have.transcript) { playWith([f]); ready(); unfold('podcast'); $('mind').focus(); return } BOX.transcript.value = ''; readTranscript(); importFields({ title: e.title, when: podDay(e) }) }
+  if (words) { heard = words[1]; origin = f.name; timing = 'publisher'; BOX.transcript.value = words[0]; BOX.transcript.scrollTop = 0; readTranscript(); if (have.transcript) { playWith([f]); tapeFor(f); ready(); unfold('podcast'); $('mind').focus(); return } BOX.transcript.value = ''; readTranscript(); importFields({ title: e.title, when: podDay(e) }) }
   if (missed || words) wordless.add(f); record(f);
 }
 const podOpen = () => { pod = POD_NONE; $('pq').value = ''; podStep({}); $('pod').showModal(); $('plink').focus(); $('plink').select() };

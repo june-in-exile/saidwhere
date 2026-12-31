@@ -251,7 +251,7 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
 #clist .said{flex:1;display:flex;align-items:baseline;justify-content:flex-start;gap:10px;padding:7px 8px;text-align:left;white-space:normal;font-size:16px;line-height:1.55}#clist .said:hover{background:var(--soft)}#clist .at{flex:none;width:58px;color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums}#clist .words{flex:1;overflow-wrap:anywhere}
 #cut label.main{background:var(--g);border-color:var(--g);color:var(--on,#fff)}#clist .gone .words{color:var(--mut);text-decoration:line-through 2px var(--g)}#clist .now,#clist .in{background:var(--gbg)}#clist.choosing .join,#clist.choosing .do,#clist.choosing .line:not(.in) .grip,#clist .grip:disabled{visibility:hidden}#clist .folded{align-items:center;margin:4px 0;border:1px dashed var(--line);color:var(--mut);font-size:14px}#clist .folded span{flex:1;padding:8px 10px}
 #clist .grip{order:-1;width:28px;padding:0;cursor:grab;touch-action:none;background:radial-gradient(circle,var(--mut) 1.5px,transparent 2px) 0 0/7px 7px content-box content-box;padding:9.5px 7px;height:40px}#clist .grip:hover:enabled{background-color:transparent}.drags,.drags #clist .grip{cursor:grabbing;user-select:none;-webkit-user-select:none}#clist .lifted{opacity:.4}#clist .seam{box-shadow:inset 0 2px 0 -.5px var(--g);border-radius:0}#cdrop{position:fixed;z-index:4;height:3px;border-radius:2px;padding:0;background:var(--g);pointer-events:none}#clist .cutgroup{display:block}#clist .cutgroup ul{list-style:none;margin:0;padding:0}#clist .cuthead{position:sticky;top:0;z-index:1;display:flex;gap:4px;border-radius:8px;background:var(--bg)}#clist .cutgroup .line{scroll-margin-top:60px}
-#cfoot{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-block:10px;background:var(--card);border-top:1px solid var(--line)}#cwork[hidden]+#cfoot>:not(#cnote){display:none}#cwork[hidden]+#cfoot:has(#cnote:empty){display:none}#cwave{flex:1 0 100%;height:44px;display:flex;align-items:center;gap:2px;cursor:pointer}#cwave:empty{display:none}#cwave i{flex:1;min-height:3px;border-radius:2px;background:var(--mut)}#cwave .past{background:var(--gfill)}#cwave .gone{opacity:.3;max-height:4px}
+#cfoot{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-block:10px;background:var(--card);border-top:1px solid var(--line)}#cwork[hidden]~#cfoot>:not(#cnote){display:none}#cwork[hidden]~#cfoot:has(#cnote:empty){display:none}#cwave{flex:1 0 100%;height:44px;display:flex;align-items:center;gap:2px;cursor:pointer}#cwave:empty{display:none}#cwave i{flex:1;min-height:3px;border-radius:2px;background:var(--mut)}#cwave .past{background:var(--gfill)}#cwave .gone{opacity:.3;max-height:4px}
 #cplay{min-width:76px}#ctime{font-size:14px;font-variant-numeric:tabular-nums}#cfoot .note{flex:1;height:auto;margin:0}#intake{position:relative}#tocut{position:absolute;right:0;top:4px}
 #tocut a{display:flex;align-items:center;gap:10px;min-height:42px;padding:5px 16px 5px 8px;border:1px solid var(--gfill);border-radius:22px;background:var(--gbg);color:var(--ink);font-size:15px;line-height:20px;text-decoration:none}#tocut a:hover{border-color:var(--g)}#tocut strong,#tocut .go-on{color:var(--g)}#tocut .new{flex:none;padding:2px 10px;border-radius:12px;background:var(--g);color:var(--on);font-size:13px;font-weight:700}#tocut .new[hidden]+span{margin-left:8px}#tocut .go-on{margin-left:auto;transition:transform .2s}#tocut a:hover .go-on{transform:translateX(3px)}
 @media(min-width:641px) and (max-width:960px){#tocut .how{display:none}}
@@ -1839,12 +1839,12 @@ function record(f, several = false) {
   /* Another recording is another meeting, and doesn't get the title and the date of the episode */
   if (f && have.recording && episodes.has(have.recording) && !have.transcript) unimport();
   if (f && BOX.transcript.value.trim()) { late = several ? 'The recordings' : f.name; ready(); unfold('recording'); return }
-  if (f) { BOX.transcript.blur(); unfold(recordedHere(f) ? 'record' : episodes.has(f) ? 'podcast' : 'recording') } have.recording = f; bound = null; timing = ''; late = ''; crowd = several; played = []; ready(); if (f) hear();
+  if (f) { BOX.transcript.blur(); unfold(recordedHere(f) ? 'record' : episodes.has(f) ? 'podcast' : 'recording') } have.recording = f; bound = null; timing = ''; late = ''; crowd = several; played = []; if (f && !tapes.some(t => t.file === f)) keepAdded([welcome(f)]); ready(); if (f) hear();
 }
 /* Either the transcript or the recording. The other one is closed, but never while the reader is writing in it */
 function either(t, r, blank) {
   const rec = slot('recording'), box = BOX.transcript, off = !!r && blank && document.activeElement !== box, shut = !r && !blank, pod = episodeHere(), own = recordedHere(r), hold = busy();
-  rec.classList.toggle('shut', shut); slot('transcript').classList.toggle('shut', off); box.disabled = slot('transcript').querySelector('input[type=file]').disabled = off || hold; $('pickrec').disabled = shut || hold || own || !!r && !blank; $('drop').disabled = !r && !(bound && played.length); $('import').disabled = shut || hold || !!r || !!job; $('podhas').hidden = !pod && blank; $('new3').hidden = blank; $('pdrop').hidden = $('psave').hidden = $('psave2').hidden = !pod; $('pname').textContent = pod ? pod.name : 'Start a new meeting to import an episode'; $('phint').textContent = pod ? `${wordless.has(r) && blank ? NO_WORDS + ' ' : blank && r ? 'No transcript yet. ' : ''}${keptFile(r ?? played[0]) ? '' : 'A reload loses the audio. Download it to keep it'}` : ''; $('new').hidden = blank; $('edits').hidden = DEMO || hold || !t?.J.timed; $('make').hidden = $('make2').hidden = !r || !blank || own || hold; for (const id of ['new', 'new2', 'new3', 'old']) $(id).disabled = hold;
+  rec.classList.toggle('shut', shut); slot('transcript').classList.toggle('shut', off); box.disabled = slot('transcript').querySelector('input[type=file]').disabled = off || hold; $('pickrec').disabled = shut || hold || own || !!r && !blank; $('drop').disabled = !r && !played.length; $('import').disabled = shut || hold || !!r || !!job; $('podhas').hidden = !pod && blank; $('new3').hidden = blank; $('pdrop').hidden = $('psave').hidden = $('psave2').hidden = !pod; $('pname').textContent = pod ? pod.name : 'Start a new meeting to import an episode'; $('phint').textContent = pod ? `${wordless.has(r) && blank ? NO_WORDS + ' ' : blank && r ? 'No transcript yet. ' : ''}${keptFile(r ?? played[0]) ? '' : 'A reload loses the audio. Download it to keep it'}` : ''; $('new').hidden = blank; $('edits').hidden = DEMO || hold || !t?.J.timed; $('make').hidden = $('make2').hidden = !r || !blank || own || hold; for (const id of ['new', 'new2', 'new3', 'old']) $(id).disabled = hold;
   box.placeholder = off ? `Comes from the recording. To paste one instead, ${own ? 'discard' : 'remove'} the recording` : PASTE;
   const next = late ? `${late} can be loaded on the next screen` : 'You can load the recording on the next screen';
   const n = rec.querySelector('.name'); n.classList.toggle('has', !!r);
@@ -1895,7 +1895,7 @@ async function load(k, f) {
 }
 for (const k of ['transcript', 'summary']) slot(k).querySelector('input[type=file]').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) load(k, f) };
 $('pickrec').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f && (isMedia(f) || !f.type)) record(f) };
-$('drop').onclick = $('pdrop').onclick = () => { const pod = !!episodeHere(); if (!have.recording) { played = []; ready(); $('mind').focus(); return } if (!have.transcript) unimport(); record(null); if (pod && PHONE.matches) { $('import').focus(); return } unfold('transcript'); BOX.transcript.focus() };
+$('drop').onclick = $('pdrop').onclick = () => { takenAway(); const pod = !!episodeHere(); if (!have.recording) { played = []; ready(); $('mind').focus(); return } if (!have.transcript) unimport(); record(null); if (pod && PHONE.matches) { $('import').focus(); return } unfold('transcript'); BOX.transcript.focus() };
 
 /* A transcript kept as a list: its times only show without the bullets. core.js reads what the skill reads, so this is done here */
 function reads(text) {
@@ -2100,7 +2100,7 @@ const anew = new Set(); function again() { const h = heard && JSON.stringify(hea
 /* The recording comes along for playback, but only together with its transcript */
 function take(f, S, name = f.name) {
   asSubtitles({ segments: S }); heard = S; origin = name;
-  BOX.transcript.value = S.map(s => asLine(s) + s.text).join('\n'); BOX.transcript.scrollTop = 0; readTranscript(true); have.recording = f; transcribed(f, S); if (episodes.has(f)) bound = have.transcript?.J ?? null; ready();
+  BOX.transcript.value = S.map(s => asLine(s) + s.text).join('\n'); BOX.transcript.scrollTop = 0; readTranscript(true); have.recording = f; tapeFor(f, nameFor(S)); if (episodes.has(f)) bound = have.transcript?.J ?? null; ready();
 }
 const NEED_EAR = 'Speech to Text makes the transcript. The AI then writes the summary.', NEED_AI = 'To ask the AI, fill in its service first.';
 function hear(go = false) {
@@ -2235,9 +2235,17 @@ async function start() {
   } catch (e) { if (!me.signal.aborted) { no((mode === 'hear' && have.transcript ? 'The transcript is done. ' : '') + (e instanceof TraceError ? e.message : 'The connection broke off.')); $('start').textContent = 'Try Again' } }
   finally { clearInterval(timer); if (job === me) { job = null; $('ask').classList.remove('busy') } }
 }
+/* What the reader did with the summary that is here: ticks, or points that were changed */
+function worked() {
+  const { transcript: t, claims: c } = have, key = t && c && memory(t).key; if (typeof key !== 'string') return false;
+  let top; try { top = review(t.J, c, { title: UNTITLED, key }).data?.top } catch (e) { } if (!top) return false;
+  const ticks = kept(key) ?? {}; return !!store.get(docName(key, top)) || top.some(x => x.claims.some(c => ticks[c.id]));
+}
+/* A new summary takes the place of that one */
+function askAnew() { if (!worked()) { askAI(); return } sure('Make a new summary?', `It replaces the one you have, with your ticks and changes. ${FOREVER}`, 'Make New Summary', () => $('mind'), askAI, 'Keep Summary') }
 /* The click on Said Where? is all it takes, unless the service is still missing */
 function askAI() { if (!mind().url) { offer(NEED_AI, 'aiurl', askAI); return } const no = doubt(mind(), 'aikey', 'aiurl'); if (no) { settings(...no, askAI); return } show('mind'); start() }
-$('mind').onclick = () => { if (have.transcript) askAI(); else hear(true) }; $('make').onclick = $('make2').onclick = () => { alonePress(); hear() }; $('toset').onclick = () => settings('', hears() ? 'url' : 'aiurl');
+$('mind').onclick = () => { if (have.transcript) askAnew(); else hear(true) }; $('make').onclick = $('make2').onclick = () => { alonePress(); hear() }; $('toset').onclick = () => settings('', hears() ? 'url' : 'aiurl');
 $('start').onclick = start; $('stop').onclick = () => $('ask').close();
 $('ask').onclose = () => { job?.abort(); job = null; $('ask').classList.remove('busy'); if (mode === 'free') freeLeave() };
 /* Closed before there was a transcript: the button that goes on from here comes into sight, also from behind the bar of a phone. Not when another window follows, or when the reader is somewhere else already */
@@ -2317,6 +2325,8 @@ function open(again) {
     const compare = () => { far = P.dataset.name !== r?.name && apart(t.J, P.duration) ? P.duration : 0; if (!tight) headline() };
     if (P && res.data.timed) { P.addEventListener('loadedmetadata', compare); P.addEventListener('emptied', compare); if (P.readyState) compare() }
     if (L.length && res.data.timed && a) a.onchange({ target: { files: L } });
+    else if (res.data.timed && a && !DEMO) ownFiles().then(L => { if (L.length && hook === w.saidwhere && !hook.recs?.length) a.onchange({ target: { files: L } }) }, () => { });
+    d.addEventListener('change', e => { if (e.target.matches?.('#aud,#aud2') && e.target.files.length) addedThere([...e.target.files]).catch(() => { }) }, true);
     const place = () => { for (const k in MENU) d.documentElement.style.setProperty('--' + k, `${innerWidth - $(k).getBoundingClientRect().right}px`) }; place(); w.addEventListener('resize', place);
     w.focus();
   };
@@ -2328,7 +2338,7 @@ function open(again) {
 }
 function back() {
   /* New Files, because those of the viewer go with it */
-  const R = hook?.recs || [], off = hook?.offs?.() || []; if (R.length && !R.some(r => r.url)) played = R.map((r, i) => { const f = Object.assign(new File([r], r.name, { type: r.type, lastModified: r.lastModified }), { off: +off[i] || 0 }); if (episodes.has(r)) { episodes.add(f); sameAs.set(f, sameAs.get(r)) } return f });
+  const R = hook?.recs || [], off = hook?.offs?.() || []; if (R.length && !R.some(r => r.url)) played = R.map((r, i) => { const f = Object.assign(new File([r], r.name, { type: r.type, lastModified: r.lastModified }), { off: +off[i] || 0 }); if (episodes.has(r)) { episodes.add(f); sameAs.set(f, sameAs.get(r)) } const t = tapes.find(t => t.file === r || sameFile(t, r)); if (t) noted(t.id, { file: f }); return f }).filter(f => !deleted.has(printOf(f)));
   unbrief(); $('view').replaceChildren(); data = hook = null; for (const k in MENU) { $(k).setAttribute('aria-expanded', false); $(k).classList.remove('said') } $('out').dataset.tip = 'Export'; $('out').innerHTML = ICON; screen(false); address(); ready(); $('go').focus()
 }
 $('go').onclick = open; $('back').onclick = () => { if (cutScreen) leaveCut(); else back() };
@@ -2513,7 +2523,7 @@ function listMeetings() {
     text.append(nameRow({ at: to, name: b, label: 'Meeting name', opens, now: () => ({ value: title === UNTITLED ? '' : title, hint: firstName(m) }), draw, save: s => { m = nameMeeting(id, s) ?? m } }), small); li.append(text, rid); return li;
   }));
   if (!L.length) $('kept').append(el('li', 'No meetings yet. Each one you open is kept here.', 'none')); $('wipe').hidden = !L.length; if (painted) listKept();
-  tell('knote', tight ? 'Browser storage is full, so nothing new is kept. Delete meetings you no longer need.' : waits() ? 'Another page turned the switch on. The meetings of this tab stay here, and are gone when you close it, until you turn it on here too.' : /* From disk the switch says it all, and the note is only there when something is wrong */ DISK ? '' : 'Kept in this browser only, unencrypted. An exported page has only the meeting it is made from.', tight || waits() && 'warn');
+  tell('knote', tight ? 'Browser storage is full, so nothing new is kept. Delete meetings you no longer need.' : waits() ? 'Another page turned the switch on. The meetings of this tab stay here, and are gone when you close it, until you turn it on here too.' : /* From disk the switch says it all, and the note is only there when something is wrong */ DISK ? '' : 'Kept in this browser only. An exported page has only the meeting it is made from.', tight || waits() && 'warn');
 }
 /* Once a meeting has had a summary, its title is one of the reader's changes to that (@title), just as when it is changed there. Before that it is in the record. An empty one goes back to what it was called at first. Gives the record as it is now */
 function nameMeeting(id, text) {
@@ -2591,7 +2601,7 @@ readClaims('');
 /* The mark went while this tab was closed or reloaded: what it still has stays here, too */
 if (DISK && !lone() && owns()) keepIn(true);
 room(true);
-/* The meeting from the last time is back. Only the recording has to be chosen again: a page can't open files by itself */
+/* The meeting from the last time is back. Its recording comes back when it is needed (ownFiles in record-page.js) */
 { const l = kept(LAST); if (typeof l?.text === 'string') { heard = Array.isArray(l.heard) ? l.heard : null; origin = String(l.name || ''); BOX.transcript.value = l.text; BOX.summary.value = String(l.summary || ''); timing = timingOf(l) } }
 { const was = timing; readTranscript(); if (was && have.transcript) bound = have.transcript.J }
 /* A first visit points at the demo, once: not where meetings are kept already. Got It, or opening the demo, puts the hint away for good */
@@ -2793,26 +2803,58 @@ const failed = m => { lookUp().then(() => tell($('meets').open ? 'knote' : 'anot
 let hashed = [null, '']; const nameFor = S => { if (!S) return ''; if (hashed[0] !== S) hashed = [S, sha1(JSON.stringify(S))]; return hashed[1] };
 /* A recording can be transcribed more than once, and each transcript can be a meeting of its own */
 const isFrom = (t, id) => !!id && !!t.transcripts?.includes(id);
-function transcribed(f, S) { const t = tapes.find(t => t.file === f), id = nameFor(S); if (!t) { keepAdded(f, id); return } if (isFrom(t, id)) return; const transcripts = [...t.transcripts ?? [], id]; noted(t.id, { transcripts }); if (t.kept) shelf.note(t.id, { transcripts }).catch(() => { }) }
-/* ---------- A recording that was added is kept too, once it has a transcript ---------- */
+/* A transcript that didn't come from speech to text is known by its times, so that correcting a word keeps its recording. Times at even steps say too little: many transcripts have the same ones, so there the words count too */
+const textIds = new Map(), secondsOf = x => x.replace(',', '.').split(':').reduce((n, v) => n * 60 + +v, 0);
+function textId(text) {
+  if (typeof text !== 'string' || !text) return ''; const was = textIds.get(text); if (was !== undefined) return was;
+  const L = (text.match(/\d{1,3}:\d\d(?::\d\d)?(?:[.,]\d{1,3})?/g) ?? []).map(secondsOf), gaps = new Set(L.slice(1).map((t, i) => (t - L[i]).toFixed(2))), id = L.length ? 'text-' + sha1(gaps.size > 3 ? L.join() : text) : '';
+  if (textIds.size > 200) textIds.clear(); textIds.set(text, id); return id;
+}
+/* What the transcript in the box is known by, '' when no recording can go with it */
+const hereId = () => nameFor(heardFor()) || (have.transcript?.J.timed ? textId(BOX.transcript.value) : '');
+/* off: the transcripts it was taken away from. It is still offered beside them, but doesn't come back by itself */
+const comesWith = (t, id) => isFrom(t, id) && !t.off?.includes(id);
+function setOff(t, id, on) { if (!t || !id || !isFrom(t, id) || comesWith(t, id) !== on) return; const off = on ? [...t.off ?? [], id] : t.off.filter(x => x !== id); noted(t.id, { off }); if (t.kept) shelf.note(t.id, { off }).catch(() => { }) }
+/* The reader takes the sound away from this meeting */
+function takenAway() { if (have.recording || played.length) noneCome(hereId()) }
+/* No recording comes back with this transcript by itself, also not one from before */
+function noneCome(id) { for (const t of tapes) setOff(t, id, true) }
+/* This recording belongs to that transcript */
+function tapeFor(f, id = hereId()) { const t = tapes.find(t => t.file === f); if (!t) { keepAdded([f], id); return } setOff(t, id, false); if (!id || isFrom(t, id)) return; const transcripts = [...t.transcripts ?? [], id]; noted(t.id, { transcripts }); if (t.kept) shelf.note(t.id, { transcripts }).catch(() => { }) }
+/* ---------- A recording that was added is kept too, whenever it came and wherever ---------- */
 /* The whole of it has to fit in memory when it is read back */
+/* What was deleted here isn't kept again because it is still loaded somewhere, only when the reader adds it again */
+const deleted = new Set(), printOf = f => [f.name, f.size, f.lastModified].join('|'), welcome = f => { deleted.delete(printOf(f)); return f };
 const ADDED_MOST = 300e6, ADDED_SLICE = 8e6, unkept = new Map();
-function keepAdded(f, id) {
-  /* After a reload in the middle of the job there is no file */
-  if (!shelf || !f || !id || unkept.has(f)) return;
-  if (f.size > ADDED_MOST) { unkept.set(f, 'too large for this browser'); return }
+/* id: '' as long as it has no transcript. Several files are the tracks of one meeting, and come back together */
+function keepAdded(files, id = '') {
+  const group = files.length > 1 ? Math.random().toString(36).slice(2, 8) : undefined; if (shelf && !DEMO) for (const f of files) if (f) keepOne(f, id, group);
+}
+function keepOne(f, id, group) {
+  if (unkept.has(f) || deleted.has(printOf(f))) return; if (f.size > ADDED_MOST) { unkept.set(f, 'too large for this browser'); return }
   writing = writing.then(async () => {
     /* The same file again is the same recording */
-    const was = tapes.find(t => t.kept && sameFile(t, f)); if (was && await claim(was.id)) { againAdded(was, f, id); return }
-    await writeAdded(f, id);
-  }).catch(() => { unkept.set(f, 'more than this browser has room for') }).then(() => { ready(); saidKept(f) });
+    const was = tapes.find(t => t.kept && (t.file === f || sameFile(t, f))); if (was && await claim(was.id)) { againAdded(was, f, id, group); return }
+    await writeAdded(f, id, group);
+  }).catch(() => { unkept.set(f, 'more than this browser has room for') }).then(() => { ready(); if ($('meets').open) listKept(); saidKept(f) });
 }
-function againAdded(t, f, id) {
-  const startedAt = Date.now(), more = { startedAt, expiresAt: lastsUntil({ startedAt }), transcripts: [...new Set([...t.transcripts ?? [], id])] };
+/* Loaded on the summary page. New Files, because those of the viewer go with it. One that seems to be from another meeting is kept, but doesn't come back with this one */
+async function addedThere(files) {
+  const id = hereId(), J = have.transcript?.J, L = files.map(f => new File([f], f.name, { type: f.type, lastModified: f.lastModified })).map(welcome); if (!J) return;
+  const odd = await Promise.all(L.map(async f => apart(J, await podLength(f)))); await lookUp(); if (odd.includes(false)) noneCome(id); keepAdded(L.filter((f, i) => !odd[i]), id); keepAdded(L.filter((f, i) => odd[i])); await writing;
+  const why = L.map(f => unkept.get(f)).find(Boolean); if (why && data && !$('sum').textContent) tally(`This recording is ${why}, so it isn’t kept. Choose it again after a reload.`, 'The recording isn’t kept.');
+}
+/* The recording of the transcript in the box, the newest one, with its other tracks. Empty when there is none, or another tab has it */
+async function ownFiles() {
+  const id = hereId(); if (!id || !shelf) return []; await lookUp(); const t = tapes.findLast(t => comesWith(t, id)); if (!t || id !== hereId()) return [];
+  const L = t.group ? tapes.filter(x => x.group === t.group && comesWith(x, id)) : [t], files = []; for (const x of L) if (!x.kept || await claim(x.id)) files.push(await fileFor(x)); return id === hereId() ? files.filter(Boolean) : [];
+}
+function againAdded(t, f, id, group) {
+  const startedAt = Date.now(), more = { startedAt, expiresAt: lastsUntil({ startedAt }), transcripts: [...new Set([...t.transcripts ?? [], ...id ? [id] : []])], off: (t.off ?? []).filter(x => x !== id), group };
   noted(t.id, { ...more, file: f }); shelf.note(t.id, more).catch(() => { });
 }
-async function writeAdded(f, id) {
-  const made = addedTape(f, { now: Date.now(), length: lengths.get(f) ?? await podLength(f), id: Math.random().toString(36).slice(2, 8) }), t = { ...made, transcripts: [id], expiresAt: lastsUntil(made) };
+async function writeAdded(f, id, group) {
+  const made = addedTape(f, { now: Date.now(), length: lengths.get(f) ?? await podLength(f), id: Math.random().toString(36).slice(2, 8) }), t = { ...made, transcripts: id ? [id] : [], expiresAt: lastsUntil(made), ...group && { group } };
   await claim(t.id);
   try {
     for (let n = 0; n * ADDED_SLICE < f.size; n++) await shelf.part({ ...t, partial: true }, n, await f.slice(n * ADDED_SLICE, (n + 1) * ADDED_SLICE).arrayBuffer());
@@ -2821,12 +2863,12 @@ async function writeAdded(f, id) {
   tapes = [...tapes, { ...t, kept: true, file: f }];
 }
 /* from: what is left of it in a record that had no room for the text */
-const madeFrom = m => m.heard ? sha1(JSON.stringify(m.heard)) : typeof m.from === 'string' ? m.from : '';
+const madeFrom = m => m.heard ? sha1(JSON.stringify(m.heard)) : typeof m.from === 'string' ? m.from : textId(m.text);
 const ELSEWHERE = 'A recording that is in use in another tab is still there. Discard it in that tab.';
 /* Is the recording of this transcript in use in another tab? */
 async function heldOf(id) { const held = new Set((await navigator.locks.query()).held.map(l => l.name)); return (await shelf.list()).some(t => isFrom(t, id) && !holds.has(t.id) && held.has(LOCK + t.id)) }
 /* What the other meetings were made from. but: the id of one that is about to be deleted */
-const needed = (m, but) => { const left = new Set(meetings().filter(([id]) => id !== but).map(([, o]) => madeFrom(o)).filter(Boolean)), now = heardFor(); if (now && nameFor(now) !== madeFrom(m)) left.add(nameFor(now)); return left };
+const needed = (m, but) => { const left = new Set(meetings().filter(([id]) => id !== but).map(([, o]) => madeFrom(o)).filter(Boolean)), now = hereId(); if (now && now !== madeFrom(m)) left.add(now); return left };
 /* The recordings that only this meeting was made from. Once it is deleted, the reader says whether they go too. No answer keeps them */
 const goesWith = (m, but) => { const id = madeFrom(m), left = needed(m, but); return tapes.filter(t => isFrom(t, id) && !t.transcripts.some(x => left.has(x))) };
 function sureWith(m, goes, next) {
@@ -2844,7 +2886,7 @@ async function bringBack(name) { await lookUp(); const t = tapes.find(t => t.nam
 
 /* Those that are not in the box above: what has no transcript yet, and the one that the transcript here was made from */
 let listed = '', listedKept = '';
-const aside = () => tapes.filter(t => t !== shown && t.file !== (have.recording ?? 0) && (!t.transcripts?.length || isFrom(t, nameFor(heardFor())) && !have.recording && !!have.transcript?.J.timed && !played.includes(t.file)));
+const aside = () => tapes.filter(t => t !== shown && t.file !== (have.recording ?? 0) && (!t.transcripts?.length || isFrom(t, hereId()) && !have.recording && !!have.transcript?.J.timed && !played.some(f => f === t.file || sameFile(t, f))));
 const blocked = () => busy() || !!have.recording || !!BOX.transcript.value.trim(), asideKey = () => JSON.stringify([aside().map(t => [t.id, t.transcripts, t.kept, t.title, t.expiresAt]), blocked()]);
 function listTapes() {
   const L = aside(), key = asideKey(); if (naming || key === listed) return; listed = key;
@@ -2855,7 +2897,7 @@ function asideRow({ id, transcripts }) {
   const again = !!transcripts?.length, [use, get, rid] = ['use', 'get', 'rid'].map(c => el('button', undefined, c)), row = () => tapes.find(t => t.id === id), press = f => () => { const t = row(); if (t) f(t) };
   const draw = (t, writes) => {
     const name = `the recording ${tapeLabel(t)}`, verb = again ? 'Use for Playback' : 'Use'; glyph(use, again ? 'play' : 'use', verb, `${verb}: ${name}`); glyph(get, 'get', 'Download', `Download ${name}`); glyph(rid, 'bin', 'Discard', `Discard ${name}`);
-    return [again ? 'Recording' : 'Unsaved recording', (writes || t.title) && tapeLine(t), keptFor(t)];
+    return [again ? 'Recording' : t.added ? 'No transcript yet' : 'Unsaved recording', (writes || t.title) && tapeLine(t), keptFor(t)];
   };
   /* What has a transcript is listened to beside it, with the button that is there already */
   const hear = again ? [] : [el('button', undefined, 'hear')]; for (const b of hear) b.onclick = press(playPause);
@@ -2870,11 +2912,11 @@ function tapeRow(id, list, draw, buttons) {
   const paint = writes => { const t = row(); if (!t) return; b.textContent = tapeName(t); small.textContent = draw(t, writes).filter(Boolean).join(' · ') };
   li.dataset.id = id; b.tabIndex = 0; b.setAttribute('role', 'button'); text.append(nameRow({ at: b, label: 'Recording name', now: () => { const t = row(); return t && { value: t.title ?? '', hint: tapeLine(t) } }, draw: paint, save: s => nameTape(id, s, list) }), small); li.append(text, ...buttons); return li;
 }
-/* Under Histories: the recordings that have become a transcript, which can be given a name */
+/* Under Histories: every recording, which can be given a name */
 const tapeSize = t => { const n = t.bytes ?? t.file?.size ?? 0; return n < 1e6 ? `${Math.ceil(n / 1000)} kB` : `${(n / 1e6).toFixed(1)} MB` };
-const finished = () => tapes.filter(t => t.transcripts?.length), keptKey = () => JSON.stringify(finished().map(t => [t.id, t.kept, tapeSize(t), t.title, t.expiresAt]));
+const keptKey = () => JSON.stringify(tapes.map(t => [t.id, !!t.transcripts?.length, t.kept, tapeSize(t), t.title, t.expiresAt]));
 function listKept() {
-  const L = finished(), key = keptKey(); $('wipe').hidden = !tapes.length && !meetings().length;
+  const L = tapes, key = keptKey(); $('wipe').hidden = !tapes.length && !meetings().length;
   /* Built anew only when it is another list, so the focus stays where it is, and never while a name is written */
   if (naming || key === listedKept) return; listedKept = key;
   $('krec').hidden = !L.length; $('ktapes').replaceChildren(...L.map(keptRow));
@@ -2883,7 +2925,7 @@ function keptRow({ id }) {
   const get = el('button', undefined, 'get'), rid = el('button', undefined, 'rid'), row = () => tapes.find(t => t.id === id);
   const draw = (t, writes) => {
     glyph(get, 'get', 'Download', `Download the recording ${tapeLabel(t)}`); glyph(rid, 'bin', 'Delete', `Delete the recording ${tapeLabel(t)}`);
-    return [(writes || t.title) && tapeLine(t), tapeSize(t), keptFor(t)];
+    return [(writes || t.title) && tapeLine(t), tapeSize(t), !t.transcripts?.length && 'No transcript yet', keptFor(t)];
   };
   get.onclick = () => { const t = row(); if (t) saveTape(t) };
   rid.onclick = () => { const t = row(); if (t) sureTape(t, 'Delete', ridOf('ktapes', id), () => { const n = [...$('ktapes').children].indexOf(rowOf('ktapes', id)); dropTape(t); listMeetings(); nextRid('ktapes', Math.max(n, 0)) }) };
@@ -2914,9 +2956,9 @@ async function useTape(t) {
   if (live() || have.recording || BOX.transcript.value.trim()) return;
   tapeSound.pause(); shown = null; micWhy = ''; if (!$('when').value) setWhen(whenOf(t)); record(f);
 }
-async function playTape(t) { if (t.kept && !await claim(t.id)) { failed(TAKEN); return } const f = await fileFor(t); if (!f) { failed(LOST); return } if (isFrom(t, nameFor(heardFor()))) { playWith([f]); ready(); $('mind').focus() } }
+async function playTape(t) { if (t.kept && !await claim(t.id)) { failed(TAKEN); return } const f = await fileFor(t); if (!f) { failed(LOST); return } if (isFrom(t, hereId())) { setOff(t, hereId(), false); playWith([f]); ready(); $('mind').focus() } }
 function dropTape(t) {
-  tapes = tapes.filter(x => x.id !== t.id); micWhy = ''; played = played.filter(f => f !== t.file); if (shown?.id === t.id) shown = null; if (t.file && have.recording === t.file) { have.recording = null; unsetWhen(t) }
+  tapes = tapes.filter(x => x.id !== t.id); micWhy = ''; for (const f of [t.file, ...played.filter(f => sameFile(t, f))]) if (f) deleted.add(printOf(f)); if (t.added) deleted.add([t.name, t.bytes, t.modified].join('|')); played = played.filter(f => f !== t.file && !sameFile(t, f)); if (shown?.id === t.id) shown = null; if (t.file && have.recording === t.file) { have.recording = null; unsetWhen(t) }
   if (shelf) { gone.add(t.id); writing = writing.then(async () => { if (await claim(t.id)) { await shelf.drop(t.id); letGo(t.id) } else { gone.delete(t.id); setTimeout(failed, 0, TAKEN) } }).catch(() => { if (!t.kept) return; gone.delete(t.id); letGo(t.id); setTimeout(failed, 0, 'This recording could not be deleted. Try again.') }) }
   ready(); const at = document.activeElement; if (!$('meets').open && (!at || at === document.body || !at.offsetHeight)) ['record', 'new2', 'new', 'mind'].map($).find(b => !b.disabled && b.offsetHeight)?.focus();
 }
@@ -2948,7 +2990,7 @@ function podStep(more, note = '', bad = false) {
   pod = { ...pod, ...more }; const s = pod.step, busyNow = s === 'load' || s === 'get', on = (id, x) => { $(id).hidden = !x };
   on('pfind', s === 'find' || s === 'load'); on('plist', s === 'list'); on('pone', s === 'one' || s === 'get'); on('pbar', busyNow); on('pback', s === 'list' || s === 'one'); on('pgo', s !== 'list');
   $('plink').disabled = s === 'load'; $('pgo').disabled = busyNow; $('pgo').textContent = s === 'one' || s === 'get' ? 'Import Episode' : 'Find Episodes'; $('phow').hidden = !pod.words; $('phow').disabled = s === 'get';
-  tell('pnote', note || (s === 'one' ? 'The audio is downloaded to this tab. A reload loses it.' : ''), bad); if (busyNow) podBar(0);
+  tell('pnote', note || (s === 'one' ? shelf ? `The audio is downloaded and kept in this browser for ${some(keepDays(), 'day')}.` : 'The audio is downloaded to this tab. A reload loses it.' : ''), bad); if (busyNow) podBar(0);
 }
 const podBar = part => { const b = $('pbar'); if (part) { const p = Math.round(part * 100); b.setAttribute('aria-valuenow', p); b.firstChild.style.width = p + '%' } else { b.removeAttribute('aria-valuenow'); b.firstChild.style.width = '' } };
 /* blocked: what to say when the server doesn't let web pages read it. The browser doesn't tell that from being offline */
@@ -3002,7 +3044,7 @@ function podImport() {
 function podTake(f, e, words, missed) {
   podJob = null; $('pod').close(); if (busy() || have.recording || BOX.transcript.value.trim()) return;
   episodes.add(f); sameAs.set(f, 'podcast|' + sha1(JSON.stringify([e.guid, e.url]))); importFields({ title: e.title, when: podDay(e) });
-  if (words) { heard = words[1]; origin = f.name; timing = 'publisher'; BOX.transcript.value = words[0]; BOX.transcript.scrollTop = 0; readTranscript(); if (have.transcript) { playWith([f]); ready(); unfold('podcast'); $('mind').focus(); return } BOX.transcript.value = ''; readTranscript(); importFields({ title: e.title, when: podDay(e) }) }
+  if (words) { heard = words[1]; origin = f.name; timing = 'publisher'; BOX.transcript.value = words[0]; BOX.transcript.scrollTop = 0; readTranscript(); if (have.transcript) { playWith([f]); tapeFor(f); ready(); unfold('podcast'); $('mind').focus(); return } BOX.transcript.value = ''; readTranscript(); importFields({ title: e.title, when: podDay(e) }) }
   if (missed || words) wordless.add(f); record(f);
 }
 const podOpen = () => { pod = POD_NONE; $('pq').value = ''; podStep({}); $('pod').showModal(); $('plink').focus(); $('plink').select() };
@@ -3049,12 +3091,12 @@ function syncCut() {
 }
 /* The recordings kept in this browser. The one that the transcript here was made from comes along by itself, once. Without a transcript they can be chosen */
 function tapesCut() {
-  const id = nameFor(heardFor()), own = cutting && !cutSource() && !cutting.file && tapes.find(t => isFrom(t, id)), L = cutting || have.recording ? [] : tapes.toReversed();
+  const id = hereId(), own = cutting && !cutSource() && !cutting.file && tapes.findLast(t => comesWith(t, id)), L = cutting || have.recording ? [] : tapes.toReversed();
   if (own && cutting.asked !== own.id) { cutting = { ...cutting, asked: own.id }; tapeSoundFor(own) }
   $('chere').hidden = !L.length; $('ctapes').replaceChildren(...L.map(t => { const li = el('li'), b = cutButton(undefined, '', () => takeTape(t.id)); b.append(el('b', tapeName(t)), el('small', [t.title && tapeLine(t), t.transcripts?.length ? 'Has a transcript' : 'No transcript yet'].filter(Boolean).join(' · '))); li.append(b); return li }));
 }
 async function tapeFile(t) { if (t.kept && !await claim(t.id)) { failed(TAKEN); return null } const f = await fileFor(t); if (!f) failed(LOST); return f }
-async function tapeSoundFor(t) { const f = await tapeFile(t); if (f && cutting && !cutSource() && !cutting.file && isFrom(t, nameFor(heardFor()))) { playWith([f]); ready() } }
+async function tapeSoundFor(t) { const f = await tapeFile(t); if (f && cutting && !cutSource() && !cutting.file && isFrom(t, hereId())) { playWith([f]); ready() } }
 /* Its newest meeting has the transcript, with the words that were corrected. Otherwise it is transcribed */
 async function takeTape(id) {
   const t = tapes.find(t => t.id === id), f = t && await tapeFile(t); if (!f || !cutScreen || cutting || have.recording || job || busy()) return;
@@ -3072,7 +3114,7 @@ function freshCut() {
 }
 function takeCut(f) {
   if (busy()) { tell('cnote', FINISH, 'warn'); return } if (saving || job) return;
-  if (cutting) { readSound(f); return } if (BOX.transcript.value.trim() && !freshCut()) return;
+  if (cutting) { readSound(welcome(f)); return } if (BOX.transcript.value.trim() && !freshCut()) return;
   record(f);
 }
 async function dropOnCut(files) {
@@ -3104,7 +3146,7 @@ async function readSound(f) {
     const C = Array.from({ length: a.numberOfChannels }, (_, i) => a.getChannelData(i)), other = cutting.seconds && Math.abs(cutting.seconds - a.duration) > .5 || apart(have.transcript.J, a.duration);
     cutting = { ...cutting, sound: { a, C, rate, seconds: a.duration, loud: loudness(C, rate) }, odd: !!other }; cutNow = cutPlan(); drawBars(C[0]); if (!other) shareCut(f);
     if (other) tell('cnote', 'This recording has another length than the one before, so the cuts may be in the wrong places. Listen to them first.', 'warn');
-    else tell('cnote', rate < 44100 ? `This recording is long, so it is exported with less detail (${rate / 1000} kHz).` : NEVER, rate < 44100 && 'warn'); if (!other) { transcribed(f, heardFor()); saidKept(f) }
+    else tell('cnote', rate < 44100 ? `This recording is long, so it is exported with less detail (${rate / 1000} kHz).` : NEVER, rate < 44100 && 'warn'); tapeFor(f, other ? '' : undefined); saidKept(f)
   } catch (e) { if (!on()) return; tell('cnote', e instanceof TraceError ? e.message : 'Your browser can’t read this recording. Try an MP3 or WAV file.', true); cutting = { ...cutting, file: null } }
   drawCut();
 }

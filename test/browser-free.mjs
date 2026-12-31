@@ -101,7 +101,7 @@ const cases = {
     S.stage = { stage: 'failed', error: 'could_not_process' }; await p.waitForSelector('#free[open]'); await says('fnote', /couldn’t process/); assert.equal(await p.isVisible('#ask'), false); assert.equal(did('POST /meetings'), 1);
   }),
   'a recording that is gone after a reload is asked for again': () => fresh(async ({ p, says, rec }) => {
-    await rec(); await p.waitForSelector('#free[open]'); await p.route('**/free/v1/meeting', r => r.fulfill({ json: { stage: 'transcribing', part: 1, parts: 1 } })); await use(p); await says('hnote', /^Transcribing…/); await p.reload(); await says('hnote', /^Transcribing…/);
+    await rec(); await p.waitForSelector('#free[open]'); await p.route('**/free/v1/meeting', r => r.fulfill({ json: { stage: 'transcribing', part: 1, parts: 1 } })); await use(p); await says('hnote', /^Transcribing…/); await p.evaluate(() => new Promise(ok => { const q = indexedDB.open('saidwhere', 1); q.onsuccess = () => { const x = q.result.transaction('tapes', 'readwrite'); x.objectStore('tapes').clear(); x.oncomplete = () => { q.result.close(); ok() } } })); await p.reload(); await says('hnote', /^Transcribing…/);
     await p.unroute('**/free/v1/meeting'); S.stage = { stage: 'failed', error: 'could_not_process' }; await says('anote', /couldn’t process.*Add the recording again/); assert.equal(await p.isVisible('#ask'), false); assert.equal(did('POST /meetings'), 1);
   }, { talk: '' }),
   'the reason for a refusal shows also when the free option is gone by then': () => fresh(async ({ p }) => {

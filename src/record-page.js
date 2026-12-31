@@ -117,26 +117,58 @@ const failed = m => { lookUp().then(() => tell($('meets').open ? 'knote' : 'anot
 let hashed = [null, '']; const nameFor = S => { if (!S) return ''; if (hashed[0] !== S) hashed = [S, sha1(JSON.stringify(S))]; return hashed[1] };
 /* A recording can be transcribed more than once, and each transcript can be a meeting of its own */
 const isFrom = (t, id) => !!id && !!t.transcripts?.includes(id);
-function transcribed(f, S) { const t = tapes.find(t => t.file === f), id = nameFor(S); if (!t) { keepAdded(f, id); return } if (isFrom(t, id)) return; const transcripts = [...t.transcripts ?? [], id]; noted(t.id, { transcripts }); if (t.kept) shelf.note(t.id, { transcripts }).catch(() => { }) }
-/* ---------- A recording that was added is kept too, once it has a transcript ---------- */
+/* A transcript that didn't come from speech to text is known by its times, so that correcting a word keeps its recording. Times at even steps say too little: many transcripts have the same ones, so there the words count too */
+const textIds = new Map(), secondsOf = x => x.replace(',', '.').split(':').reduce((n, v) => n * 60 + +v, 0);
+function textId(text) {
+  if (typeof text !== 'string' || !text) return ''; const was = textIds.get(text); if (was !== undefined) return was;
+  const L = (text.match(/\d{1,3}:\d\d(?::\d\d)?(?:[.,]\d{1,3})?/g) ?? []).map(secondsOf), gaps = new Set(L.slice(1).map((t, i) => (t - L[i]).toFixed(2))), id = L.length ? 'text-' + sha1(gaps.size > 3 ? L.join() : text) : '';
+  if (textIds.size > 200) textIds.clear(); textIds.set(text, id); return id;
+}
+/* What the transcript in the box is known by, '' when no recording can go with it */
+const hereId = () => nameFor(heardFor()) || (have.transcript?.J.timed ? textId(BOX.transcript.value) : '');
+/* off: the transcripts it was taken away from. It is still offered beside them, but doesn't come back by itself */
+const comesWith = (t, id) => isFrom(t, id) && !t.off?.includes(id);
+function setOff(t, id, on) { if (!t || !id || !isFrom(t, id) || comesWith(t, id) !== on) return; const off = on ? [...t.off ?? [], id] : t.off.filter(x => x !== id); noted(t.id, { off }); if (t.kept) shelf.note(t.id, { off }).catch(() => { }) }
+/* The reader takes the sound away from this meeting */
+function takenAway() { if (have.recording || played.length) noneCome(hereId()) }
+/* No recording comes back with this transcript by itself, also not one from before */
+function noneCome(id) { for (const t of tapes) setOff(t, id, true) }
+/* This recording belongs to that transcript */
+function tapeFor(f, id = hereId()) { const t = tapes.find(t => t.file === f); if (!t) { keepAdded([f], id); return } setOff(t, id, false); if (!id || isFrom(t, id)) return; const transcripts = [...t.transcripts ?? [], id]; noted(t.id, { transcripts }); if (t.kept) shelf.note(t.id, { transcripts }).catch(() => { }) }
+/* ---------- A recording that was added is kept too, whenever it came and wherever ---------- */
 /* The whole of it has to fit in memory when it is read back */
+/* What was deleted here isn't kept again because it is still loaded somewhere, only when the reader adds it again */
+const deleted = new Set(), printOf = f => [f.name, f.size, f.lastModified].join('|'), welcome = f => { deleted.delete(printOf(f)); return f };
 const ADDED_MOST = 300e6, ADDED_SLICE = 8e6, unkept = new Map();
-function keepAdded(f, id) {
-  /* After a reload in the middle of the job there is no file */
-  if (!shelf || !f || !id || unkept.has(f)) return;
-  if (f.size > ADDED_MOST) { unkept.set(f, 'too large for this browser'); return }
+/* id: '' as long as it has no transcript. Several files are the tracks of one meeting, and come back together */
+function keepAdded(files, id = '') {
+  const group = files.length > 1 ? Math.random().toString(36).slice(2, 8) : undefined; if (shelf && !DEMO) for (const f of files) if (f) keepOne(f, id, group);
+}
+function keepOne(f, id, group) {
+  if (unkept.has(f) || deleted.has(printOf(f))) return; if (f.size > ADDED_MOST) { unkept.set(f, 'too large for this browser'); return }
   writing = writing.then(async () => {
     /* The same file again is the same recording */
-    const was = tapes.find(t => t.kept && sameFile(t, f)); if (was && await claim(was.id)) { againAdded(was, f, id); return }
-    await writeAdded(f, id);
-  }).catch(() => { unkept.set(f, 'more than this browser has room for') }).then(() => { ready(); saidKept(f) });
+    const was = tapes.find(t => t.kept && (t.file === f || sameFile(t, f))); if (was && await claim(was.id)) { againAdded(was, f, id, group); return }
+    await writeAdded(f, id, group);
+  }).catch(() => { unkept.set(f, 'more than this browser has room for') }).then(() => { ready(); if ($('meets').open) listKept(); saidKept(f) });
 }
-function againAdded(t, f, id) {
-  const startedAt = Date.now(), more = { startedAt, expiresAt: lastsUntil({ startedAt }), transcripts: [...new Set([...t.transcripts ?? [], id])] };
+/* Loaded on the summary page. New Files, because those of the viewer go with it. One that seems to be from another meeting is kept, but doesn't come back with this one */
+async function addedThere(files) {
+  const id = hereId(), J = have.transcript?.J, L = files.map(f => new File([f], f.name, { type: f.type, lastModified: f.lastModified })).map(welcome); if (!J) return;
+  const odd = await Promise.all(L.map(async f => apart(J, await podLength(f)))); await lookUp(); if (odd.includes(false)) noneCome(id); keepAdded(L.filter((f, i) => !odd[i]), id); keepAdded(L.filter((f, i) => odd[i])); await writing;
+  const why = L.map(f => unkept.get(f)).find(Boolean); if (why && data && !$('sum').textContent) tally(`This recording is ${why}, so it isn’t kept. Choose it again after a reload.`, 'The recording isn’t kept.');
+}
+/* The recording of the transcript in the box, the newest one, with its other tracks. Empty when there is none, or another tab has it */
+async function ownFiles() {
+  const id = hereId(); if (!id || !shelf) return []; await lookUp(); const t = tapes.findLast(t => comesWith(t, id)); if (!t || id !== hereId()) return [];
+  const L = t.group ? tapes.filter(x => x.group === t.group && comesWith(x, id)) : [t], files = []; for (const x of L) if (!x.kept || await claim(x.id)) files.push(await fileFor(x)); return id === hereId() ? files.filter(Boolean) : [];
+}
+function againAdded(t, f, id, group) {
+  const startedAt = Date.now(), more = { startedAt, expiresAt: lastsUntil({ startedAt }), transcripts: [...new Set([...t.transcripts ?? [], ...id ? [id] : []])], off: (t.off ?? []).filter(x => x !== id), group };
   noted(t.id, { ...more, file: f }); shelf.note(t.id, more).catch(() => { });
 }
-async function writeAdded(f, id) {
-  const made = addedTape(f, { now: Date.now(), length: lengths.get(f) ?? await podLength(f), id: Math.random().toString(36).slice(2, 8) }), t = { ...made, transcripts: [id], expiresAt: lastsUntil(made) };
+async function writeAdded(f, id, group) {
+  const made = addedTape(f, { now: Date.now(), length: lengths.get(f) ?? await podLength(f), id: Math.random().toString(36).slice(2, 8) }), t = { ...made, transcripts: id ? [id] : [], expiresAt: lastsUntil(made), ...group && { group } };
   await claim(t.id);
   try {
     for (let n = 0; n * ADDED_SLICE < f.size; n++) await shelf.part({ ...t, partial: true }, n, await f.slice(n * ADDED_SLICE, (n + 1) * ADDED_SLICE).arrayBuffer());
@@ -145,12 +177,12 @@ async function writeAdded(f, id) {
   tapes = [...tapes, { ...t, kept: true, file: f }];
 }
 /* from: what is left of it in a record that had no room for the text */
-const madeFrom = m => m.heard ? sha1(JSON.stringify(m.heard)) : typeof m.from === 'string' ? m.from : '';
+const madeFrom = m => m.heard ? sha1(JSON.stringify(m.heard)) : typeof m.from === 'string' ? m.from : textId(m.text);
 const ELSEWHERE = 'A recording that is in use in another tab is still there. Discard it in that tab.';
 /* Is the recording of this transcript in use in another tab? */
 async function heldOf(id) { const held = new Set((await navigator.locks.query()).held.map(l => l.name)); return (await shelf.list()).some(t => isFrom(t, id) && !holds.has(t.id) && held.has(LOCK + t.id)) }
 /* What the other meetings were made from. but: the id of one that is about to be deleted */
-const needed = (m, but) => { const left = new Set(meetings().filter(([id]) => id !== but).map(([, o]) => madeFrom(o)).filter(Boolean)), now = heardFor(); if (now && nameFor(now) !== madeFrom(m)) left.add(nameFor(now)); return left };
+const needed = (m, but) => { const left = new Set(meetings().filter(([id]) => id !== but).map(([, o]) => madeFrom(o)).filter(Boolean)), now = hereId(); if (now && now !== madeFrom(m)) left.add(now); return left };
 /* The recordings that only this meeting was made from. Once it is deleted, the reader says whether they go too. No answer keeps them */
 const goesWith = (m, but) => { const id = madeFrom(m), left = needed(m, but); return tapes.filter(t => isFrom(t, id) && !t.transcripts.some(x => left.has(x))) };
 function sureWith(m, goes, next) {
@@ -168,7 +200,7 @@ async function bringBack(name) { await lookUp(); const t = tapes.find(t => t.nam
 
 /* Those that are not in the box above: what has no transcript yet, and the one that the transcript here was made from */
 let listed = '', listedKept = '';
-const aside = () => tapes.filter(t => t !== shown && t.file !== (have.recording ?? 0) && (!t.transcripts?.length || isFrom(t, nameFor(heardFor())) && !have.recording && !!have.transcript?.J.timed && !played.includes(t.file)));
+const aside = () => tapes.filter(t => t !== shown && t.file !== (have.recording ?? 0) && (!t.transcripts?.length || isFrom(t, hereId()) && !have.recording && !!have.transcript?.J.timed && !played.some(f => f === t.file || sameFile(t, f))));
 const blocked = () => busy() || !!have.recording || !!BOX.transcript.value.trim(), asideKey = () => JSON.stringify([aside().map(t => [t.id, t.transcripts, t.kept, t.title, t.expiresAt]), blocked()]);
 function listTapes() {
   const L = aside(), key = asideKey(); if (naming || key === listed) return; listed = key;
@@ -179,7 +211,7 @@ function asideRow({ id, transcripts }) {
   const again = !!transcripts?.length, [use, get, rid] = ['use', 'get', 'rid'].map(c => el('button', undefined, c)), row = () => tapes.find(t => t.id === id), press = f => () => { const t = row(); if (t) f(t) };
   const draw = (t, writes) => {
     const name = `the recording ${tapeLabel(t)}`, verb = again ? 'Use for Playback' : 'Use'; glyph(use, again ? 'play' : 'use', verb, `${verb}: ${name}`); glyph(get, 'get', 'Download', `Download ${name}`); glyph(rid, 'bin', 'Discard', `Discard ${name}`);
-    return [again ? 'Recording' : 'Unsaved recording', (writes || t.title) && tapeLine(t), keptFor(t)];
+    return [again ? 'Recording' : t.added ? 'No transcript yet' : 'Unsaved recording', (writes || t.title) && tapeLine(t), keptFor(t)];
   };
   /* What has a transcript is listened to beside it, with the button that is there already */
   const hear = again ? [] : [el('button', undefined, 'hear')]; for (const b of hear) b.onclick = press(playPause);
@@ -194,11 +226,11 @@ function tapeRow(id, list, draw, buttons) {
   const paint = writes => { const t = row(); if (!t) return; b.textContent = tapeName(t); small.textContent = draw(t, writes).filter(Boolean).join(' · ') };
   li.dataset.id = id; b.tabIndex = 0; b.setAttribute('role', 'button'); text.append(nameRow({ at: b, label: 'Recording name', now: () => { const t = row(); return t && { value: t.title ?? '', hint: tapeLine(t) } }, draw: paint, save: s => nameTape(id, s, list) }), small); li.append(text, ...buttons); return li;
 }
-/* Under Histories: the recordings that have become a transcript, which can be given a name */
+/* Under Histories: every recording, which can be given a name */
 const tapeSize = t => { const n = t.bytes ?? t.file?.size ?? 0; return n < 1e6 ? `${Math.ceil(n / 1000)} kB` : `${(n / 1e6).toFixed(1)} MB` };
-const finished = () => tapes.filter(t => t.transcripts?.length), keptKey = () => JSON.stringify(finished().map(t => [t.id, t.kept, tapeSize(t), t.title, t.expiresAt]));
+const keptKey = () => JSON.stringify(tapes.map(t => [t.id, !!t.transcripts?.length, t.kept, tapeSize(t), t.title, t.expiresAt]));
 function listKept() {
-  const L = finished(), key = keptKey(); $('wipe').hidden = !tapes.length && !meetings().length;
+  const L = tapes, key = keptKey(); $('wipe').hidden = !tapes.length && !meetings().length;
   /* Built anew only when it is another list, so the focus stays where it is, and never while a name is written */
   if (naming || key === listedKept) return; listedKept = key;
   $('krec').hidden = !L.length; $('ktapes').replaceChildren(...L.map(keptRow));
@@ -207,7 +239,7 @@ function keptRow({ id }) {
   const get = el('button', undefined, 'get'), rid = el('button', undefined, 'rid'), row = () => tapes.find(t => t.id === id);
   const draw = (t, writes) => {
     glyph(get, 'get', 'Download', `Download the recording ${tapeLabel(t)}`); glyph(rid, 'bin', 'Delete', `Delete the recording ${tapeLabel(t)}`);
-    return [(writes || t.title) && tapeLine(t), tapeSize(t), keptFor(t)];
+    return [(writes || t.title) && tapeLine(t), tapeSize(t), !t.transcripts?.length && 'No transcript yet', keptFor(t)];
   };
   get.onclick = () => { const t = row(); if (t) saveTape(t) };
   rid.onclick = () => { const t = row(); if (t) sureTape(t, 'Delete', ridOf('ktapes', id), () => { const n = [...$('ktapes').children].indexOf(rowOf('ktapes', id)); dropTape(t); listMeetings(); nextRid('ktapes', Math.max(n, 0)) }) };
@@ -238,9 +270,9 @@ async function useTape(t) {
   if (live() || have.recording || BOX.transcript.value.trim()) return;
   tapeSound.pause(); shown = null; micWhy = ''; if (!$('when').value) setWhen(whenOf(t)); record(f);
 }
-async function playTape(t) { if (t.kept && !await claim(t.id)) { failed(TAKEN); return } const f = await fileFor(t); if (!f) { failed(LOST); return } if (isFrom(t, nameFor(heardFor()))) { playWith([f]); ready(); $('mind').focus() } }
+async function playTape(t) { if (t.kept && !await claim(t.id)) { failed(TAKEN); return } const f = await fileFor(t); if (!f) { failed(LOST); return } if (isFrom(t, hereId())) { setOff(t, hereId(), false); playWith([f]); ready(); $('mind').focus() } }
 function dropTape(t) {
-  tapes = tapes.filter(x => x.id !== t.id); micWhy = ''; played = played.filter(f => f !== t.file); if (shown?.id === t.id) shown = null; if (t.file && have.recording === t.file) { have.recording = null; unsetWhen(t) }
+  tapes = tapes.filter(x => x.id !== t.id); micWhy = ''; for (const f of [t.file, ...played.filter(f => sameFile(t, f))]) if (f) deleted.add(printOf(f)); if (t.added) deleted.add([t.name, t.bytes, t.modified].join('|')); played = played.filter(f => f !== t.file && !sameFile(t, f)); if (shown?.id === t.id) shown = null; if (t.file && have.recording === t.file) { have.recording = null; unsetWhen(t) }
   if (shelf) { gone.add(t.id); writing = writing.then(async () => { if (await claim(t.id)) { await shelf.drop(t.id); letGo(t.id) } else { gone.delete(t.id); setTimeout(failed, 0, TAKEN) } }).catch(() => { if (!t.kept) return; gone.delete(t.id); letGo(t.id); setTimeout(failed, 0, 'This recording could not be deleted. Try again.') }) }
   ready(); const at = document.activeElement; if (!$('meets').open && (!at || at === document.body || !at.offsetHeight)) ['record', 'new2', 'new', 'mind'].map($).find(b => !b.disabled && b.offsetHeight)?.focus();
 }

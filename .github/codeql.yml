@@ -1,0 +1,5 @@
+# What CodeQL looks at. index.html and the skill's template.html are built, but they stay in: they are what people open, and only there do the parts of src/ meet, with the changes src/viewer.js makes.
+# template/template.html is all in the skill's one, so here it would only say everything twice
+paths-ignore:
+  - test
+  - template
