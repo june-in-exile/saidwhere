@@ -1,5 +1,5 @@
 import { AnswerError, EDITS, FILE, HEARD, LAST, TO_ANSWER, TO_MODELS, TraceError, apart, asSubtitles, askAgain, carry, checkSegments, clock, cuts, decode, deltas, docName, endpoint, fillPrompt, isClaims, isSegments, lastStart, numbered, onePoint, outline, page, passage, parseTranscript, readAnswer, reason, renamed, review, sane, sha1, stranger, validWhen, wav, wavHead } from './core.js';
-import { NO_EDITS, aroundCut, destLine, destOf, editMarks, editName, lineAt, moveLines, packOrder, piecesOf, plan, redo, runsIn, saneEdits, sentencesOf, sourceOf, stepTo, switchLines, undo, viewOf } from './edit.js';
+import { NO_EDITS, aroundMuted, destEnd, destLine, destOf, editMarks, editName, levelAt, levelTurns, lineAt, moveLines, packOrder, piecesOf, plan, redo, saneEdits, sentencesOf, silentIn, sourceOf, stepTo, switchLines, undo, viewOf } from './edit.js';
 import { cardStates } from './cards.js';
 import { addedTape, fileOf, recorder, sameFile, sharesSound, tapeLabel, tapeLine, tapeName, tidyName } from './recorder.js';
 import { DAYS, daysOf, expired, MOST_DAYS, tapeStore, until } from './tape-store.js';
@@ -361,7 +361,7 @@ const eased = () => { if ($('snote').classList.contains('bad')) tell('snote', us
 const menu = on => { $('menu').hidden = !on; if (!data) $('gear').setAttribute('aria-expanded', on) };
 $('svc').onclick = () => { menu(false); settings() };
 $('intro').onclick = () => menu(false);
-addEventListener('keydown', e => { if (e.key === 'Escape' && !$('menu').hidden) { menu(false); $('gear').focus() } });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('menu').hidden) { e.preventDefault(); menu(false); $('gear').focus() } });
 $('unset').onclick = () => $('set').close();
 for (const b of document.querySelectorAll('dialog .x')) b.onclick = () => b.closest('dialog').close();
 /* The key is hidden until the eye is pressed. The eye is only there when there is something to see */

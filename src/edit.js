@@ -4,14 +4,15 @@ import { sha1 } from './core.js';
 
 /* How long one piece fades into the next, in seconds */
 export const FADE = .02;
-/* gone: the numbers of the sentences that are cut out, in order. order: all of them in the order they are heard in, null while it is that of the recording. past and next: what both were, for undo and redo */
-export const NO_EDITS = Object.freeze({ gone: [], order: null, past: [], next: [] });
+/* gone: the numbers of the sentences that are deleted, in order. mute: those that are silent and keep their time. order: all of them in the order they are heard in, null while it is that of the recording. past and next: what all three were, for undo and redo */
+export const NO_EDITS = Object.freeze({ gone: [], mute: [], order: null, past: [], next: [] });
 const sameList = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
-const nowOf = e => ({ gone: e.gone, order: e.order ?? null });
+const nowOf = e => ({ gone: e.gone, mute: e.mute ?? [], order: e.order ?? null });
 export const stepTo = (e, more) => ({ ...nowOf(e), ...more, past: [...e.past, nowOf(e)], next: [] });
-export function switchLines(e, lines, off) {
-  const L = new Set(lines), rest = e.gone.filter(i => !L.has(i)), gone = off ? [...rest, ...L].sort((a, b) => a - b) : rest;
-  return sameList(gone, e.gone) ? e : stepTo(e, { gone });
+/* which: the list they go on or come off, gone or mute */
+export function switchLines(e, lines, on, which = 'gone') {
+  const was = e[which] ?? [], L = new Set(lines), rest = was.filter(i => !L.has(i)), now = on ? [...rest, ...L].sort((a, b) => a - b) : rest;
+  return sameList(now, was) ? e : stepTo(e, { [which]: now });
 }
 export const undo = e => e.past.length ? { ...e.past.at(-1), past: e.past.slice(0, -1), next: [nowOf(e), ...e.next] } : e;
 export const redo = e => e.next.length ? { ...e.next[0], past: [...e.past, nowOf(e)], next: e.next.slice(1) } : e;
@@ -24,11 +25,6 @@ export function moveLines(e, count, lines, before) {
   const L = new Set(lines), view = viewOf(e.order, count); if (L.has(before)) return e;
   const rest = view.filter(i => !L.has(i)), at = before === null ? rest.length : rest.indexOf(before), to = [...rest.slice(0, at), ...view.filter(i => L.has(i)), ...rest.slice(at)];
   return sameList(to, view) ? e : stepTo(e, { order: inOrder(to) });
-}
-/* What is cut out and side by side in this order: lists of sentences */
-export function runsIn(view, gone) {
-  const out = new Set(gone);
-  return view.reduce((L, i, k) => { if (!out.has(i)) return L; if (k && out.has(view[k - 1])) L.at(-1).push(i); else L.push([i]); return L }, []);
 }
 /* The order is kept short: [first, last] of what follows on each other as in the recording */
 export const packOrder = order => order && order.reduce((L, i) => { if (L.length && L.at(-1)[1] === i - 1) L.at(-1)[1] = i; else L.push([i, i]); return L }, []);
@@ -54,8 +50,8 @@ const sameWords = (marks, S) => { const now = editMarks(S); return now.filter((m
 /* Another file on the disk can have put anything there */
 export function saneEdits(x, S) {
   const count = S.length; if (Array.isArray(x?.marks) && !sameWords(x.marks, S)) return { gone: [], seconds: 0 };
-  const gone = Array.isArray(x?.gone) ? [...new Set(x.gone.filter(i => Number.isInteger(i) && i >= 0 && i < count))].sort((a, b) => a - b) : [];
-  const order = readOrder(x?.order, count); return { gone, seconds: Number.isFinite(x?.seconds) && x.seconds > 0 ? x.seconds : 0, ...order && { order } };
+  const [gone, mute] = [x?.gone, x?.mute].map(L => Array.isArray(L) ? [...new Set(L.filter(i => Number.isInteger(i) && i >= 0 && i < count))].sort((a, b) => a - b) : []);
+  const order = readOrder(x?.order, count); return { gone, seconds: Number.isFinite(x?.seconds) && x.seconds > 0 ? x.seconds : 0, ...mute.length && { mute }, ...order && { order } };
 }
 
 const STEP_AT = .005;
@@ -109,19 +105,35 @@ export function piecesOf(S, gone, length, loud, order = null) {
   return Array.from({ length: edges.length / 2 }, (_, i) => ({ start: Math.max(...edges.slice(0, 2 * i + 1)), end: edges[2 * i + 1] })).filter(p => p.end - p.start > 2 * FADE);
 }
 
-/* Where every piece lies in the recording (from, to) and in the result (at), in samples. Listening and exporting both go by this */
-export function plan(P, rate) {
+/* What is silent, in seconds of the recording. It begins and ends where a cut would */
+export function silentIn(S, gone, mute, length, loud, order = null) {
+  const out = new Set(gone), L = mute.filter(i => !out.has(i)); if (!L.length) return [];
+  const B = order && bordersOf(S, gone, length, loud); return (B ? L.map(i => B.get(i)) : cutRuns(L).map(r => stretch(S, r, length, loud))).map(([start, end]) => ({ start, end }));
+}
+/* Where every piece lies in the recording (from, to) and in the result (at), in samples. silent: the same places of the recording that make no sound. Those that nearly touch are one, or a click would be heard between them. Listening and exporting both go by this */
+export function plan(P, rate, M = []) {
   const fade = Math.round(FADE * rate);
   const parts = P.reduce((L, p) => { const from = Math.round(p.start * rate), to = Math.round(p.end * rate), z = L.at(-1); return [...L, { from, to, at: z ? z.at + z.to - z.from - fade : 0, ...p.of && { of: p.of } }] }, []), z = parts.at(-1);
-  return { parts, rate, fade, frames: z ? z.at + z.to - z.from : 0 };
+  const silent = M.map(m => ({ from: Math.round(m.start * rate), to: Math.round(m.end * rate) })).sort((a, b) => a.from - b.from).reduce((L, m) => { const z = L.at(-1); return z && m.from - z.to <= 2 * fade ? [...L.slice(0, -1), { from: z.from, to: Math.max(z.to, m.to) }] : [...L, m] }, []);
+  return { parts, rate, fade, silent, frames: z ? z.at + z.to - z.from : 0 };
 }
+/* How loud the recording is played at sample x, 0 to 1: it fades out before what is silent, and in after it */
+const levelIn = (m, x, fade) => Math.min(1, Math.max(0, m.from - x, x - m.to) / fade);
+export const levelAt = (p, x) => p.silent.reduce((v, m) => Math.min(v, levelIn(m, x, p.fade)), 1);
+/* The same as corners, [sample, level], with straight lines between them */
+export const levelTurns = p => p.silent.flatMap(m => [[m.from - p.fade, 1], [m.from, 0], [m.to, 0], [m.to + p.fade, 1]]);
 /* A place that was cut out counts as where the next piece of the recording begins */
 export function destOf(p, t) { const s = t * p.rate, x = p.parts.find(k => s >= k.from && s < k.to) ?? p.parts.reduce((z, k) => k.from > s && !(z?.from <= k.from) ? k : z, undefined); return (x ? x.at + Math.max(0, s - x.from) : p.frames) / p.rate }
 export function sourceOf(p, t) { const s = t * p.rate, x = p.parts.findLast(k => s >= k.at) ?? p.parts[0]; return x ? Math.min(x.to, x.from + s - x.at) / p.rate : 0 }
 /* Where a sentence begins and ends in the result. Its time can be a little before the piece it is in begins, and beside it there may be another sentence now */
 const partOf = (p, i) => p.parts.find(k => k.of && k.of[0] <= i && i <= k.of[1]);
 const destIn = (p, i, t) => { const k = partOf(p, i); return k ? (k.at + Math.max(0, Math.min(k.to - k.from, t * p.rate - k.from))) / p.rate : destOf(p, t) };
-export const destLine = (p, S, i) => destIn(p, i, S[i].start);
+export const destLine = (p, S, i) => destIn(p, i, S[i].start), destEnd = (p, S, i) => destIn(p, i, S[i].end);
+/* What is played for a sentence that is muted: [first, last] sentence, from so many before the silence to so many after it, last null for the end of the sound. Only what is heard counts, and when there are fewer, it is as many as there are. view: the sentences that are not deleted, in their order */
+export function aroundMuted(view, mute, i, before, after) {
+  const quiet = new Set(mute), at = view.indexOf(i); let a = at, b = at; while (quiet.has(view[a - 1])) a--; while (quiet.has(view[b + 1])) b++;
+  const heard = L => L.filter(k => !quiet.has(k)), was = heard(view.slice(0, a)), next = heard(view.slice(b + 1)); return [was.at(-before) ?? was[0] ?? view[a], after === Infinity ? null : next[after - 1] ?? next.at(-1) ?? view[b]];
+}
 /* The sentence that is heard at a place in the result, -1 for none */
 export function lineAt(p, S, gone, t) {
   const at = sourceOf(p, t) + .05, k = p.parts.findLast(k => t * p.rate >= k.at) ?? p.parts[0], out = new Set(gone);
@@ -133,21 +145,11 @@ export const joints = p => p.parts.slice(1).map(k => (k.at + p.fade / 2) / p.rat
 export function render(C, p, from, to) {
   const n = C.length, sum = new Float32Array((to - from) * n);
   p.parts.forEach((k, j) => {
-    const long = k.to - k.from, a = Math.max(from, k.at), b = Math.min(to, k.at + long), first = j === 0, last = j === p.parts.length - 1;
+    const long = k.to - k.from, a = Math.max(from, k.at), b = Math.min(to, k.at + long), first = j === 0, last = j === p.parts.length - 1, M = p.silent; let m = M.findIndex(s => s.to + p.fade > k.from + a - k.at); if (m < 0) m = M.length;
     for (let i = a; i < b; i++) {
-      const x = i - k.at, up = first ? 1 : Math.min(1, (x + 1) / (p.fade + 1)), down = last ? 1 : Math.min(1, (long - x) / (p.fade + 1));
-      for (let c = 0; c < n; c++) sum[(i - from) * n + c] += (C[c][k.from + x] ?? 0) * up * down;
+      const x = i - k.at, at = k.from + x; while (m < M.length && at >= M[m].to + p.fade) m++; const level = m < M.length ? levelIn(M[m], at, p.fade) : 1, up = first ? 1 : Math.min(1, (x + 1) / (p.fade + 1)), down = last ? 1 : Math.min(1, (long - x) / (p.fade + 1));
+      for (let c = 0; c < n; c++) sum[(i - from) * n + c] += (C[c][at] ?? 0) * up * down * level;
     }
   });
   return Int16Array.from(sum, v => Math.max(-1, Math.min(1, v)) * 32767);
-}
-
-/* What to listen to, to check the cut that sentence i is in, or the join before it when it was moved there: in the result, from the sentence before to the end of the one after. Further when these are very short, but never more than MOST seconds on a side. before and after are the two that meet now */
-const LEAST = .8, MOST = 6;
-export function aroundCut(S, gone, p, i, order = null) {
-  const view = viewOf(order, S.length), out = new Set(gone), run = runsIn(view, gone).find(r => r.includes(i)), at = view.indexOf(run ? run[0] : i), kept = L => L.filter(k => !out.has(k)), before = kept(view.slice(0, at)).reverse(), after = kept(view.slice(at));
-  if (!before.length && !after.length) return null;
-  const starts = k => destLine(p, S, k), ends = k => destIn(p, k, S[k].end), end = p.frames / p.rate, join = !order ? destOf(p, (S[run[0]].start + S[run.at(-1)].end) / 2) : after.length ? starts(after[0]) : end;
-  const first = before.find(k => join - starts(k) >= LEAST) ?? before.at(-1), last = after.find(k => ends(k) - join >= LEAST) ?? after.at(-1);
-  return { before: before[0], after: after[0], from: first === undefined ? join : Math.max(starts(first), join - MOST), to: last === undefined ? end : Math.min(ends(last), join + MOST) };
 }

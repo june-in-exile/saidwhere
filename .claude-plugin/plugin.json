@@ -1,7 +1,7 @@
 {
   "name": "saidwhere",
-  "version": "1.0.22",
-  "description": "/saidwhere:saidwhere turns a meeting transcript into a summary page where every point links back to the sentence it came from, so the summary can be checked in seconds.",
+  "version": "1.0.23",
+  "description": "/saidwhere:saidwhere turns the transcript of a meeting, podcast, lesson or other recording into a summary page where every point links back to the sentence it came from, so the summary can be checked in seconds.",
   "author": {
     "name": "june-in-exile",
     "url": "https://github.com/june-in-exile"
