@@ -58,7 +58,7 @@ function paintMic() {
   show('record', mode === 'idle' && !ask || mode === 'file' || mode === 'shut'); $('record').disabled = mode !== 'idle' || !RECORDS || !!job;
   show('rback', ask); show('ralone', ask); $('rback').disabled = $('ralone').disabled = !!job; show('meter', runs()); show('rcancel', mic.state === 'requesting'); show('rpause', mic.state === 'recording'); show('rresume', mic.state === 'paused'); show('rstop', mic.state === 'recording' || mic.state === 'paused');
   show('rbox', mode === 'done' || mode === 'used'); show('ruse', mode === 'done' || mode === 'used' && !text); show('rdiscard', mode === 'done' || mode === 'used'); show('rsave', mode === 'done' || mode === 'used'); show('new2', text && (mode === 'used' || mode === 'shut')); show('live', runs());
-  const said = micWhy || (mode === 'used' ? own.title ?? own.name : !RECORDS ? 'This browser can’t record here. Add a file instead.' : mode === 'file' ? 'Remove the recording you added to record a new one' : mode === 'shut' ? 'Start a new meeting to record' : mic.state === 'requesting' ? mic.asks === 'screen' ? 'Waiting for the computer’s sound' : 'Waiting for the microphone' : { recording: 'Recording', paused: 'Paused' }[mic.state] ?? (mode === 'done' ? `Recorded ${tapeLine(shown)}` : ''));
+  const said = micWhy || (mode === 'used' ? own.title ?? own.name : !RECORDS ? 'This browser can’t record here. Add a file instead.' : mode === 'file' ? 'Remove the recording you added to record a new one' : mode === 'shut' ? 'Start a new one to record' : mic.state === 'requesting' ? mic.asks === 'screen' ? 'Waiting for the computer’s sound' : 'Waiting for the microphone' : { recording: 'Recording', paused: 'Paused' }[mic.state] ?? (mode === 'done' ? `Recorded ${tapeLine(shown)}` : ''));
   if ($('rstat').textContent !== said) $('rstat').textContent = said; $('rstat').classList.toggle('bad', !!micWhy && (mode === 'idle' && !ask || !!mic.lost && live()));
   micHint(); listTapes(); settleSound();
 }
@@ -178,7 +178,7 @@ async function writeAdded(f, id, group) {
 }
 /* from: what is left of it in a record that had no room for the text */
 const madeFrom = m => m.heard ? sha1(JSON.stringify(m.heard)) : typeof m.from === 'string' ? m.from : textId(m.text);
-const ELSEWHERE = 'A recording that is in use in another tab is still there. Discard it in that tab.';
+const ELSEWHERE = 'A recording that is in use in another tab is still there. Delete it in that tab.';
 /* Is the recording of this transcript in use in another tab? */
 async function heldOf(id) { const held = new Set((await navigator.locks.query()).held.map(l => l.name)); return (await shelf.list()).some(t => isFrom(t, id) && !holds.has(t.id) && held.has(LOCK + t.id)) }
 /* What the other meetings were made from. but: the id of one that is about to be deleted */
@@ -189,7 +189,7 @@ function sureWith(m, goes, next) {
   const id = madeFrom(m), elsewhere = () => { if (shelf && id && !needed(m).has(id)) heldOf(id).then(held => { if (held) tell('knote', ELSEWHERE, 'warn') }, () => { }) }; elsewhere();
   if (!goes.length) return;
   const one = goes.length === 1, [t] = goes, [its, them] = one ? ['its recording', 'it'] : ['its recordings', 'them'], ids = goes.map(t => t.id);
-  sure(`Delete ${its} too?`, `The meeting is deleted. ${one ? `Its recording, ${tapeLabel(t)}, stays` : `Its ${goes.length} recordings stay`} under Recordings ${t.kept ? `until ${until(t)}` : 'until you close this tab'} if you keep ${them}. Deleting ${them} can’t be undone.`, one ? 'Delete Recording' : 'Delete Recordings', next, () => { for (const t of tapes.filter(t => ids.includes(t.id))) dropTape(t); listMeetings(); next(); elsewhere() }, one ? 'Keep Recording' : 'Keep Recordings');
+  sure(`Delete ${its} too?`, `The transcript is deleted. ${one ? `Its recording, ${tapeLabel(t)}, stays` : `Its ${goes.length} recordings stay`} under Recordings ${t.kept ? `until ${until(t)}` : 'until you close this tab'} if you keep ${them}. Deleting ${them} can’t be undone.`, one ? 'Delete Recording' : 'Delete Recordings', next, () => { for (const t of tapes.filter(t => ids.includes(t.id))) dropTape(t); listMeetings(); next(); elsewhere() }, one ? 'Keep Recording' : 'Keep Recordings');
 }
 async function dropAll() {
   await lookUp(); for (const t of tapes) dropTape(t); listKept(); await writing;
@@ -210,7 +210,7 @@ function listTapes() {
 function asideRow({ id, transcripts }) {
   const again = !!transcripts?.length, [use, get, rid] = ['use', 'get', 'rid'].map(c => el('button', undefined, c)), row = () => tapes.find(t => t.id === id), press = f => () => { const t = row(); if (t) f(t) };
   const draw = (t, writes) => {
-    const name = `the recording ${tapeLabel(t)}`, verb = again ? 'Use for Playback' : 'Use'; glyph(use, again ? 'play' : 'use', verb, `${verb}: ${name}`); glyph(get, 'get', 'Download', `Download ${name}`); glyph(rid, 'bin', 'Discard', `Discard ${name}`);
+    const name = `the recording ${tapeLabel(t)}`, verb = again ? 'Use for Playback' : 'Use'; glyph(use, again ? 'play' : 'use', verb, `${verb}: ${name}`); glyph(get, 'get', 'Download', `Download ${name}`); glyph(rid, 'bin', 'Delete', `Delete ${name}`);
     return [again ? 'Recording' : t.added ? 'No transcript yet' : 'Unsaved recording', (writes || t.title) && tapeLine(t), keptFor(t)];
   };
   /* What has a transcript is listened to beside it, with the button that is there already */
@@ -226,7 +226,7 @@ function tapeRow(id, list, draw, buttons) {
   const paint = writes => { const t = row(); if (!t) return; b.textContent = tapeName(t); small.textContent = draw(t, writes).filter(Boolean).join(' · ') };
   li.dataset.id = id; b.tabIndex = 0; b.setAttribute('role', 'button'); text.append(nameRow({ at: b, label: 'Recording name', now: () => { const t = row(); return t && { value: t.title ?? '', hint: tapeLine(t) } }, draw: paint, save: s => nameTape(id, s, list) }), small); li.append(text, ...buttons); return li;
 }
-/* Under Histories: every recording, which can be given a name */
+/* Under History: every recording, which can be given a name */
 const tapeSize = t => { const n = t.bytes ?? t.file?.size ?? 0; return n < 1e6 ? `${Math.ceil(n / 1000)} kB` : `${(n / 1e6).toFixed(1)} MB` };
 const keptKey = () => JSON.stringify(tapes.map(t => [t.id, !!t.transcripts?.length, t.kept, tapeSize(t), t.title, t.expiresAt]));
 function listKept() {
@@ -276,13 +276,13 @@ function dropTape(t) {
   if (shelf) { gone.add(t.id); writing = writing.then(async () => { if (await claim(t.id)) { await shelf.drop(t.id); letGo(t.id) } else { gone.delete(t.id); setTimeout(failed, 0, TAKEN) } }).catch(() => { if (!t.kept) return; gone.delete(t.id); letGo(t.id); setTimeout(failed, 0, 'This recording could not be deleted. Try again.') }) }
   ready(); const at = document.activeElement; if (!$('meets').open && (!at || at === document.body || !at.offsetHeight)) ['record', 'new2', 'new', 'mind'].map($).find(b => !b.disabled && b.offsetHeight)?.focus();
 }
-const discard = (t, back) => sureTape(t, 'Discard', back, () => { dropTape(tapes.find(x => x.id === t.id)); tell('anote', 'Recording discarded.') });
+const discard = (t, back) => sureTape(t, 'Delete', back, () => { dropTape(tapes.find(x => x.id === t.id)); tell('anote', 'Recording deleted.') });
 /* The browser asks what to share only for an online meeting. It allows that right after a press, and the one in the window counts */
 const begin = computer => { micWhy = failing = ''; mic.start(computer) };
 $('record').onclick = () => { if (!SHARES) { begin(false); return } alonePress(); $('kind').showModal(); $('kroom').focus() };
 for (const [id, computer] of [['kroom', false], ['kcall', true]]) $(id).onclick = () => { alonePress(); $('kind').close(); begin(computer) };
 $('rback').onclick = () => begin(true); $('ralone').onclick = () => begin(false); $('rcancel').onclick = () => mic.stop();
-/* Another button comes to the place of each of these. After Stop it can be Discard */
+/* Another button comes to the place of each of these. After Stop it can be Delete */
 for (const [id, f] of [['rstop', 'stop'], ['rpause', 'pause'], ['rresume', 'resume']]) $(id).onclick = () => { alonePress(); mic[f]() };
 $('ruse').onclick = () => { alonePress(); if (shown) useTape(shown); else hear() }; $('rsave').onclick = () => saveTape(shown ?? usedTape()); $('rdiscard').onclick = () => discard(shown ?? usedTape(), () => $('rdiscard'));
 $('live').onclick = () => { unfold('record'); $('mic').scrollIntoView({ block: 'center' }); $(mic.state === 'paused' ? 'rresume' : 'rstop').focus({ preventScroll: true }) };

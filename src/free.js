@@ -9,11 +9,11 @@ export const FREE_WHY = Object.freeze({
   address_used_up: 'No free uses left today. Try again tomorrow, or use your own API key.',
   day_used_up: 'No free uses left today. Try again tomorrow, or use your own API key.',
   queue_full: 'The free option is busy right now. Try again in a few minutes, or use your own API key.',
-  too_long: 'This meeting is too long for the free option. Use your own API key instead.',
-  bad_input: 'The free option couldn’t read this meeting. Try your own API key instead.',
-  could_not_process: 'We couldn’t process this meeting. Try your own API key instead.',
+  too_long: 'This is too long for the free option. Use your own API key instead.',
+  bad_input: 'The free option couldn’t read this. Try your own API key instead.',
+  could_not_process: 'We couldn’t process this. Try your own API key instead.',
   unavailable: 'The free option isn’t available right now. Try again later, or use your own API key.',
-  lost: 'The connection was lost, but your meeting may still be processing. Try again to pick up where you left off.',
+  lost: 'The connection was lost, but the work may still be going on. Try again to pick up where you left off.',
 });
 export class FreeError extends TraceError { constructor(code) { const c = Object.hasOwn(FREE_WHY, code) ? code : 'unavailable'; super(FREE_WHY[c]); this.code = c } }
 

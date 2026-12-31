@@ -46,7 +46,7 @@ function intakeCut(f) {
   const odd = !!BOX.transcript.value.trim(); $('cmake').hidden = !f; $('cone').parentElement.classList.toggle('main', !f); $('cfile').textContent = f ? f.name : '';
   tell('cnote', ''); $('cwhy').textContent = f ? 'It has no transcript yet. Speech to Text makes one, and then you can cut.' : odd ? 'The transcript you have now has no times, so it can’t be used to cut. Choose a recording to have one made.' : `Choose a recording to start. Speech to Text makes its transcript, and that is where you cut.${shelf ? ` The recording is kept in this browser for ${some(keepDays(), 'day')}.` : ''}`;
 }
-/* The next recording. What is here goes to Histories. When it can't be kept, that is said first */
+/* The next recording. What is here goes to History. When it can't be kept, that is said first */
 function freshCut() {
   if (!cutRisky && !stash()) { cutRisky = true; tell('cnote', loss(), 'warn'); return false }
   clear(); return true;
@@ -58,7 +58,7 @@ function takeCut(f) {
 }
 async function dropOnCut(files) {
   const L = await Promise.all(files.map(async f => [await sort(f), f])), of = (...k) => L.find(([x]) => k.includes(x))?.[1], f = of('recording'), t = of('sure', 'transcript'); if (!cutScreen) return;
-  if (t && !cutting && !BOX.transcript.value.trim() && !have.recording) await load('transcript', t); else if (!f) { tell('cnote', cutting ? 'Drop a recording here. For another transcript, press New Recording first.' : 'Drop a recording here, or a transcript with times.', true); return }
+  if (t && !cutting && !BOX.transcript.value.trim() && !have.recording) await load('transcript', t); else if (!f) { tell('cnote', cutting ? 'Drop a recording here. For another transcript, press Start a New One first.' : 'Drop a recording here, or a transcript with times.', true); return }
   if (f) takeCut(f);
 }
 
