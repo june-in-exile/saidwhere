@@ -1,0 +1,74 @@
+[
+ {
+  "speaker": "me",
+  "start_ms": 125,
+  "end_ms": 2625,
+  "text": "The harbour closes at six in winter"
+ },
+ {
+  "speaker": "them",
+  "start_ms": 625,
+  "end_ms": 3125,
+  "text": "the harbour closes at six in the winter"
+ },
+ {
+  "speaker": "me",
+  "start_ms": 5125,
+  "end_ms": 7625,
+  "text": "Tickets are sold on board only"
+ },
+ {
+  "speaker": "them",
+  "start_ms": 5625,
+  "end_ms": 8125,
+  "text": "tickets are sold only on board"
+ },
+ {
+  "speaker": "me",
+  "start_ms": 10125,
+  "end_ms": 12625,
+  "text": "Dogs travel for free on weekdays"
+ },
+ {
+  "speaker": "them",
+  "start_ms": 10625,
+  "end_ms": 13125,
+  "text": "dogs travel free on the weekdays"
+ },
+ {
+  "speaker": "me",
+  "start_ms": 15125,
+  "end_ms": 17625,
+  "text": "ok"
+ },
+ {
+  "speaker": "them",
+  "start_ms": 15625,
+  "end_ms": 18125,
+  "text": "ok"
+ },
+ {
+  "speaker": "me",
+  "start_ms": 20125,
+  "end_ms": 22625,
+  "text": "The last boat is often full"
+ },
+ {
+  "speaker": "them",
+  "start_ms": 20625,
+  "end_ms": 23125,
+  "text": "we were late once and the last boat left"
+ },
+ {
+  "speaker": "me",
+  "start_ms": 25125,
+  "end_ms": 27625,
+  "text": "Bring something warm to wear"
+ },
+ {
+  "speaker": "them",
+  "start_ms": 25625,
+  "end_ms": 28125,
+  "text": "and an umbrella"
+ }
+]

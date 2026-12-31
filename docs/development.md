@@ -17,7 +17,7 @@ npm test
 - `src/brand.js` holds the name and the default colors, `src/logo.svg` the logo.
 - `template/template.html` is the base of the viewer. The build stops if something `src/viewer.js` changes is no longer in it.
 
-Two further tests are optional:
+Three further tests are optional:
 
 ```bash
 # Compare with the skill's Python scripts instead of their saved results (needs python3; CI runs this)
@@ -25,7 +25,14 @@ SAIDWHERE_SKILL=1 npm test
 
 # The whole flow in a real Chrome
 PLAYWRIGHT=/path/to/node_modules/playwright-core npm run test:browser
+
+# Whether the tests notice mistakes: puts one small mistake after another into src/ and lists those that no test noticed.
+# All of it takes about nine minutes. A file or some of its lines are faster
+npm run test:mutation
+npm run test:mutation -- src/core.js:300-420
 ```
+
+A mistake that nobody noticed is a question, not always a gap: some change nothing that anyone could see. Only the files that `npm test` runs are looked at. What the page does, in `src/*-page.js` and `src/app.js`, is tested in Chrome.
 
 ## The skill
 

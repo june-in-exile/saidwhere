@@ -1,0 +1,42 @@
+{
+ "segments": {
+  "timed": true,
+  "end": 12,
+  "dual": false,
+  "estimated": [],
+  "segments": [
+   {
+    "id": 1,
+    "who": "Ann",
+    "t": 1,
+    "play": 1,
+    "approx": false,
+    "turn": 0,
+    "text": "The kiln is hot.",
+    "twin": null
+   },
+   {
+    "id": 2,
+    "who": "It is",
+    "t": 5,
+    "play": 5.5,
+    "approx": false,
+    "turn": 1,
+    "text": "very hot.",
+    "twin": null
+   },
+   {
+    "id": 3,
+    "who": "?",
+    "t": 9,
+    "play": 9.25,
+    "approx": false,
+    "turn": 2,
+    "text": "Careful now",
+    "twin": null
+   }
+  ]
+ },
+ "numbered": "1|0:01 Ann: The kiln is hot.\n2|0:05 It is: very hot.\n3|0:09 ?: Careful now\n",
+ "data": "{\"title\":\"Kiln\",\"when\":\"2026-01-05 09:30\",\"made\":false,\"people\":\"Ann, It is\",\"key\":\"trace-f01100f7abf7\",\"timed\":true,\"end\":12,\"est\":[],\"names\":true,\"seg\":[[1,1,0,\"Ann\",\"The kiln is hot.\",null,1,1.0],[2,5,0,\"It is\",\"very hot.\",null,0,5.5],[3,9,0,\"?\",\"Careful now\",null,1,9.25]],\"top\":[{\"topic\":\"A\",\"claims\":[{\"id\":\"0a86f702\",\"x\":\"Point 1\",\"c\":[[1,\"kiln\"]]},{\"id\":\"c5d124f0\",\"x\":\"Point 2\",\"c\":[[3,\"Careful now\"]]}]}],\"nq\":2,\"blk\":false}"
+}

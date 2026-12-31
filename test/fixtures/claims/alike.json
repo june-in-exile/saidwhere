@@ -1,0 +1,16 @@
+[
+ {
+  "topic": "A",
+  "claims": [
+   {
+    "text": "Point 1",
+    "cites": [
+     [
+      3,
+      "three pages"
+     ]
+    ]
+   }
+  ]
+ }
+]

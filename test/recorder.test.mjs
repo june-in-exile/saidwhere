@@ -1,21 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addedTape, fileOf, sameFile, format, nameOf, recorder, sharesSound, tapeLabel, tapeLine, tapeName, tidyName, withDuration } from '../src/recorder.js';
+import { addedTape, fileOf, sameFile, format, mixed, nameOf, recorder, sharesSound, tapeLabel, tapeLine, tapeName, tidyName, withDuration } from '../src/recorder.js';
 
 const tick = () => new Promise(r => setImmediate(r));
 /* A microphone and a recorder that do what the test says */
-function studio({ refuse, late, screen, types = ['audio/mp4;codecs=mp4a.40.2'] } = {}) {
+function studio({ refuse, late, screen, blend, broken, types = ['audio/mp4;codecs=mp4a.40.2'] } = {}) {
   let time = 0; const said = [], kept = [], tracks = [], recs = [], shared = [], mixes = [], asked = [];
   const track = () => { const t = { readyState: 'live', stop() { t.readyState = 'ended' } }; tracks.push(t); return t };
   class Recorder {
     static isTypeSupported = t => types.includes(t);
-    constructor(stream, o) { Object.assign(this, { stream, o, state: 'inactive' }); recs.push(this) }
+    constructor(stream, o) { if (broken) throw new Error('no'); Object.assign(this, { stream, o, state: 'inactive' }); recs.push(this) }
     start() { this.state = 'recording' } pause() { this.state = 'paused' } resume() { this.state = 'recording' }
     give(x) { this.ondataavailable({ data: new Blob([x]) }) } stop() { if (this.state === 'inactive') return; this.state = 'inactive'; queueMicrotask(() => { this.give('end'); this.onstop() }) }
   }
   /* screen: how many tracks of sound and picture are shared, or what is thrown */
   const getDisplayMedia = async o => { asked.push('screen', o); if (screen instanceof Error) throw screen; const [a, v] = (screen ?? [1, 1]).map(n => Array.from({ length: n }, () => { const t = track(); tracks.pop(); shared.push(t); return t })); return { getTracks: () => [...a, ...v], getAudioTracks: () => a } };
-  const mix = async streams => { const m = { streams, stream: { mixed: true }, open: true, close() { m.open = false } }; mixes.push(m); return m };
+  const mix = async streams => { const m = { streams, stream: { mixed: true }, open: true, close() { m.open = false } }; mixes.push(m); if (blend) await blend(m); return m };
   const media = { getDisplayMedia, getUserMedia: async () => { asked.push('mic'); if (late) await late; if (refuse) throw Object.assign(new Error('no'), { name: refuse }); const l = [track()]; return { getTracks: () => l, getAudioTracks: () => l } } };
   const r = recorder({ media, Recorder, now: () => time, date: () => new Date(2026, 11, 26, 14, 2, 3), on: (state, more) => said.push([state, more]), keep: (...a) => kept.push(a), mix });
   return { r, said, kept, tracks, recs, shared, mixes, asked, pass: ms => { time += ms }, states: () => said.map(s => s[0]) };
@@ -103,4 +103,56 @@ test('a recording that was added is known by its file and comes back as it was',
   const f = new File([new Uint8Array([1, 2, 3])], 'Weekly talk.v2.mp3', { type: 'audio/mpeg', lastModified: 5 }), t = addedTape(f, { now: 1000, length: 90, id: 'x' });
   assert.deepEqual([t.id, t.title, t.length, t.bytes, t.startedAt, t.added], ['1000-x', 'Weekly talk.v2', 90000, 3, 1000, true]); assert.equal(addedTape(f, { now: 1, length: NaN, id: 'x' }).length, 0); assert.equal(sameFile(t, f), true); assert.equal(sameFile({ ...t, modified: 6 }, f), false); assert.equal(sameFile({ ...t, added: undefined }, f), false);
   const g = await fileOf(t, [new Uint8Array([1, 2]).buffer, new Uint8Array([3]).buffer]); assert.deepEqual([g.name, g.type, g.lastModified, g.size], [f.name, f.type, 5, 3]); assert.doesNotMatch(tapeLine({ startedAt: 0, length: 0 }), /sec|min|NaN/);
+});
+
+test('a WebM recording has its length once, however the browser left the place for it', () => {
+  const head = '1a45dfa3 84 42868101 18538067 01ffffffffffffff', cluster = '1f43b675 ff aabb', bare = s => s.replace(/\s/g, ''), of = (s, ms) => Buffer.from(withDuration(hex(s), ms)).toString('hex'), single = x => { const b = Buffer.alloc(4); b.writeFloatBE(x); return b.toString('hex') };
+  /* A place of eight bytes, of four, and a scale of a tenth of a millisecond. Only the number changes */
+  assert.equal(of(`${head} 1549a966 92 2ad7b1 83 0f4240 4489 88 ${float(1)} ${cluster}`, 2000), bare(`${head} 1549a966 92 2ad7b1 83 0f4240 4489 88 ${float(2000)} ${cluster}`)); assert.equal(of(`${head} 1549a966 8e 4489 84 ${single(1)} 2ad7b1 83 0f4240 ${cluster}`, 2000), bare(`${head} 1549a966 8e 4489 84 ${single(2000)} 2ad7b1 83 0f4240 ${cluster}`));
+  assert.equal(of(`${head} 1549a966 87 2ad7b1 83 0186a0 ${cluster}`, 5), bare(`${head} 1549a966 0100000000000012 2ad7b1 83 0186a0 4489 88 ${float(50)} ${cluster}`)); assert.equal(of(`${head} 1549a966 84 4d808141 ${cluster}`, 5), bare(`${head} 1549a966 010000000000000f 4d808141 4489 88 ${float(5)} ${cluster}`), 'without a scale it is milliseconds');
+  /* Something of two bytes in size comes before, and a size written in two bytes */
+  assert.equal(of(`${head} ec 4003 000000 1549a966 4007 2ad7b1 83 0f4240 ${cluster}`, 7), bare(`${head} ec 4003 000000 1549a966 0100000000000012 2ad7b1 83 0f4240 4489 88 ${float(7)} ${cluster}`));
+  /* Cut off in the middle, or not about this recording */
+  for (const x of [`${head} 1549a966 87 2ad7b1`, `${head} 1549a966 ff 2ad7b1 83 0f4240`, `${head} ec 83 000000`, `${head} ec ff 1549a966 87 2ad7b1 83 0f4240`, `${head} 1f43b675 81 00 1549a966 87 2ad7b1 83 0f4240`, `${head} 00`, `${head} 1549a966`, '1a45dfa3 ff 18538067 01ffffffffffffff']) assert.equal(of(x, 5), bare(x), x);
+});
+test('the file of a WebM recording has its length, and all of its sound', async () => {
+  const bytes = hex(`1a45dfa3 84 42868101 18538067 01ffffffffffffff 1549a966 87 2ad7b1 83 0f4240 1f43b675 ff ${'ab'.repeat(9000)}`), t = { name: 'a.webm', type: 'audio/webm', startedAt: 7, length: 61500 }, out = Buffer.from(await (await fileOf(t, [bytes.slice(0, 20), bytes.slice(20)])).arrayBuffer());
+  assert.equal(out.toString('hex'), Buffer.from(withDuration(bytes, 61500)).toString('hex')); assert.ok(out.length > bytes.length); const m = await fileOf({ ...t, type: 'audio/mp4' }, [bytes]); assert.deepEqual([m.size, m.type, m.lastModified], [bytes.length, 'audio/mp4', 7]);
+});
+test('the length in a list changes from seconds to minutes', () => { for (const [ms, x] of [[1, '0 sec'], [500, '1 sec'], [59400, '59 sec'], [59500, '1 min'], [89e3, '1 min'], [90e3, '2 min'], [3600e3, '60 min']]) assert.equal(tapeLine({ startedAt: 0, length: ms }).split(', ')[1], x, String(ms)); assert.equal(addedTape(new File([], 'a.mp3'), { now: 1, length: Infinity, id: 'x' }).length, 0); assert.equal(addedTape(new File([], 'a.mp3'), { now: 1, length: .5, id: 'x' }).length, 500) });
+test('a recording that is stopped after hours says when, with two digits', async () => { for (const [ms, x] of [[3599e3, '59:59'], [3600e3, '1:00:00'], [2 * 3600e3 + 5 * 60e3 + 9999, '2:05:09'], [9e3, '0:09']]) { const s = studio(); s.r.start(); await tick(); s.pass(ms); s.recs[0].give('a'); s.tracks[0].onended(); await tick(); await tick(); assert.ok(s.said.at(-1)[1].why.startsWith(`Recording stopped at ${x} (`), s.said.at(-1)[1].why) } });
+test('a microphone that went away unseen is noticed when the page looks', async () => {
+  const s = studio(); s.r.check(); s.r.start(); await tick(); s.recs[0].give('a'); s.r.check(); assert.equal(s.r.state, 'recording', 'it is still there'); s.tracks[0].readyState = 'ended'; s.r.check(); await tick(); await tick(); assert.equal(s.said.at(-1)[0], 'stopped'); assert.match(s.said.at(-1)[1].why, /microphone was interrupted/);
+});
+test('what is asked for is the voice alone, small, and what is shared as it sounds', async () => {
+  const seen = []; const s = studio(), r = recorder({ media: { getUserMedia: async o => { seen.push(o); throw new Error('x') } }, Recorder: class { }, now: () => 0, on: () => { } }); r.start(); await tick(); assert.deepEqual(seen, [{ audio: { channelCount: 1 } }]); assert.equal(r.asks, 'mic');
+  s.r.start(true); await tick(); const { video, controller, ...o } = s.asked[1]; assert.deepEqual(o, { audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, suppressLocalAudioPlayback: false }, systemAudio: 'include', windowAudio: 'system', selfBrowserSurface: 'exclude', surfaceSwitching: 'exclude', monitorTypeSurfaces: 'include' }); assert.equal(s.recs[0].o.audioBitsPerSecond, 32000);
+});
+test('when the two sounds can not be put together, or the recorder does not start, everything is let go', async () => {
+  const m = studio({ blend: () => { throw new Error('x') } }); m.r.start(true); await tick(); assert.deepEqual([m.r.state, m.said.at(-1)[0], m.said.at(-1)[1].alone], ['idle', 'idle', true]); assert.equal(m.recs.length, 0); assert.ok([...m.tracks, ...m.shared].every(t => t.readyState === 'ended'));
+  const b = studio({ broken: true }); b.r.start(true); await tick(); assert.deepEqual([b.r.state, b.said.at(-1)[0]], ['idle', 'idle']); assert.match(b.said.at(-1)[1].why, /can’t record/); assert.ok([...b.tracks, ...b.shared].every(t => t.readyState === 'ended')); assert.equal(b.mixes[0].open, false);
+});
+test('Cancel at any moment lets everything go, and what comes late changes nothing', async () => {
+  /* While the two sounds are put together */
+  let go; const m = studio({ blend: () => new Promise(r => { go = r }) }); m.r.start(true); await tick(); assert.equal(m.r.state, 'requesting'); m.r.stop(); const n = m.said.length; go(); await tick(); assert.equal(m.r.state, 'idle'); assert.equal(m.said.length, n); assert.equal(m.mixes[0].open, false); assert.equal(m.recs.length, 0); assert.ok([...m.tracks, ...m.shared].every(t => t.readyState === 'ended'));
+  /* While the browser asks what to share: allowed later, and refused later. A new recording that began meanwhile goes on */
+  for (const ok of [true, false]) {
+    const track = () => ({ readyState: 'live', stop() { this.readyState = 'ended' } }), a = track(), mic = track(); let end; const said = [], media = { getDisplayMedia: () => new Promise((y, no) => { end = () => ok ? y({ getTracks: () => [a], getAudioTracks: () => [a] }) : no(new Error('x')) }), getUserMedia: async () => ({ getTracks: () => [mic], getAudioTracks: () => [mic] }) };
+    const r = recorder({ media, Recorder: class { static isTypeSupported = () => true; state = 'recording'; start() { } }, now: () => 0, on: s => said.push(s) }); r.start(true); await tick(); r.stop(); r.start(); await tick(); assert.equal(r.state, 'recording'); end(); await tick(); assert.equal(r.state, 'recording'); assert.deepEqual(said, ['requesting', 'idle', 'requesting', 'recording']); assert.equal(mic.readyState, 'live'); if (ok) assert.equal(a.readyState, 'ended');
+  }
+  /* A microphone that is refused after Cancel */
+  let no; const w = studio({ refuse: 'NotFoundError', late: new Promise(r => { no = r }) }); w.r.start(); w.r.stop(); no(); await tick(); await tick(); assert.deepEqual(w.states(), ['requesting', 'idle']);
+});
+test('sharing that ends before the recording begins, or while it is being stopped', async () => {
+  const early = studio({ blend: () => { early.shared[0].readyState = 'ended' } }); early.r.start(true); await tick(); assert.equal(early.r.state, 'recording'); assert.match(early.said.at(-1)[1].why, /^The computer’s sound ended at 0:00\. /);
+  const late = studio(); late.r.start(true); await tick(); late.recs[0].give('a'); const ended = late.shared[0].onended; late.r.stop(); ended(); await tick(); await tick(); assert.equal(late.said.at(-1)[0], 'stopped'); assert.equal(late.said.at(-1)[1].why, '');
+  /* Both go: each is said once, with a blank between */
+  const both = studio(); both.r.start(true); await tick(); both.recs[0].give('a'); both.shared[0].onended(); both.tracks[0].onended(); await tick(); await tick(); assert.match(both.said.at(-1)[1].why, /is recorded\. Recording stopped at/);
+});
+test('Resume and Stop do nothing when there is nothing to resume or stop', async () => { const s = studio(); s.r.stop(); s.r.resume(); s.r.pause(); assert.deepEqual([s.r.state, s.said], ['idle', []]); s.r.start(); await tick(); s.pass(1000); s.r.resume(); s.pass(1000); assert.equal(s.r.time(), 2000); assert.deepEqual(s.states(), ['requesting', 'recording']) });
+test('several sounds become one with a single channel', async () => {
+  const was = [globalThis.AudioContext, globalThis.MediaStream], made = []; let awake = false, shut = 0;
+  globalThis.MediaStream = class { constructor(t) { this.t = t } }; globalThis.AudioContext = class { createMediaStreamDestination() { return this.d = { stream: 'one' } } createMediaStreamSource(s) { return { connect: d => made.push([s.t, d]) } } async resume() { await null; awake = true } async close() { shut++ } };
+  try { const m = await mixed([{ getAudioTracks: () => ['mic'] }, { getAudioTracks: () => ['tab'] }]); assert.equal(awake, true, 'it runs before it is recorded'); assert.equal(m.stream, 'one'); assert.deepEqual(made.map(x => x[0]), [['mic'], ['tab']]); assert.deepEqual([made[0][1].channelCount, made[0][1].channelCountMode, made[1][1]], [1, 'explicit', made[0][1]]); m.close(); assert.equal(shut, 1) }
+  finally { ['AudioContext', 'MediaStream'].forEach((k, i) => { if (was[i]) globalThis[k] = was[i]; else delete globalThis[k] }) }
 });

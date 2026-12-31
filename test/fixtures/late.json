@@ -1,0 +1,3 @@
+{
+ "content": "[{\"speaker\": \"Ann, Sales\", \"start_ms\": 9000, \"end_ms\": 9900, \"text\": \"The second van is ready.\"}, {\"speaker\": 7, \"start_ms\": 1000, \"end_ms\": 1900, \"text\": \"Two vans go north.\"}, {\"speaker\": \"Speaker 2\", \"start_ms\": 4000, \"end_ms\": 4900, \"text\": \"Who drives them?\"}, {\"speaker\": \"THEM\", \"start_ms\": 12000, \"text\": \"Nobody knows yet.\"}, {\"speaker\": \"Guest 12\", \"start_ms\": 15000, \"end_ms\": 15100, \"text\": \"I do.\"}, {\"speaker\": \"Bob；Cy\", \"start_ms\": 17000, \"end_ms\": 17100, \"text\": \"Then it is settled.\"}, {\"speaker\": \"participant\", \"start_ms\": 19000, \"end_ms\": 19100, \"text\": \"Good.\"}, {\"speaker\": \"Speakers’ corner\", \"start_ms\": 21000, \"end_ms\": 21100, \"text\": \"Bye.\"}]"
+}

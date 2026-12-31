@@ -1,0 +1,13 @@
+1
+00:01 --> 00:04
+Ann: The kiln is hot.
+
+2
+00:00:05.5 --> 00:00:07,25
+It is: very hot.
+
+3
+00:09.250 --> 00:12
+<i>Careful</i> <b>now</b>
+
+NOTE nothing here

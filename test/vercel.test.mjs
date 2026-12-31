@@ -44,3 +44,9 @@ test('the demo and the page for cutting audio have files of their own, so their 
   const { scripts } = JSON.parse(await (await import('node:fs/promises')).readFile(new URL('../package.json', import.meta.url), 'utf8'));
   for (const page of ['demo', 'cut']) assert.match(scripts.site, new RegExp(`cp index\\.html dist/${page}\\.html`));
 });
+
+test('the answers of the services are never kept, and what is served is what the site script made', async () => {
+  const c = await load('https://gateway.example/v1//', 'https://gpu.example/v1'), off = c.headers.filter(h => h.headers.some(x => x.key === 'x-vercel-enable-rewrite-caching' && x.value === '0')).map(h => h.source); assert.deepEqual(off, ['/v1/:path*', '/gpu/v1/:path*']); assert.equal(c.rewrites[0].destination, 'https://gateway.example/v1/models');
+  assert.equal(c.outputDirectory, 'dist'); assert.equal(c.cleanUrls, true, '/demo and /cut are demo.html and cut.html'); for (const s of ['npm test', 'npm run build', 'npm run site']) assert.ok(c.buildCommand.includes(s), s); assert.ok(c.buildCommand.length <= 256);
+});
+test('an address with something before or after it is refused', async () => { for (const v of ['x https://gateway.example/v1', 'https://gateway.example/a b/v1', 'https://gateway.example/?a=/v1']) await assert.rejects(load(v, 'https://gpu.example/v1'), /AI_GATEWAY_URL is set, but/, v) });

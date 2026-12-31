@@ -6,7 +6,7 @@ import { valid } from './schema.mjs';
 import { build } from '../build.mjs';
 import { LOOKS } from '../src/brand.js';
 import { sound, ticks, viewer } from '../src/viewer.js';
-import { EDITS, FILE, HEARD, LAST, TO_ANSWER, apart, asSubtitles, askAgain, carry, check, checkSegments, clock, covered, cuts, decode, deltas, endpoint, fillPrompt, lastStart, lastThought, numbered, onePoint, outline, page, passage, parseTranscript, promptBody, readAnswer, review, sha1, stranger, validWhen, wav } from '../src/core.js';
+import { EDITS, FILE, HEARD, LAST, TO_ANSWER, apart, asSubtitles, askAgain, carry, check, checkSegments, clock, covered, cuts, decode, deltas, docName, endpoint, fillPrompt, isClaims, lastStart, lastThought, numbered, onePoint, outline, page, passage, parseTranscript, promptBody, readAnswer, reason, renamed, review, sha1, stranger, validWhen, wav, wavHead } from '../src/core.js';
 
 const text = p => file(p).toString(), claims = JSON.parse(text('docs/claims.schema.json')), segments = JSON.parse(text('docs/segments.schema.json'));
 const J = parseTranscript('[00:01] Ann: Hello there.\n[00:05] Bob: Bye 😀 now.\n'), o = { title: 'T', when: '2026-01-05' };
@@ -97,6 +97,9 @@ test('kept changes come back only when they have the form the viewer gives them'
   const bad = '"><img src=x onerror=alert(1)>';
   for (const o of [{ id: bad }, { id: 7 }, { id: '' }, { x: {} }, { c: [[bad, 'q']] }, { c: [[3, 'q']] }, { c: [[1, {}]] }, { c: 'x' }, { alt: [[bad, 'q']] }, { alt0: [[bad, 'q']] }, { f: {} }, { f0: {} }, { l: bad }, { l: -1 }, { n: bad }, { st: bad }, { st: 1 }]) assert.equal(ok(point(o)), null, JSON.stringify(o));
   for (const o of [{ id: bad }, { topic: 1 }, { claims: {} }, { o: { c: point({ id: bad }), was: {} } }, { o: { c: point(), was: { a1: bad } } }]) assert.equal(ok(point(), o), null, JSON.stringify(o));
+  /* One good part doesn't vouch for the rest: script before or after a good id, and a bad one among good ones */
+  for (const id of ['a1' + bad, bad + 'a1', 'a1\n' + bad]) { assert.equal(ok(point({ id })), null, id); assert.equal(ok(point(), { id }), null, id) } for (const st of ['bold', 'xb', 'b"', 'biusb']) assert.equal(ok(point({ st })), null, st);
+  assert.equal(ok(point({ c: [[1, 'it'], [bad, 'q']] })), null); assert.equal(ok(null, { claims: [point(), point({ id: bad })] }), null); assert.equal(sound({ top: [...kept(point()).top, { id: bad }] }, has), null); assert.equal(ok(point(), { o: { c: point(), was: { a1: 1, b: bad } } }), null); assert.ok(ok(point({ l: 0, n: 0 })));
   for (const o of [null, 1, 'x', [], {}, { top: {} }, { top: [null] }]) assert.equal(sound(o, has), null, JSON.stringify(o));
 });
 test('kept ticks that have another form are left out', () => {
@@ -304,4 +307,101 @@ test('what was cut out of a recording moves along with the meetings, and does no
   const shelf = o => { const m = new Map(Object.entries(o)); return { get length() { return m.size }, key: i => [...m.keys()][i] ?? null, getItem: k => m.get(k) ?? null, setItem: (k, v) => { m.set(k, v) }, removeItem: k => { m.delete(k) }, all: () => Object.fromEntries(m) } };
   const from = shelf({ [EDITS + 'a']: '1', [EDITS + 'b']: '2' }), to = shelf({ [EDITS + 'b']: '3' }); assert.ok(carry(from, to)); assert.deepEqual([from.all(), to.all()], [{}, { [EDITS + 'b']: '3', [EDITS + 'a']: '1' }]);
   const old = '{"gone":[1],"at":5}', late = '{"gone":[2],"at":9}'; for (const [a, b] of [[old, late], [late, old]]) { const x = shelf({ [EDITS + 'c']: a }), y = shelf({ [EDITS + 'c']: b }); carry(x, y); assert.equal(y.getItem(EDITS + 'c'), late, 'the cuts changed last win'); assert.equal(x.getItem(EDITS + 'c'), null) }
+});
+
+/* The viewer keeps the reader's changes under this name. With another one they would all seem to be gone */
+test('the name under which changes are kept is the one the viewer uses', () => {
+  const code = /SIG=(\(s=>\{.*?\}\))\((JSON\.stringify\(D\.top.*?)\),DOC=KEY\+':doc:'\+SIG;/.exec(text('template/template.html')), viewers = D => D.key + ':doc:' + new Function('D', `return ${code[1]}(${code[2]})`)(D);
+  for (const l of CASES) if (l[1] !== 'failing') { const { data } = check(...load(l), l[2]); assert.equal(docName(data.key, data.top), viewers(data), l[0]) }
+  assert.equal(docName('k', []), 'k:doc:2.2914'); assert.equal(docName('k', [{ l: 1 }]), docName('k', [{}]), 'how deep a point lies makes no difference');
+});
+test('changes kept before line breaks were evened out are found again, and what the reader changed stays', () => {
+  const { transcript, storage } = JSON.parse(file('test/fixtures/kept-before.json')), J = parseTranscript(transcript), key = Object.keys(storage).find(k => k.includes(':doc:')), rec = JSON.parse(storage[Object.keys(storage).find(k => k.startsWith(FILE))]), C = readAnswer(rec.answer), opt = { title: '', key: rec.key }, { data } = review(J, C, opt);
+  const [from, to, right] = renamed(J, C, opt, data), { top } = JSON.parse(storage[key]); assert.equal(from, key); assert.equal(to, docName(data.key, data.top)); assert.notEqual(from, to);
+  /* The first point was flagged for the line break. The third was copied by the reader, so the page doesn't know it */
+  const [fruit, crates, own] = right(top)[0].claims; assert.deepEqual([fruit.c, 'f' in fruit, fruit.x, fruit.ti], [[[1, 'arrive on Monday']], false, 'Fruit comes', 0]); assert.deepEqual([crates, own], top[0].claims.slice(1));
+  const change = (i, o) => { const t = structuredClone(top); Object.assign(t[0].claims[i], o); return right(t)[0].claims[i] };
+  assert.equal(change(0, { f: 'Ask Ann.' }).f, 'Ask Ann.', 'a flag the reader wrote'); assert.deepEqual(change(1, { c: [] }).c, [], 'a source the reader took away'); assert.deepEqual(change(1, { c: [[1, 'arrive\non Monday']], alt: [[2, 'forty  crates']] }), { ...top[0].claims[1], c: [[1, 'arrive on Monday']], alt: [[2, 'forty crates']] });
+  /* Nothing differs without a line break in a quote */
+  const even = [{ topic: 'Plan', claims: [C[0].claims[1]] }]; assert.equal(renamed(J, even, opt, review(J, even, opt).data), null);
+});
+test('a page made without a time has the time it was made', () => {
+  const before = Date.now(), { data } = check(J, [{ topic: 'A', claims: [{ text: 'x', flag: 'f' }] }], { title: 'T' }), at = +new Date(data.when.replace(' ', 'T')); assert.match(data.when, /^\d{4}-\d\d-\d\d \d\d:\d\d$/); assert.ok(validWhen(data.when)); assert.ok(at > before - 61e3 && at <= Date.now(), data.when); assert.equal(data.made, true);
+  assert.equal(one({ text: 'x', flag: 'f' }).data.made, false); assert.match(said(one({ text: 'x', flag: 'f' }, { when: 'today' })), /must look like/);
+});
+test('the hours, minutes and years of a date have their limits', () => { for (const w of ['2026-01-05 23:59', '0001-01-01', '2026-12-31 00:00']) assert.ok(validWhen(w), w); for (const w of ['2026-01-05 09:60', '0000-01-01', ' 2026-01-05', '2026-01-05 ', '2026-13-01']) assert.ok(!validWhen(w), w) });
+test('a page is not made from a template that has no place for the title or the data', () => { const { data } = one({ text: 'x', flag: 'f' }); for (const t of ['__TITLE__', '/*DATA*/null']) assert.throws(() => page(t, data), /has no/) });
+
+test('bytes become text the way Python reads them', () => {
+  const b = (...l) => new Uint8Array(l.flatMap(x => typeof x === 'string' ? [...new TextEncoder().encode(x)] : [x])); assert.equal(decode(b(0xef, 0xbb, 0xbf, 'a\r\nb\rc\r\n\r\nd')), 'a\nb\nc\n\nd'); assert.equal(decode(b('x', 0xff, 'y')), 'x\ufffdy');
+});
+test('digits of every script are read as numbers', () => { for (const [a, b] of [['\u0660\u0661', '\u0662\u0663'], ['\u{1d7ce}\u{1d7cf}', '\u{1d7d0}\u{1d7d1}'], ['\u{1d7d8}\u{1d7d9}', '\u{1d7da}\u{1d7db}']]) assert.equal(parseTranscript(`[${a}:${b}] Ann: Hi`).segments[0].t, 83) });
+test('a time that can not be read is named', () => { for (const t of ['00:00:01,2,5', '00::05']) assert.throws(() => parseTranscript(`${t} --> 00:00:09,000\nHi\n`), e => /Could not read the time/.test(e.message) && e.message.includes(t), t) });
+test('a transcript in JSON may be wrapped in several ways', () => {
+  const L = [{ text: 'Hi', start_ms: 2000 }], s = JSON.stringify; for (const w of [L, { lines: L }, { content: L }, { result: { lines: L } }, { text: s(L) }, [{ type: 'text', text: s(L).slice(0, 9) }, { type: 'text' }, { type: 'text', text: s(L).slice(9) }]]) assert.deepEqual(parseTranscript(s(w)).segments.map(x => [x.t, x.text]), [[2, 'Hi']], s(w));
+  /* A line can have a type or a result of its own */
+  assert.equal(parseTranscript(s([{ type: 'text', text: '[1]', start_ms: 5000 }])).segments[0].text, '[1]');
+  for (const [w, re] of [[[{ type: 'text', text: 'x' }, 7], /Unrecognized JSON/], [[{ type: 'text', text: '[' }, { type: 'text', text: 1 }], /Unrecognized JSON/], [{ text: 'Hi', start_ms: 1 }, /Unrecognized JSON/], [[{ text: 5, start_ms: 1 }], /Line 1 .* “text” that is not text/], [[...L, { text: 'x', start_ms: 1, speaker: ['Ann'] }], /Line 2 .* “speaker” that is not text/]]) assert.throws(() => parseTranscript(s(w)), re, s(w));
+});
+test('a ready-made segments.json: every other thing that can be wrong with it, and what may be missing', () => {
+  const ok = JSON.parse(JSON.stringify(J)), bad = (f, re) => { const j = structuredClone(ok); const r = f(j) ?? j; assert.throws(() => checkSegments(r), re) };
+  bad(() => [], /no “segments”/); bad(() => ({ segments: {} }), /no “segments”/); bad(j => { j.timed = 'yes' }, /“timed”/); bad(j => { j.segments[1] = 'x' }, /sentence 2 is not an object/); bad(j => { delete j.segments[0].approx }, /sentence 1 .*“approx”/); bad(j => { j.segments[1].twin = '1' }, /sentence 2 .*“twin”/);
+  assert.equal(checkSegments(ok).timed, true); const { timed, ...old } = ok; assert.equal(checkSegments(old).timed, true, 'older ones always had times'); assert.equal(checkSegments({ ...ok, timed: false }).timed, false);
+});
+
+test('a message about the structure names the place', () => {
+  const x = { text: 'x', flag: 'f' }, says = (C, re) => assert.match(said(check(J, C, o)), re);
+  says({ conclusion: [x, 1] }, /^“conclusion”, item 2 must be/); says({ actions: [{ topic: 'A', claims: [x] }, {}] }, /^“actions”, topic 2 has no “claims”/); says({ summary: 1 }, /^“summary” must be a list of topics/); says({ actions: {} }, /^“actions” must be a list of topics/); says({ summary: [{ topic: 'A', b: 'a', claims: [x] }] }, /^“summary”, topic 1: “b”/);
+  says([{ topic: 'A', claims: [{ ...x, cites: [[1, 'Hello'], [1, 'a', 'b']] }] }], /item 1: source 2 must be/); says([{ topic: 'A', claims: [{ ...x, id: -1 }] }], /“id” may only/); assert.ok(one({ ...x, id: 1 }).ok); says({ conclusion: [x], other: [] }, /may only have the blocks/);
+});
+test('an answer is known by its form', () => {
+  for (const j of [[{ claims: [] }], [1, { claims: [] }], { conclusion: 1 }, { actions: 1 }, { summary: 1 }]) assert.equal(isClaims(j), true, JSON.stringify(j)); for (const j of [[], [1, 'claims'], [null], [{ topic: 'A' }], {}, { claims: [] }, null, 'summary', 3]) assert.equal(isClaims(j), false, JSON.stringify(j));
+});
+test('what to send again depends on what was wrong', () => {
+  const cut = askAgain('cut'), bad = askAgain('bad', 'A comma is missing.'); assert.match(cut, /^Your last answer was cut off[^]*use fewer and shorter quotes[^]*\n$/); assert.doesNotMatch(cut, /quotation mark/); assert.match(bad, /^I could not use your last answer\. A comma is missing\.\n\n[^]*every quotation mark[^]*\n$/); assert.doesNotMatch(bad, /cut off|shorter quotes/);
+});
+test('the prompt is what is below the first line of the file', () => { assert.equal(promptBody('About it\n\n---\n\nDo this.\n\n---\nAnd this. \n\n'), 'Do this.\n\n---\nAnd this.\n'); assert.throws(() => promptBody('Do this.'), /no --- line/) });
+test('the answer to a selected passage that breaks a rule is refused with the reason', () => { const P = passage(J, [[1, 'Hello there.']]); assert.throws(() => onePoint(P, '[{"topic":"","claims":[{"text":"x","cites":[[1]]}]}]'), e => e.kind === 'bad' && /source 1 must be/.test(e.message)) });
+
+test('a source is moved only when there is no doubt where it belongs', () => {
+  const J = parseTranscript('[00:01] Ann: ok so we go\n[00:05] Bob: we go on foot\n[00:09] Ann: by boat\n[00:13] Bob: we go\n[00:17] Ann: fine'), ask = (...cites) => review(J, [{ topic: 'A', claims: [{ text: 'p', cites }] }], o), at = r => { const [c] = r.data.top[0].claims; return [c.c, c.alt] };
+  assert.deepEqual(at(ask([1, 'boat'])), [[[3, 'boat']], undefined]); assert.deepEqual(at(ask([2, 'ok'])), [[], [[1, 'ok']]], 'two letters may be there by chance');
+  /* Taken once, also when it is given twice, but another excerpt of the same sentence is another source */
+  assert.deepEqual(at(ask([1, 'by boat'], [2, 'by boat'], [3, 'boat'], [1, 'by b']))[0], [[3, 'by boat'], [3, 'boat'], [3, 'by b']]);
+  /* In several sentences: the nearest is offered, of two the first */
+  assert.deepEqual(at(ask([5, 'we go']))[1], [[4, 'we go']]); assert.deepEqual(at(ask([3, 'we go']))[1], [[2, 'we go']]); assert.equal(ask([5, 'we go']).lost, 0);
+  assert.match(said(check(J, [{ topic: 'A', claims: [{ text: 'p', cites: [[5, 'we go']] }] }], o)), /sentence 5 does not contain "we go"; it is in sentence 1\n/); assert.equal(said(check(J, [{ topic: 'A', claims: [{ text: 'p', cites: [['5', 'fine']] }] }], o)).split('\n').length, 1);
+});
+test('points that are there several times each have a name of their own', () => { const c = { text: 'x', flag: 'f' }, { data } = review(J, [{ topic: 'A', claims: [c, c, c, { ...c, id: 'a' }, { ...c, id: 'a' }] }], o), k = sha1('x').slice(0, 8); assert.deepEqual(data.top[0].claims.map(c => c.id), [k, `${k}-2`, `${k}-3`, 'a', 'a-2']) });
+
+test('a transcription service: names, headers and hours', () => {
+  assert.equal(asSubtitles({ segments: [{ start: 3661.0406, end: 3600, text: 'Hi', speaker: ' <b>Ann ' }, { start: -1, end: .5, text: 'Yo' }] }), 'WEBVTT\n\n01:01:01.041 --> 01:01:01.041\n<v b Ann>Hi\n\n00:00:00.000 --> 00:00:00.500\nYo\n');
+  assert.throws(() => asSubtitles({ segments: [{ start: 0, end: 1, text: 'Hi' }, { start: 1, text: 'Yo' }] }), /no times/); assert.equal(asSubtitles({ segments: [null, { text: 5 }, { start: 0, end: 1, text: 'Hi' }] }).split('-->').length, 2);
+  assert.equal(endpoint('https://a.example/v1//'), 'https://a.example/v1/audio/transcriptions'); assert.throws(() => endpoint('ftp://a.example/v1'), /whole address/); assert.throws(() => endpoint('xhttps://a.example/v1'), /whole address/);
+  assert.deepEqual([{ error: { message: 'a' } }, { error: 'b' }, { detail: 'c' }, { error: { message: 'd'.repeat(200) } }, { error: { code: 1 } }, null, {}].map(reason), ['a', 'b', 'c', 'd'.repeat(160), '', '', '']);
+});
+test('what a stream has besides the answer is left out, and a break says why', () => {
+  const next = deltas(), line = content => `data: ${JSON.stringify({ choices: [{ delta: { content } }] })}\n`; assert.equal(next(`event: x\n${JSON.stringify({ choices: [{ delta: { content: 'no' } }] })}\nid: ${line('no')}data: {broken\n${line('yes')}`), 'yes');
+  assert.throws(() => deltas()('data: {"error":{}}\n'), /it gave no reason/);
+});
+test('the quietest place wins, the first of several, and not one too close to the end', () => {
+  const quiet = (...l) => t => Math.min(1, ...l.filter(([a]) => Math.abs(t - a) < .01).map(x => x[1])), first = f => +cuts(4000, f)[0].toFixed(2);
+  assert.equal(first(quiet([260, .5], [270, .2], [290, .4])), 270.25); assert.equal(first(quiet([260, .2], [290, .2])), 260.25); assert.equal(first(quiet([299.8, 0], [260, .5])), 260.25); assert.equal(first(quiet([254.9, 0], [299.5, .5])), 299.75); assert.equal(first(quiet([255, 0], [260, .5])), 255.25);
+});
+test('the head of a WAV file is as the format wants it, byte by byte', () => {
+  assert.equal(Buffer.from(wavHead(2, 16000, 2)).toString('hex').replace(/(.{8})/g, '$1 ').trim(), '52494646 2c000000 57415645 666d7420 10000000 01000200 803e0000 00fa0000 04001000 64617461 08000000');
+  assert.equal(new DataView(wav(new Float32Array([-3]), 8000)).getInt16(44, true), -32767);
+});
+test('the thinking shown is short of old sentences, and marks inside it go', () => {
+  assert.equal(lastThought('One thing. **Two**  things.   Three `more` things. And'), 'Three more things.'); assert.equal(lastThought('- - Take - this one.\nx'), '- Take - this one.');
+});
+test('ticks: none is not newer, and what is in the boxes may be empty', () => {
+  const F = FILE + '1', rec = on => JSON.stringify({ key: 'trace-a', on }), go = (a, b) => { const from = shelf(a), to = shelf(b), r = carry(from, to); return [r && [...r], from.all(), to.all()] };
+  /* Ticks from before their time was kept win over an empty list that was never touched */
+  assert.equal(go({ [F]: rec(1), 'trace-a': '{"x":"ok"}' }, { [F]: rec(1), 'trace-a': '{}' })[2]['trace-a'], '{"x":"ok"}'); assert.equal(go({ [F]: rec(1), 'trace-a': '{}' }, { [F]: rec(1), 'trace-a': '{"y":"ok"}' })[2]['trace-a'], '{"y":"ok"}');
+  /* As new as each other: what is there stays */
+  assert.deepEqual(go({ [F]: rec(1), 'trace-a': 'A', 'trace-a:at': '5' }, { [F]: rec(1), 'trace-a': 'B', 'trace-a:at': '5' }).filter((x, i) => i !== 1), [['trace-a'], { [F]: rec(1), 'trace-a': 'B', 'trace-a:at': '5' }]);
+  /* A record that was only added is as new as when that was */
+  const named = (title, more) => ({ [F]: JSON.stringify({ title, ...more }) }); assert.equal(JSON.parse(go(named('new', { at: 9 }), named('old', { at: 3 }))[2][F]).title, 'new'); assert.equal(JSON.parse(go(named('old', { at: 3 }), named('new', { on: 9 }))[2][F]).title, 'new'); assert.equal(JSON.parse(go(named('here'), named('there'))[2][F]).title, 'there');
+  assert.deepEqual(go({ [LAST]: '' }, { [LAST]: 'mine' }), [[], {}, { [LAST]: 'mine' }]); assert.deepEqual(go({}, { z: '1' }), [[], {}, { z: '1' }]);
 });

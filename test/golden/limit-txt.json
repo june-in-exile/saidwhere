@@ -1,0 +1,191 @@
+{
+ "segments": {
+  "timed": true,
+  "end": 160,
+  "dual": false,
+  "estimated": [
+   [
+    41,
+    80
+   ],
+   [
+    80,
+    160
+   ]
+  ],
+  "segments": [
+   {
+    "id": 1,
+    "who": "Ann",
+    "t": 1,
+    "play": 1.5,
+    "approx": false,
+    "turn": 0,
+    "text": "We counted the boxes, and one was missing. We counted the boxes, and one was missing. We counted the boxes, and one was missing. We counted the boxes, and one was missing. We counted the boxes, and one was missing. We counted the boxes, and one was missing. We counted the boxes, and one was missing. We counted the boxes, and one was missing. We counted the boxes, and one was missing. We counted th",
+    "twin": null
+   },
+   {
+    "id": 2,
+    "who": "Bob",
+    "t": 41,
+    "play": 41,
+    "approx": true,
+    "turn": 1,
+    "text": "We counted the boxes, and one was missing. We counted",
+    "twin": null
+   },
+   {
+    "id": 3,
+    "who": "Bob",
+    "t": 46,
+    "play": 46.25,
+    "approx": true,
+    "turn": 1,
+    "text": "the boxes, and one was missing. We counted the boxes,",
+    "twin": null
+   },
+   {
+    "id": 4,
+    "who": "Bob",
+    "t": 52,
+    "play": 51.5,
+    "approx": true,
+    "turn": 1,
+    "text": "and one was missing. We counted the boxes, and one was",
+    "twin": null
+   },
+   {
+    "id": 5,
+    "who": "Bob",
+    "t": 57,
+    "play": 56.85,
+    "approx": true,
+    "turn": 1,
+    "text": "missing. We counted the boxes, and one was missing. We",
+    "twin": null
+   },
+   {
+    "id": 6,
+    "who": "Bob",
+    "t": 62,
+    "play": 62.2,
+    "approx": true,
+    "turn": 1,
+    "text": "counted the boxes, and one was missing. We counted the",
+    "twin": null
+   },
+   {
+    "id": 7,
+    "who": "Bob",
+    "t": 68,
+    "play": 67.55,
+    "approx": true,
+    "turn": 1,
+    "text": "boxes, and one was missing. We counted the boxes, and",
+    "twin": null
+   },
+   {
+    "id": 8,
+    "who": "Bob",
+    "t": 73,
+    "play": 72.8,
+    "approx": true,
+    "turn": 1,
+    "text": "one was missing. We counted the boxes, and one was",
+    "twin": null
+   },
+   {
+    "id": 9,
+    "who": "Bob",
+    "t": 78,
+    "play": 77.76,
+    "approx": true,
+    "turn": 1,
+    "text": "missing. We counted the",
+    "twin": null
+   },
+   {
+    "id": 10,
+    "who": "Ann",
+    "t": 80,
+    "play": 80,
+    "approx": true,
+    "turn": 2,
+    "text": "We counted the boxes, and one was missing. We counted",
+    "twin": null
+   },
+   {
+    "id": 11,
+    "who": "Ann",
+    "t": 91,
+    "play": 90.77,
+    "approx": true,
+    "turn": 2,
+    "text": "the boxes, and one was missing. We counted the boxes,",
+    "twin": null
+   },
+   {
+    "id": 12,
+    "who": "Ann",
+    "t": 102,
+    "play": 101.55,
+    "approx": true,
+    "turn": 2,
+    "text": "and one was missing. We counted the boxes, and one was",
+    "twin": null
+   },
+   {
+    "id": 13,
+    "who": "Ann",
+    "t": 113,
+    "play": 112.52,
+    "approx": true,
+    "turn": 2,
+    "text": "missing. We counted the boxes, and one was missing. We",
+    "twin": null
+   },
+   {
+    "id": 14,
+    "who": "Ann",
+    "t": 123,
+    "play": 123.49,
+    "approx": true,
+    "turn": 2,
+    "text": "counted the boxes, and one was missing. We counted the",
+    "twin": null
+   },
+   {
+    "id": 15,
+    "who": "Ann",
+    "t": 134,
+    "play": 134.46,
+    "approx": true,
+    "turn": 2,
+    "text": "boxes, and one was missing. We counted the boxes, and",
+    "twin": null
+   },
+   {
+    "id": 16,
+    "who": "Ann",
+    "t": 145,
+    "play": 145.24,
+    "approx": true,
+    "turn": 2,
+    "text": "one was missing. We counted the boxes, and one was",
+    "twin": null
+   },
+   {
+    "id": 17,
+    "who": "Ann",
+    "t": 155,
+    "play": 155.41,
+    "approx": true,
+    "turn": 2,
+    "text": "missing. We counted the",
+    "twin": null
+   }
+  ]
+ },
+ "numbered": "1|0:01 Ann: We counted the boxes, and one was missing. We counted the boxes, and one was missing. We counted the boxes, and one was missing. We counted the boxes, and one was missing. We counted the boxes, and one was missing. We counted the boxes, and one was missing. We counted the boxes, and one was missing. We counted the boxes, and one was missing. We counted the boxes, and one was missing. We counted th\n2|0:41~ Bob: We counted the boxes, and one was missing. We counted\n3|0:46~ Bob: the boxes, and one was missing. We counted the boxes,\n4|0:52~ Bob: and one was missing. We counted the boxes, and one was\n5|0:57~ Bob: missing. We counted the boxes, and one was missing. We\n6|1:02~ Bob: counted the boxes, and one was missing. We counted the\n7|1:08~ Bob: boxes, and one was missing. We counted the boxes, and\n8|1:13~ Bob: one was missing. We counted the boxes, and one was\n9|1:18~ Bob: missing. We counted the\n10|1:20~ Ann: We counted the boxes, and one was missing. We counted\n11|1:31~ Ann: the boxes, and one was missing. We counted the boxes,\n12|1:42~ Ann: and one was missing. We counted the boxes, and one was\n13|1:53~ Ann: missing. We counted the boxes, and one was missing. We\n14|2:03~ Ann: counted the boxes, and one was missing. We counted the\n15|2:14~ Ann: boxes, and one was missing. We counted the boxes, and\n16|2:25~ Ann: one was missing. We counted the boxes, and one was\n17|2:35~ Ann: missing. We counted the\n",
+ "data": "{\"title\":\"Limit\",\"when\":\"2026-01-05 09:30\",\"made\":false,\"people\":\"Ann, Bob\",\"key\":\"trace-f5a3134e9250\",\"timed\":true,\"end\":160,\"est\":[[41,80],[80,160]],\"names\":true,\"seg\":[[1,1,0,\"Ann\",\"We counted the boxes, and one was missing. We counted the boxes, and one was missing. We counted the boxes, and one was missing. We counted the boxes, and one was missing. We counted the boxes, and one was missing. We counted the boxes, and one was missing. We counted the boxes, and one was missing. We counted the boxes, and one was missing. We counted the boxes, and one was missing. We counted th\",null,1,1.5],[2,41,1,\"Bob\",\"We counted the boxes, and one was missing. We counted\",null,0,41.0],[3,46,1,\"Bob\",\"the boxes, and one was missing. We counted the boxes,\",null,1,46.25],[4,52,1,\"Bob\",\"and one was missing. We counted the boxes, and one was\",null,0,51.5],[5,57,1,\"Bob\",\"missing. We counted the boxes, and one was missing. We\",null,0,56.85],[6,62,1,\"Bob\",\"counted the boxes, and one was missing. We counted the\",null,0,62.2],[7,68,1,\"Bob\",\"boxes, and one was missing. We counted the boxes, and\",null,0,67.55],[8,73,1,\"Bob\",\"one was missing. We counted the boxes, and one was\",null,0,72.8],[9,78,1,\"Bob\",\"missing. We counted the\",null,0,77.76],[10,80,1,\"Ann\",\"We counted the boxes, and one was missing. We counted\",null,0,80.0],[11,91,1,\"Ann\",\"the boxes, and one was missing. We counted the boxes,\",null,0,90.77],[12,102,1,\"Ann\",\"and one was missing. We counted the boxes, and one was\",null,0,101.55],[13,113,1,\"Ann\",\"missing. We counted the boxes, and one was missing. We\",null,0,112.52],[14,123,1,\"Ann\",\"counted the boxes, and one was missing. We counted the\",null,0,123.49],[15,134,1,\"Ann\",\"boxes, and one was missing. We counted the boxes, and\",null,0,134.46],[16,145,1,\"Ann\",\"one was missing. We counted the boxes, and one was\",null,0,145.24],[17,155,1,\"Ann\",\"missing. We counted the\",null,0,155.41]],\"top\":[{\"topic\":\"A\",\"claims\":[{\"id\":\"0a86f702\",\"x\":\"Point 1\",\"c\":[[1,\"one was missing\"]]},{\"id\":\"c5d124f0\",\"x\":\"Point 2\",\"c\":[[3,\"boxes\"]]}]}],\"nq\":2,\"blk\":false}"
+}
