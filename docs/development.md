@@ -26,8 +26,9 @@ SAIDWHERE_SKILL=1 npm test
 
 # The whole flow in a real Chrome
 PLAYWRIGHT=/path/to/node_modules/playwright-core npm run test:browser
-# It opens many Chromes at once. If they time out, run a few parts of the main one at a time
+# Only a few parts run at a time, those of browser-cut.mjs one after the other. If they still time out on a busy computer, name the ones to run
 PLAYWRIGHT=/path/to/node_modules/playwright-core ONLY=lengths,flow node test/browser.mjs
+PLAYWRIGHT=/path/to/node_modules/playwright-core ONLY=later,touched node test/browser-cut.mjs
 
 # Whether the tests notice mistakes: puts one small mistake after another into src/ and lists those that no test noticed.
 # All of it takes about nine minutes. A file or some of its lines are faster
