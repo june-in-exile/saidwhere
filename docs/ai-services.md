@@ -35,7 +35,7 @@ An answer that can't be used is asked for once more by itself. If that doesn't h
 Only needed to start from a recording. The service has to:
 
 - take the common request `POST …/v1/audio/transcriptions` with `file`, `model` and `response_format=verbose_json`
-- answer with `segments` that have `start`, `end` and `text`
+- answer with `segments` that have `start`, `end` and `text`. When it also sends `words` with `word`, `start` and `end`, they correct a sentence whose time is clearly wrong, so that cutting it out under **Cut Audio** takes no words of the one beside it
 - list its models at `GET …/v1/models`
 - allow requests from web pages (CORS)
 

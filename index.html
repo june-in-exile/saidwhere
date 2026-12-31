@@ -947,6 +947,27 @@ function asSubtitles(j) {
   }).join('\n');
 }
 
+/* A service can put the border between two sentences well before or after the place where they part, and cutting one out then takes words of the other. The times of words, where it sends them, show that.
+   They are not exact either, so only a difference of more than SLACK counts. In 1,040 borders of three podcasts that was about one in a hundred */
+const SLACK = .25, letters = s => s.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+/* The words with where each begins in the text, in letters. null: they are not the words of these sentences, or have no times */
+function placed(S, W) {
+  if (!Array.isArray(S) || !Array.isArray(W) || !S.every(s => isObj(s) && typeof s.text === 'string' && isNum(s.start) && isNum(s.end)) || !W.every(w => isObj(w) && typeof w.word === 'string' && isNum(w.start) && isNum(w.end))) return null;
+  const L = W.map(w => ({ ...w, said: letters(w.word) })).filter(w => w.said); if (!L.length || L.map(w => w.said).join('') !== S.map(s => letters(s.text)).join('')) return null;
+  let at = 0; return L.map(w => { const from = at; at += w.said.length; return { ...w, from } });
+}
+function fitTimes(S, words) {
+  const L = placed(S, words); if (!L) return S;
+  const first = new Map(L.map((w, i) => [w.from, i])); let at = 0;
+  return S.reduce((out, s) => {
+    const i = first.get(at), n = letters(s.text).length, one = out.at(-1), next = L[i], last = L[i - 1]; at += n;
+    if (!n || !one || !last || !next || !letters(one.text) || next.start >= s.start - SLACK && last.end <= one.end + SLACK) return [...out, s];
+    const [end, start] = last.end > next.start ? Array(2).fill((last.end + next.start) / 2) : [last.end, next.start];
+    /* Words far out of order are wrong themselves, and no sentence loses more than half of its time */
+    return last.end - next.start <= 2 * SLACK && end - one.start >= (one.end - one.start) / 2 && s.end - start >= (s.end - s.start) / 2 && end > one.start && start < s.end ? [...out.slice(0, -1), { ...one, end }, { ...s, start }] : [...out, s];
+  }, []);
+}
+
 /* Where to cut a long recording, in seconds. Each piece is at most `most` long, and each cut is at the quietest half second in the `look` seconds before that.
    What is left for the last two is shared between them, because a model invents words for a piece of a few seconds. loud(t): how loud the half second from t is */
 function cuts(length, loud, most = 300, look = 45) {
@@ -2281,14 +2302,16 @@ async function send(to, key, body, headers, signal) {
   catch (e) { throw new TraceError('Could not reach the service. Check the address. The service also has to allow requests from web pages.') }
   if (r.ok) return r;
   const said = reason(json(await r.text()));
-  throw new TraceError(WHY[r.status] ?? (said ? `The service answered with an error (${r.status}): ${said}` : r.status === 404 ? 'There is no such service at this address.' : `The service answered with an error (${r.status}).`));
+  throw Object.assign(new TraceError(WHY[r.status] ?? (said ? `The service answered with an error (${r.status}): ${said}` : r.status === 404 ? 'There is no such service at this address.' : `The service answered with an error (${r.status}).`)), { status: r.status });
 }
 const line = x => x.replace(/\s+/g, ' ').trim();
+/* The services that refuse to give the times of words, so that a long recording doesn't go there twice */
+const sentencesOnly = new Set();
 async function heardIn(to, key, model, f, signal) {
-  const body = new FormData(); body.append('file', f, f.name); body.append('model', model); body.append('response_format', 'verbose_json'); body.append('timestamp_granularities[]', 'segment');
-  const j = json(await (await send(to, key, body, {}, signal)).text());
+  const sent = (...times) => { const body = new FormData(); body.append('file', f, f.name); body.append('model', model); body.append('response_format', 'verbose_json'); for (const x of times) body.append('timestamp_granularities[]', x); return send(to, key, body, {}, signal) };
+  const own = `${to} ${model}`, r = await (sentencesOnly.has(own) ? sent('segment') : sent('segment', 'word').catch(async e => { if (![400, 422].includes(e.status)) throw e; const less = await sent('segment'); sentencesOnly.add(own); return less })), j = json(await r.text());
   if (!Array.isArray(j?.segments) && reason(j)) throw new TraceError(`The service answered: ${reason(j)}`);
-  return j;
+  return j && { ...j, segments: fitTimes(j.segments, j.words) };
 }
 /* Most services take only so much at once, so a long recording goes in pieces. 16000 samples a second is what speech models work with, and five minutes of it are 10 MB */
 const WHOLE = 600, BIG = 24e6, RATE = 16000;
