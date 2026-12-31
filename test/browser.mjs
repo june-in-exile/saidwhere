@@ -717,7 +717,7 @@ async function adding(url, browser) {
   const sums = () => p.locator('#kept .sum').evaluateAll(L => L.map(b => (b.getAttribute('aria-current') ? '* ' : '') + b.textContent)), keys = () => p.evaluate(() => Object.keys(localStorage).filter(k => /^trace-[\w-]+$/.test(k)).length);
   await p.fill('#ttext', A); next = say('First'); await p.click('#mind'); await shows('First');
   /* Where Back and Export are, an icon like the one on Cut Audio */
-  const boxes = await p.evaluate(() => ['back', 'snew', 'out', 'old', 'gear'].map(id => { const r = document.getElementById(id).getBoundingClientRect(); return [r.left, r.top, r.width] })); assert.ok(boxes.every((b, i) => !i || b[0] > boxes[i - 1][0] && b[1] === boxes[0][1]), 'one row, in this order'); assert.ok(boxes.every(b => b[2] < 50), 'icons');
+  const boxes = await p.evaluate(() => ['back', 'out', 'snew', 'old', 'gear'].map(id => { const r = document.getElementById(id).getBoundingClientRect(); return [r.left, r.top, r.width] })); assert.ok(boxes.every((b, i) => !i || b[0] > boxes[i - 1][0] && b[1] === boxes[0][1]), 'one row, in this order'); assert.ok(boxes.every(b => b[2] < 50), 'icons');
   assert.equal(await p.getAttribute('#snew', 'aria-label'), 'Start a New One'); assert.equal(await p.isVisible('#cnew'), false);
   /* One summary: History has nothing more to say than before */
   await p.click('#old'); assert.equal(await p.locator('#kept .sums').count(), 0); await p.keyboard.press('Escape');

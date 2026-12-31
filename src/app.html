@@ -16,16 +16,16 @@
   <p id="sum" class="res" role="status"></p>
   <!-- Back and Export show only once a summary is open, so they sit left of the buttons that are always there, which then never move -->
   <button id="back" class="res ic" aria-label="Back" data-tip="Back. Everything you entered is still there"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4.5M11 5.5L4.5 12l6.5 6.5"/></svg></button>
+  <button id="out" class="res ic" aria-label="Export" data-tip="Export" aria-expanded="false">{{EXPORT}}</button>
   <!-- A new summary of the same transcript. The one open now stays under History -->
   <button id="snew" class="res ic" aria-label="Start a New One" data-tip="Start a New One. This summary stays under History"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
-  <button id="out" class="res ic" aria-label="Export" data-tip="Export" aria-expanded="false">{{EXPORT}}</button>
   <!-- The same places on the page that cuts, with what it exports itself (cut-page.js) -->
-  <button id="cnew" class="ic" aria-label="Start a New One" data-tip="Start a New One" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
   <span id="cout"><button id="csave" class="ic" aria-label="Export" data-tip="Export" aria-expanded="false" aria-controls="cexp" hidden disabled>{{EXPORT}}</button>
     <div id="cexp" role="group" aria-label="Export" hidden>
       <div id="cforms"><button id="cmp3"><b>MP3</b><small></small></button><button id="cwav"><b>WAV</b><small></small></button></div>
       <div id="crun" hidden><b id="cstate"></b><div id="cbarx" role="progressbar" aria-label="Export"><i></i></div><div class="row"><button id="cpause">Pause</button><button id="cquit">Cancel</button></div></div>
     </div></span>
+  <button id="cnew" class="ic" aria-label="Start a New One" data-tip="Start a New One" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
   <!-- Only while a recording runs: the way back to it -->
   <button id="live" hidden><span></span><b></b></button>
   <button id="old" class="ic" data-tip="History, kept in this browser" aria-haspopup="dialog" aria-label="History"><svg class="i" aria-hidden="true"><use href="#i-old"/></svg></button>
