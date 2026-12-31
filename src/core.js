@@ -376,6 +376,27 @@ export function asSubtitles(j) {
   }).join('\n');
 }
 
+/* A service can put the border between two sentences well before or after the place where they part, and cutting one out then takes words of the other. The times of words, where it sends them, show that.
+   They are not exact either, so only a difference of more than SLACK counts. In 1,040 borders of three podcasts that was about one in a hundred */
+const SLACK = .25, letters = s => s.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+/* The words with where each begins in the text, in letters. null: they are not the words of these sentences, or have no times */
+function placed(S, W) {
+  if (!Array.isArray(S) || !Array.isArray(W) || !S.every(s => isObj(s) && typeof s.text === 'string' && isNum(s.start) && isNum(s.end)) || !W.every(w => isObj(w) && typeof w.word === 'string' && isNum(w.start) && isNum(w.end))) return null;
+  const L = W.map(w => ({ ...w, said: letters(w.word) })).filter(w => w.said); if (!L.length || L.map(w => w.said).join('') !== S.map(s => letters(s.text)).join('')) return null;
+  let at = 0; return L.map(w => { const from = at; at += w.said.length; return { ...w, from } });
+}
+export function fitTimes(S, words) {
+  const L = placed(S, words); if (!L) return S;
+  const first = new Map(L.map((w, i) => [w.from, i])); let at = 0;
+  return S.reduce((out, s) => {
+    const i = first.get(at), n = letters(s.text).length, one = out.at(-1), next = L[i], last = L[i - 1]; at += n;
+    if (!n || !one || !last || !next || !letters(one.text) || next.start >= s.start - SLACK && last.end <= one.end + SLACK) return [...out, s];
+    const [end, start] = last.end > next.start ? Array(2).fill((last.end + next.start) / 2) : [last.end, next.start];
+    /* Words far out of order are wrong themselves, and no sentence loses more than half of its time */
+    return last.end - next.start <= 2 * SLACK && end - one.start >= (one.end - one.start) / 2 && s.end - start >= (s.end - s.start) / 2 && end > one.start && start < s.end ? [...out.slice(0, -1), { ...one, end }, { ...s, start }] : [...out, s];
+  }, []);
+}
+
 /* Where to cut a long recording, in seconds. Each piece is at most `most` long, and each cut is at the quietest half second in the `look` seconds before that.
    What is left for the last two is shared between them, because a model invents words for a piece of a few seconds. loud(t): how loud the half second from t is */
 export function cuts(length, loud, most = 300, look = 45) {

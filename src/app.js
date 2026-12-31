@@ -1,4 +1,4 @@
-import { AnswerError, EDITS, FILE, HEARD, LAST, TO_ANSWER, TO_MODELS, TraceError, apart, asSubtitles, askAgain, carry, checkSegments, clock, cuts, decode, deltas, docName, endpoint, fillPrompt, isClaims, isSegments, lastStart, numbered, onePoint, outline, page, passage, parseTranscript, readAnswer, reason, renamed, review, reworded, sane, sha1, stranger, transcriptFile, transcriptName, validWhen, wav, wavHead } from './core.js';
+import { AnswerError, EDITS, FILE, HEARD, LAST, TO_ANSWER, TO_MODELS, TraceError, apart, asSubtitles, askAgain, carry, checkSegments, clock, cuts, decode, deltas, docName, endpoint, fillPrompt, fitTimes, isClaims, isSegments, lastStart, numbered, onePoint, outline, page, passage, parseTranscript, readAnswer, reason, renamed, review, reworded, sane, sha1, stranger, transcriptFile, transcriptName, validWhen, wav, wavHead } from './core.js';
 import { NO_EDITS, aroundMuted, destEnd, destLine, destOf, editMarks, editName, levelAt, levelTurns, lineAt, moveLines, packOrder, piecesOf, plan, redo, saneEdits, sentencesOf, silentIn, sourceOf, stepTo, switchLines, undo, viewOf } from './edit.js';
 import { cardStates } from './cards.js';
 import { addedTape, fileOf, recorder, sameFile, sharesSound, tapeLabel, tapeLine, tapeName, tidyName } from './recorder.js';
@@ -478,14 +478,16 @@ async function send(to, key, body, headers, signal) {
   catch (e) { throw new TraceError('Could not reach the service. Check the address. The service also has to allow requests from web pages.') }
   if (r.ok) return r;
   const said = reason(json(await r.text()));
-  throw new TraceError(WHY[r.status] ?? (said ? `The service answered with an error (${r.status}): ${said}` : r.status === 404 ? 'There is no such service at this address.' : `The service answered with an error (${r.status}).`));
+  throw Object.assign(new TraceError(WHY[r.status] ?? (said ? `The service answered with an error (${r.status}): ${said}` : r.status === 404 ? 'There is no such service at this address.' : `The service answered with an error (${r.status}).`)), { status: r.status });
 }
 const line = x => x.replace(/\s+/g, ' ').trim();
+/* The services that refuse to give the times of words, so that a long recording doesn't go there twice */
+const sentencesOnly = new Set();
 async function heardIn(to, key, model, f, signal) {
-  const body = new FormData(); body.append('file', f, f.name); body.append('model', model); body.append('response_format', 'verbose_json'); body.append('timestamp_granularities[]', 'segment');
-  const j = json(await (await send(to, key, body, {}, signal)).text());
+  const sent = (...times) => { const body = new FormData(); body.append('file', f, f.name); body.append('model', model); body.append('response_format', 'verbose_json'); for (const x of times) body.append('timestamp_granularities[]', x); return send(to, key, body, {}, signal) };
+  const own = `${to} ${model}`, r = await (sentencesOnly.has(own) ? sent('segment') : sent('segment', 'word').catch(async e => { if (![400, 422].includes(e.status)) throw e; const less = await sent('segment'); sentencesOnly.add(own); return less })), j = json(await r.text());
   if (!Array.isArray(j?.segments) && reason(j)) throw new TraceError(`The service answered: ${reason(j)}`);
-  return j;
+  return j && { ...j, segments: fitTimes(j.segments, j.words) };
 }
 /* Most services take only so much at once, so a long recording goes in pieces. 16000 samples a second is what speech models work with, and five minutes of it are 10 MB */
 const WHOLE = 600, BIG = 24e6, RATE = 16000;

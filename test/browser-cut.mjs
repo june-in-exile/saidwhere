@@ -20,8 +20,14 @@ const read = f => { const b = readFileSync(f), ch = b.readUInt16LE(22), rate = b
   let step = 0; for (let i = 1; i < n; i++) step = Math.max(step, Math.abs(x[i] - x[i - 1]));
   return { ch, rate, seconds: n / rate, step, x, y } };
 
+/* ear-late puts the border after the second sentence most of a second too late, and its words say so. ear-plain does the same, and refuses to give words */
+const late = (r, sent) => {
+  if (sent.includes('ear-plain') && sent.includes('\r\n\r\nword\r\n')) { r.statusCode = 400; return JSON.stringify({ error: { message: 'word is not supported' } }) }
+  const segments = WORDS.map((text, i) => ({ start: 2 * i + (i === 2 ? .8 : 0), end: 2 * i + (i === 1 ? 2.8 : 1.9), text })), words = WORDS.flatMap((text, i) => text.split(' ').map((word, k) => ({ word, start: 2 * i + .6 * k, end: 2 * i + .6 * k + .6 })));
+  return JSON.stringify(sent.includes('ear-late') ? { segments, words } : { segments });
+};
 /* The page, and a speech to text service that answers with the same six sentences */
-const html = build(), server = createServer((q, r) => { if (q.method === 'POST') { const B = []; q.on('data', b => B.push(b)); q.on('end', () => { const long = Buffer.concat(B).includes('ear-short') ? .4 : 2; r.setHeader('content-type', 'application/json'); r.end(JSON.stringify({ segments: WORDS.map((text, i) => ({ start: long * i, end: long * (i + .95), text })) })) }); return } r.setHeader('content-type', 'text/html; charset=utf-8'); r.end(html) }); await new Promise(r => server.listen(0, '127.0.0.1', r));
+const html = build(), server = createServer((q, r) => { if (q.method === 'POST') { const B = []; q.on('data', b => B.push(b)); q.on('end', () => { const sent = Buffer.concat(B), long = sent.includes('ear-short') ? .4 : 2; r.setHeader('content-type', 'application/json'); if (sent.includes('ear-late') || sent.includes('ear-plain')) { r.end(late(r, sent)); return } r.end(JSON.stringify({ segments: WORDS.map((text, i) => ({ start: long * i, end: long * (i + .95), text })) })) }); return } r.setHeader('content-type', 'text/html; charset=utf-8'); r.end(html) }); await new Promise(r => server.listen(0, '127.0.0.1', r));
 const url = `http://127.0.0.1:${server.address().port}/`, browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] }), errors = [];
 const open = async (viewport = { width: 1200, height: 800 }) => {
   const p = await (await browser.newContext({ acceptDownloads: true, viewport })).newPage(); p.setDefaultTimeout(10000); p.on('pageerror', e => errors.push(String(e))); p.on('console', m => { if (m.type() === 'error') errors.push(m.text()) });
@@ -124,6 +130,15 @@ async function direct() {
   await p.goBack(); await ready(); await p.click('#cnew'); assert.equal(await p.isVisible('#cfirst'), true); await p.click('#old'); await p.locator('#kept li button').first().click(); await p.waitForFunction(() => document.querySelectorAll('#clist .line').length === 5); assert.equal(await t.at(), '/cut'); await p.click('#home'); assert.equal(await t.at(), '/'); assert.equal(await p.isVisible('#input'), true);
   /* The meeting that is here already, pressed in History, stays on this page also when it has a summary */
   await p.fill('#stext', '- Two is here [0:02]'); await p.evaluate(x => { const s = document.getElementById('stext'); s.value = x; s.dispatchEvent(new Event('input')) }, JSON.stringify([{ topic: 'T', claims: [{ text: 'Two is here', cites: [[2, 'Two is here']] }] }])); await p.click('#go'); await p.waitForSelector('body.opened'); await p.click('#back'); await p.click('#edits'); await p.click('#old'); await p.locator('#kept li.at button').first().click(); await p.waitForFunction(() => !document.querySelector('dialog[open]')); assert.equal(await p.isVisible('#clist'), true); assert.equal(await p.isVisible('#result'), false);
+}
+/* Where the service puts the border between two sentences in the wrong place, the words it sends put it right, and the sentence that stays is whole */
+async function borders() {
+  for (const [model, posts, seconds] of [['ear-late', 1, 10], ['ear-plain', 2, 9.2]]) {
+    const t = await open(), { p, ready, cut, gone } = t; let asked = 0; p.on('request', q => { if (q.method() === 'POST') asked++ });
+    await p.addInitScript(([u, m]) => localStorage.setItem('saidwhere:service', JSON.stringify({ url: u + 'v1', key: 'x', model: m })), [url, model]); await p.goto(url + 'cut'); await p.setInputFiles('#cone', rec); await p.waitForSelector('#ask[open]'); await p.click('#start'); await ready(); assert.equal(asked, posts, 'words are asked for once'); await cut(1); assert.equal(await gone(), 'Two');
+    const [, a] = await exported(t); assert.ok(Math.abs(a.seconds - seconds) < .25, `${model}: ${a.seconds} seconds are left`); assert.equal(pitchAt(a.x, 1), 0); assert.equal(pitchAt(a.x, 2.4), 2);
+    if (model === 'ear-plain') { await p.click('#cnew'); await p.setInputFiles('#cone', other); await p.waitForSelector('#ask[open]'); await p.click('#start'); await ready(); assert.equal(asked, posts + 1, 'the refusal is remembered') }
+  }
 }
 /* A recording made here is kept in this browser. It is offered on this page, is transcribed there, and comes back by itself with its transcript */
 async function recorded() {
@@ -275,7 +290,7 @@ async function hour() {
   was = Date.now(); p.setDefaultTimeout(400000); const [e] = await Promise.all([p.waitForEvent('download'), p.click('#csave').then(() => p.click('#cmp3'))]), bytes = statSync(await e.path()).size, stall = await p.evaluate(() => window.stall); console.log('exported as MP3 in', took(), Math.round(bytes / 1e6), 'MB, longest stall', Math.round(stall), 'ms'); assert.ok(Math.abs(bytes / 16000 - 3510) < 12, String(bytes)); assert.ok(stall < 500, `${stall} ms`);
 }
 try {
-  const flows = process.env.LONG ? { hour } : { cutting, keys, whole, 'on a wide screen': () => sections({ width: 1200, height: 800 }, 'wide'), 'on a phone': () => sections({ width: 375, height: 740 }, 'phone'), direct, recorded, uploaded, later, unkept, reviewed, disk, touched, 'exporting on a wide screen': () => exporting({ width: 1200, height: 800 }, 'wide'), 'exporting on a phone': () => exporting({ width: 375, height: 740 }, 'phone'), 'moving on a wide screen': () => moved({ width: 1100, height: 800 }, 'move'), 'moving on a phone': () => moved({ width: 375, height: 780 }, 'move-phone') };
+  const flows = process.env.LONG ? { hour } : { cutting, keys, whole, 'on a wide screen': () => sections({ width: 1200, height: 800 }, 'wide'), 'on a phone': () => sections({ width: 375, height: 740 }, 'phone'), direct, borders, recorded, uploaded, later, unkept, reviewed, disk, touched, 'exporting on a wide screen': () => exporting({ width: 1200, height: 800 }, 'wide'), 'exporting on a phone': () => exporting({ width: 375, height: 740 }, 'phone'), 'moving on a wide screen': () => moved({ width: 1100, height: 800 }, 'move'), 'moving on a phone': () => moved({ width: 375, height: 780 }, 'move-phone') };
   const done = await Promise.allSettled(Object.values(flows).map(f => f())), bad = done.flatMap((r, i) => r.status === 'rejected' ? [`${Object.keys(flows)[i]}: ${r.reason.stack}`] : []);
-  assert.deepEqual(bad, [], bad.join('\n\n')); assert.deepEqual(errors, []); console.log('Cutting works in Chrome');
+  assert.deepEqual(bad, [], bad.join('\n\n')); /* Chrome reports the refusal in borders by itself */ assert.deepEqual(errors.filter(e => !/status of 400/.test(e)), []); console.log('Cutting works in Chrome');
 } finally { await browser.close(); server.close(); rmSync(tmp, { recursive: true, force: true }) }

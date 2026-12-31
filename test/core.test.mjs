@@ -6,7 +6,7 @@ import { valid } from './schema.mjs';
 import { build } from '../build.mjs';
 import { LOOKS } from '../src/brand.js';
 import { sound, ticks, viewer } from '../src/viewer.js';
-import { EDITS, FILE, HEARD, LAST, TO_ANSWER, apart, asSubtitles, askAgain, carry, check, checkSegments, clock, covered, cuts, decode, deltas, docName, endpoint, fillPrompt, isClaims, lastStart, lastThought, numbered, onePoint, outline, page, passage, parseTranscript, promptBody, readAnswer, reason, renamed, review, sha1, stranger, validWhen, wav, wavHead } from '../src/core.js';
+import { EDITS, FILE, HEARD, LAST, TO_ANSWER, apart, asSubtitles, askAgain, carry, check, checkSegments, clock, covered, cuts, decode, deltas, docName, endpoint, fillPrompt, fitTimes, isClaims, lastStart, lastThought, numbered, onePoint, outline, page, passage, parseTranscript, promptBody, readAnswer, reason, renamed, review, sha1, stranger, validWhen, wav, wavHead } from '../src/core.js';
 
 const text = p => file(p).toString(), claims = JSON.parse(text('docs/claims.schema.json')), segments = JSON.parse(text('docs/segments.schema.json'));
 const J = parseTranscript('[00:01] Ann: Hello there.\n[00:05] Bob: Bye 😀 now.\n'), o = { title: 'T', when: '2026-01-05' };
@@ -246,6 +246,38 @@ test('a transcription service: its address, and its reply as a transcript', () =
   assert.deepEqual(J.segments.map(s => [s.who, s.play, s.approx, s.text]), [['?', 1.651, false, 'Hello there'], ['?', 4.5, false, 'He had to answer:no idea'], ['Ann', 3723.5, false, 'Bye']]);
   for (const j of [undefined, {}, { text: 'Hi' }, { segments: [{ text: 'Hi' }] }]) assert.throws(() => asSubtitles(j), /no times/);
   assert.throws(() => asSubtitles({ segments: [] }), /no speech/);
+});
+
+/* A sentence whose time is wrong takes words of its neighbour with it when it is cut out */
+test('the times of words correct those of sentences, only where the two clearly disagree', () => {
+  const seg = (start, end, text, more) => ({ start, end, text, ...more }), w = (word, start, end) => ({ word, start, end }), times = S => S.map(s => [s.start, s.end]);
+  /* The next sentence has begun long before its time */
+  const S = [seg(0, 4, ' 或者是USDT。', { speaker: 'Ann' }), seg(4, 8, '那你要特別去找')], early = [w('或者是', 1, 1.6), w('USDT', 1.6, 2.9), w('那', 3.5, 3.7), w('你要', 3.7, 4), w('特別去找', 4.6, 7)];
+  const given = structuredClone(S); assert.deepEqual(fitTimes(S, early), [seg(0, 2.9, ' 或者是USDT。', { speaker: 'Ann' }), seg(3.5, 8, '那你要特別去找')]); assert.deepEqual(S, given, 'what is given stays as it is');
+  /* The one before is still being said after its time */
+  assert.deepEqual(times(fitTimes(S, [w('或者是USDT', 1, 4.6), w('那你要特別去找', 5, 7)])), [[0, 4.6], [5, 8]]);
+  /* A small difference is left alone: the times of words are not that exact themselves */
+  assert.deepEqual(times(fitTimes(S, [w('或者是USDT', 1, 4.2), w('那你要特別去找', 3.8, 7)])), [[0, 4], [4, 8]]);
+  /* A pause between the words, with the time of the sentence in it, is right already */
+  assert.deepEqual(times(fitTimes(S, [w('或者是USDT', 1, 3), w('那你要特別去找', 6, 7)])), [[0, 4], [4, 8]]);
+  /* Words that overlap meet in the middle */
+  assert.deepEqual(times(fitTimes(S, [w('或者是USDT', 1, 3.5), w('那你要特別去找', 3, 7)])), [[0, 3.25], [3.25, 8]]);
+});
+test('without words that fit the sentences their times stay as they came', () => {
+  const S = [{ start: 0, end: 4, text: 'Yes, it is.' }, { start: 4, end: 8, text: 'Now you' }], W = [{ word: ' yes', start: .5, end: 1 }, { word: 'it', start: 1, end: 1.4 }, { word: 'IS', start: 1.4, end: 2 }, { word: 'now', start: 3, end: 3.2 }, { word: 'you', start: 3.2, end: 4 }];
+  assert.deepEqual(fitTimes(S, W).map(s => [s.start, s.end]), [[0, 2], [3, 8]], 'capitals, spaces and signs do not matter');
+  for (const x of [undefined, null, [], 'x', W.slice(1), W.slice(0, -1), [...W, { word: 'and', start: 4, end: 5 }], W.map((w, i) => i === 3 ? { ...w, word: 'how' } : w), W.map((w, i) => i === 3 ? { word: 'now' } : w), W.map((w, i) => i === 3 ? null : w)]) assert.deepEqual(fitTimes(S, x), S);
+  /* One word across both sentences says nothing about where they part */
+  assert.deepEqual(fitTimes(S, [{ word: 'yes it', start: 0, end: 1 }, { word: 'is now', start: 1, end: 2 }, { word: 'you', start: 2, end: 3 }]), S);
+  /* Times that go back, or would leave a sentence without any, are not taken */
+  assert.deepEqual(fitTimes([{ start: 0, end: 3, text: 'a' }, { start: 3, end: 6, text: 'b' }], [{ word: 'a', start: 0, end: 0 }, { word: 'b', start: 0, end: 5 }]), [{ start: 0, end: 3, text: 'a' }, { start: 3, end: 6, text: 'b' }]);
+  /* A short sentence would be all but gone, and cutting it out would do nothing. The same for the one after */
+  const short = [{ start: 3.4, end: 3.6, text: '對' }, { start: 3.6, end: 6, text: 'however' }]; assert.deepEqual(fitTimes(short, [{ word: '對', start: 3.3, end: 3.45 }, { word: 'however', start: 3.3, end: 5 }]), short);
+  const next = [{ start: 0, end: 3, text: 'a' }, { start: 3, end: 3.6, text: 'b' }]; assert.deepEqual(fitTimes(next, [{ word: 'a', start: 0, end: 3.5 }, { word: 'b', start: 3.5, end: 3.6 }]), next);
+  /* One word with a time that is far out moves nothing */
+  const far = [{ start: 0, end: 4, text: 'a' }, { start: 4, end: 8, text: 'b' }]; assert.deepEqual(fitTimes(far, [{ word: 'a', start: 3, end: 3.9 }, { word: 'b', start: .5, end: 5 }]), far);
+  /* A sentence without letters is passed over, and what is no list comes back as it is */
+  assert.deepEqual(fitTimes([S[0], { start: 4, end: 4, text: ' … ' }, S[1]], W), [S[0], { start: 4, end: 4, text: ' … ' }, S[1]]); assert.equal(fitTimes(undefined, W), undefined); assert.deepEqual(fitTimes([null, { text: 5 }], W), [null, { text: 5 }]);
 });
 
 test('a transcript and a recording that are too far apart in length', () => {
