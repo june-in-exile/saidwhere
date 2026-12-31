@@ -382,7 +382,7 @@ $('cnew').onclick = () => { if (freshCut()) $('cone').focus() }; $('cnew').onblu
 for (const id of ['cone', 'ctwo']) $(id).onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f && (isMedia(f) || !f.type)) takeCut(f) };
 /* ---------- The settings ---------- */
 for (const [id, key, ends] of [['cbefore', CUT_BEFORE], ['cafter', CUT_AFTER, true]]) {
-  const n = $(id), now = ends ? afterMuted() : beforeMuted(); n.append(...Array.from({ length: CUT_MOST }, (_, k) => new Option(some(k + 1, 'sentence'), k + 1)), ...ends ? [new Option('To the end', 'end')] : []);
+  const n = $(id), now = ends ? afterMuted() : beforeMuted(); n.append(...Array.from({ length: CUT_MOST }, (_, k) => new Option(k + 1, k + 1)), ...ends ? [new Option('To the end', 'end')] : []);
   n.value = now === Infinity ? 'end' : now; n.onchange = () => store.set(key, n.value);
 }
 
