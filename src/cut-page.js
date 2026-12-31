@@ -3,7 +3,7 @@
    cutting: null while there is nothing to cut, or {S: the sentences, name, edits, file, tried: the recording that was read last, sound: {a, C, rate, seconds, loud}, seconds: how long the recording was the last time, peaks: how loud it is all along, rows, sel: null, or {from, to}: the sentences that are selected, from the one where that began to the last one, place: null, or the sentences that go where the reader presses next, at: the sentence that Tab goes to, spot: the place in the result in seconds, odd: the recording seems to be another one} */
 const CUT_RATES = [48000, 44100, 32000, 24000], CUT_ROOM = 1.6e9, CUT_CHUNK = 10, CUT_BARS = 160, CUT_PEAKS = 4000;
 const CUT_SEEN = 'saidwhere:cut-seen', cutSeen = () => { $('tocut').querySelector('.new').hidden = !!store.get(CUT_SEEN) };
-let cutting = null, cutTurn = 0, playing = null, saving = null, cutNow = null, cutRisky = false;
+let cutting = null, cutTurn = 0, playing = null, saving = null, wakeExport = null, cutNow = null, cutRisky = false;
 const cutLines = () => have.transcript?.J.timed ? sentencesOf(heardFor(), have.transcript.J) : null, cutSource = () => have.recording ?? (played.length === 1 ? played[0] : null);
 const cutPlan = () => cutting?.sound ? plan(piecesOf(cutting.S, cutting.edits.gone, cutting.sound.seconds, cutting.sound.loud, cutting.edits.order), cutting.sound.rate, silentIn(cutting.S, cutting.edits.gone, cutting.edits.mute, cutting.sound.seconds, cutting.sound.loud, cutting.edits.order)) : null;
 
@@ -111,7 +111,7 @@ function drawBars() {
 const cutButton = (text, cls, f, label) => { const b = el('button', text, cls); b.onclick = f; if (label) b.setAttribute('aria-label', label); return b };
 function cutRow(s, i) {
   const li = el('li', undefined, 'line'), said = cutButton(undefined, 'said', e => pressLine(i, e.shiftKey)), text = el('span', undefined, 'words'); if (s.who) text.append(el('b', s.who + ' ')); text.append(s.text);
-  said.append(el('span', clock(Math.floor(s.start)), 'at'), text); li.append(said, cutButton(undefined, 'hush', () => muteLines(takeIn(i))), cutButton('Delete', 'do', () => cutSpan(takeIn(i)), `Delete: ${s.text}`), cutButton(undefined, 'grip', () => gripPress(i), `Move: ${s.text}`)); return li;
+  said.append(el('span', clock(Math.floor(s.start)), 'at'), text); li.append(said, cutButton(undefined, 'hush', () => muteLines(takeIn(i))), cutButton(undefined, 'grip', () => gripPress(i), `Move: ${s.text}`)); return li;
 }
 /* The list goes by places: the first sentence that is heard has place 0, whatever its number is. ids are sentences, in the order they are heard in */
 const viewNow = () => viewOf(cutting.edits.order, cutting.S.length), placesOf = view => { const P = []; view.forEach((i, k) => { P[i] = k }); return P };
@@ -142,8 +142,8 @@ const HUSH = on => `<svg class="i" aria-hidden="true"><use href="#i-${on ? 'mute
 function drawRows() {
   const { S, edits, rows } = cutting, quiet = new Set(edits.mute); let heard = -1;
   for (const i of seenNow()) {
-    const li = rows[i], m = quiet.has(i), [said, hush, turn, grip] = li.children, name = said.querySelector('b'), seam = i !== heard + 1, verb = m ? 'Unmute' : 'Mute'; li.classList.toggle('muted', m); li.classList.toggle('seam', seam);
-    if (hush.dataset.tip !== verb) { hush.innerHTML = HUSH(m); hush.dataset.tip = verb } hush.setAttribute('aria-label', `${verb}: ${S[i].text}`); hush.disabled = turn.disabled = grip.disabled = !!saving; if (name) name.hidden = S[heard]?.who === S[i].who;
+    const li = rows[i], m = quiet.has(i), [said, hush, grip] = li.children, name = said.querySelector('b'), seam = i !== heard + 1, verb = m ? 'Unmute' : 'Mute'; li.classList.toggle('muted', m); li.classList.toggle('seam', seam);
+    if (hush.dataset.tip !== verb) { hush.innerHTML = HUSH(m); hush.dataset.tip = verb } hush.setAttribute('aria-label', `${verb}: ${S[i].text}`); hush.disabled = grip.disabled = !!saving; if (name) name.hidden = S[heard]?.who === S[i].who;
     if (m) said.setAttribute('aria-description', 'Muted'); else said.removeAttribute('aria-description'); heard = i;
   }
 }
@@ -151,13 +151,16 @@ function drawCut() {
   if (!cutting) return; dragEnd(false); const { edits, rows, place } = cutting, was = document.activeElement, on = was?.closest?.('#clist li'), i = on ? rows.indexOf(on) : -1, list = $('clist'), top = list.scrollTop, long = cutNow ? cutNow.frames / cutNow.rate : 0;
   drawRows(); markSel(); list.classList.toggle('choosing', !!place); list.replaceChildren(...seenNow().map(i => rows[i])); list.scrollTop = top; if (was !== document.activeElement && was?.isConnected) was.focus({ preventScroll: true }); else if (i >= 0 && !was.isConnected) keepFocus(i);
   $('cbar').classList.toggle('choosing', !!place); $('cend').hidden = !place; sayCut();
-  $('cundo').disabled = !edits.past.length || !!saving; $('credo').disabled = !edits.next.length || !!saving; $('cplay').disabled = !long || !!saving; $('csave').disabled = !long || !!saving; $('cpick').hidden = !!cutting.file && !cutting.odd; $('cpick').classList.toggle('main', !cutting.file); $('cplay').classList.toggle('main', !!cutting.file); $('cnew').disabled = !!saving; tabLine(); paintCut(true);
+  $('cundo').disabled = !edits.past.length || !!saving; $('credo').disabled = !edits.next.length || !!saving; $('cplay').disabled = !long || !!saving; $('csave').disabled = !long; drawExport(); $('cpick').hidden = !!cutting.file && !cutting.odd; $('cpick').classList.toggle('main', !cutting.file); $('cplay').classList.toggle('main', !!cutting.file); $('cnew').disabled = !!saving; tabLine(); paintCut(true);
 }
 /* The line above the list */
+/* Without a keyboard there is no Delete key, so there the bar has a button for what is selected */
+const TOUCH = matchMedia('(pointer:coarse)');
 function sayCut() {
   const { S, edits, place, sound, file } = cutting, n = edits.gone.length, quiet = edits.mute.filter(i => !edits.gone.includes(i)).length, many = selected().length, all = some(S.length, 'sentence'), long = cutNow ? cutNow.frames / cutNow.rate : 0;
+  $('cdel').classList.toggle('off', !many || !!place || !!saving);
   const did = [n && `${n} of ${all} deleted`, quiet && (n ? `${quiet} muted` : `${quiet} of ${all} muted`), !n && !quiet && edits.order && 'Order changed'].filter(Boolean).join(', ');
-  $('cleft').textContent = place ? `Press the sentence that ${place.length === 1 ? 'this one goes' : `these ${place.length} go`} before` : many > 1 ? `${many} selected. Mute, delete or drag one for all` : did ? did + (sound && (n || edits.order) ? `, ${clock(Math.round(long))} of ${clock(Math.round(sound.seconds))} left` : '') : file ? 'Press a sentence to play from there' : 'Choose the recording to listen and export';
+  $('cleft').textContent = place ? `Press the sentence that ${place.length === 1 ? 'this one goes' : `these ${place.length} go`} before` : many > 1 ? `${many} selected. ${TOUCH.matches ? 'Mute or drag one for all' : 'Delete removes them, M mutes them'}` : did ? did + (sound && (n || edits.order) ? `, ${clock(Math.round(long))} of ${clock(Math.round(sound.seconds))} left` : '') : file ? TOUCH.matches ? 'Press a sentence to play from there' : 'Press a sentence to play, Delete to remove it' : 'Choose the recording to listen and export';
 }
 /* What had the focus is gone from the list: the line that is in its place now gets it, or the last one */
 function nextTo(i) { const P = placesOf(viewNow()), L = seenNow(); return L.find(k => P[k] >= P[i]) ?? L.at(-1) }
@@ -266,22 +269,38 @@ function stopCut() { const was = playing; playing = null; if (was) { clearTimeou
 const cutShort = s => s.length > 40 ? s.slice(0, 39).trimEnd() + '…' : s;
 
 /* ---------- Export ---------- */
+/* saving: null, or {id, share: how much is done, paused}. wakeExport wakes one that is paused */
+const CUT_ICON = $('csave').innerHTML, wavSize = (p, ch) => Math.max(1, Math.round((44 + 2 * ch * p.frames) / 1e6));
 /* In parts of ten seconds, so that the result is never in memory twice */
 async function exportCut() {
-  const p = cutNow, { C } = cutting.sound, me = saving = {}, parts = [wavHead(p.frames, p.rate, C.length)], step = CUT_CHUNK * p.rate, base = (cutting.file.name.replace(/\.[^.]*$/, '') || 'recording').replace(/[\\/:*?"<>|\x00-\x1f]+/g, '-'); stopCut(); cutting = { ...cutting, place: null }; drawCut();
+  const p = cutNow, { C } = cutting.sound, id = Symbol(), mine = () => saving?.id === id, parts = [wavHead(p.frames, p.rate, C.length)], step = CUT_CHUNK * p.rate, base = (cutting.file.name.replace(/\.[^.]*$/, '') || 'recording').replace(/[\\/:*?"<>|\x00-\x1f]+/g, '-');
+  saving = { id, share: 0, paused: false }; stopCut(); cutting = { ...cutting, place: null }; drawCut(); $('cpause').focus();
   try {
     for (let at = 0; at < p.frames; at += step) {
-      parts.push(new Blob([render(C, p, at, Math.min(p.frames, at + step))])); $('csave').textContent = `${Math.round(Math.min(1, (at + step) / p.frames) * 100)}%`;
-      await new Promise(r => setTimeout(r)); if (saving !== me) return;
+      parts.push(new Blob([render(C, p, at, Math.min(p.frames, at + step))])); saving = { ...saving, share: Math.min(1, (at + step) / p.frames) }; drawExport();
+      await new Promise(r => setTimeout(r)); while (mine() && saving.paused) await new Promise(r => { wakeExport = r }); if (!mine()) return;
     }
-    save(parts, 'audio/wav', `${base}-cut.wav`); tell('cnote', `Exported as ${base}-cut.wav, ${Math.max(1, Math.round((44 + 2 * C.length * p.frames) / 1e6))} MB.`);
-  } catch (e) { if (saving === me) tell('cnote', 'The export did not work. The browser may be out of memory: close other tabs and try again.', true) }
-  if (saving === me) endExport();
+    save(parts, 'audio/wav', `${base}-cut.wav`); tell('cnote', `Exported as ${base}-cut.wav, ${wavSize(p, C.length)} MB.`);
+  } catch (e) { if (mine()) tell('cnote', 'The export did not work. The browser may be out of memory: close other tabs and try again.', true) }
+  if (mine()) endExport();
 }
-function endExport() { saving = null; $('csave').textContent = 'Export WAV'; drawCut() }
+/* One that waits is woken, to find that it is over */
+function endExport() { saving = null; wakeExport?.(); wakeExport = null; exportMenu(false); drawCut() }
+function pauseExport() { if (!saving) return; saving = { ...saving, paused: !saving.paused }; if (!saving.paused) { wakeExport?.(); wakeExport = null } drawExport() }
+/* The button says how far it is, so the panel can be closed meanwhile */
+function drawExport() {
+  const b = $('csave'), done = saving && Math.round(saving.share * 100), how = !saving ? 'Export' : saving.paused ? `Export, paused at ${done}%` : `Export, ${done}%`;
+  b.classList.toggle('busy', !!saving); if (!saving) b.innerHTML = CUT_ICON; else if (saving.paused) b.innerHTML = '<svg class="i" aria-hidden="true"><use href="#i-pause"/></svg>'; else b.textContent = `${done}%`; b.setAttribute('aria-label', how); b.dataset.tip = how;
+  $('cforms').hidden = !!saving; $('crun').hidden = !saving; if (cutNow) $('cwav').lastChild.textContent = `Full quality, about ${wavSize(cutNow, cutting.sound.C.length)} MB`; if (!saving) return;
+  $('cstate').textContent = saving.paused ? `Paused at ${done}%` : `Exporting WAV, ${done}%`; $('cbarx').setAttribute('aria-valuenow', done); $('cbarx').firstChild.style.width = `${done}%`; $('cpause').textContent = saving.paused ? 'Resume' : 'Pause';
+}
+function exportMenu(on) { const was = $('cexp').contains(document.activeElement); $('cexp').hidden = !on; $('csave').setAttribute('aria-expanded', on); if (!on && was) $('csave').focus() }
+$('csave').onclick = e => { const on = $('cexp').hidden; exportMenu(on); if (on && !e.detail) $(saving ? 'cpause' : 'cwav').focus() };
+$('cwav').onclick = exportCut; $('cpause').onclick = pauseExport; $('cquit').onclick = () => { endExport(); tell('cnote', 'Export canceled.') };
+addEventListener('pointerdown', e => { if (!$('cexp').hidden && !e.target.closest?.('#cout')) exportMenu(false) });
 
-$('edits').onclick = openCut; $('cplay').onclick = () => { if (playing) stopCut(); else playCut(cutting.spot) }; $('csave').onclick = exportCut; $('cundo').onclick = () => stepCut(undo(cutting.edits)); $('credo').onclick = () => stepCut(redo(cutting.edits));
-$('cend').onclick = () => moveCut(cutting.place, null);
+$('edits').onclick = openCut; $('cplay').onclick = () => { if (playing) stopCut(); else playCut(cutting.spot) }; $('cundo').onclick = () => stepCut(undo(cutting.edits)); $('credo').onclick = () => stepCut(redo(cutting.edits));
+$('cend').onclick = () => moveCut(cutting.place, null); $('cdel').onclick = () => { if (selected().length && !cutting.place) cutSpan(selected()) };
 $('clist').addEventListener('pointerdown', dragStart);
 /* On the window, for a list that is drawn again loses the pointer. The press that ends a drag is not one on the dots, also when the drag was called off before */
 addEventListener('pointermove', dragMove); for (const [type, drops] of [['pointerup', true], ['pointercancel', false]]) addEventListener(type, e => { clearTimeout(pressing); holdAt = null; if (drag?.id === e.pointerId) dragEnd(drops); if (dragEnded) setTimeout(() => { dragEnded = false }) });
@@ -308,7 +327,7 @@ addEventListener('keydown', e => {
   else if ((e.key === '?' || e.key === '？') && !e.isComposing && !e.repeat && !e.target.closest?.('input,textarea')) { e.preventDefault(); cutKeys($('ckeys').hidden) }
 });
 /* Whether a key is for the list and the sound, and not for a field, a menu or a window */
-const cutKey = e => cutScreen && !!cutting && $('menu').hidden && !document.querySelector('dialog[open]') && !e.target.closest?.('input,textarea,select');
+const cutKey = e => cutScreen && !!cutting && $('menu').hidden && $('cexp').hidden && !document.querySelector('dialog[open]') && !e.target.closest?.('input,textarea,select');
 /* Space plays and pauses wherever the focus is. A sentence that was pressed keeps it, and as a button it would take Space as another press and start over. Enter still presses it. The browser presses a button when Space is let go, so that is stopped too. Who goes to another button with Tab wants to press that one */
 let spaced = false, tabbed = false;
 addEventListener('keydown', e => { if (e.key === 'Tab') tabbed = true }, true); addEventListener('pointerdown', () => { tabbed = false }, true);
@@ -329,6 +348,6 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { if (e.key === ' ' && spaced) { spaced = false; e.preventDefault() } });
 addEventListener('keydown', e => {
   if (!cutScreen || !cutting || document.querySelector('dialog[open]')) return; const z = (e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase();
-  if (z === 'z' || z === 'y') { e.preventDefault(); stepCut((e.shiftKey || z === 'y' ? redo : undo)(cutting.edits)) } else if (e.key === 'Escape' && drag?.on) dragEnd(false); else if (e.key === 'Escape' && !e.defaultPrevented) { if (cutting.place) { cutting = { ...cutting, place: null }; tell('cnote', ''); drawCut() } else if (cutting.sel) { cutting = { ...cutting, sel: null }; markSel(); sayCut() } }
+  if (z === 'z' || z === 'y') { e.preventDefault(); stepCut((e.shiftKey || z === 'y' ? redo : undo)(cutting.edits)) } else if (e.key === 'Escape' && !$('cexp').hidden) { $('csave').focus(); exportMenu(false) } else if (e.key === 'Escape' && drag?.on) dragEnd(false); else if (e.key === 'Escape' && !e.defaultPrevented) { if (cutting.place) { cutting = { ...cutting, place: null }; tell('cnote', ''); drawCut() } else if (cutting.sel) { cutting = { ...cutting, sel: null }; markSel(); sayCut() } }
 });
 cutSeen(); if (DEMO) $('tocut').hidden = true; else { const a = $('tocut').querySelector('a'); a.href = DISK ? '#cut' : 'cut'; a.onclick = e => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); openCut() }; if (atCut()) openCut() }

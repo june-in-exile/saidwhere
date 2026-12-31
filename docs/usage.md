@@ -67,9 +67,9 @@ A transcript without times can only be read aloud: click a sentence, a source un
 
 Click a sentence to play from there. That never changes anything. Space plays and pauses, wherever you clicked last.
 
-**Delete**, at the end of the line, takes the sentence out of the list and out of the sound, which gets shorter: so does the strip at the bottom. Only **Undo** brings it back. The speaker beside it **mutes** the sentence instead: it stays in the list, crossed out, and is silent for as long as it was. Press the speaker again to unmute it. **Undo** and **Redo**, or Ctrl+Z and Ctrl+Shift+Z (Cmd on a Mac), go through your changes until you leave the page. When you come back, the first **Undo** brings back everything that was deleted before.
+The **Delete** key takes the sentence you clicked last out of the list and out of the sound, which gets shorter: so does the strip at the bottom. Only **Undo** brings it back. The speaker at the end of the line **mutes** the sentence instead: it stays in the list, crossed out, and is silent for as long as it was. Press the speaker again to unmute it. **Undo** and **Redo**, or Ctrl+Z and Ctrl+Shift+Z (Cmd on a Mac), go through your changes until you leave the page. When you come back, the first **Undo** brings back everything that was deleted before.
 
-To do this with several sentences, drag over them with the mouse, or click the first and Shift-click the last. On a touch screen, tap the first and hold your finger on the last. Then press Delete, or M to mute; the buttons of any selected line also work for all of them. When only some are muted, M mutes the rest first, and pressing it again unmutes them all. Esc deselects.
+To do this with several sentences, drag over them with the mouse, or click the first and Shift-click the last. On a touch screen, tap the first and hold your finger on the last. Then press Delete, or M to mute; the speaker of any selected line also works for all of them. A touch screen has no Delete key, so there a **Delete** button shows above the list while something is selected. When only some are muted, M mutes the rest first, and pressing it again unmutes them all. Esc deselects.
 
 Click a muted sentence to hear how it sounds around it: it plays from the sentence before the silence to the one after. Under **Pressing a Muted Sentence** in the settings you can start up to ten sentences earlier, and go on for up to ten, or to the end.
 
@@ -77,7 +77,7 @@ To change the order, drag what is selected, or drag one sentence by the dots at 
 
 With the keyboard, ↑ ↓ go from line to line and Shift+↑ ↓ select more, Enter plays from the line, and Alt+↑ ↓ (Option on a Mac) move what is selected. Press ? for all the shortcuts, or open **Keyboard Shortcuts** in the settings.
 
-**Export WAV** saves the result as a new file, about 11 MB a minute in stereo. The recording itself is never changed, cutting and exporting send nothing, and a summary stays as it is. What you cut is kept in this browser, so you can go on later with the same recording, also after correcting words in the transcript. It is deleted with its transcript. **Start a New One** starts over, and the transcript you had is under **History**. The whole sound has to fit in memory: an hour in stereo works in Chrome on a computer, and a longer one is exported with less detail.
+**Export**, at the top right, saves the result as a new WAV file, about 11 MB a minute in stereo. While it works you can pause it, go on from there or cancel. Your changes wait until it is done. The recording itself is never changed, cutting and exporting send nothing, and a summary stays as it is. What you cut is kept in this browser, so you can go on later with the same recording, also after correcting words in the transcript. It is deleted with its transcript. **Start a New One**, the plus at the top right, starts over, and the transcript you had is under **History**. The whole sound has to fit in memory: an hour in stereo works in Chrome on a computer, and a longer one is exported with less detail.
 
 ## Flagged points
 
