@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FADE, NO_EDITS, destOf, editMarks, editName, joints, piecesOf, plan, quietAt, redo, render, cutRuns, saneEdits, sentencesOf, sourceOf, switchLines, undo, aroundCut } from '../src/edit.js';
+import { FADE, NO_EDITS, destOf, editMarks, editName, joints, piecesOf, plan, quietAt, redo, render, cutRuns, saneEdits, sentencesOf, sourceOf, switchLines, undo, aroundCut, destLine, lineAt, moveLines, packOrder, runsIn } from '../src/edit.js';
 import { parseTranscript, wav, wavHead } from '../src/core.js';
 
 const S = [[0, 2], [2, 4], [4, 6], [6, 8]].map(([start, end]) => ({ start, end, text: 'x' })), even = () => 1, near = (a, b, e = .011) => assert.ok(Math.abs(a - b) <= e, `${a} is not ${b}`);
@@ -111,4 +111,38 @@ test('another transcript with the same times doesn’t get the cuts, one with co
   const T = Array.from({ length: 100 }, (_, i) => ({ start: 5 * i, end: 5 * i + 5, text: `Budget line ${i}` })), x = { gone: [2], seconds: 500, marks: editMarks(T) }; assert.ok(x.marks.length <= 12);
   assert.deepEqual(saneEdits(x, T).gone, [2]); assert.deepEqual(saneEdits(x, T.map((s, i) => i % 3 ? s : { ...s, text: 'corrected' })).gone, [2]); assert.deepEqual(saneEdits(x, T.map((s, i) => ({ ...s, text: `Medical ${i}` }))).gone, []);
   assert.deepEqual(saneEdits({ ...x, marks: [null, 5] }, T).gone, []);
+});
+
+test('sentences are moved before another one or to the end, together with what is cut, and undone', () => {
+  const a = moveLines(frozen({ ...NO_EDITS }), 5, [3, 4], 1); assert.deepEqual(a.order, [0, 3, 4, 1, 2]); assert.deepEqual(moveLines(frozen(a), 5, [0], null).order, [3, 4, 1, 2, 0]);
+  assert.equal(moveLines(a, 5, [3], 3), a); assert.equal(moveLines(a, 5, [3], 4), a, 'it is there already'); assert.equal(moveLines(a, 5, [3, 4], null).order, null, 'back in the order of the recording');
+  const b = switchLines(a, [4], true); assert.deepEqual([b.gone, b.order], [[4], [0, 3, 4, 1, 2]]); assert.deepEqual([undo(b).gone, undo(b).order, undo(undo(b)).order], [[], [0, 3, 4, 1, 2], null]); assert.deepEqual(redo(undo(undo(b))).order, a.order);
+  assert.deepEqual(runsIn([0, 3, 4, 1, 2], [1, 4, 0]), [[0], [4, 1]]);
+});
+test('the order is kept short, and only one that has every sentence once is used', () => {
+  assert.deepEqual(packOrder([2, 3, 0, 1]), [[2, 3], [0, 1]]); assert.deepEqual(saneEdits({ gone: [], order: [[2, 3], [0, 1]] }, S).order, [2, 3, 0, 1]); assert.equal(packOrder(null), null);
+  for (const order of [null, 'x', [[0, 3]], [[0, 1]], [[0, 1], [1, 2]], [[2, 3], [0, 9]], [[-1, 1], [2, 3]], [[0, 1e9]], [[3, 2], [0, 1]]]) assert.equal('order' in saneEdits({ order }, S), false, JSON.stringify(order));
+});
+test('in another order every sentence is heard once, whole, and nothing is lost', () => {
+  const H = S.map(s => ({ ...s, heard: true })), P = piecesOf(H, [], 8, even, [2, 0, 1, 3]); assert.deepEqual(P.map(p => p.of), [[2, 2], [0, 1], [3, 3]]);
+  near(P[0].start, 4.05); near(P[0].end, 6.05); near(P[1].end, 4.05); near(P[2].start, 6.05); assert.equal(P[2].end, 8); assert.equal(P[0].start, P[1].end); assert.equal(P[0].end, P[2].start); near(P.reduce((n, p) => n + p.end - p.start, 0), 8, .3);
+  const Q = piecesOf(H, [1], 8, even, [3, 0, 1, 2]); assert.deepEqual(Q.map(p => p.of), [[3, 3], [0, 0], [2, 2]]);
+  const rough = [0, 5, 5, 9].map((start, i, l) => ({ start, end: l[i + 1] ?? 12, rough: true })), R = piecesOf(rough, [], 12, even, [2, 0, 1, 3]).toSorted((a, b) => a.start - b.start); R.forEach((p, i) => { if (i) assert.equal(p.start, R[i - 1].end) });
+});
+test('what is before the first and after the last sentence stays at the beginning and the end', () => {
+  const L = [{ start: 5, end: 7 }, { start: 7, end: 9 }], P = piecesOf(L, [], 20, even, [1, 0]); assert.equal(P.length, 4); assert.equal(P[0].start, 0); assert.equal(P.at(-1).end, 20); assert.deepEqual(P[1].of, [1, 1]);
+});
+test('a sentence that was moved is found where it is heard now', () => {
+  const H = S.map(s => ({ ...s, heard: true })), order = [2, 0, 1, 3], p = plan(piecesOf(H, [], 8, even, order), 1000); near(destLine(p, H, 2), 0); near(destLine(p, H, 0), 2, .05); near(destLine(p, H, 3), 6, .1);
+  assert.deepEqual([.5, 1.9, 2.5, 4.5, 7].map(t => lineAt(p, H, [], t)), [2, 2, 0, 1, 3]);
+  const c = aroundCut(H, [], p, 0, order); assert.deepEqual([c.before, c.after], [2, 0]); near(c.from, 0); near(c.to, 4, .1);
+  const g = aroundCut(H, [0], plan(piecesOf(H, [0], 8, even, order), 1000), 0, order); assert.deepEqual([g.before, g.after], [2, 1]);
+});
+
+test('in another order no sentence loses its sound to the one beside it, also when they share a second or are very short', () => {
+  const rough = L => L.map((start, i) => ({ start, end: L[i + 1] ?? start + 3, rough: true })), heard = L => L.map((start, i) => ({ start, end: L[i + 1] ?? start + 2, heard: true }));
+  for (const L of [rough([0, 5, 5, 9]), rough([0, 5, 5, 5, 5, 6, 7]), rough([0, 1, 2, 3]), heard([0, 2, 2.08, 2.12, 4]), heard([0, 2, 2, 4])]) for (const loud of [even, t => Math.abs(t - 5.1), t => Math.abs(t - 2.14), t => t, t => 99 - t]) for (const gone of [[], [1]]) {
+    const n = L.length, back = [...L.keys()].reverse(), P = piecesOf(L, gone, L.at(-1).end + 1, loud, back), T = P.toSorted((a, b) => a.start - b.start);
+    for (const i of back) if (!gone.includes(i)) assert.ok(P.some(p => p.of?.[0] <= i && i <= p.of?.[1]), `${i} of ${n} is heard`); T.forEach((p, i) => { if (i) assert.ok(p.start >= T[i - 1].end - 1e-9, 'nothing is heard twice') });
+  }
 });
