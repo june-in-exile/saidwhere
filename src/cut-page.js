@@ -269,34 +269,47 @@ function stopCut() { const was = playing; playing = null; if (was) { clearTimeou
 const cutShort = s => s.length > 40 ? s.slice(0, 39).trimEnd() + '…' : s;
 
 /* ---------- Export ---------- */
-/* saving: null, or {id, share: how much is done, paused}. wakeExport wakes one that is paused */
-const CUT_ICON = $('csave').innerHTML, wavSize = (p, ch) => Math.max(1, Math.round((44 + 2 * ch * p.frames) / 1e6));
+/* saving: null, or {id, as: the format, coder, share: how much is done, paused}. wakeExport wakes one that is paused */
+const CUT_ICON = $('csave').innerHTML, MP3_KBPS = 64, mp3Across = ch => ch > 2 ? 1 : ch, megabytes = bytes => Math.max(1, Math.round(bytes / 1e6));
+/* A coder takes the samples part by part, code(samples, last), and gives what goes into the file, or null once it was closed */
+const wavCoder = () => ({ code: samples => new Promise(r => setTimeout(r, 0, [samples])), close() { } });
+/* In a worker: an hour takes a minute or two, and in a tab that is not in front the page's own timers hardly run */
+function mp3Coder(p, ch) {
+  const u = URL.createObjectURL(new Blob([$('mp3code').textContent], { type: 'text/javascript' })), w = new Worker(u), to = mp3Across(ch); let done = null; w.postMessage({ from: ch, to, rate: p.rate, kbps: MP3_KBPS * to });
+  return { code: (samples, last) => new Promise((ok, no) => { done = ok; w.onmessage = e => ok(e.data); w.onerror = e => { e.preventDefault(); no(new Error(e.message)) }; w.postMessage({ samples, last }, [samples.buffer]) }), close() { w.terminate(); URL.revokeObjectURL(u); done?.(null) } };
+}
+/* size: how many bytes it will have, for so many channels */
+const CUT_FORMATS = {
+  MP3: { button: 'cmp3', says: 'Smaller file', ext: 'mp3', type: 'audio/mpeg', size: (p, ch) => 125 * MP3_KBPS * mp3Across(ch) * p.frames / p.rate, head: () => [], coder: mp3Coder },
+  WAV: { button: 'cwav', says: 'Full quality', ext: 'wav', type: 'audio/wav', size: (p, ch) => 44 + 2 * ch * p.frames, head: (p, ch) => [wavHead(p.frames, p.rate, ch)], coder: wavCoder },
+};
 /* In parts of ten seconds, so that the result is never in memory twice */
-async function exportCut() {
-  const p = cutNow, { C } = cutting.sound, id = Symbol(), mine = () => saving?.id === id, parts = [wavHead(p.frames, p.rate, C.length)], step = CUT_CHUNK * p.rate, base = (cutting.file.name.replace(/\.[^.]*$/, '') || 'recording').replace(/[\\/:*?"<>|\x00-\x1f]+/g, '-');
-  saving = { id, share: 0, paused: false }; stopCut(); cutting = { ...cutting, place: null }; drawCut(); $('cpause').focus();
+async function exportCut(as) {
+  const p = cutNow, { C } = cutting.sound, F = CUT_FORMATS[as], id = Symbol(), mine = () => saving?.id === id, parts = F.head(p, C.length), step = CUT_CHUNK * p.rate, name = `${(cutting.file.name.replace(/\.[^.]*$/, '') || 'recording').replace(/[\\/:*?"<>|\x00-\x1f]+/g, '-')}-cut.${F.ext}`;
   try {
+    const coder = F.coder(p, C.length); saving = { id, as, coder, share: 0, paused: false }; stopCut(); cutting = { ...cutting, place: null }; drawCut(); $('cpause').focus();
     for (let at = 0; at < p.frames; at += step) {
-      parts.push(new Blob([render(C, p, at, Math.min(p.frames, at + step))])); saving = { ...saving, share: Math.min(1, (at + step) / p.frames) }; drawExport();
-      await new Promise(r => setTimeout(r)); while (mine() && saving.paused) await new Promise(r => { wakeExport = r }); if (!mine()) return;
+      const to = Math.min(p.frames, at + step), bytes = await coder.code(render(C, p, at, to), to === p.frames);
+      while (mine() && saving.paused) await new Promise(r => { wakeExport = r }); if (!mine()) return;
+      parts.push(new Blob(bytes)); saving = { ...saving, share: to / p.frames }; drawExport();
     }
-    save(parts, 'audio/wav', `${base}-cut.wav`); tell('cnote', `Exported as ${base}-cut.wav, ${wavSize(p, C.length)} MB.`);
-  } catch (e) { if (mine()) tell('cnote', 'The export did not work. The browser may be out of memory: close other tabs and try again.', true) }
+    const file = new Blob(parts); save(file, F.type, name); tell('cnote', `Exported as ${name}, ${megabytes(file.size)} MB.`);
+  } catch (e) { if (mine() || !saving) tell('cnote', 'The export did not work. The browser may be out of memory: close other tabs and try again.', true) }
   if (mine()) endExport();
 }
 /* One that waits is woken, to find that it is over */
-function endExport() { saving = null; wakeExport?.(); wakeExport = null; exportMenu(false); drawCut() }
+function endExport() { const was = saving; saving = null; was?.coder.close(); wakeExport?.(); wakeExport = null; exportMenu(false); drawCut() }
 function pauseExport() { if (!saving) return; saving = { ...saving, paused: !saving.paused }; if (!saving.paused) { wakeExport?.(); wakeExport = null } drawExport() }
 /* The button says how far it is, so the panel can be closed meanwhile */
 function drawExport() {
   const b = $('csave'), done = saving && Math.round(saving.share * 100), how = !saving ? 'Export' : saving.paused ? `Export, paused at ${done}%` : `Export, ${done}%`;
   b.classList.toggle('busy', !!saving); if (!saving) b.innerHTML = CUT_ICON; else if (saving.paused) b.innerHTML = '<svg class="i" aria-hidden="true"><use href="#i-pause"/></svg>'; else b.textContent = `${done}%`; b.setAttribute('aria-label', how); b.dataset.tip = how;
-  $('cforms').hidden = !!saving; $('crun').hidden = !saving; if (cutNow) $('cwav').lastChild.textContent = `Full quality, about ${wavSize(cutNow, cutting.sound.C.length)} MB`; if (!saving) return;
-  $('cstate').textContent = saving.paused ? `Paused at ${done}%` : `Exporting WAV, ${done}%`; $('cbarx').setAttribute('aria-valuenow', done); $('cbarx').firstChild.style.width = `${done}%`; $('cpause').textContent = saving.paused ? 'Resume' : 'Pause';
+  $('cforms').hidden = !!saving; $('crun').hidden = !saving; if (cutNow) for (const F of Object.values(CUT_FORMATS)) $(F.button).lastChild.textContent = `${F.says}, about ${megabytes(F.size(cutNow, cutting.sound.C.length))} MB`; if (!saving) return;
+  $('cstate').textContent = saving.paused ? `Paused at ${done}%` : `Exporting ${saving.as}, ${done}%`; $('cbarx').setAttribute('aria-valuenow', done); $('cbarx').firstChild.style.width = `${done}%`; $('cpause').textContent = saving.paused ? 'Resume' : 'Pause';
 }
 function exportMenu(on) { const was = $('cexp').contains(document.activeElement); $('cexp').hidden = !on; $('csave').setAttribute('aria-expanded', on); if (!on && was) $('csave').focus() }
-$('csave').onclick = e => { const on = $('cexp').hidden; exportMenu(on); if (on && !e.detail) $(saving ? 'cpause' : 'cwav').focus() };
-$('cwav').onclick = exportCut; $('cpause').onclick = pauseExport; $('cquit').onclick = () => { endExport(); tell('cnote', 'Export canceled.') };
+$('csave').onclick = e => { const on = $('cexp').hidden; exportMenu(on); if (on && !e.detail) $(saving ? 'cpause' : 'cmp3').focus() };
+for (const [as, F] of Object.entries(CUT_FORMATS)) $(F.button).onclick = () => exportCut(as); $('cpause').onclick = pauseExport; $('cquit').onclick = () => { endExport(); tell('cnote', 'Export canceled.') };
 addEventListener('pointerdown', e => { if (!$('cexp').hidden && !e.target.closest?.('#cout')) exportMenu(false) });
 
 $('edits').onclick = openCut; $('cplay').onclick = () => { if (playing) stopCut(); else playCut(cutting.spot) }; $('cundo').onclick = () => stepCut(undo(cutting.edits)); $('credo').onclick = () => stepCut(redo(cutting.edits));
