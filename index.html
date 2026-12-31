@@ -203,6 +203,8 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
 #meets{width:min(960px,calc(100vw - 32px))}#htabs,#hback,#meets .more{display:none}#meets .cols{flex:1 1 auto;min-height:0;display:grid;grid-template:minmax(0,1fr)/minmax(0,1.15fr) minmax(0,1fr)}#meets .col{position:relative;display:flex;flex-direction:column;min-width:0;min-height:0;padding:12px 0 0}#meets .col+.col{border-left:1px solid var(--line)}
 #meets h3{flex:none;margin:0 16px 8px;font-size:16px;line-height:36px;font-weight:650}#meets h3 span{color:var(--mut);font-weight:400}#meets .col ul{flex:1 1 auto;min-height:0;overflow-y:auto;align-content:start;padding:2px 16px 16px}#meets .all{position:absolute;top:12px;right:22px;width:36px;padding:0;border-color:transparent;background:none;color:var(--mut)}#meets .all:hover{background:var(--soft);color:var(--ink)}#meets .all span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #meets li{align-items:flex-start;gap:0;transition:opacity .15s}#meets .mid{flex:1;min-width:0}#meets .mid .in{display:block}#meets li.lit{border-color:var(--g);box-shadow:inset 0 0 0 1px var(--g)}#meets.linking li:not(.lit){opacity:.45}#meets .none{display:block}
+/* The summaries of one transcript, when it has more than one. Pressing one opens it */
+.sums{display:grid;gap:2px;margin:0 0 4px 4px}.sum{display:flex;align-items:center;justify-content:flex-start;justify-self:start;gap:6px;max-width:100%;min-height:30px;height:auto;padding:2px 6px;border-color:transparent;border-radius:6px;background:none;color:var(--mut);font-size:13px;line-height:18px;font-weight:400;text-align:left;white-space:normal}.sum .i{flex:none;width:15px;height:15px}.sum:hover{background:var(--soft);border-color:transparent;color:var(--ink)}.sum[aria-current]{color:var(--ink)}.sum[aria-current] .i{color:var(--g)}
 .rel{display:flex;align-items:center;justify-content:flex-start;gap:6px;max-width:100%;min-height:30px;height:auto;margin:0 0 2px 4px;padding:2px 6px;border-color:transparent;border-radius:6px;background:none;font-size:13px;line-height:18px;font-weight:400;text-align:left;white-space:normal;overflow-wrap:anywhere;color:var(--ink)}.rel .i{flex:none;width:15px;height:15px;color:var(--g)}.rel span{min-width:0}.rel i{color:var(--mut);font-style:normal}.rel:hover:enabled{background:var(--soft);border-color:transparent}.rel:disabled{opacity:1;color:var(--mut);cursor:default}.rel:disabled .i{color:inherit}
 .when{position:relative;z-index:1;white-space:nowrap}.when .i{width:14px;height:14px;margin-right:4px;vertical-align:-2px}#kept .when{cursor:pointer}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#habout{margin:-8px 0 0;padding:0 12px 10px;color:var(--mut);font-size:13px;line-height:18px}#habout:empty{display:none}
 .soon{display:inline-block;flex:none;padding:0 7px;border-radius:99px;background:light-dark(#ffe9a8,#4a3a00);color:light-dark(#6b4a00,#ffd65c);font-size:12px;line-height:18px;font-style:normal;font-weight:650}small .soon{margin-left:6px}.soon[hidden]{display:none}#htabr.soon{display:block;background:none;color:inherit;font-size:inherit}
@@ -214,9 +216,9 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
   #meets{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;border:0;border-radius:0}#meets .x{width:44px;height:44px}#meets .more{display:inline-flex;align-items:center;justify-content:center}#meets :is(.get,.rid){display:none}
   #htabs{flex:none;display:flex;gap:4px;margin:12px 14px 0;padding:4px;border-radius:10px;background:var(--soft)}#htabs button{flex:1;min-height:44px;padding:4px;border:1px solid transparent;border-radius:8px;background:none;font-size:15px;line-height:20px;font-weight:600}#htabs [aria-selected=true]{background:var(--card);border-color:var(--line)}#htabr.soon::after{content:'';display:inline-block;width:8px;height:8px;margin-left:7px;border-radius:50%;background:light-dark(#e0a100,#ffd65c)}
   #meets .cols{display:flex}#meets .col{flex:1;display:block;overflow-y:auto;padding:12px 0}#meets .col+.col{border:0}#meets .col.off,#meets h3{display:none}#meets .col ul{overflow:visible;padding:0 14px}#meets .all{position:static;display:block;width:auto;min-height:44px;margin:14px 14px 0 auto;padding:0 14px;border-color:var(--line);color:var(--ink);font-weight:600}#meets .all[hidden]{display:none}#meets .all .i{display:none}#meets .all span{position:static;width:auto;height:auto;clip-path:none}
-  #meets.linking li:not(.lit){opacity:1}#hback:not([hidden]){flex:none;display:block;min-height:44px;height:auto;margin:10px 14px 0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#meets .rel,#meets .more{min-height:44px}#meets .more{width:44px}
+  #meets.linking li:not(.lit){opacity:1}#hback:not([hidden]){flex:none;display:block;min-height:44px;height:auto;margin:10px 14px 0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#meets :is(.rel,.sum),#meets .more{min-height:44px}#meets .more{width:44px}
 }
-@media(pointer:coarse){#meets :is(.get,.rid,.more,.all,.x){min-width:44px;min-height:44px}#meets .rel{min-height:44px}#meets.linking li:not(.lit){opacity:1}#sure .go button{min-height:44px}}@media(prefers-reduced-motion:reduce){#meets li{transition:none}}
+@media(pointer:coarse){#meets :is(.get,.rid,.more,.all,.x){min-width:44px;min-height:44px}#meets :is(.rel,.sum){min-height:44px}#meets.linking li:not(.lit){opacity:1}#sure .go button{min-height:44px}}@media(prefers-reduced-motion:reduce){#meets li{transition:none}}
 /* A window to choose one thing in: after Record and after Import */
 .picks{width:min(440px,calc(100vw - 32px))}.picks .body{gap:10px}.picks .body button{display:flex;align-items:center;justify-content:flex-start;gap:14px;width:100%;height:auto;min-height:72px;padding:14px 16px;border-radius:12px;background:var(--card);text-align:left;white-space:normal}.picks .body button:hover{border-color:var(--g)}.picks :is(b,small){display:block}.picks b{font-size:16px;line-height:21px;font-weight:650}.picks small{margin-top:2px;font-size:14px;line-height:19px;font-weight:400;color:var(--mut)}
 /* Asks before something is deleted */
@@ -235,8 +237,8 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
 @media(max-width:640px){
   #bar{flex-wrap:wrap;height:auto;padding:0 14px;gap:0 8px}#bar>*{margin-block:5px}#bar #home{margin-right:auto}#bar h1{margin-right:0}
   #bar #au{left:52px;top:28px}
-  /* Second row in the viewer: what was found, the meetings, export */
-  #gear,#by{order:1}.opened #sum{order:2;flex:1 0 calc(100% - 114px);width:0;font-size:13px;line-height:17px;height:36px;max-height:none;display:flex;align-items:center;margin-top:0}#out,.opened #old{order:3;margin-top:0!important}
+  /* Second row in the viewer: what was found, a new summary, export, the meetings */
+  #gear,#by{order:1}.opened #sum{order:2;flex:1 0 calc(100% - 160px);width:0;font-size:13px;line-height:17px;height:36px;max-height:none;display:flex;align-items:center;margin-top:0}#snew,#out,.opened #old{order:3;margin-top:0!important}
   .slim{display:inline}#input{padding:0 16px 160px}#claim{padding:24px 0 0}#intake{margin-top:28px}#wave,#ends{display:none}
   .note{height:60px;-webkit-line-clamp:3}#anote{order:-1;flex:1 0 100%;height:auto;min-height:40px;max-height:60px;margin-block:0}
   /* The buttons stay in sight at the bottom, and the page ends above them */
@@ -264,6 +266,8 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
 @media(max-width:350px){#by{display:none}}
 /* The demo opens its meeting at once: the input screen is not shown on the way */
 .demo #input{visibility:hidden}
+/* The demo is not the reader's own meeting, so nothing new is made of it */
+.demo #snew{display:none}
 /* Cut Audio: the transcript over the whole page, the player always in sight below it */
 .cuts{display:flex;flex-direction:column;height:100dvh;overflow:hidden}body.cuts #back{display:inline-flex;margin-left:auto}body.cuts #old{margin-left:0}body:not(.cuts) :is(#cnew,#cout){display:none}#cout:has(#csave[hidden]){display:none}#cout{position:relative;flex:none}#csave.busy{color:var(--g);border-color:var(--g);font-size:12px;font-weight:650;font-variant-numeric:tabular-nums}
 #cexp{position:absolute;z-index:21;right:0;top:calc(100% + 8px);box-sizing:border-box;width:250px;padding:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px #0003;font-size:14px}#cforms button{display:block;width:100%;height:auto;min-height:48px;padding:6px 10px;border-color:transparent;background:none;text-align:left}#cforms button:hover{background:var(--soft)}#cexp :is(b,small){display:block}#cexp b{font-weight:650}#cexp small{font-size:13px;font-weight:400;color:var(--mut)}
@@ -297,6 +301,8 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
   <p id="sum" class="res" role="status"></p>
   <!-- Back and Export show only once a summary is open, so they sit left of the buttons that are always there, which then never move -->
   <button id="back" class="res ic" aria-label="Back" data-tip="Back. Everything you entered is still there"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4.5M11 5.5L4.5 12l6.5 6.5"/></svg></button>
+  <!-- A new summary of the same transcript. The one open now stays under History -->
+  <button id="snew" class="res ic" aria-label="Start a New One" data-tip="Start a New One. This summary stays under History"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
   <button id="out" class="res ic" aria-label="Export" data-tip="Export" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7.5 8.3L12 3.8l4.5 4.5M4.5 13v5A2.5 2.5 0 0 0 7 20.5h10a2.5 2.5 0 0 0 2.5-2.5v-5"/></svg></button>
   <!-- The same places on the page that cuts, with what it exports itself (cut-page.js) -->
   <button id="cnew" class="ic" aria-label="Start a New One" data-tip="Start a New One" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -1214,8 +1220,15 @@ function renamed(J, C, o, data) {
 }
 /* What the page keeps of its meetings: a record each (FILE and the transcript's id) with a key, and under that key the ticks, the changed points (key:doc:…) and when either was last changed (key:at). LAST is what is in the boxes, HEARD what the last recordings became, EDITS and a name what was cut out of a recording (edit.js) */
 const FILE = 'saidwhere:file:', LAST = 'saidwhere:last', HEARD = 'saidwhere:heard', EDITS = 'saidwhere:edit:';
-/* The record of a meeting. Its key names what is read, written and deleted with it, and from disk another file can have put anything there. So a key that isn't one of a meeting's ticks is left out */
-const sane = m => { if (!isObj(m) || m.key === undefined || typeof m.key === 'string' && /^trace-[\w-]+$/.test(m.key)) return m; const { key, ...rest } = m; return rest };
+/* The record of a meeting. Its key names what is read, written and deleted with it, and from disk another file can have put anything there. So a key that isn't one of a meeting's ticks is left out, and so is an earlier summary (older) without one */
+const ticksKey = k => typeof k === 'string' && /^trace-[\w-]+$/.test(k);
+const sane = m => {
+  if (!isObj(m)) return m; let r = m; if (m.key !== undefined && !ticksKey(m.key)) { const { key, ...rest } = m; r = rest }
+  if (r.older === undefined) return r; const L = Array.isArray(r.older) ? r.older.filter(o => isObj(o) && ticksKey(o.key) && o.key !== r.key && typeof o.answer === 'string') : [];
+  return Array.isArray(r.older) && L.length === r.older.length ? r : { ...r, older: L };
+};
+/* The keys of all the summaries a record has: the one it has now, and those before it */
+const keysOf = m => [m?.key, ...(m?.older ?? []).map(o => o.key)].filter(Boolean);
 /* All of that goes from one storage to the other, or, without room, none of it: then this gives null. When the other one has the same meeting, the ticks and points changed last win, whole, and a record that was opened wins over one that wasn't. Otherwise gives the keys for which the other one's were newer */
 function carry(from, to) {
   const keys = b => Array.from({ length: b.length }, (_, i) => b.key(i)), read = (b, k) => { try { return JSON.parse(b.getItem(k)) } catch (e) { return null } }, one = (b, k) => sane(read(b, k)), records = b => keys(b).filter(k => k.startsWith(FILE));
@@ -1223,16 +1236,16 @@ function carry(from, to) {
   const put = new Map(), drop = new Set(), leave = new Set(), newer = new Set(), lost = new Set(), M = records(from);
   const bring = key => { const there = group(to, key), wins = !there.length || changed(from, key) > changed(to, key); if (!wins) newer.add(key); for (const k of group(from, key)) if (wins || k.includes(':doc:') && !there.includes(k)) put.set(k, from.getItem(k)) };
   for (const k of M) {
-    leave.add(k); const a = one(from, k) || {}, b = one(to, k); for (const x of group(from, a.key)) leave.add(x);
-    if (!b) { put.set(k, JSON.stringify(a)); bring(a.key); continue }
+    leave.add(k); const a = one(from, k) || {}, b = one(to, k); for (const key of keysOf(a)) for (const x of group(from, key)) leave.add(x);
+    if (!b) { put.set(k, JSON.stringify(a)); keysOf(a).forEach(bring); continue }
     /* Under two names, ticks win over none. Kept before the times were (:at), they count as older than any */
-    const x = changed(from, a.key), y = changed(to, b.key), wins = !a.key !== !b.key ? !!a.key : a.key !== b.key && x !== y ? x > y : since(from, a) > since(to, b); put.set(k, JSON.stringify(wins ? { ...b, ...a } : { ...a, ...b }));
-    if (a.key === b.key) bring(a.key);
-    else if (!wins) newer.add(a.key);
-    else { bring(a.key); lost.add(b.key) }
+    const x = changed(from, a.key), y = changed(to, b.key), wins = !a.key !== !b.key ? !!a.key : a.key !== b.key && x !== y ? x > y : since(from, a) > since(to, b);
+    /* The summaries each had before stay, once each, whichever record wins */
+    const m = wins ? { ...b, ...a } : { ...a, ...b }, before = [...a.older ?? [], ...b.older ?? []].filter((o, i, L) => o.key !== m.key && L.findIndex(p => p.key === o.key) === i).sort((p, q) => (+q.made || 0) - (+p.made || 0)); if (before.length) m.older = before; put.set(k, JSON.stringify(m));
+    const named = new Set(keysOf(m)); for (const key of keysOf(a)) if (named.has(key)) bring(key); else newer.add(key); for (const key of keysOf(b)) if (!named.has(key)) lost.add(key);
   }
   /* What no record names any more could never be deleted */
-  const names = new Set([...new Set([...records(to), ...M])].map(k => (put.has(k) ? JSON.parse(put.get(k)) : one(to, k))?.key)); for (const key of lost) if (key && !names.has(key)) for (const k of group(to, key)) drop.add(k);
+  const names = new Set([...new Set([...records(to), ...M])].flatMap(k => keysOf(put.has(k) ? JSON.parse(put.get(k)) : one(to, k)))); for (const key of lost) if (key && !names.has(key)) for (const k of group(to, key)) drop.add(k);
   if (from.getItem(LAST) !== null) { leave.add(LAST); if (from.getItem(LAST)) put.set(LAST, from.getItem(LAST)) }
   if (from.getItem(HEARD) !== null) { leave.add(HEARD); const all = [from, to].flatMap(b => { const l = read(b, HEARD); return Array.isArray(l) ? l.filter(Array.isArray) : [] }); put.set(HEARD, JSON.stringify(all.filter(([x], i) => all.findIndex(([y]) => x === y) === i).slice(0, 5))) }
   for (const k of keys(from).filter(k => k.startsWith(EDITS))) { leave.add(k); if (to.getItem(k) === null || (read(from, k)?.at || 0) > (read(to, k)?.at || 0)) put.set(k, from.getItem(k)) }
@@ -2269,7 +2282,7 @@ const hears = () => mode === 'hear' && !have.transcript;
 /* Where things go is said before they go */
 const mine = () => mode === 'hear' && given && !!have.claims;
 const hint = () => tell('hnote', mode === 'free' ? FREE_SENT : hears() ? !ear().url ? 'Speech to Text is not set up. Add it under Settings.' : `The recording goes to ${host(ear().url)}${mind().url && !mine() && !cutScreen ? `, then its transcript to ${host(mind().url)} for the summary` : ''}.${wordless.has(have.recording) ? ' ' + NO_WORDS : ''}` : mind().url ? `The transcript goes to ${host(mind().url)}.` : '');
-function show(m) { mode = m; $('ask').classList.toggle('mind', m === 'mind' || m === 'free' && !!have.transcript); $('ask').classList.toggle('free', m === 'free'); $('h3').textContent = m === 'hear' ? 'Transcribe' : 'Said Where?'; $('start').textContent = 'Start'; hint(); if (!$('ask').open) $('ask').showModal() }
+function show(m) { mode = m; $('ask').classList.toggle('mind', m === 'mind' || m === 'free' && !!have.transcript); $('ask').classList.toggle('free', m === 'free'); $('h3').textContent = m === 'hear' ? 'Transcribe' : adding ? 'Start a New One' : 'Said Where?'; $('start').textContent = 'Start'; hint(); if (!$('ask').open) $('ask').showModal() }
 /* The last few transcripts stay in this browser. Transcribing again takes time and money, and words that come out differently would lose the ticks. Another service or model starts anew */
 const mark = f => [idOf(f), ear().url, ear().model].join('|'), past = () => { const l = kept(HEARD); return Array.isArray(l) ? l.filter(x => Array.isArray(x) && (x.length === 2 || x.length === 3)) : [] };
 function remember(f, S) { anew.delete(mark(f)); for (const l = [[mark(f), S, f.size], ...past().filter(([k]) => k !== mark(f))].slice(0, 5); l.length; l.pop()) if (keep(HEARD, l)) return }
@@ -2359,13 +2372,14 @@ async function ask(to, key, model, messages, signal, at = {}) {
 }
 /* An answer that can't be used gets one more try, with a request that says what was wrong. What was there before stays when that fails too */
 async function consult(to, key, model, signal, at) {
-  const messages = [{ role: 'user', content: prompt() }], before = [answer, given, asked];
+  /* Start a New One asks the AI for a summary of its own, also when the one open now is the reader's. That one stays under History */
+  const s = adding ? '' : BOX.summary.value, messages = [{ role: 'user', content: prompt(s) }], before = [answer, given, asked];
   for (let n = 0; ; n++) {
-    Object.assign(at, { stage: 'sent', text: '', thought: '', heard: Date.now(), again: n > 0, summary: BOX.summary.value });
+    Object.assign(at, { stage: 'sent', text: '', thought: '', heard: Date.now(), again: n > 0, summary: s });
     const text = await ask(to, key, model, messages, signal, at);
     if (signal.aborted) return;
     if (!text.trim()) throw new TraceError('The AI sent an empty answer. Another model may do better.');
-    readClaims(text); if (have.claims) return;
+    readClaims(text, false, sha1(s.trim())); if (have.claims) { if (adding && BOX.summary.value) { BOX.summary.value = ''; keepLast() } return }
     const why = fault, more = retry; readClaims(...before);
     if (n || !more) throw new TraceError(`The AI’s answer can’t be used. ${why}`);
     messages.push({ role: 'assistant', content: text }, { role: 'user', content: more });
@@ -2407,14 +2421,14 @@ async function start() {
   if (listen ? !a.url || a.gone || a.unsure : !b.url || b.gone || b.unsure) { $('ask').close(); if (listen) hear(onward); else askAI(); return }
   let toEar, toMind; try { if (listen) toEar = endpoint(a.url); if (asks) toMind = endpoint(b.url, TO_ANSWER) } catch (e) { no(e.message); return }
   const me = job = new AbortController(); let doing, from, part = 0; const at = { stage: '' }, tick = () => { const time = clock(Math.floor((Date.now() - from) / 1000)); tell('hnote', ...at.stage ? progress(at, time) : [`${doing}… ${time}`]); fill(at.stage ? at.stage === 'writing' && at.summary.trim() && covered(at.text, at.summary) : part) }, now = s => { doing = s; part = 0; from = Date.now(); tick() };
-  $('ask').classList.add('busy'); now(listen ? 'Transcribing' : 'Asking the AI'); const timer = setInterval(tick, 1000);
+  $('ask').classList.add('busy'); $('snew').disabled = true; now(listen ? 'Transcribing' : 'Asking the AI'); const timer = setInterval(tick, 1000);
   try {
     if (listen) { await transcribe(toEar, a.key, a.model, f, me.signal, (s, p = 0) => { doing = s; part = p; tick() }); if (me.signal.aborted) return; if (asks) now('Transcript done. Asking the AI') }
     if (asks) await consult(toMind, b.key, b.model, me.signal, at);
     if (me.signal.aborted) return;
     $('ask').close(); if (cutScreen) $('cplay').focus(); else if (asks || own) open(); else if (onward) askAI(); else $('mind').focus();
   } catch (e) { if (!me.signal.aborted) { no((mode === 'hear' && have.transcript ? 'The transcript is done. ' : '') + (e instanceof TraceError ? e.message : 'The connection broke off.')); $('start').textContent = 'Try Again' } }
-  finally { clearInterval(timer); if (job === me) { job = null; $('ask').classList.remove('busy') } }
+  finally { clearInterval(timer); if (job === me) { job = null; $('snew').disabled = false; $('ask').classList.remove('busy') } }
 }
 /* What the reader did with the summary that is here: ticks, or points that were changed */
 function worked() {
@@ -2426,9 +2440,16 @@ function worked() {
 function askAnew() { if (!worked()) { askAI(); return } sure('Make a new summary?', `It replaces the one you have, with your ticks and changes. ${FOREVER}`, 'Make New Summary', () => $('mind'), () => askAI(), { no: 'Keep Summary' }) }
 /* The click on Said Where? is all it takes, unless the service is still missing */
 function askAI() { if (!mind().url) { offer(NEED_AI, 'aiurl', askAI); return } const no = doubt(mind(), 'aikey', 'aiurl'); if (no) { settings(...no, askAI); return } show('mind'); start() }
+/* Start a New One, on an open summary: the AI writes another summary of the same transcript, and the one open now stays under History. adding: until open() has kept it, or the window is closed */
+let adding = false;
+function addSummary() {
+  if (!data || job) return; const go = () => { if (!data || job) return; adding = true; show('mind'); start() };
+  if (!mind().url) { settings(NEED_AI, 'aiurl', go); return } const no = doubt(mind(), 'aikey', 'aiurl'); if (no) { settings(...no, go); return } go();
+}
+$('snew').onclick = addSummary;
 $('mind').onclick = () => { if (have.transcript) askAnew(); else hear(true) }; $('make').onclick = $('make2').onclick = () => { alonePress(); hear() }; $('toset').onclick = () => settings('', hears() ? 'url' : 'aiurl');
 $('start').onclick = start; $('stop').onclick = () => $('ask').close();
-$('ask').onclose = () => { job?.abort(); job = null; $('ask').classList.remove('busy'); if (mode === 'free') freeLeave() };
+$('ask').onclose = () => { job?.abort(); job = null; adding = false; $('snew').disabled = false; $('ask').classList.remove('busy'); if (mode === 'free') freeLeave() };
 /* Closed before there was a transcript: the button that goes on from here comes into sight, also from behind the bar of a phone. Not when another window follows, or when the reader is somewhere else already */
 function goOn() {
   const at = document.activeElement, b = ['ruse', 'make', 'make2'].map($).find(b => b.offsetHeight); if (!b || !have.recording || have.transcript || document.querySelector('dialog[open]') || at && at !== document.body && at !== b && at.type !== 'file' && !at.matches('.fold') && at.offsetHeight) return;
@@ -2448,7 +2469,7 @@ addEventListener('click', e => {
 addEventListener('keydown', e => { if (e.repeat && e.key === 'Enter' && e.target.closest?.('button')) e.preventDefault() }, true);
 
 /* ---------- The prompt ---------- */
-const prompt = () => { const s = BOX.summary.value; return fillPrompt(PROMPTS[s.trim() ? 'add-sources' : 'new-summary'], numbered(have.transcript.J), s) };
+const prompt = (s = BOX.summary.value) => fillPrompt(PROMPTS[s.trim() ? 'add-sources' : 'new-summary'], numbered(have.transcript.J), s);
 
 /* ---------- What is known of the meeting ---------- */
 /* It comes back with its transcript, together with the name its ticks are stored under. So the ticks survive a reload, and also another title */
@@ -2483,11 +2504,15 @@ function open(again) {
   const { transcript: t, claims: c, recording: r } = have;
   if (!t || !c) return;
   const [title, when, people] = FIELDS.map(k => $(k).value.trim()), m = memory(t);
-  let res; try { res = review(t.J, c, { title: title || named(t) || NAMELESS, when, people: people || undefined, key: typeof m.key === 'string' ? m.key : undefined }) } catch (e) { res = { ok: false, errors: ['This answer could not be read.'] } }
+  /* Start a New One: the summary there was goes under older, and the new one gets ticks of its own. Also when the AI wrote the same words again: a new one was asked for */
+  const adds = adding && typeof m.answer === 'string' && typeof m.key === 'string', key = adds ? 'trace-' + sha1(m.key + answer + Date.now()).slice(0, 12) : m.key; adding = false;
+  let res; try { res = review(t.J, c, { title: title || named(t) || NAMELESS, when, people: people || undefined, key: typeof key === 'string' ? key : undefined }) } catch (e) { res = { ok: false, errors: ['This answer could not be read.'] } }
   if (!res.ok) { tell('anote', res.errors[0], true); return }
   const old = store.keys().some(k => k.startsWith(res.data.key + ':doc:')) && renamed(t.J, c, { title: res.data.title, when }, res.data), had = old && !store.get(old[1]) && kept(old[0]); if (Array.isArray(had?.top)) { /* The old one goes first: there may be no room for both */ const was = store.get(old[0]); store.drop(old[0]); if (!store.set(old[1], JSON.stringify({ ...had, top: old[2](had.top) }))) store.set(old[0], was) }
   if (!title && !named(t)) res.data.title = unnamed(t.name);
-  const ok = enter(t, { ...m, title, when, people, key: res.data.key, answer, asked, ...boxes(), shown: res.data.title, points: res.stats.points, at: again === true && m.at || Date.now(), on: again === true && m.on || Date.now() }); settle(); typed.clear();
+  const made = adds || m.answer !== answer ? Date.now() : madeWhen(m) || Date.now(), older = adds ? [shelved(m), ...m.older ?? []] : m.older;
+  const ok = enter(t, { ...m, title, when, people, key: res.data.key, answer, asked, ...boxes(), shown: res.data.title, points: res.stats.points, at: again === true && m.at || Date.now(), on: again === true && m.on || Date.now(), made, ...(older ? { older } : {}) }); settle(); typed.clear();
+  if (adds) metaTo(m.key, res.data.key);
   if (!picked) { picked = look(); store.set(LOOK, picked) }
   const s = res.stats, odd = stranger(s, res.lost); data = timing ? { ...res.data, timing } : res.data; unbrief(); hook = null; touched = +store.get(data.key + ':at') || 0;
   /* The top says something only when the whole answer is in doubt. A quote that isn't in the transcript flags its point, which says why */
@@ -2606,6 +2631,18 @@ addEventListener('pointerdown', e => { if (!e.target.closest?.('#menu,#out,#gear
 /* Each has a record of its own under slotOf: what was in the boxes, the AI's answer, the details, and the name its ticks and edits are stored under. shown, points and at are for the list */
 const SLOT = FILE, boxes = () => ({ name: origin, text: BOX.transcript.value, heard: heardFor(), summary: BOX.summary.value, timing });
 const meetings = () => store.keys().filter(k => k.startsWith(SLOT)).map(k => [k.slice(SLOT.length), sane(kept(k))]).filter(([, m]) => m && typeof m === 'object').sort(([, a], [, b]) => (b.at || 0) - (a.at || 0));
+/* The summaries made before the one a record has now, newest first: what each needs to be opened again, and when it was made. Their ticks and edits stay under their own keys */
+const madeWhen = m => m.made || m.on || m.at || 0, shelved = m => ({ key: m.key, answer: m.answer, asked: m.asked, summary: m.summary ?? '', shown: m.shown, points: m.points, made: madeWhen(m) });
+/* What the ticks say of the meeting itself, and not of a point: its title, time and attendees, and the sentences that were corrected. They start with @, and go with the meeting from one summary to the next */
+const metaOf = key => Object.entries(key && kept(key) || {}).filter(([k]) => k[0] === '@');
+function metaTo(from, to) { const meta = metaOf(from); if (!meta.length && !metaOf(to).length) return; keep(to, { ...Object.fromEntries(Object.entries(kept(to) || {}).filter(([k]) => k[0] !== '@')), ...Object.fromEntries(meta) }) }
+/* An earlier summary, opened under History, changes places with the one the record has now. Gives the record as it is then, or null */
+function unshelve(id, key) {
+  const m = sane(kept(SLOT + id)), o = m?.older?.find(x => x.key === key); if (!o) return null;
+  const older = [...m.older.filter(x => x !== o), ...typeof m.key === 'string' && typeof m.answer === 'string' ? [shelved(m)] : []].sort((a, b) => (+b.made || 0) - (+a.made || 0));
+  const next = { ...m, key: o.key, answer: o.answer, asked: o.asked, summary: o.summary, shown: o.shown ?? m.shown, points: o.points, made: o.made, older }; if (!keep(SLOT + id, next)) { room(false); return null }
+  if (m.key) metaTo(m.key, o.key); if (known?.[0] === id) known = [id, next, true]; if (entry?.[0].id === id) entry = [entry[0], next]; return next;
+}
 /* What was written last, to try again once there is room */
 let entry = null;
 /* The same transcript with some words corrected: as many sentences, and most of them the same in the same place. In doubt it is another one, because a meeting too many can be deleted, and one too few can't be brought back */
@@ -2720,10 +2757,24 @@ function listMeetings() {
     get.disabled = !can; get.onclick = () => getMenu(get, m, titleOf(m)); more.onclick = () => textActs(li, m, can);
     /* A name that was just written may not stand in the row yet */
     rid.onclick = () => sureMeeting(id, m, titleOf(m));
-    text.append(nameRow({ at: to, name: b, label: 'Title', opens, now: () => ({ value: untitled(m) ? '' : title, hint: firstName(m) }), draw, save: s => { m = nameMeeting(id, s) ?? m } }), small); li.append(withLink(text, id, 't'), get, rid, more); return li;
+    /* An earlier summary changes places with the one there is now, and opens. When it is of the transcript that is open, that is only read again, so the recording loaded beside it stays */
+    const pick = key => { if (id !== at && loose) { loose = false; tell('knote', loss(), 'warn'); return } const next = unshelve(id, key); if (!next) return; if (id === at) { $('meets').close(); change(next, true) } else change(next) };
+    text.append(nameRow({ at: to, name: b, label: 'Title', opens, now: () => ({ value: untitled(m) ? '' : title, hint: firstName(m) }), draw, save: s => { m = nameMeeting(id, s) ?? m } }), small);
+    const mid = withLink(text, id, 't'); if (can && m.older?.length) mid.insertBefore(summaries(m, opens, pick), mid.lastChild); li.append(mid, get, rid, more); return li;
   }));
   if (!L.length) $('kept').append(el('li', 'Nothing here yet. Each transcript you open is kept here.', 'none')); if (painted) listKept();
   tell('knote', tight ? 'Browser storage is full, so nothing new is kept. Delete transcripts you no longer need.' : waits() ? 'Another page turned the switch on. What this tab has stays here, and is gone when you close it, until you turn it on here too.' : /* From disk the switch says it all, and the note is only there when something is wrong */ DISK ? '' : 'Kept in this browser only. An exported page has only the one it is made from.', tight || waits() && 'warn');
+}
+/* A transcript with more than one summary lists them all, newest first, each with when it was made. The one that opens with the transcript is ticked */
+/* Two made in the same minute get their seconds too, or they would read the same */
+const madeAt = (t, secs) => { const at = tapeLine({ startedAt: t, length: 0 }), s = secs ? ':' + String(new Date(t).getSeconds()).padStart(2, '0') : ''; return (Date.now() - t < 300 * 864e5 ? at : `${day(t)} ${at.split(' ')[2]}`) + s };
+function summaries(m, opens, pick) {
+  const box = el('div', undefined, 'sums'), L = [{ ...shelved(m), on: true }, ...m.older].sort((a, b) => (+b.made || 0) - (+a.made || 0)), at = L.map(o => o.made && madeAt(o.made)), secs = at.some((x, i) => x && at.indexOf(x) !== i); box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Summaries');
+  box.append(...L.map(o => {
+    const b = el('button', undefined, 'sum'); b.innerHTML = `<svg class="i" aria-hidden="true"><use href="#i-${o.on ? 'use' : 'doc'}"/></svg>`; b.append(el('span', (o.made ? `Made ${madeAt(o.made, secs)}` : 'Made earlier') + (o.points ? ` · ${some(o.points, 'point')}` : '')));
+    if (o.on) { b.setAttribute('aria-current', 'true'); b.dataset.tip = 'Opens with the transcript'; b.onclick = opens } else { b.dataset.tip = 'Open this summary'; b.onclick = () => pick(o.key) } return b;
+  }));
+  return box;
 }
 /* Once a meeting has had a summary, its title is one of the reader's changes to that (@title), just as when it is changed there. Before that it is in the record. An empty one goes back to what it was called at first. Gives the record as it is now */
 function nameMeeting(id, text) {
@@ -2739,7 +2790,7 @@ function nameMeeting(id, text) {
 }
 /* Its recording goes only when the reader ticks that, and never while another transcript uses it. Another tab may have changed the transcript, or deleted it, while the page was asking */
 function sureMeeting(id, m, title) {
-  const what = m.answer ? 'transcript, summary, ticks and edits' : m.summary ? 'transcript and summary' : 'transcript', { goes, others } = painted ? soleTapes(id, m) : { goes: [], others: 0 }, ids = goes.map(t => t.id);
+  const n = (m.older?.length ?? 0) + 1, what = m.answer ? `transcript, ${n > 1 ? `${n} summaries` : 'summary'}, ticks and edits` : m.summary ? 'transcript and summary' : 'transcript', { goes, others } = painted ? soleTapes(id, m) : { goes: [], others: 0 }, ids = goes.map(t => t.id);
   const stays = others ? ` The recording stays, because ${some(others, 'other transcript')} ${others === 1 ? 'uses' : 'use'} it.` : '', also = !goes.length ? '' : goes.length > 1 ? `Also delete its ${goes.length} recordings` : `Also delete the recording “${tapeName(goes[0])}”`;
   sure(title === unnamed() ? 'Delete this untitled transcript?' : `Delete “${title}”?`, `Its ${what} will be deleted. ${FOREVER}${stays}`, 'Delete', ridOf('kept', id), both => {
     const n = [...$('kept').children].findIndex(li => li.dataset.id === id), now = meetings().find(([i]) => i === id);
@@ -2756,7 +2807,7 @@ function change(m, same = false, again = false) {
 }
 /* Its ticks and edits go too. Its recording is up to the reader (sureMeeting). But not those of a page exported from it, which has a name of its own (key-…). Nor what the last recordings became, if it is this meeting */
 function forget(id, m) {
-  store.drop(SLOT + id); dropEdits(m); if (m.key && !meetings().some(([, o]) => o.key === m.key)) for (const k of store.keys()) if (k === m.key || k === m.key + ':at' || k.startsWith(m.key + ':doc:')) store.drop(k);
+  store.drop(SLOT + id); dropEdits(m); const used = new Set(meetings().flatMap(([, o]) => keysOf(o))); for (const key of keysOf(m)) if (!used.has(key)) for (const k of store.keys()) if (k === key || k === key + ':at' || k.startsWith(key + ':doc:')) store.drop(k);
   if (m.heard) { const h = JSON.stringify(m.heard); keep(HEARD, past().filter(([, S]) => JSON.stringify(S) !== h)) }
   /* Nor may it come back: as what is tried again (entry), or as what the page starts with. That can also be this meeting with a word corrected, when the box has something else by now */
   if (entry?.[0].id === id) entry = null; if (known?.[0] === id) known = null;
