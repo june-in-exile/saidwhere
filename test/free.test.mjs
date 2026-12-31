@@ -18,7 +18,7 @@ test('a meeting is opened with the code, and the ticket goes in a header only', 
   assert.equal(await c.open({ code: 'A', needs: 'both', seconds: 5, parts: 1 }), T); assert.deepEqual(JSON.parse(calls[0].body), { code: 'A', needs: 'both', seconds: 5, parts: 1 });
   await c.upload(T, 1, new Blob(['x'])); await c.submit(T, { numbered: '1|A: b', summary: '' }); await c.cancel(T);
   assert.deepEqual(calls.map(x => `${x.method} ${x.url}`), ['POST /free/v1/meetings', 'PUT /free/v1/meeting/parts/1', 'POST /free/v1/meeting/transcript', 'DELETE /free/v1/meeting']);
-  for (const x of calls) { assert.ok(!x.url.includes(T)); assert.equal(x.credentials, 'omit'); assert.equal(x.redirect, 'error') } for (const x of calls.slice(1)) assert.equal(x.headers.Authorization, `Bearer ${T}`);
+  for (const x of calls) { assert.ok(!x.url.includes(T)); assert.equal(x.credentials, 'same-origin'); assert.equal(x.redirect, 'error') } for (const x of calls.slice(1)) assert.equal(x.headers.Authorization, `Bearer ${T}`);
 });
 test('status: null when there is no free service, when it is away, or when something else answers', async () => {
   const ok = { available: true, maxMinutes: 60 }; assert.deepEqual(await stand([200, ok]).c.status(), ok);

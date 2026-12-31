@@ -21,8 +21,9 @@ const FREE_EVERY = 3000, FREE_PATIENCE = 40, FREE_TRIES = 3;
 const freePause = (ms, signal) => new Promise(r => { const t = setTimeout(r, ms); signal?.addEventListener('abort', () => { clearTimeout(t); r() }, { once: true }) });
 
 export function freeClient({ fetch, base, wait = freePause }) {
+  /* same-origin, not omit: a preview on Vercel is behind a login kept in a cookie of that site, and without it every request is sent to the login page. The live site sets no cookies */
   async function call(method, path, { ticket, body, signal } = {}) {
-    let r, text; try { r = await fetch(base + path, { method, body, signal, headers: ticket ? { Authorization: `Bearer ${ticket}` } : {}, credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer', cache: 'no-store' }); text = await r.text() }
+    let r, text; try { r = await fetch(base + path, { method, body, signal, headers: ticket ? { Authorization: `Bearer ${ticket}` } : {}, credentials: 'same-origin', redirect: 'error', referrerPolicy: 'no-referrer', cache: 'no-store' }); text = await r.text() }
     catch (e) { throw new FreeError('unavailable') }
     let j; try { j = JSON.parse(text) } catch (e) { }
     if (!r.ok) throw new FreeError(j?.error?.code); return j;
