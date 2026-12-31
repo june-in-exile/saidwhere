@@ -135,7 +135,7 @@ function pressLine(i, more) {
   if (dragEnded) { dragEnded = false; return } if (saving) return; const { place, S } = cutting;
   if (place) { if (place.includes(i)) tell('cnote', 'That one is moved itself. Press another sentence.', 'warn'); else moveCut(place, i); return }
   select(i, more); if (more) return;
-  if (!cutNow) { if (!cutting.file) tell('cnote', 'Choose the recording first, then a press on a sentence plays it.') } else if (cutting.edits.mute.includes(i)) { const [a, b] = aroundMuted(seenNow(), cutting.edits.mute, i, beforeMuted(), afterMuted()); playCut(destLine(cutNow, S, a), b === null ? Infinity : destEnd(cutNow, S, b)) } else playCut(destLine(cutNow, S, i));
+  if (!cutNow) { if (!cutting.file) tell('cnote', 'Choose the recording first, then a press on a sentence plays it.') } else if (cutting.edits.mute.includes(i)) { const view = seenNow(), range = n => { const [a, b] = aroundMuted(view, cutting.edits.mute, i, beforeMuted(), n); return [destLine(cutNow, S, a), b === null ? Infinity : destEnd(cutNow, S, b), b] }; /* Sentences that share a whole second have no length of their own: then as many more as it takes to hear something */ let n = afterMuted(), r = range(n); while (r[1] <= r[0] + .05 && r[2] !== view.at(-1)) r = range(++n); playCut(r[0], r[1]) } else playCut(destLine(cutNow, S, i));
 }
 /* The buttons of every line. seam: what was before it in the recording was deleted or moved away, or it was moved here itself */
 const HUSH = on => `<svg class="i" aria-hidden="true"><use href="#i-${on ? 'mute' : 'loud'}"/></svg>`;
@@ -196,10 +196,10 @@ function cutSpan(ids) {
 }
 /* Silent, and as long as before. When only some of them are, all become silent first */
 function muteLines(ids) { const L = new Set(cutting.edits.mute); changeCut(switchLines(cutting.edits, ids, ids.some(i => !L.has(i)), 'mute')) }
-/* Undo and redo show where something changed */
+/* Undo and redo show where something changed. The focus goes there too when it was in the list */
 function stepCut(e) {
   const { edits, S } = cutting, off = x => new Set([...x.gone, ...x.mute.map(i => -1 - i)]), out = off(e), had = off(edits), old = viewNow(), view = viewOf(e.order, S.length); if (e !== edits) cutting = { ...cutting, place: null }; if (!changeCut(e)) return;
-  const back = seenNow(), L = back.filter(i => had.has(i) !== out.has(i) || had.has(-1 - i) !== out.has(-1 - i)); if (L.length) { cutting = { ...cutting, at: L[0], sel: { from: L[0], to: back.indexOf(L.at(-1)) - back.indexOf(L[0]) === L.length - 1 ? L.at(-1) : L[0] } }; tabLine(); markSel(); sayCut() }
+  const back = seenNow(), L = back.filter(i => had.has(i) !== out.has(i) || had.has(-1 - i) !== out.has(-1 - i)); if (L.length) { cutting = { ...cutting, at: L[0], sel: { from: L[0], to: back.indexOf(L.at(-1)) - back.indexOf(L[0]) === L.length - 1 ? L.at(-1) : L[0] } }; tabLine(); markSel(); sayCut(); if (document.activeElement?.closest?.('#clist')) cutting.rows[cutting.sel.to].firstChild.focus({ preventScroll: true }) }
   const i = view.find((i, k) => old[k] !== i || had.has(i) !== out.has(i) || had.has(-1 - i) !== out.has(-1 - i)); if (i === undefined) return; const li = lineOf(i); if (li && !inSight(li)) li.scrollIntoView({ block: 'center' });
 }
 
@@ -250,7 +250,7 @@ addEventListener('storage', e => {
 
 /* ---------- Listening: the same pieces and fades that are exported ---------- */
 function playCut(from, to = Infinity) {
-  stopCut(); const p = cutNow; if (!p?.frames || saving) return; const all = p.frames / p.rate, end = Math.min(to, all), start = from >= end - .05 ? 0 : from, x = new AudioContext(), begin = x.currentTime + .08, fade = p.fade / p.rate;
+  stopCut(); const p = cutNow; if (!p?.frames || saving) return; const all = p.frames / p.rate, end = Math.min(to, all), start = from >= all - .05 ? 0 : from, x = new AudioContext(), begin = x.currentTime + .08, fade = p.fade / p.rate;
   p.parts.forEach((k, i) => {
     const at = k.at / p.rate, long = (k.to - k.from) / p.rate, skip = Math.max(0, start - at), stop = Math.min(long, end - at); if (skip >= stop) return;
     const s = x.createBufferSource(), g = x.createGain(), q = x.createGain(), when = begin + at + skip - start, first = k.from + skip * p.rate; s.buffer = cutting.sound.a; s.connect(g).connect(q).connect(x.destination);
@@ -309,15 +309,16 @@ addEventListener('keydown', e => {
 });
 /* Whether a key is for the list and the sound, and not for a field, a menu or a window */
 const cutKey = e => cutScreen && !!cutting && $('menu').hidden && !document.querySelector('dialog[open]') && !e.target.closest?.('input,textarea,select');
-/* Space plays and pauses wherever the focus is. A sentence that was pressed keeps it, and as a button it would take Space as another press and start over. Enter still presses it. The browser presses a button when Space is let go, so that is stopped too */
-let spaced = false;
+/* Space plays and pauses wherever the focus is. A sentence that was pressed keeps it, and as a button it would take Space as another press and start over. Enter still presses it. The browser presses a button when Space is let go, so that is stopped too. Who goes to another button with Tab wants to press that one */
+let spaced = false, tabbed = false;
+addEventListener('keydown', e => { if (e.key === 'Tab') tabbed = true }, true); addEventListener('pointerdown', () => { tabbed = false }, true);
 addEventListener('keydown', e => {
-  if (e.key !== ' ' || e.metaKey || e.ctrlKey || e.altKey || $('cplay').disabled || !cutKey(e)) return;
+  if (e.key !== ' ' || e.metaKey || e.ctrlKey || e.altKey || $('cplay').disabled || !cutKey(e) || tabbed && e.target.closest?.('button,a') && !e.target.closest('.said,#cplay')) return;
   e.preventDefault(); spaced = true; if (!e.repeat) $('cplay').click();
 });
-/* The other keys are for the line that has the focus, or else for what is selected */
+/* The other keys are for the line that has the focus, or else for what is selected. In a selection they go on from its end, and after a drag the focus is still where it began */
 addEventListener('keydown', e => {
-  if (e.metaKey || e.ctrlKey || e.isComposing || !cutKey(e)) return; const { sel, place } = cutting, by = { ArrowDown: 1, ArrowUp: -1 }[e.key], own = cutting.rows.indexOf(e.target.closest?.('#clist .line')), i = own >= 0 ? own : selected().length ? sel.to : -1, still = !place && !saving;
+  if (e.metaKey || e.ctrlKey || e.isComposing || !cutKey(e)) return; const { sel, place } = cutting, by = { ArrowDown: 1, ArrowUp: -1 }[e.key], own = cutting.rows.indexOf(e.target.closest?.('#clist .line')), L = selected(), i = own >= 0 && (place || !L.includes(own)) ? own : L.length ? sel.to : own, still = !place && !saving;
   if (by && e.altKey) { if (still && i >= 0) { e.preventDefault(); nudgeCut(takeIn(i), by) } }
   else if (by) { e.preventDefault(); const view = seenNow(), to = i < 0 ? nextTo(cutting.at) : view[view.indexOf(i) + by]; if (to !== undefined) { if (place) { focusRow(to); return } focusLine(to, e.shiftKey) } }
   else if (e.altKey || e.repeat || !still || i < 0) return;

@@ -361,7 +361,7 @@ const eased = () => { if ($('snote').classList.contains('bad')) tell('snote', us
 const menu = on => { $('menu').hidden = !on; if (!data) $('gear').setAttribute('aria-expanded', on) };
 $('svc').onclick = () => { menu(false); settings() };
 $('intro').onclick = () => menu(false);
-addEventListener('keydown', e => { if (e.key === 'Escape' && !$('menu').hidden) { menu(false); $('gear').focus() } });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('menu').hidden) { e.preventDefault(); menu(false); $('gear').focus() } });
 $('unset').onclick = () => $('set').close();
 for (const b of document.querySelectorAll('dialog .x')) b.onclick = () => b.closest('dialog').close();
 /* The key is hidden until the eye is pressed. The eye is only there when there is something to see */
