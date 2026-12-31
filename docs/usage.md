@@ -16,7 +16,7 @@ On a phone, each of these is a card that opens when you tap its name, one at a t
 
 If you have both, add the transcript here, and the recording in the summary with **Load Recording**, at the bottom right. There it is only for playback and isn't sent anywhere. It needs a transcript with times. If your transcript doesn't have a time on every line, clear it and add the recording here to get one that does.
 
-- **Said Where?** asks the AI and opens the result. **Open Summary** brings it back later without asking again.
+- **Said Where?** asks the AI and opens the result. **Open Summary** brings it back later without asking again. Pressing **Said Where?** once more makes a new summary in its place, and asks first when you have ticked or changed something in the one you have.
 
 The title, the date and the people are filled in for you where they are known: from the name of the transcript's file, the date of a recording made here, the podcast, and the speakers. Click them in the summary to change them. Without a title, a recording made here goes by the name you gave it, or by its date and time. The title can also be changed under **History**: double-click it, or press F2.
 

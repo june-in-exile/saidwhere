@@ -46,14 +46,14 @@ function intakeCut(f) {
   const odd = !!BOX.transcript.value.trim(); $('cmake').hidden = !f; $('cone').parentElement.classList.toggle('main', !f); $('cfile').textContent = f ? f.name : '';
   tell('cnote', ''); $('cwhy').textContent = f ? 'It has no transcript yet. Speech to Text makes one, and then you can cut.' : odd ? 'The transcript you have now has no times, so it can’t be used to cut. Choose a recording to have one made.' : `Choose a recording to start. Speech to Text makes its transcript, and that is where you cut.${shelf ? ` The recording is kept in this browser for ${some(keepDays(), 'day')}.` : ''}`;
 }
-/* The next recording. What is here goes to Histories. When it can't be kept, that is said first */
+/* The next recording. What is here goes to History. When it can't be kept, that is said first */
 function freshCut() {
   if (!cutRisky && !stash()) { cutRisky = true; tell('cnote', loss(), 'warn'); return false }
   clear(); return true;
 }
 function takeCut(f) {
   if (busy()) { tell('cnote', FINISH, 'warn'); return } if (saving || job) return;
-  if (cutting) { readSound(f); return } if (BOX.transcript.value.trim() && !freshCut()) return;
+  if (cutting) { readSound(welcome(f)); return } if (BOX.transcript.value.trim() && !freshCut()) return;
   record(f);
 }
 async function dropOnCut(files) {
