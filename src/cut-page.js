@@ -58,7 +58,7 @@ function takeCut(f) {
 }
 async function dropOnCut(files) {
   const L = await Promise.all(files.map(async f => [await sort(f), f])), of = (...k) => L.find(([x]) => k.includes(x))?.[1], f = of('recording'), t = of('sure', 'transcript'); if (!cutScreen) return;
-  if (t && !cutting && !BOX.transcript.value.trim() && !have.recording) await load('transcript', t); else if (!f) { tell('cnote', cutting ? 'Drop a recording here. For another transcript, press New Recording first.' : 'Drop a recording here, or a transcript with times.', true); return }
+  if (t && !cutting && !BOX.transcript.value.trim() && !have.recording) await load('transcript', t); else if (!f) { tell('cnote', cutting ? 'Drop a recording here. For another transcript, press Start a New One first.' : 'Drop a recording here, or a transcript with times.', true); return }
   if (f) takeCut(f);
 }
 

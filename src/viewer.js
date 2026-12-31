@@ -138,6 +138,14 @@ export function viewer(template, { logo = '', icon = '' } = {}) {
   const sub = (from, to, n = 1) => { h = all(h, from, to, n) };
   /* Settings under the app's own name, so the input screen and the viewer share light and dark */
   sub("'meeting-trace:", "'saidwhere:", 5);
+  /* Not everything with a transcript is a meeting, and who speaks in a podcast doesn't attend one */
+  sub('Attendee Order', 'Order of People', 2);
+  sub('Add Attendee', 'Add Person', 3);
+  sub("'Attendees: '", "'People: '");
+  sub("n:'與會人員'", "n:'參與者'");
+  sub('Click to set the meeting time', 'Click to set the time');
+  sub('aria-label="Meeting timeline.', 'aria-label="Timeline.');
+  sub("(f==='md'?'minutes':'meeting')", "(f==='md'?'summary':'transcript')");
   sub('</style></head>', CSS + creditCss(1359) + '\n</style></head>');
 
   /* The tab icon, and a small logo with the name beside the header's buttons, where it takes no row of its own. The page around the viewer has both already */

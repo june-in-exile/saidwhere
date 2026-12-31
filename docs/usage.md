@@ -8,9 +8,9 @@ You need a transcript or a recording. The summary is optional.
 
 - **The summary** goes on the left: paste it, or choose a Markdown or TXT file. Leave it empty and the AI writes one.
 - **The transcript** goes in the middle: paste it, or choose an SRT, VTT, Markdown, JSON or TXT file, with or without times. It is drawn as a sound wave, higher where more is said.
-- **The recording**, on the right, is for when you have no transcript: it is made into one ([see below](#starting-from-a-recording)). You can add a file with **Upload**, or by dropping it on the box, [record the meeting here](#recording-the-meeting-here), or [import a podcast](#importing-a-podcast). So it is one or the other. While there is a transcript, the recording is greyed out, and the other way round. Clear the transcript, or remove or discard the recording, to switch.
+- **The recording**, on the right, is for when you have no transcript: it is made into one ([see below](#starting-from-a-recording)). You can add a file with **Upload**, or by dropping it on the box, [record it here](#recording-on-the-page), or [import a podcast](#importing-a-podcast). So it is one or the other. While there is a transcript, the recording is greyed out, and the other way round. Clear the transcript, or remove or delete the recording, to switch.
 
-**Start a New Meeting**, under Recording, empties the boxes for the next one. The meeting you have now stays under [Histories](#earlier-meetings). When it can't be kept, the page says so and asks once more.
+**Start a New One**, under Recording, empties the boxes. What you have now stays under [History](#history). When it can't be kept, the page says so and asks once more.
 
 On a phone, each of these is a card that opens when you tap its name, one at a time. A closed card says what is in it, and **Said Where?** and **Open Summary** stay at the bottom of the screen.
 
@@ -18,32 +18,32 @@ If you have both, add the transcript here, and the recording in the summary with
 
 - **Said Where?** asks the AI and opens the result. **Open Summary** brings it back later without asking again.
 
-The title, the date and the attendees are filled in for you where they are known: from the name of the transcript's file, the date of a recording made here, the podcast, and the speakers. Click them in the summary to change them. The title can also be changed under **Histories**: double-click it, or press F2.
+The title, the date and the people are filled in for you where they are known: from the name of the transcript's file, the date of a recording made here, the podcast, and the speakers. Click them in the summary to change them. Without a title, a recording made here goes by the name you gave it, or by its date and time. The title can also be changed under **History**: double-click it, or press F2.
 
-The last meeting, with its transcript and summary, comes back when you open the page again. Only the recording has to be loaded anew.
+The last transcript, with its summary, comes back when you open the page again. Only the recording has to be loaded anew.
 
 ## Without an API key
 
 On the [hosted copy](https://saidwhere.vercel.app), **Said Where?** offers two ways when you haven't filled in a service yet:
 
 - **API Key**, recommended, opens the settings.
-- **Free Code** is for a code you were given. It works for a limited number of meetings a day, and the window shows how many are left with the code you enter. The page remembers the last code you entered. One that is refused stays in the box, so you can correct it, until you close the window.
+- **Free Code** is for a code you were given. It works for a limited number of uses a day, and the window shows how many are left with the code you enter. The page remembers the last code you entered. One that is refused stays in the box, so you can correct it, until you close the window.
 
-The window then shows how many people are ahead of you and what is being done. You can reload the page meanwhile. Closing the window cancels the job and deletes it. The use doesn't count then, unless the transcript of your recording was already done or you cancel many times a day. Once a recording has been sent, a reload goes on without it, so load it again in the summary to listen along. One you [recorded on the page](#recording-the-meeting-here) comes back by itself. Recordings can be up to 60 minutes long. For longer meetings, use your own key.
+The window then shows how many people are ahead of you and what is being done. You can reload the page meanwhile. Closing the window cancels the job and deletes it. The use doesn't count then, unless the transcript of your recording was already done or you cancel many times a day. Once a recording has been sent, a reload goes on without it, so load it again in the summary to listen along. One you [recorded on the page](#recording-on-the-page) comes back by itself. Recordings can be up to 60 minutes long. For longer ones, use your own key.
 
 What is sent, and what is kept for how long, is under [Privacy](privacy.md).
 
-## Earlier meetings
+## History
 
-**Histories**, in the bar on top, lists the meetings kept in this browser, the last opened first. Click one to go to it, from the input screen or from an open summary. Its ticks, edits and details come along, and so does its recording while it is [kept](#starting-from-a-recording). A transcript you haven't made a summary of yet is kept too when you open the list. A meeting from before the list existed may say that its transcript has to be added again, because it wasn't kept then.
+**History**, in the bar on top, lists the transcripts kept in this browser, the last opened first. Click one to go to it, from the input screen or from an open summary. Its ticks, edits and details come along, and so does its recording while it is [kept](#starting-from-a-recording). A transcript you haven't made a summary of yet is kept too when you open the list. One from before the list existed may say that its transcript has to be added again, because it wasn't kept then.
 
-An open summary has an address of its own, so a reload stays there, your browser's Back and Forward work, and you can bookmark it. The address works only in this browser, because the meeting is kept nowhere else. Click the logo to go to the home page.
+An open summary has an address of its own, so a reload stays there, your browser's Back and Forward work, and you can bookmark it. The address works only in this browser, because the summary is kept nowhere else. Click the logo to go to the home page.
 
-The bin beside a meeting takes it away with its ticks and edits, and **Delete All** takes away every one, with the transcripts made from recordings and the recordings themselves. Both ask first and say what goes with it, and neither can be undone. If the meeting was made from a recording that is still here, a second question asks whether to delete that too. Your AI services, the colors and pages you have exported stay.
+The bin beside a transcript takes it away with its summary, ticks and edits, and **Delete All** takes away every one, with the transcripts made from recordings and the recordings themselves. Both ask first and say what goes with it, and neither can be undone. If it was made from a recording that is still here, a second question asks whether to delete that too. Your AI services, the colors and pages you have exported stay.
 
-A browser gives a page only so much room, about 5 million characters. An hour's meeting can take 80,000, most of it the transcript. When it is full, the page says that changes are no longer kept, until you delete a meeting.
+A browser gives a page only so much room, about 5 million characters. An hour of talk can take 80,000, most of it the transcript. When it is full, the page says that changes are no longer kept, until you delete a transcript.
 
-When you opened the page from disk, other HTML files you open from your computer could read the meetings kept in this browser. Turn off **Keep meetings after this tab is closed** in the list to have them only in this tab. They survive a reload, and are gone once you close the tab. Turning it on again before that keeps them. Turning it off takes the other open tabs along. Turning it on doesn't: each tab keeps its meetings to itself until you turn it on there, too.
+When you opened the page from disk, other HTML files you open from your computer could read the transcripts and summaries kept in this browser. Turn off **Keep history after this tab is closed** in the list to have them only in this tab. They survive a reload, and are gone once you close the tab. Turning it on again before that keeps them. Turning it off takes the other open tabs along. Turning it on doesn't: each tab keeps its history to itself until you turn it on there, too.
 
 ## Listening
 
@@ -55,15 +55,15 @@ A transcript without times can only be read aloud: click a sentence, a source un
 
 ## Cutting the recording
 
-**Cut Audio** is a page of its own, at [/cut](https://saidwhere.vercel.app/cut), that turns a long recording into a shorter one by its transcript. Choose a recording there and Speech to Text makes the transcript. No summary is made. Or open it from the input screen: the **Cut Audio** button beside Your Meeting, or **Cut Audio** under Recording once the transcript has times. It then goes on with what is there. Recordings that are still kept in this browser are listed on the page, those you made and those you added: one with a transcript opens at once, the others are transcribed first. A meeting you choose under **Histories** brings its recording along if that is still kept.
+**Cut Audio** is a page of its own, at [/cut](https://saidwhere.vercel.app/cut), that turns a long recording into a shorter one by its transcript. Choose a recording there and Speech to Text makes the transcript. No summary is made. Or open it from the input screen: the **Cut Audio** button beside Start Here, or **Cut Audio** under Recording once the transcript has times. It then goes on with what is there. Recordings that are still kept in this browser are listed on the page, those you made and those you added: one with a transcript opens at once, the others are transcribed first. A transcript you choose under **History** brings its recording along if that is still kept.
 
 Click a sentence to play from there. That never cuts anything. **Cut**, at the end of the line, crosses the sentence out and leaves it out of the sound, and **Restore** brings it back. For a longer part, press **Cut a Section**, then the first and the last sentence: everything between goes too. A section of four or more folds into one line, which you can show, hide again or restore as a whole. Sentences cut one by one stay where they are, and fold the next time you open the page. **Undo** and **Redo**, or Ctrl+Z and Ctrl+Shift+Z (Cmd on a Mac), go through your changes until you leave the page. With the keyboard, ↑ ↓ go from line to line, and Delete cuts or restores.
 
-To change the order, drag a sentence by the dots at its start; the sound moves with it. When it goes far, press the dots instead, then the sentence it should go before. **Move a Section** does the same for several sentences: press the first, the last, and the sentence they go before, or **To the End**. With the keyboard, Alt+↑ and Alt+↓ (Option on a Mac) move a sentence one step. Times stay those of the recording. A line marks each place where sentences that were apart now meet, and **Hear the Join** plays it: the voice can sound different there, because the two were not said after each other. Only Cut Audio and the export have the new order. The meeting, its transcript and its summary stay as they are.
+To change the order, drag a sentence by the dots at its start; the sound moves with it. When it goes far, press the dots instead, then the sentence it should go before. **Move a Section** does the same for several sentences: press the first, the last, and the sentence they go before, or **To the End**. With the keyboard, Alt+↑ and Alt+↓ (Option on a Mac) move a sentence one step. Times stay those of the recording. A line marks each place where sentences that were apart now meet, and **Hear the Join** plays it: the voice can sound different there, because the two were not said after each other. Only Cut Audio and the export have the new order. The transcript and its summary stay as they are.
 
 **Play** plays the result, without what was cut. **Hear the Cut** plays from the sentence before a cut to the end of the one after it. Listen to each one: the page cuts at the times in the transcript, or in the pause there if there is one, but where people speak without a pause or at the same time, part of a word can be left over or go missing. Then cut the sentence beside it too, or restore it. Transcripts with whole seconds only are less exact than those the page makes from a recording.
 
-**Export WAV** saves the result as a new file, about 11 MB a minute in stereo. The recording itself is never changed, cutting and exporting send nothing, and a summary stays as it is. What you cut is kept in this browser, so you can go on later with the same recording, also after correcting words in the transcript. It is deleted with its meeting. **New Recording** starts over, and the transcript you had is under **Histories**. The whole sound has to fit in memory: an hour in stereo works in Chrome on a computer, and a longer one is exported with less detail.
+**Export WAV** saves the result as a new file, about 11 MB a minute in stereo. The recording itself is never changed, cutting and exporting send nothing, and a summary stays as it is. What you cut is kept in this browser, so you can go on later with the same recording, also after correcting words in the transcript. It is deleted with its transcript. **Start a New One** starts over, and the transcript you had is under **History**. The whole sound has to fit in memory: an hour in stereo works in Chrome on a computer, and a longer one is exported with less detail.
 
 ## Flagged points
 
@@ -96,21 +96,21 @@ To export only the points you have checked, choose **Checked Only** at the top o
 
 **Transcript** saves the whole transcript, with the speakers, whatever is checked: **Plain Text** (.txt) with a time before every sentence, or **Subtitles** (.srt). A transcript without times only has Plain Text. Times inside long blocks are estimated, as on the page. A subtitle stays until the next one starts, or for as long as it takes to say it slowly, because the page doesn't keep when a sentence ended.
 
-**HTML Page**, under **Points**, saves a single file that works on its own. It has the summary with your edits and ticks, or only its checked points if you chose **Checked Only**. The whole transcript is in it, so think before you share it. So is the recording, every track of it, when one is loaded: the file is then about a third larger than the recording, and whoever opens it can listen without loading anything. Without a recording, they can still have it read aloud by a voice of their own device. The other meetings kept in this browser are never in it.
+**HTML Page**, under **Points**, saves a single file that works on its own. It has the summary with your edits and ticks, or only its checked points if you chose **Checked Only**. The whole transcript is in it, so think before you share it. So is the recording, every track of it, when one is loaded: the file is then about a third larger than the recording, and whoever opens it can listen without loading anything. Without a recording, they can still have it read aloud by a voice of their own device. The other transcripts kept in this browser are never in it.
 
 ## Listening along
 
-**Load Recording** in the summary takes one file, or several tracks of one meeting chosen together, such as the microphone and the computer's sound that some recorders keep apart. They all start at 0:00 and play as one recording. The **tracks** button beside the speed mutes one at a time, and sets when each track starts, in seconds after the longest one (negative if it started before), to line them up by ear. The exported page keeps these starts.
+**Load Recording** in the summary takes one file, or several tracks of one recording chosen together, such as the microphone and the computer's sound that some recorders keep apart. They all start at 0:00 and play as one recording. The **tracks** button beside the speed mutes one at a time, and sets when each track starts, in seconds after the longest one (negative if it started before), to line them up by ear. The exported page keeps these starts.
 
-If the times of the transcript and the recording are too far apart, a note in amber on top says that they may be from different meetings. You can go on all the same, or load another one. Times of day, such as 14:00, can't be compared.
+If the times of the transcript and the recording are too far apart, a note in amber on top says that they may not belong together. You can go on all the same, or load another one. Times of day, such as 14:00, can't be compared.
 
 The recording is still there when you go back (the arrow at the top right) and open the summary again, until you reload the page.
 
-## Recording the meeting here
+## Recording on the page
 
-**Record**, in the Recording box, asks what kind of meeting it is. Tell everyone that you are recording. In some places the law requires their consent.
+**Record**, in the Recording box, asks whether you are in one room or in an online meeting. Tell everyone that you are recording. In some places the law requires their consent.
 
-- **In Person** records your microphone, for a meeting around one table.
+- **In Person** records your microphone, for a talk or a meeting in one room.
 - **Online Meeting** records your microphone and what the computer plays, so the others are in it too.
 
 For an online meeting the browser asks what to share, because it gives the sound only together with a picture. The picture isn't recorded, and the file is no larger.
@@ -124,12 +124,12 @@ You can pause, and go to another tab meanwhile: the time in the bar on top leads
 
 After **Stop** you can listen to it in the box: the timeline, 10 seconds back or forward, and the speed, from 0.75× to 2×. It stays there until the summary opens. Then:
 
-- **Transcribe** goes on as with [a recording you add](#starting-from-a-recording). Its date becomes the date of the meeting. If you stop it before there is a transcript, **Transcribe** starts it again.
-- **Discard** deletes it, after asking. There is no way to get it back.
+- **Transcribe** goes on as with [a recording you add](#starting-from-a-recording). Its date becomes the date of the summary. If you stop it before there is a transcript, **Transcribe** starts it again.
+- **Delete** deletes it, after asking. There is no way to get it back.
 
 **Download** saves it as a file.
 
-The recording is written to this browser every second, unencrypted. After a reload or a crash it is listed again, up to the last second or so, and can be used, but not continued. Recordings go after 7 days, and the list shows the date. The gear in the bar on top changes that, from 1 to 30 days. More days count for the recordings you have already, too; fewer count only for new ones. Safari may delete them sooner, when you haven't used the page for 7 days. Double-click the name of a recording, which is its date at first, to give it another, which a download has too. The icons beside it play, use, download and discard it, so you can hear which one it is before you use it. One recording plays at a time, and none while you record. Once a recording has become a transcript, you find it under **Histories**, **Recordings**, where it can be renamed as well. Leave the name empty to go back to the date. After you delete its meeting, the page asks whether to delete it too, and **Delete All** deletes every recording. **Use for Playback** loads it for the meeting it belongs to.
+The recording is written to this browser every second, unencrypted. After a reload or a crash it is listed again, up to the last second or so, and can be used, but not continued. Recordings go after 7 days, and the list shows the date. The gear in the bar on top changes that, from 1 to 30 days. More days count for the recordings you have already, too; fewer count only for new ones. Safari may delete them sooner, when you haven't used the page for 7 days. Double-click the name of a recording, which is its date at first, to give it another, which a download has too. The icons beside it play, use, download and delete it, so you can hear which one it is before you use it. One recording plays at a time, and none while you record. Once a recording has become a transcript, you find it under **History**, **Recordings**, where it can be renamed as well. Leave the name empty to go back to the date. After you delete its transcript, the page asks whether to delete it too, and **Delete All** deletes every recording. **Use for Playback** loads it for the transcript it belongs to.
 
 While one tab works on a recording, other tabs don't show it and can't delete it. If the browser runs out of room, the page asks you to stop and download.
 
@@ -141,7 +141,7 @@ Until you have stopped and chosen, the other boxes are locked, except the summar
 
 **Import**, then **Podcast**, takes a link from Apple Podcasts or the address of a show's RSS feed. A link to an episode goes straight to it, and a link to a show lists its episodes. Apple gives the latest 200, a feed all that are in it. Links from Spotify and YouTube don't work, because those sites don't let other pages read them.
 
-The page downloads the episode into this tab and then goes on as with [a recording you add](#starting-from-a-recording). Its title and date are those of the meeting. You can change them in the summary. The audio is kept in this browser like [a recording you add](#starting-from-a-recording).
+The page downloads the episode into this tab and then goes on as with [a recording you add](#starting-from-a-recording). The summary gets its title and date. You can change them in the summary. The audio is kept in this browser like [a recording you add](#starting-from-a-recording).
 
 Many shows don't let web pages read their audio. The page then says so: download the episode from the show's site or a podcast app, and choose the file as your recording.
 
@@ -159,7 +159,7 @@ A recording without a transcript goes to the speech-to-text service under **Sett
 
 The last five transcripts are kept in this browser, so choosing the same recording again brings its transcript back at once. To make a new one, clear the transcript and add the recording again.
 
-A recording you add is treated like one you make here, whenever and wherever you add it: before there is a transcript, on the summary page of a meeting that had none, or under **Cut Audio**. It is kept in this browser, unencrypted, for as many days as [recordings](#recording-the-meeting-here) are, 7 at first. You find it under **Histories**, **Recordings**, where you can rename, download and delete it, and deleting its meeting asks whether it goes too. The same file is kept once, and adding it again starts its days anew. A file of more than 300 MB, or one the browser has no room for, isn't kept and works all the same, but has to be chosen again after a reload. The same goes for a page opened from disk. When you open the meeting again, its recording is loaded by itself.
+A recording you add is treated like one you make here, whenever and wherever you add it: before there is a transcript, on the summary page of a transcript that had none, or under **Cut Audio**. It is kept in this browser, unencrypted, for as many days as [recordings](#recording-on-the-page) are, 7 at first. You find it under **History**, **Recordings**, where you can rename, download and delete it, and deleting its transcript asks whether it goes too. The same file is kept once, and adding it again starts its days anew. A file of more than 300 MB, or one the browser has no room for, isn't kept and works all the same, but has to be chosen again after a reload. The same goes for a page opened from disk. When you open its transcript again, the recording is loaded by itself.
 
 ## A summary that already has its sources
 

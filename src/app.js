@@ -198,12 +198,12 @@ function record(f, several = false) {
 /* Either the transcript or the recording. The other one is closed, but never while the reader is writing in it */
 function either(t, r, blank) {
   const rec = slot('recording'), box = BOX.transcript, off = !!r && blank && document.activeElement !== box, shut = !r && !blank, pod = episodeHere(), own = recordedHere(r), hold = busy();
-  rec.classList.toggle('shut', shut); slot('transcript').classList.toggle('shut', off); box.disabled = slot('transcript').querySelector('input[type=file]').disabled = off || hold; $('pickrec').disabled = shut || hold || own || !!r && !blank; $('drop').disabled = !r && !played.length; $('import').disabled = shut || hold || !!r || !!job; $('podhas').hidden = !pod && blank; $('new3').hidden = blank; $('pdrop').hidden = $('psave').hidden = $('psave2').hidden = !pod; $('pname').textContent = pod ? pod.name : 'Start a new meeting to import an episode'; $('phint').textContent = pod ? `${wordless.has(r) && blank ? NO_WORDS + ' ' : blank && r ? 'No transcript yet. ' : ''}${keptFile(r ?? played[0]) ? '' : 'A reload loses the audio. Download it to keep it'}` : ''; $('new').hidden = blank; $('edits').hidden = DEMO || hold || !t?.J.timed; $('make').hidden = $('make2').hidden = !r || !blank || own || hold; for (const id of ['new', 'new2', 'new3', 'old']) $(id).disabled = hold;
-  box.placeholder = off ? `Comes from the recording. To paste one instead, ${own ? 'discard' : 'remove'} the recording` : PASTE;
+  rec.classList.toggle('shut', shut); slot('transcript').classList.toggle('shut', off); box.disabled = slot('transcript').querySelector('input[type=file]').disabled = off || hold; $('pickrec').disabled = shut || hold || own || !!r && !blank; $('drop').disabled = !r && !played.length; $('import').disabled = shut || hold || !!r || !!job; $('podhas').hidden = !pod && blank; $('new3').hidden = blank; $('pdrop').hidden = $('psave').hidden = $('psave2').hidden = !pod; $('pname').textContent = pod ? pod.name : 'Start a new one to import an episode'; $('phint').textContent = pod ? `${wordless.has(r) && blank ? NO_WORDS + ' ' : blank && r ? 'No transcript yet. ' : ''}${keptFile(r ?? played[0]) ? '' : 'A reload loses the audio. Download it to keep it'}` : ''; $('new').hidden = blank; $('edits').hidden = DEMO || hold || !t?.J.timed; $('make').hidden = $('make2').hidden = !r || !blank || own || hold; for (const id of ['new', 'new2', 'new3', 'old']) $(id).disabled = hold;
+  box.placeholder = off ? `Comes from the recording. To paste one instead, ${own ? 'delete' : 'remove'} the recording` : PASTE;
   const next = late ? `${late} can be loaded on the next screen` : 'You can load the recording on the next screen';
   const n = rec.querySelector('.name'); n.classList.toggle('has', !!r);
-  n.textContent = n.title = hold ? FINISH : own ? 'You recorded this meeting. Discard that recording to add another one' : pod && PHONE.matches ? 'You imported a podcast. Remove it to add another recording' : pod && !r ? pod.name : r ? r.name : !shut ? 'Choose or drop a recording' : t?.J.timed === false ? 'A recording needs a transcript with times' : played.length ? 'The recording is loaded on the next screen' : next;
-  rec.querySelector('.why').textContent = hold || own || pod && PHONE.matches ? '' : pod && !r ? `Plays on the next screen${keptFile(played[0]) ? '' : '. A reload loses it'}` : r ? blank ? crowd ? 'One track makes the transcript. Load all of them on the next screen' : wordless.has(r) ? NO_WORDS : 'No transcript yet' : late ? next : t?.J.timed === false ? 'The transcript has no times. Clear it to redo it' : 'The transcript was made from it' : shut ? 'Start a new meeting to add a recording' : 'Speech to Text makes the transcript';
+  n.textContent = n.title = hold ? FINISH : own ? 'You recorded this here. Delete that recording to add another one' : pod && PHONE.matches ? 'You imported a podcast. Remove it to add another recording' : pod && !r ? pod.name : r ? r.name : !shut ? 'Choose or drop a recording' : t?.J.timed === false ? 'A recording needs a transcript with times' : played.length ? 'The recording is loaded on the next screen' : next;
+  rec.querySelector('.why').textContent = hold || own || pod && PHONE.matches ? '' : pod && !r ? `Plays on the next screen${keptFile(played[0]) ? '' : '. A reload loses it'}` : r ? blank ? crowd ? 'One track makes the transcript. Load all of them on the next screen' : wordless.has(r) ? NO_WORDS : 'No transcript yet' : late ? next : t?.J.timed === false ? 'The transcript has no times. Clear it to redo it' : 'The transcript was made from it' : shut ? 'Start a new one to add a recording' : 'Speech to Text makes the transcript';
 }
 const PASTE = BOX.transcript.placeholder;
 function ready() {
@@ -352,7 +352,7 @@ $('saveset').onclick = () => {
     if (at < 0 || !url && !key && !model || was.gone && !key && url === was.url && model === was.model) continue;
     no(`${k === 'saidwhere:ai' ? 'AI Summary & Insights' : 'Speech to Text'} still needs ${['a service address', 'an API key', 'a model'][at]}. Add it, or empty the other boxes.`, ids[at]); return;
   }
-  for (const [k, [url, key, model]] of Object.entries(SERVICES)) if (!keepService(k, { url: val(url), key: val(key), model: val(model) })) { no('There is no room in the browser to keep this. Delete old meetings under Histories first.', url); return }
+  for (const [k, [url, key, model]] of Object.entries(SERVICES)) if (!keepService(k, { url: val(url), key: val(key), model: val(model) })) { no('There is no room in the browser to keep this. Delete old transcripts under History first.', url); return }
   const next = then; $('set').close(); if ($('ask').open) hint(); next?.go();
 };
 /* What was missing is no longer said once something was done about it */
@@ -453,8 +453,9 @@ function remember(f, S) { anew.delete(mark(f)); for (const l = [[mark(f), S, f.s
 const anew = new Set(); function again() { const h = heard && JSON.stringify(heard), old = h && past().find(([, S]) => JSON.stringify(S) === h); if (old) anew.add(old[0]) }
 /* The recording comes along for playback, but only together with its transcript */
 function take(f, S, name = f.name) {
+  const own = recordedHere(f) && tapes.find(t => t.file === f).title;
   asSubtitles({ segments: S }); heard = S; origin = name;
-  BOX.transcript.value = S.map(s => asLine(s) + s.text).join('\n'); BOX.transcript.scrollTop = 0; readTranscript(true); have.recording = f; tapeFor(f, nameFor(S)); if (episodes.has(f)) bound = have.transcript?.J ?? null; ready();
+  BOX.transcript.value = S.map(s => asLine(s) + s.text).join('\n'); BOX.transcript.scrollTop = 0; readTranscript(true); have.recording = f; if (own) importFields({ title: own }); tapeFor(f, nameFor(S)); if (episodes.has(f)) bound = have.transcript?.J ?? null; ready();
 }
 const NEED_EAR = 'Speech to Text makes the transcript. The AI then writes the summary.', NEED_AI = 'To ask the AI, fill in its service first.';
 function hear(go = false) {
@@ -568,7 +569,7 @@ function progress(at, time) {
   if (at.stage !== 'sent' && still > QUIET) return [`Nothing new from the AI for ${clock(Math.floor(still / 1000))}. It may have stopped. Keep waiting, or cancel and try again.`, 'warn'];
   if (at.stage === 'writing') return [`${first}${first ? 'the' : 'The'} AI is writing${n ? `, ${some(n, 'point')} so far` : ''}… ${time}`];
   if (at.stage === 'thinking') return [`${first}${first ? 'the' : 'The'} AI is thinking… ${time}${first ? '' : '\n' + lastThought(at.thought)}`];
-  return [`${first}${first ? 'waiting' : 'Waiting'} for the AI to start… ${time}${still > QUIET ? '. Reading a long meeting can take minutes.' : ''}`];
+  return [`${first}${first ? 'waiting' : 'Waiting'} for the AI to start… ${time}${still > QUIET ? '. Reading a long transcript can take minutes.' : ''}`];
 }
 /* Without a number the bar runs along. It stops short of the end, which only a finished answer reaches */
 function fill(part) { const d = $('done'); if (part) { const p = Math.round(Math.min(part, .96) * 100); d.setAttribute('aria-valuenow', p); d.firstChild.style.width = p + '%' } else { d.removeAttribute('aria-valuenow'); d.firstChild.style.width = '' } }
@@ -637,22 +638,27 @@ const rewrite = () => { if (!hook) return; const t = touched; hook.again(); touc
 /* The bar shows the parts that belong to the screen */
 const screen = res => { if (res) $('rplay').pause(); document.body.classList.toggle('opened', res); $('input').hidden = res; $('result').hidden = !res };
 const tally = (long, short) => $('sum').replaceChildren(el('span', long, 'long'), el('span', short, 'short'));
-/* A file name can be the meeting's title, unless it only says what kind of file it is */
+/* A file name can be the title, unless it only says what kind of file it is */
 const named = t => { const from = t.name.replace(/\.[^.]+$/, ''), generic = /^(transcript|transcription|segments|subtitles?|captions?|meeting|recording|audio|untitled|text|output)([ _-]*\(?\d+\)?)?$/i.test(from); return generic ? '' : from };
+/* Without a title: a recording made here has its date in the name of its file (nameOf in recorder.js), anything else is only a transcript */
+const unnamed = (name = '') => { const d = /^recording-(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)(\d\d)\.\w+$/.exec(name); return d ? `Recording, ${tapeLine({ startedAt: new Date(d[1], d[2] - 1, ...d.slice(3)), length: 0 })}` : 'Untitled transcript' };
+/* What everything without a title was called before. It is in the records of those, and in the names their ticks are kept under, so both still go by it */
+const NAMELESS = 'Untitled meeting';
 /* again: a reload or the browser's Back shows it once more, which is not a change. Where two tabs have the same meeting, the later change wins */
 function open(again) {
   const { transcript: t, claims: c, recording: r } = have;
   if (!t || !c) return;
   const [title, when, people] = FIELDS.map(k => $(k).value.trim()), m = memory(t);
-  let res; try { res = review(t.J, c, { title: title || named(t) || UNTITLED, when, people: people || undefined, key: typeof m.key === 'string' ? m.key : undefined }) } catch (e) { res = { ok: false, errors: ['This answer could not be read.'] } }
+  let res; try { res = review(t.J, c, { title: title || named(t) || NAMELESS, when, people: people || undefined, key: typeof m.key === 'string' ? m.key : undefined }) } catch (e) { res = { ok: false, errors: ['This answer could not be read.'] } }
   if (!res.ok) { tell('anote', res.errors[0], true); return }
   const old = store.keys().some(k => k.startsWith(res.data.key + ':doc:')) && renamed(t.J, c, { title: res.data.title, when }, res.data), had = old && !store.get(old[1]) && kept(old[0]); if (Array.isArray(had?.top)) { /* The old one goes first: there may be no room for both */ const was = store.get(old[0]); store.drop(old[0]); if (!store.set(old[1], JSON.stringify({ ...had, top: old[2](had.top) }))) store.set(old[0], was) }
+  if (!title && !named(t)) res.data.title = unnamed(t.name);
   const ok = enter(t, { ...m, title, when, people, key: res.data.key, answer, asked, ...boxes(), shown: res.data.title, points: res.stats.points, at: again === true && m.at || Date.now(), on: again === true && m.on || Date.now() }); settle(); typed.clear();
   if (!picked) { picked = look(); store.set(LOOK, picked) }
   const s = res.stats, odd = stranger(s, res.lost); data = timing ? { ...res.data, timing } : res.data; unbrief(); hook = null; touched = +store.get(data.key + ':at') || 0;
   /* The top says something only when the whole answer is in doubt. A quote that isn't in the transcript flags its point, which says why */
   let far = 0;
-  headline = () => { $('sum').classList.toggle('bad', odd || !!far); $('sum').title = ''; if (odd) tally(`Only ${s.found} of ${some(s.quotes, 'quote')} are in this transcript. The summary was probably made from another one.`, 'Probably made from another transcript.'); else if (far) tally(`The transcript and the recording may be from different meetings: one goes to ${clock(Math.floor(lastStart(t.J)))}, the other to ${clock(Math.round(far))}.`, 'The recording may be from another meeting.'); else tally('', '') }; room(ok);
+  headline = () => { $('sum').classList.toggle('bad', odd || !!far); $('sum').title = ''; if (odd) tally(`Only ${s.found} of ${some(s.quotes, 'quote')} are in this transcript. The summary was probably made from another one.`, 'Probably made from another transcript.'); else if (far) tally(`The transcript and the recording may not belong together: one goes to ${clock(Math.floor(lastStart(t.J)))}, the other to ${clock(Math.round(far))}.`, 'The recording may not match this transcript.'); else tally('', '') }; room(ok);
   cited = new Set(data.top.flatMap(t => t.claims.flatMap(c => c.c.map(([i]) => i)))); wave();
   menu(false); screen(true); address();
   const f = el('iframe'); f.setAttribute('aria-label', data.title); f.allow = 'clipboard-write *'; // on file:// no origin counts as the same, so * is needed
@@ -715,10 +721,10 @@ function arrive(e) {
   /* What says no stands on the home page, so from a summary it goes there. That step then leads home as well: undone each time, it would keep the reader from ever going back past it */
   const no = text => { if (data) back(); address(true); tell('anote', text, 'warn') }, m = sane(kept(SLOT + id));
   if (id === t?.id && have.claims && !(m && foreign(m))) { stash(); address(true); open(true); return }
-  if (typeof m?.text !== 'string' || !m.text.trim()) { no('That meeting is not kept in this browser, or not anymore.'); return }
+  if (typeof m?.text !== 'string' || !m.text.trim()) { no('That transcript is not kept in this browser, or not anymore.'); return }
   if (busy()) { no(FINISH); return }
   /* Nobody chose to leave these behind: a recording without its transcript, the sound of a podcast, or details that belong to no meeting yet */
-  if (episodeHere() || !t && (have.recording || typed.size) || !stash()) { no('What is here is not kept yet, so the other meeting was not opened. Open it under Histories.'); return }
+  if (episodeHere() || !t && (have.recording || typed.size) || !stash()) { no('What is here is not kept yet, so the other one was not opened. Open it under History.'); return }
   address(true); change(m, false, true);
 }
 if (!DEMO) {
@@ -744,7 +750,7 @@ async function saveHTML(only) {
   if (R.length && data.timed) { const at = h.lastIndexOf('</body>'), attr = v => String(v).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`), parts = [h.slice(0, at)];
     R.forEach((r, i) => parts.push(`<script type="application/octet-stream" class="rec" data-name="${attr(r.name || 'recording')}" data-type="${attr(r.type)}" data-off="${+off[i] || 0}">`, ...B[i], '<\/script>'));
     h = [...parts, h.slice(at)] }
-  save(h, 'text/html;charset=utf-8', (title.replace(/[\\/:*?"<>|\x00-\x1f]+/g, '-').trim() || 'meeting') + '.html');
+  save(h, 'text/html;charset=utf-8', (title.replace(/[\\/:*?"<>|\x00-\x1f]+/g, '-').trim() || 'summary') + '.html');
 }
 /* In pieces whose length is a multiple of 3, so they join into one base64 text. One string of a long recording could be too big */
 function base64(b) { const n = 3 << 14, out = []; for (let i = 0; i < b.length; i += n) { const x = b.subarray(i, i + n); out.push(x.toBase64 ? x.toBase64() : btoa(String.fromCharCode.apply(null, x))) } return out }
@@ -779,9 +785,9 @@ function enter(t, m) {
 /* The browser gives a site only so much room, and then keeps nothing more. That must not go unseen: the ticks would be gone after a reload */
 let tight = false, headline = null;
 function room(ok) {
-  tight = !ok; $('old').classList.toggle('full', tight || waits()); $('old').dataset.tip = tight ? 'Browser storage is full. Delete old meetings to make room' : `Meetings kept in this ${lone() ? 'tab' : 'browser'}`;
+  tight = !ok; $('old').classList.toggle('full', tight || waits()); $('old').dataset.tip = tight ? 'Browser storage is full. Delete old transcripts to make room' : `History, kept in this ${lone() ? 'tab' : 'browser'}`;
   if (!data) return; if (!tight) { headline?.(); return }
-  $('sum').classList.add('bad'); $('sum').title = ''; tally('Browser storage is full, so changes are no longer kept. Delete old meetings under Histories, or export this one now.', 'Storage is full, changes are not kept. Delete old meetings.');
+  $('sum').classList.add('bad'); $('sum').title = ''; tally('Browser storage is full, so changes are no longer kept. Delete old transcripts under History, or export this one now.', 'Storage is full, changes are not kept. Delete old transcripts.');
 }
 /* A summary with sources was added, but this meeting has another one. It may be waiting for its own transcript, so it isn't kept with this one unless the reader opens it */
 const foreign = m => given && typeof m.answer === 'string' && m.answer !== answer;
@@ -794,7 +800,7 @@ function stash() {
   const here = { title, when, people, ...boxes(), ...(have.claims ? { answer } : {}) }, mine = Object.keys(here).filter(k => JSON.stringify(here[k] || '') !== JSON.stringify(was[k] || ''));
   if (stored && was.text && !mine.length) return true;
   const base = Object.keys(m).length ? m : last, next = { ...base, ...Object.fromEntries(mine.map(k => [k, here[k]])), ...(mine.includes('answer') ? { asked } : {}) };
-  next.shown = base.key && base.shown || next.title || named(t) || UNTITLED; next.at = base.at || Date.now(); if (!base.at || mine.some(k => !['text', 'heard', 'name'].includes(k))) next.on = Date.now();
+  next.shown = base.key && base.shown || next.title || named(t) || unnamed(t.name); next.at = base.at || Date.now(); if (!base.at || mine.some(k => !['text', 'heard', 'name'].includes(k))) next.on = Date.now();
   const ok = keep(slotOf(t), next); known = [t.id, next, ok]; if (!ok) room(false); return ok;
 }
 /* What can't be taken back asks first, in a window of its own. back: the button to go back to when the answer is no, looked for only then, because the list may have been built anew. Safari gives a clicked button no focus to return to */
@@ -811,7 +817,7 @@ const FOREVER = 'This can’t be undone.', rowOf = (list, id) => [...$(list).chi
 const nextRid = (list, n) => { const L = $(list).querySelectorAll('.rid'); (L[Math.min(n, L.length - 1)] ?? $('h8')).focus() };
 const day = t => { const d = new Date(t), p = x => String(x).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}` };
 let loose = false;
-const loss = () => tight ? 'There is no room to keep the meeting you have now, so it would be lost. Delete an old one, or press again to go on without it.' : have.transcript ? 'The summary you added is not kept with a meeting yet and would be lost. Press again to go on without it.' : 'What is in the boxes now is not a meeting yet and would be lost. Press again to go on without it.';
+const loss = () => tight ? 'There is no room to keep what you have now, so it would be lost. Delete an old transcript, or press again to go on without it.' : have.transcript ? 'The summary you added is not kept yet and would be lost. Press again to go on without it.' : 'What is in the boxes now is not kept yet and would be lost. Press again to go on without it.';
 /* Buttons that are only an icon, in the lists of meetings and recordings. What each does and to what is in its label */
 const glyph = (b, icon, tip, label) => { b.innerHTML = `<svg class="i" aria-hidden="true"><use href="#i-${icon}"/></svg>`; b.dataset.tip = tip; b.setAttribute('aria-label', label); return b };
 /* naming: ends the name that is being written. While there is one, no list is built anew. owed: the meetings are to be listed after it. pressed: is a button of the mouse down? */
@@ -845,7 +851,7 @@ function nameRow({ at, name = at, label, opens, now, draw, save }) {
   at.onkeydown = e => { if (!keys.includes(e.key) || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return; e.preventDefault(); write() };
   at.setAttribute('aria-keyshortcuts', keys.join(' ')); name.title = `Double-click or ${keys[0]} to rename`; head.append(at); draw(false); return head;
 }
-const UNTITLED = 'Untitled meeting', firstName = m => m.shown || m.title || UNTITLED, titleOf = m => (m.key && kept(m.key) || {})['@title'] || firstName(m);
+const firstName = m => m.shown && m.shown !== NAMELESS ? m.shown : m.title || unnamed(m.name), untitled = m => !m.title && titleOf(m) === unnamed(m.name), titleOf = m => (m.key && kept(m.key) || {})['@title'] || firstName(m);
 function listMeetings() {
   if (naming) { owed = true; return } owed = false;
   const L = meetings(), at = have.transcript?.id;
@@ -866,27 +872,27 @@ function listMeetings() {
     };
     /* A name that was just written may not stand in the row yet */
     rid.onclick = () => sureMeeting(id, m, titleOf(m));
-    text.append(nameRow({ at: to, name: b, label: 'Meeting name', opens, now: () => ({ value: title === UNTITLED ? '' : title, hint: firstName(m) }), draw, save: s => { m = nameMeeting(id, s) ?? m } }), small); li.append(text, rid); return li;
+    text.append(nameRow({ at: to, name: b, label: 'Title', opens, now: () => ({ value: untitled(m) ? '' : title, hint: firstName(m) }), draw, save: s => { m = nameMeeting(id, s) ?? m } }), small); li.append(text, rid); return li;
   }));
-  if (!L.length) $('kept').append(el('li', 'No meetings yet. Each one you open is kept here.', 'none')); $('wipe').hidden = !L.length; if (painted) listKept();
-  tell('knote', tight ? 'Browser storage is full, so nothing new is kept. Delete meetings you no longer need.' : waits() ? 'Another page turned the switch on. The meetings of this tab stay here, and are gone when you close it, until you turn it on here too.' : /* From disk the switch says it all, and the note is only there when something is wrong */ DISK ? '' : 'Kept in this browser only. An exported page has only the meeting it is made from.', tight || waits() && 'warn');
+  if (!L.length) $('kept').append(el('li', 'Nothing here yet. Each transcript you open is kept here.', 'none')); $('wipe').hidden = !L.length; if (painted) listKept();
+  tell('knote', tight ? 'Browser storage is full, so nothing new is kept. Delete transcripts you no longer need.' : waits() ? 'Another page turned the switch on. What this tab has stays here, and is gone when you close it, until you turn it on here too.' : /* From disk the switch says it all, and the note is only there when something is wrong */ DISK ? '' : 'Kept in this browser only. An exported page has only the one it is made from.', tight || waits() && 'warn');
 }
 /* Once a meeting has had a summary, its title is one of the reader's changes to that (@title), just as when it is changed there. Before that it is in the record. An empty one goes back to what it was called at first. Gives the record as it is now */
 function nameMeeting(id, text) {
-  const m = sane(kept(SLOT + id)), title = tidyName(text), full = () => tell('knote', 'There is no room to keep the name. Delete meetings you no longer need.', true); if (!m || typeof m !== 'object') return null;
+  const m = sane(kept(SLOT + id)), title = tidyName(text), full = () => tell('knote', 'There is no room to keep the name. Delete transcripts you no longer need.', true); if (!m || typeof m !== 'object') return null;
   if (m.key) {
     if (hook && data.key === m.key) { hook.title(title); return m }
     const { '@title': old, ...v } = kept(m.key) || {}, next = title === firstName(m) ? '' : title; if (next === (old ?? '')) return m;
     if (keep(m.key, next ? { ...v, '@title': next } : v)) store.set(m.key + ':at', Date.now()); else full(); return m;
   }
-  if (title === (m.title || '') || !m.title && title === m.shown) return m;
-  const next = { ...m, title, shown: title || named({ name: String(m.name || '') }) || UNTITLED, on: Date.now() }; if (!keep(SLOT + id, next)) { full(); return m }
+  if (title === (m.title || '') || !m.title && title === firstName(m)) return m;
+  const next = { ...m, title, shown: title || named({ name: String(m.name || '') }) || unnamed(m.name), on: Date.now() }; if (!keep(SLOT + id, next)) { full(); return m }
   if (known?.[0] === id) known = [id, next, true]; if (entry?.[0].id === id) entry = [entry[0], next]; if (have.transcript?.id === id) $('title').value = title; return next;
 }
 /* Another tab may have changed it, or deleted it, while the page was asking */
 function sureMeeting(id, m, title) {
   const what = m.answer ? 'transcript, summary, ticks and edits' : m.summary ? 'transcript and summary' : 'transcript';
-  sure(title === UNTITLED ? 'Delete this untitled meeting?' : `Delete “${title}”?`, `Its ${what} will be deleted. ${FOREVER}`, 'Delete', ridOf('kept', id), () => {
+  sure(title === unnamed() ? 'Delete this untitled transcript?' : `Delete “${title}”?`, `Its ${what} will be deleted. ${FOREVER}`, 'Delete', ridOf('kept', id), () => {
     const n = [...$('kept').children].findIndex(li => li.dataset.id === id), now = meetings().find(([i]) => i === id), next = () => nextRid('kept', Math.max(n, 0)), goes = now && painted ? goesWith(now[1], id) : [];
     if (now) forget(...now); settled(); next(); if (now && painted) sureWith(now[1], goes, next);
   });
@@ -926,7 +932,7 @@ function share() {
 $('stays').onchange = e => {
   let ok = false;
   if (e.target.checked) ok = share(); else try { ok = !!carry(localStorage, sessionStorage); if (ok) { keepIn(true); localStorage.setItem(LONE, '1') } } catch (x) { }
-  e.target.checked = !lone(); room(!tight); settled(); e.target.focus(); if (!ok) tell('knote', 'There is no room to move the meetings, so nothing was changed. Delete some and try again.', true);
+  e.target.checked = !lone(); room(!tight); settled(); e.target.focus(); if (!ok) tell('knote', 'There is no room to move everything, so nothing was changed. Delete some transcripts and try again.', true);
 };
 /* The switch was used in another tab. Turned off, that tab took the meetings, and what is open here is written anew. Turned on, nothing leaves this tab: it may not have been the reader, but another file that wants to read the meetings */
 const owns = () => { try { return Object.keys(sessionStorage).some(k => k === LONE || OURS.test(k) && sessionStorage.getItem(k)) } catch (e) { return false } };
@@ -939,7 +945,7 @@ addEventListener('storage', e => { if (DISK && e.key === LONE) along() });
 $('old').onclick = () => { if (risky) ready(); $('stays').checked = !lone(); menu(false); loose = !stash(); listMeetings(); $('meets').showModal(); $('h8').focus(); lookUp() };
 $('wipe').onclick = () => {
   const n = meetings().length, r = tapes.length; if (!n && !r) { listMeetings(); return }
-  const raw = tapes.filter(t => !t.transcripts?.length).length, all = [n && 'meetings', r && 'recordings'].filter(Boolean).join(' and '), many = [n && some(n, 'meeting'), r && some(r, 'recording') + (raw ? ` (${raw === r ? '' : `${raw} `}without a transcript)` : '')].filter(Boolean).join(' and ');
+  const raw = tapes.filter(t => !t.transcripts?.length).length, all = [n && 'transcripts', r && 'recordings'].filter(Boolean).join(' and '), many = [n && some(n, 'transcript') + (n === 1 ? ' with its summary' : ' with their summaries'), r && some(r, 'recording') + (raw ? ` (${raw === r ? '' : `${raw} `}without a transcript)` : '')].filter(Boolean).join(' and ');
   sure(`Delete all ${all}?`, `${many} will be deleted${stash() ? '' : ', and what is in the boxes now'}. ${FOREVER}`, 'Delete All', () => $('wipe'), () => { for (const [id, m] of meetings()) forget(id, m); store.drop(HEARD); for (const k of store.keys()) if (k.startsWith(EDITS)) store.drop(k); clear(); settled(); dropAll() });
 };
 
