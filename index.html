@@ -140,10 +140,11 @@ textarea::placeholder,.fields input::placeholder{color:var(--mut);opacity:1}
 .fields span{display:block;height:20px;font-size:13px;line-height:20px;font-weight:400;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* The same menu as the viewer's, template/template.html */
-#menu{position:fixed;top:58px;right:20px;z-index:21;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 14px 0;box-shadow:0 12px 32px #0003;font-size:14px}
-#menu>b{display:block;font-size:13px;font-weight:600;color:var(--mut);margin:14px 0 8px}
+#menu{position:fixed;box-sizing:border-box;max-height:calc(100dvh - 72px);overflow-y:auto;top:58px;right:20px;z-index:21;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 14px 0;box-shadow:0 12px 32px #0003;font-size:14px}
+#menu b{display:block;font-size:13px;font-weight:600;color:var(--mut);margin:14px 0 8px}
 /* Light or dark, as in the viewer's settings */
 .sg{display:flex}.sg button{flex:1 1 auto;padding:5px 10px;border-radius:0;margin-left:-1px;white-space:nowrap}.sg button:first-child{border-radius:8px 0 0 8px;margin-left:0}.sg button:last-child{border-radius:0 8px 8px 0}.sg button[aria-pressed=true]{position:relative;z-index:1;background:var(--gbg);color:var(--g);border-color:var(--gfill);font-weight:650}#svc{width:100%;justify-content:space-between}#svc::after{content:'›';font-size:18px;line-height:1;color:var(--mut)}#intro{display:block;margin:12px 0 14px;color:var(--mut);font-size:13px}#intro:hover{color:var(--g)}
+#keeps label{display:flex;align-items:center;gap:8px}#days{box-sizing:border-box;width:68px;height:36px;padding:0 4px 0 10px;font-size:16px;color:var(--ink);background:var(--field);border:1px solid color-mix(in srgb,var(--mut) 85%,var(--card));border-radius:8px}#keeps small{display:block;min-height:36px;max-width:230px;margin:6px 0 14px;font-size:13px;line-height:18px;color:var(--mut)}
 @media(max-width:1000px){#menu{right:14px}}
 
 /* The two windows: sending something, and the services it goes to. The name on top and the buttons below stay in sight, what is between them scrolls */
@@ -210,7 +211,7 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
   .note{height:60px;-webkit-line-clamp:3}#anote{order:-1;flex:1 0 100%;height:auto;min-height:40px;max-height:60px;margin-block:0}
   /* The buttons stay in sight at the bottom, and the page ends above them */
   #input main>.go{position:fixed;z-index:4;left:0;right:0;bottom:0;flex-wrap:wrap;gap:6px 10px;margin:0;padding:6px 16px max(10px,env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
-  #input :is(.file,button){min-height:44px}#stext,#tape{height:160px}#ttext{height:192px}.two{grid-template-columns:minmax(0,1fr);gap:10px}#rec::before{display:none}
+  #input :is(.file,button){min-height:44px}#days{height:44px}#stext,#tape{height:160px}#ttext{height:192px}.two{grid-template-columns:minmax(0,1fr);gap:10px}#rec::before{display:none}
   /* Cards that open from their name. The press counts on the whole row, with the icon */
   #tape:has(#make:not([hidden])){height:auto;min-height:160px}:is(#meets,#tapes) :is(.use,.rid,.get),#sure .go button{min-height:44px}:is(#meets,#tapes) :is(.use,.rid,.get){width:44px}:is(#meets,#tapes) li{gap:0}:is(#meets,#tapes) li .in{padding-right:0}#recs,#pods{display:block}#podhas{text-align:center;font-size:14px;margin-top:8px}#podhas .row{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:8px}#podhas button,#import{min-height:44px}#import{width:100%}#pname{overflow-wrap:anywhere}#phint{color:var(--mut)}#pods:has(#podhas:not([hidden]) #pdrop:not([hidden])) #import{display:none}#pod{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;border:0;border-radius:0}#pod .body{flex:1}.plain,#input [data-slot]:not(.open) :is(.file,textarea,.note,#tape,#mic,#tapes,#import,#podhas){display:none}#input .two .panel{padding-block:4px}#input .two .open{padding-bottom:14px}
   .head{position:relative;flex-wrap:wrap;margin:0}.head h2{flex:1 0 calc(100% - 48px)}.shut .head{opacity:1}
@@ -250,7 +251,7 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
   <a id="by" href="https://github.com/june-in-exile/saidwhere" target="_blank" rel="noopener" aria-label="SaidWhere on GitHub" data-tip="Opens the SaidWhere repository on GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.4-5.27 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg></a>
 </header>
 <!-- The settings of this screen. The viewer has its own menu in the same place, with the same first entries -->
-<div id="menu" role="group" aria-label="Settings" hidden><button id="svc">AI Services</button><b>Appearance</b><div id="ld" class="sg" role="group" aria-label="Appearance"><button data-ld="light">Light</button><button data-ld="dark">Dark</button></div><b>Colors</b><div id="lm" role="group" aria-label="Colors"></div><a id="intro" href="https://saidwhere.vercel.app/intro" target="_blank" rel="noopener" title="Opens the website in a new tab">What is SaidWhere? ↗</a></div>
+<div id="menu" role="group" aria-label="Settings" hidden><button id="svc">AI Services</button><b>Appearance</b><div id="ld" class="sg" role="group" aria-label="Appearance"><button data-ld="light">Light</button><button data-ld="dark">Dark</button></div><b>Colors</b><div id="lm" role="group" aria-label="Colors"></div><div id="keeps" role="group" aria-label="Recordings" hidden><b>Recordings</b><label><span>Keep for</span><input id="days" type="number" inputmode="numeric" min="1" step="1" aria-describedby="dayshint"><span>days</span></label><small id="dayshint" role="status">1 to 30 days. A shorter time applies to new recordings only.</small></div><a id="intro" href="https://saidwhere.vercel.app/intro" target="_blank" rel="noopener" title="Opens the website in a new tab">What is SaidWhere? ↗</a></div>
 <div id="input">
   <main>
     <p id="claim">See where in the meeting each point of a summary was said.</p>
@@ -1249,7 +1250,9 @@ function recorder({ media, Recorder, now, date = () => new Date(), on, keep = ()
 }
 
 /* Recordings kept in this browser, so that a reload or a crash doesn't lose them. IndexedDB has room for them, localStorage doesn't. tapes: what is known of each, parts: its sound in pieces, under [id, number] */
-const DAYS = 7;
+const DAYS = 7, MOST_DAYS = 30;
+/* How many days the reader wants, whatever is in the storage or was typed */
+const daysOf = v => { const n = Math.round(Number(v)); return v === null || v === undefined || String(v).trim() === '' || !Number.isFinite(n) ? DAYS : Math.min(MOST_DAYS, Math.max(1, n)) };
 const expired = (t, now) => t.expiresAt <= now;
 const until = t => { const d = new Date(t.expiresAt); return `${'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[d.getMonth()]} ${d.getDate()}` };
 /* list: [number, sound] in any order. What comes after a gap can't be played */
@@ -2027,8 +2030,11 @@ for (const id of ['ask', 'free', 'set']) $(id).addEventListener('close', goOn);
 /* One press does one thing. The second half of a double click, or a key that is held down, would press whatever has come to that place meanwhile: the next row, Record, or Discard. Told by place and time, because not every phone counts the taps. Only after what can't be taken back or puts another button in its place (alonePress), and only until something else is pressed */
 let lastPress = null, guarded = null; const alonePress = () => { guarded = lastPress };
 addEventListener('click', e => {
-  const b = e.target.closest?.('button,label'), was = guarded === lastPress && guarded; if (!b || !e.detail || e.target.matches('input')) return;
-  if (was && was.b !== b && e.timeStamp - was.t < 500 && Math.hypot(e.clientX - was.x, e.clientY - was.y) < 12) { e.preventDefault(); e.stopImmediatePropagation(); return }
+  const b = e.target.closest?.('button,label'), was = guarded === lastPress && guarded, again = was && was.b !== b && e.timeStamp - was.t < 500 && Math.hypot(e.clientX - was.x, e.clientY - was.y) < 12;
+  /* The press has moved the focus all the same, onto what it hit or away from the buttons */
+  if (again && $('sure').open) $('sno').focus();
+  if (!b || !e.detail || e.target.matches('input')) return;
+  if (again) { e.preventDefault(); e.stopImmediatePropagation(); return }
   lastPress = { b, t: e.timeStamp, x: e.clientX, y: e.clientY };
 }, true);
 addEventListener('keydown', e => { if (e.repeat && e.key === 'Enter' && e.target.closest?.('button')) e.preventDefault() }, true);
@@ -2215,7 +2221,8 @@ function stash() {
 }
 /* What can't be taken back asks first, in a window of its own. back: the button to go back to when the answer is no, looked for only then, because the list may have been built anew. Safari gives a clicked button no focus to return to */
 let agreed = null, goBack = null;
-function sure(title, text, verb, back, f) { alonePress(); agreed = f; goBack = back; $('h17').textContent = title; $('swhat').textContent = text; $('syes').textContent = verb; $('sure').showModal(); $('sno').focus() }
+/* One question can follow another, with the same buttons. A press that answered the first must not answer the second, so here it belongs to no button */
+function sure(title, text, verb, back, f, no = 'Cancel') { lastPress = lastPress && { ...lastPress, b: 'answered' }; alonePress(); $('sno').textContent = no; agreed = f; goBack = back; $('h17').textContent = title; $('swhat').textContent = text; $('syes').textContent = verb; $('sure').showModal(); $('sno').focus() }
 function unsure() { if (!$('sure').open) return; const b = goBack?.(); agreed = goBack = null; $('sure').close(); b?.focus() }
 $('sno').onclick = () => { alonePress(); unsure() }; $('sure').addEventListener('cancel', e => { e.preventDefault(); unsure() });
 /* Going back in the browser closes every window */
@@ -2300,9 +2307,10 @@ function nameMeeting(id, text) {
 }
 /* Another tab may have changed it, or deleted it, while the page was asking */
 function sureMeeting(id, m, title) {
-  const what = m.answer ? 'transcript, summary, ticks and edits' : m.summary ? 'transcript and summary' : 'transcript', too = painted && goesWith(m, id).length;
-  sure(title === UNTITLED ? 'Delete this untitled meeting?' : `Delete “${title}”?`, `Its ${what} will be deleted${too ? ', and its recording too' : ''}. ${FOREVER}`, 'Delete', ridOf('kept', id), () => {
-    const n = [...$('kept').children].findIndex(li => li.dataset.id === id), now = meetings().find(([i]) => i === id); if (now) forget(...now); settled(); nextRid('kept', Math.max(n, 0));
+  const what = m.answer ? 'transcript, summary, ticks and edits' : m.summary ? 'transcript and summary' : 'transcript';
+  sure(title === UNTITLED ? 'Delete this untitled meeting?' : `Delete “${title}”?`, `Its ${what} will be deleted. ${FOREVER}`, 'Delete', ridOf('kept', id), () => {
+    const n = [...$('kept').children].findIndex(li => li.dataset.id === id), now = meetings().find(([i]) => i === id), next = () => nextRid('kept', Math.max(n, 0)), goes = now && painted ? goesWith(now[1], id) : [];
+    if (now) forget(...now); settled(); next(); if (now && painted) sureWith(now[1], goes, next);
   });
 }
 /* same: it is the one that is open, and only read again. again: see open */
@@ -2312,11 +2320,10 @@ function change(m, same = false, again = false) {
   bound = null; imported = {}; timing = timingOf(m); heard = Array.isArray(m.heard) ? m.heard : null; origin = String(m.name || ''); BOX.transcript.value = m.text; BOX.summary.value = String(m.summary || ''); readTranscript(); if (timing || played.length) bound = have.transcript?.J ?? null;
   if (have.transcript && have.claims && (again || about() === asked)) open(again);
 }
-/* Its ticks and edits go too, but not those of a page exported from it, which has a name of its own (key-…). Nor what the last recordings became, if it is this meeting */
+/* Its ticks and edits go too. Its recording is asked about apart (sureWith). But not those of a page exported from it, which has a name of its own (key-…). Nor what the last recordings became, if it is this meeting */
 function forget(id, m) {
   store.drop(SLOT + id); if (m.key && !meetings().some(([, o]) => o.key === m.key)) for (const k of store.keys()) if (k === m.key || k === m.key + ':at' || k.startsWith(m.key + ':doc:')) store.drop(k);
   if (m.heard) { const h = JSON.stringify(m.heard); keep(HEARD, past().filter(([, S]) => JSON.stringify(S) !== h)) }
-  if (painted) dropWith(m);
   /* Nor may it come back: as what is tried again (entry), or as what the page starts with. That can also be this meeting with a word corrected, when the box has something else by now */
   if (entry?.[0].id === id) entry = null; if (known?.[0] === id) known = null;
   const l = kept(LAST); if (l?.text && (l.text === m.text || !have.transcript && alike(l.text, m.text))) store.set(LAST, '');
@@ -2446,6 +2453,18 @@ function paintMic() {
 /* ---------- Kept in this browser, for a reload or a crash ---------- */
 /* Not from disk: there every other HTML file on the computer could read them. A tab that works on a recording holds its lock until the tab is closed, so no other tab shows or deletes it */
 const LOCK = 'saidwhere:rec:', shelf = RECORDS && !DISK && !DEMO && navigator.locks && window.indexedDB ? tapeStore(indexedDB) : null;
+/* How long a recording is kept, under Settings. More days count for those that are here already, too. Fewer count only for new ones, so that nothing goes without being asked about */
+const KEEP_DAYS = 'saidwhere:days', keepDays = () => daysOf(store.get(KEEP_DAYS)), lastsUntil = t => t.startedAt + keepDays() * 864e5;
+const DAYS_HINT = $('dayshint').textContent; $('keeps').hidden = !shelf; $('days').max = MOST_DAYS; $('days').value = keepDays();
+$('days').onchange = e => {
+  const v = e.target.value.trim(); if (v) store.set(KEEP_DAYS, String(daysOf(v))); e.target.value = keepDays(); const n = Number(v); $('dayshint').textContent = v && n > MOST_DAYS ? `${MOST_DAYS} days is the most.` : v && n < 1 ? '1 day is the least.' : DAYS_HINT; if (!v) return;
+  longer(); listTapes(); listKept();
+};
+$('gear').addEventListener('click', () => { $('dayshint').textContent = DAYS_HINT });
+/* Also called whenever the recordings are looked up: the days may have been changed in another tab, or while another tab had the recording */
+function longer() {
+  for (const t of tapes.filter(t => t.kept && lastsUntil(t) > t.expiresAt)) { const expiresAt = lastsUntil(t); noted(t.id, { expiresAt }); shelf.note(t.id, { expiresAt }).catch(() => { noted(t.id, { expiresAt: t.expiresAt }); listTapes(); listKept() }) }
+}
 const holds = new Map(), gone = new Set(), LOST = 'This recording can’t be read any more.', TAKEN = 'This recording is in use in another tab.';
 /* writing: everything that is still being written, one after the other. failing: the recording that found no room */
 let writing = Promise.resolve(), failing = '', amount = 0;
@@ -2455,25 +2474,25 @@ const askLock = id => new Promise(ok => { navigator.locks.request(LOCK + id, { i
 const letGo = id => { holds.get(id)?.(); holds.delete(id) };
 function keepPart(tape, n, sound) {
   if (!shelf) return;
-  amount = (n ? amount : 0) + sound.size; const t = { ...tape, bytes: amount, expiresAt: tape.startedAt + DAYS * 864e5 };
+  amount = (n ? amount : 0) + sound.size; const t = { ...tape, bytes: amount, expiresAt: lastsUntil(tape) };
   writing = writing.then(async () => { if (gone.has(t.id) || failing === t.id) return; if (!n) await claim(t.id); await shelf.part(t, n, await sound.arrayBuffer()) }).catch(() => { failing = t.id; micHint() });
 }
 /* Finished: now its length is known. Only when all of it is written is it safe to leave the page */
 function keptAll(tape) {
   if (!shelf) return;
-  const more = { length: tape.length, bytes: tape.file.size, expiresAt: tape.startedAt + DAYS * 864e5 };
+  const more = { length: tape.length, bytes: tape.file.size, expiresAt: lastsUntil(tape) };
   writing = writing.then(async () => { if (gone.has(tape.id) || failing === tape.id) return; const { transcripts, downloadedAt, title } = tapes.find(t => t.id === tape.id) ?? {}; await shelf.note(tape.id, { ...more, transcripts, downloadedAt, title }); noted(tape.id, { ...more, kept: true }); ready() }).catch(() => { failing = tape.id; micHint() });
 }
 /* What is there now, without what another tab works on. The one being recorded is not in the list yet */
 async function lookUp() {
   if (!shelf) return false;
   let L, held; try { await writing; L = await shelf.list(); held = new Set((await navigator.locks.query()).held.map(l => l.name)) } catch (e) { return false }
-  const others = L.filter(t => !holds.has(t.id) && held.has(LOCK + t.id)), here = L.filter(t => !holds.has(t.id) && !held.has(LOCK + t.id) && !gone.has(t.id)), old = here.filter(t => expired(t, Date.now()));
+  const others = L.filter(t => !holds.has(t.id) && held.has(LOCK + t.id)), here = L.filter(t => !holds.has(t.id) && !held.has(LOCK + t.id) && !gone.has(t.id)), old = here.filter(t => expired(t, Date.now()) && !(lastsUntil(t) > Date.now()));
   for (const t of old) if (await claim(t.id)) { await shelf.drop(t.id).catch(() => { }); letGo(t.id) }
   const now = here.filter(t => !old.includes(t) && !holds.has(t.id) && !gone.has(t.id)), files = new Map(tapes.map(t => [t.id, t.file]));
   tapes = [...tapes.filter(t => !t.kept || holds.has(t.id)), ...now.map(t => ({ ...t, kept: true, file: files.get(t.id) }))].sort((a, b) => a.startedAt - b.startedAt);
   /* Not ready(): this runs by itself, and a message that was just given stays */
-  states(); paintMic(); if ($('meets').open) listKept(); return others.length > 0;
+  if (document.activeElement !== $('days')) $('days').value = keepDays(); longer(); states(); paintMic(); if ($('meets').open) listKept(); return others.length > 0;
 }
 /* The file of a recording, null when it is gone */
 async function fileFor(t) {
@@ -2494,11 +2513,13 @@ const ELSEWHERE = 'A recording that is in use in another tab is still there. Dis
 async function heldOf(id) { const held = new Set((await navigator.locks.query()).held.map(l => l.name)); return (await shelf.list()).some(t => isFrom(t, id) && !holds.has(t.id) && held.has(LOCK + t.id)) }
 /* What the other meetings were made from. but: the id of one that is about to be deleted */
 const needed = (m, but) => { const left = new Set(meetings().filter(([id]) => id !== but).map(([, o]) => madeFrom(o)).filter(Boolean)), now = heardFor(); if (now && nameFor(now) !== madeFrom(m)) left.add(nameFor(now)); return left };
-/* The meeting is deleted, and with it its recording, unless another meeting was made from the same one */
+/* The recordings that only this meeting was made from. Once it is deleted, the reader says whether they go too. No answer keeps them */
 const goesWith = (m, but) => { const id = madeFrom(m), left = needed(m, but); return tapes.filter(t => isFrom(t, id) && !t.transcripts.some(x => left.has(x))) };
-function dropWith(m) {
-  const id = madeFrom(m), left = needed(m); for (const t of goesWith(m)) dropTape(t);
-  if (shelf && id && !left.has(id)) heldOf(id).then(held => { if (held) tell('knote', ELSEWHERE, 'warn') }, () => { });
+function sureWith(m, goes, next) {
+  const id = madeFrom(m), elsewhere = () => { if (shelf && id && !needed(m).has(id)) heldOf(id).then(held => { if (held) tell('knote', ELSEWHERE, 'warn') }, () => { }) }; elsewhere();
+  if (!goes.length) return;
+  const one = goes.length === 1, [t] = goes, [its, them] = one ? ['its recording', 'it'] : ['its recordings', 'them'], ids = goes.map(t => t.id);
+  sure(`Delete ${its} too?`, `The meeting is deleted. ${one ? `Its recording, ${tapeLabel(t)}, stays` : `Its ${goes.length} recordings stay`} under Recordings ${t.kept ? `until ${until(t)}` : 'until you close this tab'} if you keep ${them}. Deleting ${them} can’t be undone.`, one ? 'Delete Recording' : 'Delete Recordings', next, () => { for (const t of tapes.filter(t => ids.includes(t.id))) dropTape(t); listMeetings(); next(); elsewhere() }, one ? 'Keep Recording' : 'Keep Recordings');
 }
 async function dropAll() {
   await lookUp(); for (const t of tapes) dropTape(t); listKept(); await writing;
@@ -2510,7 +2531,7 @@ async function bringBack(name) { await lookUp(); const t = tapes.find(t => t.nam
 /* Those that are not in the box above: what has no transcript yet, and the one that the transcript here was made from */
 let listed = '', listedKept = '';
 const aside = () => tapes.filter(t => t !== shown && t.file !== (have.recording ?? 0) && (!t.transcripts?.length || isFrom(t, nameFor(heardFor())) && !have.recording && !!have.transcript?.J.timed && !played.includes(t.file)));
-const blocked = () => busy() || !!have.recording || !!BOX.transcript.value.trim(), asideKey = () => JSON.stringify([aside().map(t => [t.id, t.transcripts, t.kept, t.title]), blocked()]);
+const blocked = () => busy() || !!have.recording || !!BOX.transcript.value.trim(), asideKey = () => JSON.stringify([aside().map(t => [t.id, t.transcripts, t.kept, t.title, t.expiresAt]), blocked()]);
 function listTapes() {
   const L = aside(), key = asideKey(); if (naming || key === listed) return; listed = key;
   $('tapes').hidden = !L.length; $('tapes').replaceChildren(...L.map(asideRow));
@@ -2535,7 +2556,7 @@ function tapeRow(id, list, draw, buttons) {
 }
 /* Under Histories: the recordings that have become a transcript, which can be given a name */
 const tapeSize = t => { const n = t.bytes ?? t.file?.size ?? 0; return n < 1e6 ? `${Math.ceil(n / 1000)} kB` : `${(n / 1e6).toFixed(1)} MB` };
-const finished = () => tapes.filter(t => t.transcripts?.length), keptKey = () => JSON.stringify(finished().map(t => [t.id, t.kept, tapeSize(t), t.title]));
+const finished = () => tapes.filter(t => t.transcripts?.length), keptKey = () => JSON.stringify(finished().map(t => [t.id, t.kept, tapeSize(t), t.title, t.expiresAt]));
 function listKept() {
   const L = finished(), key = keptKey(); $('wipe').hidden = !tapes.length && !meetings().length;
   /* Built anew only when it is another list, so the focus stays where it is, and never while a name is written */

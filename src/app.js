@@ -1,7 +1,7 @@
 import { AnswerError, FILE, HEARD, LAST, TO_ANSWER, TO_MODELS, TraceError, apart, asSubtitles, askAgain, carry, checkSegments, clock, cuts, decode, deltas, endpoint, fillPrompt, isClaims, isSegments, lastStart, numbered, onePoint, outline, page, passage, parseTranscript, readAnswer, reason, renamed, review, sane, sha1, stranger, validWhen, wav } from './core.js';
 import { cardStates } from './cards.js';
 import { fileOf, recorder, sharesSound, tapeLabel, tapeLine, tapeName, tidyName } from './recorder.js';
-import { DAYS, expired, tapeStore, until } from './tape-store.js';
+import { DAYS, daysOf, expired, MOST_DAYS, tapeStore, until } from './tape-store.js';
 import { channels, fileNameOf, fits, fromFeed, fromLookup, linkOf, lookupUrl, matching, pickTranscript, publisherSegments, readUpTo, soundType, tidyText } from './podcast.js';
 
 const $ = id => document.getElementById(id), slot = k => document.querySelector(`[data-slot=${k}]`);
@@ -591,8 +591,11 @@ for (const id of ['ask', 'free', 'set']) $(id).addEventListener('close', goOn);
 /* One press does one thing. The second half of a double click, or a key that is held down, would press whatever has come to that place meanwhile: the next row, Record, or Discard. Told by place and time, because not every phone counts the taps. Only after what can't be taken back or puts another button in its place (alonePress), and only until something else is pressed */
 let lastPress = null, guarded = null; const alonePress = () => { guarded = lastPress };
 addEventListener('click', e => {
-  const b = e.target.closest?.('button,label'), was = guarded === lastPress && guarded; if (!b || !e.detail || e.target.matches('input')) return;
-  if (was && was.b !== b && e.timeStamp - was.t < 500 && Math.hypot(e.clientX - was.x, e.clientY - was.y) < 12) { e.preventDefault(); e.stopImmediatePropagation(); return }
+  const b = e.target.closest?.('button,label'), was = guarded === lastPress && guarded, again = was && was.b !== b && e.timeStamp - was.t < 500 && Math.hypot(e.clientX - was.x, e.clientY - was.y) < 12;
+  /* The press has moved the focus all the same, onto what it hit or away from the buttons */
+  if (again && $('sure').open) $('sno').focus();
+  if (!b || !e.detail || e.target.matches('input')) return;
+  if (again) { e.preventDefault(); e.stopImmediatePropagation(); return }
   lastPress = { b, t: e.timeStamp, x: e.clientX, y: e.clientY };
 }, true);
 addEventListener('keydown', e => { if (e.repeat && e.key === 'Enter' && e.target.closest?.('button')) e.preventDefault() }, true);
@@ -779,7 +782,8 @@ function stash() {
 }
 /* What can't be taken back asks first, in a window of its own. back: the button to go back to when the answer is no, looked for only then, because the list may have been built anew. Safari gives a clicked button no focus to return to */
 let agreed = null, goBack = null;
-function sure(title, text, verb, back, f) { alonePress(); agreed = f; goBack = back; $('h17').textContent = title; $('swhat').textContent = text; $('syes').textContent = verb; $('sure').showModal(); $('sno').focus() }
+/* One question can follow another, with the same buttons. A press that answered the first must not answer the second, so here it belongs to no button */
+function sure(title, text, verb, back, f, no = 'Cancel') { lastPress = lastPress && { ...lastPress, b: 'answered' }; alonePress(); $('sno').textContent = no; agreed = f; goBack = back; $('h17').textContent = title; $('swhat').textContent = text; $('syes').textContent = verb; $('sure').showModal(); $('sno').focus() }
 function unsure() { if (!$('sure').open) return; const b = goBack?.(); agreed = goBack = null; $('sure').close(); b?.focus() }
 $('sno').onclick = () => { alonePress(); unsure() }; $('sure').addEventListener('cancel', e => { e.preventDefault(); unsure() });
 /* Going back in the browser closes every window */
@@ -864,9 +868,10 @@ function nameMeeting(id, text) {
 }
 /* Another tab may have changed it, or deleted it, while the page was asking */
 function sureMeeting(id, m, title) {
-  const what = m.answer ? 'transcript, summary, ticks and edits' : m.summary ? 'transcript and summary' : 'transcript', too = painted && goesWith(m, id).length;
-  sure(title === UNTITLED ? 'Delete this untitled meeting?' : `Delete “${title}”?`, `Its ${what} will be deleted${too ? ', and its recording too' : ''}. ${FOREVER}`, 'Delete', ridOf('kept', id), () => {
-    const n = [...$('kept').children].findIndex(li => li.dataset.id === id), now = meetings().find(([i]) => i === id); if (now) forget(...now); settled(); nextRid('kept', Math.max(n, 0));
+  const what = m.answer ? 'transcript, summary, ticks and edits' : m.summary ? 'transcript and summary' : 'transcript';
+  sure(title === UNTITLED ? 'Delete this untitled meeting?' : `Delete “${title}”?`, `Its ${what} will be deleted. ${FOREVER}`, 'Delete', ridOf('kept', id), () => {
+    const n = [...$('kept').children].findIndex(li => li.dataset.id === id), now = meetings().find(([i]) => i === id), next = () => nextRid('kept', Math.max(n, 0)), goes = now && painted ? goesWith(now[1], id) : [];
+    if (now) forget(...now); settled(); next(); if (now && painted) sureWith(now[1], goes, next);
   });
 }
 /* same: it is the one that is open, and only read again. again: see open */
@@ -876,11 +881,10 @@ function change(m, same = false, again = false) {
   bound = null; imported = {}; timing = timingOf(m); heard = Array.isArray(m.heard) ? m.heard : null; origin = String(m.name || ''); BOX.transcript.value = m.text; BOX.summary.value = String(m.summary || ''); readTranscript(); if (timing || played.length) bound = have.transcript?.J ?? null;
   if (have.transcript && have.claims && (again || about() === asked)) open(again);
 }
-/* Its ticks and edits go too, but not those of a page exported from it, which has a name of its own (key-…). Nor what the last recordings became, if it is this meeting */
+/* Its ticks and edits go too. Its recording is asked about apart (sureWith). But not those of a page exported from it, which has a name of its own (key-…). Nor what the last recordings became, if it is this meeting */
 function forget(id, m) {
   store.drop(SLOT + id); if (m.key && !meetings().some(([, o]) => o.key === m.key)) for (const k of store.keys()) if (k === m.key || k === m.key + ':at' || k.startsWith(m.key + ':doc:')) store.drop(k);
   if (m.heard) { const h = JSON.stringify(m.heard); keep(HEARD, past().filter(([, S]) => JSON.stringify(S) !== h)) }
-  if (painted) dropWith(m);
   /* Nor may it come back: as what is tried again (entry), or as what the page starts with. That can also be this meeting with a word corrected, when the box has something else by now */
   if (entry?.[0].id === id) entry = null; if (known?.[0] === id) known = null;
   const l = kept(LAST); if (l?.text && (l.text === m.text || !have.transcript && alike(l.text, m.text))) store.set(LAST, '');

@@ -102,10 +102,11 @@ textarea::placeholder,.fields input::placeholder{color:var(--mut);opacity:1}
 .fields span{display:block;height:20px;font-size:13px;line-height:20px;font-weight:400;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* The same menu as the viewer's, template/template.html */
-#menu{position:fixed;top:58px;right:20px;z-index:21;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 14px 0;box-shadow:0 12px 32px #0003;font-size:14px}
-#menu>b{display:block;font-size:13px;font-weight:600;color:var(--mut);margin:14px 0 8px}
+#menu{position:fixed;box-sizing:border-box;max-height:calc(100dvh - 72px);overflow-y:auto;top:58px;right:20px;z-index:21;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 14px 0;box-shadow:0 12px 32px #0003;font-size:14px}
+#menu b{display:block;font-size:13px;font-weight:600;color:var(--mut);margin:14px 0 8px}
 /* Light or dark, as in the viewer's settings */
 .sg{display:flex}.sg button{flex:1 1 auto;padding:5px 10px;border-radius:0;margin-left:-1px;white-space:nowrap}.sg button:first-child{border-radius:8px 0 0 8px;margin-left:0}.sg button:last-child{border-radius:0 8px 8px 0}.sg button[aria-pressed=true]{position:relative;z-index:1;background:var(--gbg);color:var(--g);border-color:var(--gfill);font-weight:650}#svc{width:100%;justify-content:space-between}#svc::after{content:'›';font-size:18px;line-height:1;color:var(--mut)}#intro{display:block;margin:12px 0 14px;color:var(--mut);font-size:13px}#intro:hover{color:var(--g)}
+#keeps label{display:flex;align-items:center;gap:8px}#days{box-sizing:border-box;width:68px;height:36px;padding:0 4px 0 10px;font-size:16px;color:var(--ink);background:var(--field);border:1px solid color-mix(in srgb,var(--mut) 85%,var(--card));border-radius:8px}#keeps small{display:block;min-height:36px;max-width:230px;margin:6px 0 14px;font-size:13px;line-height:18px;color:var(--mut)}
 @media(max-width:1000px){#menu{right:14px}}
 
 /* The two windows: sending something, and the services it goes to. The name on top and the buttons below stay in sight, what is between them scrolls */
@@ -172,7 +173,7 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
   .note{height:60px;-webkit-line-clamp:3}#anote{order:-1;flex:1 0 100%;height:auto;min-height:40px;max-height:60px;margin-block:0}
   /* The buttons stay in sight at the bottom, and the page ends above them */
   #input main>.go{position:fixed;z-index:4;left:0;right:0;bottom:0;flex-wrap:wrap;gap:6px 10px;margin:0;padding:6px 16px max(10px,env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
-  #input :is(.file,button){min-height:44px}#stext,#tape{height:160px}#ttext{height:192px}.two{grid-template-columns:minmax(0,1fr);gap:10px}#rec::before{display:none}
+  #input :is(.file,button){min-height:44px}#days{height:44px}#stext,#tape{height:160px}#ttext{height:192px}.two{grid-template-columns:minmax(0,1fr);gap:10px}#rec::before{display:none}
   /* Cards that open from their name. The press counts on the whole row, with the icon */
   #tape:has(#make:not([hidden])){height:auto;min-height:160px}:is(#meets,#tapes) :is(.use,.rid,.get),#sure .go button{min-height:44px}:is(#meets,#tapes) :is(.use,.rid,.get){width:44px}:is(#meets,#tapes) li{gap:0}:is(#meets,#tapes) li .in{padding-right:0}#recs,#pods{display:block}#podhas{text-align:center;font-size:14px;margin-top:8px}#podhas .row{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:8px}#podhas button,#import{min-height:44px}#import{width:100%}#pname{overflow-wrap:anywhere}#phint{color:var(--mut)}#pods:has(#podhas:not([hidden]) #pdrop:not([hidden])) #import{display:none}#pod{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;border:0;border-radius:0}#pod .body{flex:1}.plain,#input [data-slot]:not(.open) :is(.file,textarea,.note,#tape,#mic,#tapes,#import,#podhas){display:none}#input .two .panel{padding-block:4px}#input .two .open{padding-bottom:14px}
   .head{position:relative;flex-wrap:wrap;margin:0}.head h2{flex:1 0 calc(100% - 48px)}.shut .head{opacity:1}
