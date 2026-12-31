@@ -18,6 +18,8 @@ If you have both, add the transcript here, and the recording in the summary with
 
 - **Said Where?** asks the AI and opens the result. **Open Summary** brings it back later without asking again. Pressing **Said Where?** once more makes a new summary in its place, and asks first when you have ticked or changed something in the one you have.
 
+To have another summary and keep the one you have, press **Start a New One**, the plus at the top of an open summary. The AI then writes a new summary of the same transcript, with ticks of its own. When the summary open is one you brought, the AI still writes its own, and yours stays as it was. The one you had stays under [History](#history), with its ticks and edits. The title, the date, the people and the sentences you corrected are the meeting's, so the new summary has them too.
+
 The title, the date and the people are filled in for you where they are known: from the name of the transcript's file, the date of a recording made here, the podcast, and the speakers. Click them in the summary to change them. Without a title, a recording made here goes by the name you gave it, or by its date and time. The title can also be changed under **History**: double-click it, or press F2.
 
 The last transcript, with its summary, comes back when you open the page again. Only the recording has to be loaded anew.
@@ -43,9 +45,11 @@ Under the name of a transcript stands its recording, and a recording says how ma
 
 The clock with a date says when you last opened a transcript, and the hourglass until when a recording is kept.
 
+A transcript with more than one summary lists them under its name, the newest first, each with when it was made. The ticked one opens when you click the transcript. Click another to open that one instead: it then opens with the transcript, until you choose another.
+
 The arrow beside a transcript downloads it as **Plain Text** or **Subtitles**, and the one beside a recording downloads that. On a phone the three dots open all of this, with **Rename** and **Delete**.
 
-The bin beside a transcript deletes it with its summary, ticks, edits and what you cut. Its recording stays, unless you tick that it goes too. If another transcript uses the recording, it always stays. The bin beside a recording deletes only that: the transcripts made from it stay, and can't be played any more. The bin at the top of each list deletes all of it. Every deletion asks first and can't be undone. Your AI services, the colors and pages you have exported stay.
+The bin beside a transcript deletes it with all its summaries, ticks, edits and what you cut. Its recording stays, unless you tick that it goes too. If another transcript uses the recording, it always stays. The bin beside a recording deletes only that: the transcripts made from it stay, and can't be played any more. The bin at the top of each list deletes all of it. Every deletion asks first and can't be undone. Your AI services, the colors and pages you have exported stay.
 
 In its last days a recording is marked in yellow, with when it expires. Download it if you want to keep it. After that, its transcript says when it expired.
 

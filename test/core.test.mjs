@@ -6,7 +6,7 @@ import { valid } from './schema.mjs';
 import { build } from '../build.mjs';
 import { LOOKS } from '../src/brand.js';
 import { sound, ticks, viewer } from '../src/viewer.js';
-import { EDITS, FILE, HEARD, LAST, TO_ANSWER, apart, asSubtitles, askAgain, carry, check, checkSegments, clock, covered, cuts, decode, deltas, docName, endpoint, fillPrompt, fitTimes, isClaims, lastStart, lastThought, numbered, onePoint, outline, page, passage, parseTranscript, promptBody, readAnswer, reason, renamed, review, sha1, stranger, validWhen, wav, wavHead } from '../src/core.js';
+import { EDITS, FILE, HEARD, LAST, TO_ANSWER, apart, asSubtitles, askAgain, carry, check, checkSegments, clock, covered, cuts, decode, deltas, docName, endpoint, fillPrompt, fitTimes, isClaims, keysOf, lastStart, lastThought, numbered, onePoint, outline, page, parseTranscript, passage, promptBody, readAnswer, reason, renamed, review, sane, sha1, stranger, validWhen, wav, wavHead } from '../src/core.js';
 
 const text = p => file(p).toString(), claims = JSON.parse(text('docs/claims.schema.json')), segments = JSON.parse(text('docs/segments.schema.json'));
 const J = parseTranscript('[00:01] Ann: Hello there.\n[00:05] Bob: Bye 😀 now.\n'), o = { title: 'T', when: '2026-01-05' };
@@ -210,6 +210,21 @@ test('a record that names something else than its own ticks takes nothing else a
     const from = box({ [FILE + 'x']: JSON.stringify({ key, text: 'hi' }), 'saidwhere:ai': 'EVIL', 'saidwhere:ai:at': '9e15' }), to = box({ 'saidwhere:ai': 'MINE' }); assert.ok(carry(from, to));
     assert.equal(to.getItem('saidwhere:ai'), 'MINE'); assert.equal(to.getItem('saidwhere:ai:at'), null); assert.equal(from.getItem('saidwhere:ai'), 'EVIL'); assert.deepEqual(JSON.parse(to.getItem(FILE + 'x')), { text: 'hi' });
   }
+});
+test('the summaries a transcript had before keep their own ticks: they are read, moved and named with it', () => {
+  const o = (key, made, more) => ({ key, answer: 'a' + made, made, ...more });
+  /* From disk anything can be in a record. Only earlier summaries with ticks of their own stay, and not the one it has now twice */
+  assert.deepEqual(sane({ key: 'trace-a', older: [o('trace-b', 1), o('saidwhere:ai', 2), o('trace-c', 3, { answer: 5 }), null, 'x', o('trace-a', 4)] }).older, [o('trace-b', 1)]);
+  for (const older of ['x', 3, { length: 0 }]) assert.deepEqual(sane({ key: 'trace-a', older }).older, []);
+  const m = { key: 'trace-a', older: [o('trace-b', 1)] }; assert.equal(sane(m), m, 'nothing to take out'); assert.deepEqual(keysOf(m), ['trace-a', 'trace-b']); assert.deepEqual(keysOf({}), []);
+  const F = FILE + '1', rec = more => JSON.stringify({ key: 'trace-a', text: 'x', answer: 'y', on: 5, ...more }), go = (a, b) => { const from = shelf(a), to = shelf(b), r = carry(from, to); return [r && [...r], from.all(), to.all()] };
+  /* Alone, every summary goes with its ticks and edits */
+  let r = go({ [F]: rec({ older: [o('trace-b', 1)] }), 'trace-a': 'A', 'trace-b': 'B', 'trace-b:doc:1': 'd' }, {}); assert.deepEqual(r[1], {}); assert.deepEqual([r[2]['trace-a'], r[2]['trace-b'], r[2]['trace-b:doc:1']], ['A', 'B', 'd']);
+  /* On both sides, the summaries of both stay, each once, newest first, whichever record wins */
+  r = go({ [F]: rec({ older: [o('trace-b', 1)] }), 'trace-a': 'A', 'trace-a:at': '9', 'trace-b': 'B' }, { [F]: rec({ key: 'trace-c', older: [o('trace-b', 1), o('trace-d', 4)] }), 'trace-c': 'C', 'trace-c:at': '2', 'trace-d': 'D' });
+  assert.deepEqual(JSON.parse(r[2][F]).older.map(x => x.key), ['trace-d', 'trace-b']); assert.deepEqual(['trace-a', 'trace-b', 'trace-d'].map(k => r[2][k]), ['A', 'B', 'D']); assert.equal(r[2]['trace-c'], undefined, 'nothing names it any more');
+  /* Two names for the summary it has now: one stays, as before. What the other side had before that is not lost */
+  r = go({ [F]: rec({ key: 'trace-c', older: [] }), 'trace-c': 'C', 'trace-c:at': '9' }, { [F]: rec({ older: [o('trace-b', 1)] }), 'trace-a': 'A', 'trace-a:at': '2', 'trace-b': 'B' }); assert.deepEqual([JSON.parse(r[2][F]).key, JSON.parse(r[2][F]).older.map(x => x.key), r[2]['trace-a'], r[2]['trace-b'], r[2]['trace-c']], ['trace-c', ['trace-b'], undefined, 'B', 'C']);
 });
 test('moving the meetings changes everything or nothing', () => {
   let seed = 7, full = 0, moved = 0; const rnd = n => (seed = seed * 1103515245 + 12345 & 0x7fffffff) % n;

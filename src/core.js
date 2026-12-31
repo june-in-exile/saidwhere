@@ -643,8 +643,15 @@ export function renamed(J, C, o, data) {
 }
 /* What the page keeps of its meetings: a record each (FILE and the transcript's id) with a key, and under that key the ticks, the changed points (key:doc:…) and when either was last changed (key:at). LAST is what is in the boxes, HEARD what the last recordings became, EDITS and a name what was cut out of a recording (edit.js) */
 export const FILE = 'saidwhere:file:', LAST = 'saidwhere:last', HEARD = 'saidwhere:heard', EDITS = 'saidwhere:edit:';
-/* The record of a meeting. Its key names what is read, written and deleted with it, and from disk another file can have put anything there. So a key that isn't one of a meeting's ticks is left out */
-export const sane = m => { if (!isObj(m) || m.key === undefined || typeof m.key === 'string' && /^trace-[\w-]+$/.test(m.key)) return m; const { key, ...rest } = m; return rest };
+/* The record of a meeting. Its key names what is read, written and deleted with it, and from disk another file can have put anything there. So a key that isn't one of a meeting's ticks is left out, and so is an earlier summary (older) without one */
+const ticksKey = k => typeof k === 'string' && /^trace-[\w-]+$/.test(k);
+export const sane = m => {
+  if (!isObj(m)) return m; let r = m; if (m.key !== undefined && !ticksKey(m.key)) { const { key, ...rest } = m; r = rest }
+  if (r.older === undefined) return r; const L = Array.isArray(r.older) ? r.older.filter(o => isObj(o) && ticksKey(o.key) && o.key !== r.key && typeof o.answer === 'string') : [];
+  return Array.isArray(r.older) && L.length === r.older.length ? r : { ...r, older: L };
+};
+/* The keys of all the summaries a record has: the one it has now, and those before it */
+export const keysOf = m => [m?.key, ...(m?.older ?? []).map(o => o.key)].filter(Boolean);
 /* All of that goes from one storage to the other, or, without room, none of it: then this gives null. When the other one has the same meeting, the ticks and points changed last win, whole, and a record that was opened wins over one that wasn't. Otherwise gives the keys for which the other one's were newer */
 export function carry(from, to) {
   const keys = b => Array.from({ length: b.length }, (_, i) => b.key(i)), read = (b, k) => { try { return JSON.parse(b.getItem(k)) } catch (e) { return null } }, one = (b, k) => sane(read(b, k)), records = b => keys(b).filter(k => k.startsWith(FILE));
@@ -652,16 +659,16 @@ export function carry(from, to) {
   const put = new Map(), drop = new Set(), leave = new Set(), newer = new Set(), lost = new Set(), M = records(from);
   const bring = key => { const there = group(to, key), wins = !there.length || changed(from, key) > changed(to, key); if (!wins) newer.add(key); for (const k of group(from, key)) if (wins || k.includes(':doc:') && !there.includes(k)) put.set(k, from.getItem(k)) };
   for (const k of M) {
-    leave.add(k); const a = one(from, k) || {}, b = one(to, k); for (const x of group(from, a.key)) leave.add(x);
-    if (!b) { put.set(k, JSON.stringify(a)); bring(a.key); continue }
+    leave.add(k); const a = one(from, k) || {}, b = one(to, k); for (const key of keysOf(a)) for (const x of group(from, key)) leave.add(x);
+    if (!b) { put.set(k, JSON.stringify(a)); keysOf(a).forEach(bring); continue }
     /* Under two names, ticks win over none. Kept before the times were (:at), they count as older than any */
-    const x = changed(from, a.key), y = changed(to, b.key), wins = !a.key !== !b.key ? !!a.key : a.key !== b.key && x !== y ? x > y : since(from, a) > since(to, b); put.set(k, JSON.stringify(wins ? { ...b, ...a } : { ...a, ...b }));
-    if (a.key === b.key) bring(a.key);
-    else if (!wins) newer.add(a.key);
-    else { bring(a.key); lost.add(b.key) }
+    const x = changed(from, a.key), y = changed(to, b.key), wins = !a.key !== !b.key ? !!a.key : a.key !== b.key && x !== y ? x > y : since(from, a) > since(to, b);
+    /* The summaries each had before stay, once each, whichever record wins */
+    const m = wins ? { ...b, ...a } : { ...a, ...b }, before = [...a.older ?? [], ...b.older ?? []].filter((o, i, L) => o.key !== m.key && L.findIndex(p => p.key === o.key) === i).sort((p, q) => (+q.made || 0) - (+p.made || 0)); if (before.length) m.older = before; put.set(k, JSON.stringify(m));
+    const named = new Set(keysOf(m)); for (const key of keysOf(a)) if (named.has(key)) bring(key); else newer.add(key); for (const key of keysOf(b)) if (!named.has(key)) lost.add(key);
   }
   /* What no record names any more could never be deleted */
-  const names = new Set([...new Set([...records(to), ...M])].map(k => (put.has(k) ? JSON.parse(put.get(k)) : one(to, k))?.key)); for (const key of lost) if (key && !names.has(key)) for (const k of group(to, key)) drop.add(k);
+  const names = new Set([...new Set([...records(to), ...M])].flatMap(k => keysOf(put.has(k) ? JSON.parse(put.get(k)) : one(to, k)))); for (const key of lost) if (key && !names.has(key)) for (const k of group(to, key)) drop.add(k);
   if (from.getItem(LAST) !== null) { leave.add(LAST); if (from.getItem(LAST)) put.set(LAST, from.getItem(LAST)) }
   if (from.getItem(HEARD) !== null) { leave.add(HEARD); const all = [from, to].flatMap(b => { const l = read(b, HEARD); return Array.isArray(l) ? l.filter(Array.isArray) : [] }); put.set(HEARD, JSON.stringify(all.filter(([x], i) => all.findIndex(([y]) => x === y) === i).slice(0, 5))) }
   for (const k of keys(from).filter(k => k.startsWith(EDITS))) { leave.add(k); if (to.getItem(k) === null || (read(from, k)?.at || 0) > (read(to, k)?.at || 0)) put.set(k, from.getItem(k)) }
