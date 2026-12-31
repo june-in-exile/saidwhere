@@ -40,13 +40,13 @@ test('the free service is passed on only when there is one, and its answers are 
   await assert.rejects(load(...two, 'https://free.example/v1'), /FREE_SERVICE_URL is set, but.*\/free\/v1/);
 });
 
-test('the demo and the page for cutting audio have files of their own, so their addresses can be opened directly', async () => {
+test('the demo, the page for cutting audio and an open summary have files of their own, so their addresses can be opened directly', async () => {
   const { scripts } = JSON.parse(await (await import('node:fs/promises')).readFile(new URL('../package.json', import.meta.url), 'utf8'));
-  for (const page of ['demo', 'cut']) assert.match(scripts.site, new RegExp(`cp index\\.html dist/${page}\\.html`));
+  for (const page of ['demo', 'cut', 'summary']) assert.match(scripts.site, new RegExp(`cp index\\.html dist/${page}\\.html`));
 });
 
 test('the answers of the services are never kept, and what is served is what the site script made', async () => {
   const c = await load('https://gateway.example/v1//', 'https://gpu.example/v1'), off = c.headers.filter(h => h.headers.some(x => x.key === 'x-vercel-enable-rewrite-caching' && x.value === '0')).map(h => h.source); assert.deepEqual(off, ['/v1/:path*', '/gpu/v1/:path*']); assert.equal(c.rewrites[0].destination, 'https://gateway.example/v1/models');
-  assert.equal(c.outputDirectory, 'dist'); assert.equal(c.cleanUrls, true, '/demo and /cut are demo.html and cut.html'); for (const s of ['npm test', 'npm run build', 'npm run site']) assert.ok(c.buildCommand.includes(s), s); assert.ok(c.buildCommand.length <= 256);
+  assert.equal(c.outputDirectory, 'dist'); assert.equal(c.cleanUrls, true, '/demo, /cut and /summary are demo.html, cut.html and summary.html'); for (const s of ['npm test', 'npm run build', 'npm run site']) assert.ok(c.buildCommand.includes(s), s); assert.ok(c.buildCommand.length <= 256);
 });
 test('an address with something before or after it is refused', async () => { for (const v of ['x https://gateway.example/v1', 'https://gateway.example/a b/v1', 'https://gateway.example/?a=/v1']) await assert.rejects(load(v, 'https://gpu.example/v1'), /AI_GATEWAY_URL is set, but/, v) });

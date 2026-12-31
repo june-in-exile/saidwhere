@@ -704,9 +704,11 @@ function back() {
 $('go').onclick = open; $('back').onclick = () => { if (cutScreen) leaveCut(); else back() };
 
 /* ---------- The address ---------- */
-/* An open summary has an address of its own, #id, and the home page is the address without one. So the browser's Back and Forward go between them, and a reload stays where it was. The part after # is never sent to the server, and it only opens a meeting kept in this browser.
+/* An open summary has an address of its own, /summary#id, and the home page is the address without either. So the browser's Back and Forward go between them, and a reload stays where it was. The part after # is never sent to the server, and it only opens a meeting kept in this browser. From disk there is only one file, so there it is #summary/id. An address from before, the home page with #id, still opens the meeting, and is then corrected.
    Written once everything a press does is done: going from one meeting to the next closes the first, which is not a visit to the home page. swap: correct the address, instead of adding a step to go back to. step: which one of the browser's steps this is, kept with it, so that one that can't be taken can be undone */
-const HOME = !DISK && atCut() ? location.pathname.replace(/cut(\.html)?\/?$/, '') : location.pathname, addressNow = () => cutScreen ? DISK ? [HOME, '#cut'] : [atCut() ? location.pathname : HOME.replace(/[^/]*$/, '') + 'cut', ''] : [HOME, data ? '#' + have.transcript.id : ''];
+const atSummary = () => DISK ? location.hash.startsWith('#summary/') : /\/summary(\.html)?\/?$/.test(location.pathname), idNow = () => location.hash.replace(DISK ? /^#(summary\/)?/ : /^#/, '');
+const HOME = !DISK && (atCut() || atSummary()) ? location.pathname.replace(/(cut|summary)(\.html)?\/?$/, '') : location.pathname, beside = (name, here) => here ? location.pathname : HOME.replace(/[^/]*$/, '') + name;
+const addressNow = () => cutScreen ? DISK ? [HOME, '#cut'] : [beside('cut', atCut()), ''] : !data ? [HOME, ''] : DISK ? [HOME, '#summary/' + have.transcript.id] : [beside('summary', atSummary()), '#' + have.transcript.id];
 let due = false, swaps = false, step = history.state?.n ?? 0;
 const note = (how, n, to) => { try { history[how]({ n }, '', to); step = n } catch (e) { } };
 function address(swap = false) {
@@ -717,15 +719,16 @@ function address(swap = false) {
 }
 /* The address was changed by the browser, or typed: go to what it says. e: not when the page has only just loaded */
 function arrive(e) {
-  const cut = atCut(), id = cut ? '' : location.hash.slice(1), t = have.transcript, was = step, n = history.state?.n;
+  const cut = atCut(), id = cut ? '' : idNow(), t = have.transcript, was = step, n = history.state?.n;
   if (n === undefined) note('replaceState', e ? was + 1 : was); else step = n;
-  if (cut ? cutScreen : !cutScreen && id === (data ? t.id : '')) return;
+  /* Already there. Only the address may be off, such as /summary without a meeting, which is the home page */
+  if (cut ? cutScreen : !cutScreen && id === (data ? t.id : '')) { address(true); return }
   const undo = () => { if (n !== undefined && n !== was) history.go(was - n); else address(true) };
   /* Work that goes on in a window is not cut off. Any other window closes, as with Esc */
   const D = document.querySelectorAll('dialog[open]'); if (D.length && (!e || job || podJob) || saving) { undo(); return } for (const d of D) d.close();
   if (cut) { if (data) back(); if (busy()) address(true); openCut(); return }
   if (cutScreen) leaveCut();
-  if (!id) { if (data) back(); return }
+  if (!id) { if (data) back(); address(true); return }
   /* What says no stands on the home page, so from a summary it goes there. That step then leads home as well: undone each time, it would keep the reader from ever going back past it */
   const no = text => { if (data) back(); address(true); tell('anote', text, 'warn') }, m = sane(kept(SLOT + id));
   if (id === t?.id && have.claims && !(m && foreign(m))) { stash(); address(true); open(true); return }
@@ -739,7 +742,7 @@ if (!DEMO) {
   if (!history.state) note('replaceState', 0);
   addEventListener('popstate', arrive);
   /* Only once the whole script has run: opening a summary uses all of it */
-  if (location.hash && !atCut()) queueMicrotask(() => arrive());
+  if ((location.hash || atSummary()) && !atCut()) queueMicrotask(() => arrive());
 }
 /* On this page the logo goes home without loading it anew, which would lose the recording. The demo is another page, so there it is an ordinary link. From disk ./ would be the folder */
 if (DISK) $('home').href = location.pathname;
@@ -988,6 +991,8 @@ room(true);
 /* A first visit points at the demo, once: not where meetings are kept already. Got It, or opening the demo, puts the hint away for good */
 /* The demo opens in place, and its Back leads here again. A page opened from disk is not where that Back leads, so there it stays open beside the demo */
 if (DISK) { $('demo').target = '_blank'; $('demo').rel = 'noopener' }
+/* The older address still serves the page. What a reader keeps there is not at the new address, so its links stay on it */
+if (location.hostname === 'saidwhere.vercel.app') for (const id of ['demo', 'intro']) $(id).href = '/' + id;
 { const SEEN = 'saidwhere:demo-seen', seen = () => { store.set(SEEN, '1'); $('dhint').hidden = true }; $('dhint').hidden = DEMO || !!store.get(SEEN) || meetings().length > 0; $('dhx').onclick = seen; $('demo').addEventListener('click', seen); $('demo').addEventListener('auxclick', seen) }
 /* The demo opens its meeting as a reader would: the transcript, the summary with its sources, the title and date, then Said Where? Back goes to an empty home page */
 if (DEMO) {

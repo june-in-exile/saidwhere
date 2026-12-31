@@ -17,7 +17,7 @@ const S = { calls: [], status: null, stage: null, refuse: null, hold: false, nee
 const site = createServer((q, r) => {
   const l = []; q.on('data', x => l.push(x)); q.on('end', () => {
     const out = (c, j) => { r.writeHead(c, { 'content-type': 'application/json' }); r.end(j === undefined ? undefined : JSON.stringify(j)) }, body = Buffer.concat(l), p = q.url.replace('/free/v1', '');
-    if (q.url === '/') { r.setHeader('content-type', 'text/html'); r.end(file('index.html')); return }
+    if (['/', '/summary'].includes(q.url)) { r.setHeader('content-type', 'text/html'); r.end(file('index.html')); return }
     if (q.url === '/own/v1/chat/completions') { S.chats++; out(200, { choices: [{ message: { content: JSON.stringify(CLAIMS) } }] }); return }
     if (q.url === '/own/v1/audio/transcriptions') { out(200, { segments: SEGMENTS }); return }
     if (!q.url.startsWith('/free/v1')) { out(404); return }

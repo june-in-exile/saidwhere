@@ -167,7 +167,7 @@ export function viewer(template, { logo = '', icon = '' } = {}) {
   sub('open=new Set(OPEN)', 'open=new Set(D.top.map(t=>t.id))');
   sub('if(go){goto(c.c[n][0]);nearby()}draw()}', 'if(go){goto(c.c[n][0]);nearby()}above(c);draw()}');
   /* The player grows when it plays, which can cover a point that was above it */
-  sub('keepUp(true);live()};face();', "keepUp(true);live();if(sel&&$('c'+sel.id)?.getBoundingClientRect().top<$('pb').getBoundingClientRect().top)above(sel)};face();");
+  sub('live();if(o)keepUp();railLater()}', "live();if(o){keepUp();if(sel&&$('c'+sel.id)?.getBoundingClientRect().top<$('pb').getBoundingClientRect().top)above(sel)}railLater()}");
   sub('<span class="dot" role="img" aria-label="Flagged"></span>', '<span class="dot" role="img" aria-label="Flagged" title="Flagged: open to see why"></span>');
   /* Without times a sentence or a source can only be read aloud, so there is nothing to ask, wherever it is clicked */
   sub('if(!D.timed){if(hard)need(s);return}', 'if(!D.timed){need(s);return}');

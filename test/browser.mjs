@@ -41,7 +41,7 @@ const PARTLY = JSON.stringify([{ topic: 'Launch', claims: [
 const ORDER = ['dark', 'ember', 'wine', 'dusk', 'iris', 'midnight', 'lagoon', 'forest', 'moss', 'graphite'];
 /* Without what a saved file adds: the summary as it was then, and a key of its own */
 const stripNow = h => { const m = h.match(/const D=(\{.*\});?[ ]*$/m), { now, key, top, ...d } = JSON.parse(m[1]); return h.replace(m[1], () => JSON.stringify(d)) };
-const server = createServer((q, r) => { /* A site without a free service */ if (q.url === '/free/v1/status') { r.writeHead(204); r.end(); return } if (!['/', '/demo'].includes(q.url)) { r.writeHead(404); r.end(); return } r.setHeader('Content-Type', 'text/html'); r.end(file('index.html')) });
+const server = createServer((q, r) => { /* A site without a free service */ if (q.url === '/free/v1/status') { r.writeHead(204); r.end(); return } if (!['/', '/demo', '/summary'].includes(q.url)) { r.writeHead(404); r.end(); return } r.setHeader('Content-Type', 'text/html'); r.end(file('index.html')) });
 await new Promise(f => server.listen(0, '127.0.0.1', f));
 /* An AI service that exists only here. It answers with what is in queue, and keeps what it was asked */
 async function brain() {
@@ -309,7 +309,7 @@ async function flow(url, browser, tmp) {
   /* After Back they are still there, with their starts */
   await p.click('#back'); assert.equal(await p.textContent('[data-slot=recording] .name'), 'The recording is loaded on the next screen'); await p.click('#go'); await opened(); await v.locator('#trk').waitFor(); assert.deepEqual(await v.locator('audio').evaluateAll(l => l.map(a => a.off ?? 0)), [0, 5]);
 
-  assert.deepEqual(asked.filter(u => !u.endsWith('saved.html') && u !== url && u !== `${url}free/v1/status`), []); assert.deepEqual(noise, []);
+  assert.deepEqual(asked.filter(u => !u.endsWith('saved.html') && u !== url && u !== `${url}summary` && u !== `${url}free/v1/status`), []); assert.deepEqual(noise, []);
 
   /* On a phone: the bar is the same everywhere, nothing moves and nothing runs off the side */
   await p.setViewportSize({ width: 390, height: 800 }); await p.click('#back'); await helpers(p).card('transcript'); const small = await brand(), rest = await boxes();
@@ -1392,13 +1392,18 @@ async function podcasts(url, browser) {
   await Promise.all(Array.from({ length: 10 }, async () => { for (let c; (c = todo.shift());) { const [width, name, f] = c, ctx = await browser.newContext({ viewport: { width, height: 800 } }), p = await ctx.newPage(), noise = []; p.on('pageerror', e => noise.push(e.message)); p.setDefaultTimeout(8000); try { await p.goto(url); await f(p, ctx); assert.deepEqual(noise, []) } catch (e) { failed.push(`${name} (${width}): ${String(e.message).split('\n').filter(Boolean).slice(0, 14).join(" ").slice(0, 900)} ${/browser\.mjs:\d+:\d+/.exec(e.stack)?.[0] ?? ''}`) } finally { await ctx.close() } } }));
   assert.equal(failed.length, 0, '\n' + failed.map(x => '- ' + x).join('\n')); console.log('ok podcasts', url.slice(0, 7));
 }
-/* An open summary has an address of its own, and the logo leads home. Neither may lose what is on the page */
+/* An open summary has an address of its own, /summary#id, or #summary/id from disk, and the logo leads home. Neither may lose what is on the page */
 async function addresses(url, browser) {
   const A = '[00:01] Ann: Apricots arrive on Monday.\n[00:09] Bob: Good, the shelf is empty.', B = '[00:01] Kim: We move the office in June.\n[00:09] Lee: Boxes arrive on Monday.', sum = (text, quote) => JSON.stringify([{ topic: 'T', claims: [{ text, cites: [[1, quote]] }] }]);
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } }), p = await ctx.newPage(), noise = []; p.on('pageerror', e => noise.push(e.message)); p.setDefaultTimeout(8000); await p.goto(url);
-  const { v, dropped, pick, says } = helpers(p), hash = () => p.evaluate(() => location.hash), steps = () => p.evaluate(() => history.state.n), home = () => p.waitForFunction(() => !document.body.classList.contains('opened') && !location.hash);
-  const shows = async t => { await v.locator('.cl', { hasText: t }).waitFor(); await p.waitForFunction(() => location.hash.length > 1); return hash() }, add = async (t, s) => { await p.fill('#ttext', t); await dropped('s.json', s); await p.click('#go') };
-  assert.equal(await hash(), ''); await add(A, sum('Fruit', 'Apricots arrive')); const a = await shows('Fruit');
+  const disk = url.startsWith('file:'), start = new URL(url).pathname, at = () => p.evaluate(() => location.pathname + location.hash), idOf = a => a.replace(/^[^#]*#(summary\/)?/, '');
+  const { v, dropped, pick, says } = helpers(p), steps = () => p.evaluate(() => history.state.n), home = (q = p) => q.waitForFunction(s => !document.body.classList.contains('opened') && location.pathname + location.hash === s, start);
+  const summed = (q = p) => q.waitForFunction(([s, disk]) => disk ? location.pathname === s && /^#summary\/./.test(location.hash) : location.pathname === s + 'summary' && location.hash.length > 1, [start, disk]);
+  const shows = async t => { await v.locator('.cl', { hasText: t }).waitFor(); await summed(); return at() }, add = async (t, s) => { await p.fill('#ttext', t); await dropped('s.json', s); await p.click('#go') };
+  assert.equal(await at(), start); await add(A, sum('Fruit', 'Apricots arrive')); const a = await shows('Fruit');
+  /* Cut Audio has an address of its own beside it, and Back and Forward go between the three */
+  const cut = () => p.waitForFunction(([s, disk]) => !document.getElementById('cut').hidden && (disk ? location.pathname === s && location.hash === '#cut' : location.pathname === s + 'cut' && !location.hash), [start, disk]);
+  await p.click('#home'); await home(); await p.click('#tocut a'); await cut(); await p.goBack(); await home(); await p.goBack(); assert.equal(await shows('Fruit'), a); await p.goForward(); await home(); await p.goForward(); await cut(); await p.click('#back'); await home();
   /* The logo loads nothing anew, so the recording is still there */
   await p.click('#home'); await home(); await pick('recording', wav); await p.click('#go'); await shows('Fruit'); await p.evaluate(() => { window.same = true }); await p.click('#home'); await home(); assert.equal(await p.evaluate(() => window.same), true); assert.match(await p.textContent('#tape'), /meeting\.wav/);
   await p.goBack(); await shows('Fruit'); await p.goBack(); await home(); await p.goForward(); await shows('Fruit'); await p.reload(); assert.equal(await shows('Fruit'), a);
@@ -1406,19 +1411,23 @@ async function addresses(url, browser) {
   await p.click('#home'); await home(); await p.click('#new'); await add(B, sum('Move', 'We move the office')); const b = await shows('Move'), n = await steps(); assert.notEqual(a, b);
   await p.click('#old'); await p.locator('#kept b', { hasText: 'Untitled' }).nth(1).click(); assert.equal(await shows('Fruit'), a); assert.equal(await steps(), n + 1); await p.goBack(); assert.equal(await shows('Move'), b);
   /* What is not kept yet stays when the browser goes back */
-  await p.click('#home'); await home(); await p.click('#new'); await p.fill('#stext', 'Only a summary'); await p.goBack(); await says('anote', /not kept yet/); assert.equal(await p.inputValue('#stext'), 'Only a summary'); assert.equal(await hash(), '');
+  await p.click('#home'); await home(); await p.click('#new'); await p.fill('#stext', 'Only a summary'); await p.goBack(); await says('anote', /not kept yet/); assert.equal(await p.inputValue('#stext'), 'Only a summary'); assert.equal(await at(), start);
   /* Nor is a recording without a transcript */
-  const past = async () => { await p.evaluate(h => { history.pushState({ n: history.state.n + 1 }, '', h); history.pushState({ n: history.state.n + 1 }, '', location.pathname) }, a) };
-  await p.fill('#stext', ''); await past(); await pick('recording', wav); await p.waitForSelector('dialog[open]'); await p.keyboard.press('Escape'); await p.goBack(); await says('anote', /not kept yet/); assert.match(await p.textContent('#tape'), /meeting\.wav/); await p.click('#drop');
+  const past = async () => { await p.evaluate(h => { const home = location.pathname; history.pushState({ n: history.state.n + 1 }, '', h); history.pushState({ n: history.state.n + 1 }, '', home) }, a) };
+  await p.fill('#stext', ''); await past(); await pick('recording', wav); await p.waitForSelector('dialog[open]'); await p.keyboard.press('Escape'); /* Time to keep and measure the recording first: each says anew what can be done with it */ await p.waitForTimeout(400); await p.goBack(); await says('anote', /not kept yet/); assert.match(await p.textContent('#tape'), /meeting\.wav/); await p.click('#drop');
   /* Back closes a window that is open and goes home, and the step before that is still the one before */
   await p.click('#old'); await p.locator('#kept b', { hasText: 'Untitled' }).nth(1).click(); await shows('Move'); const k = await steps(); await p.click('#old'); await p.goBack(); await home(); assert.equal(await p.locator('dialog[open]').count(), 0); assert.equal(await steps(), k - 1); await p.goForward(); await shows('Move');
   /* A summary that was opened although its box has another text by now comes back too, and coming back is not a change */
-  const on = () => p.evaluate(id => JSON.parse(localStorage.getItem('saidwhere:file:' + id)).on, b.slice(1)); await p.click('#home'); await home(); await p.fill('#stext', '- Another text'); await p.click('#go'); await shows('Move'); const then = await on(); await p.reload(); await shows('Move'); await p.goBack(); await home(); await p.goForward(); await shows('Move'); assert.equal(await on(), then);
+  const on = () => p.evaluate(id => JSON.parse(localStorage.getItem('saidwhere:file:' + id)).on, idOf(b)); await p.click('#home'); await home(); await p.fill('#stext', '- Another text'); await p.click('#go'); await shows('Move'); const then = await on(); await p.reload(); await shows('Move'); await p.goBack(); await home(); await p.goForward(); await shows('Move'); assert.equal(await on(), then);
   /* A hash typed by hand */
   for (const x of ['#%E0%A4%A', '#__proto__', '#<img src=x onerror=top.hacked=1>']) { await p.evaluate(x => { location.hash = x }, x); await home(); await says('anote', /not kept in this browser/) } assert.equal(await p.evaluate(() => window.hacked), undefined); await p.click('#go'); await shows('Move'); await p.click('#home'); await home();
-  /* A deleted meeting, or one from another browser */
-  const q = await ctx.newPage(); await q.goto(url + '#' + '0'.repeat(40)); await q.waitForFunction(() => !location.hash); await helpers(q).says('anote', /not kept in this browser/); assert.equal(await q.isVisible('#input'), true); await q.close();
-  if (url.startsWith('http')) { const q = await ctx.newPage(); await q.goto(url + a); await helpers(q).v.locator('.cl', { hasText: 'Fruit' }).waitFor(); await q.close(); const d = await ctx.newPage(); await d.goto(url + 'demo'); await d.click('#home'); await d.waitForURL(url); await d.close() }
+  /* A deleted meeting, or one from another browser, also at the address from before, the home page and #id */
+  for (const to of [disk ? '#summary/' : 'summary#', '#']) { const q = await ctx.newPage(); await q.goto(url + to + '0'.repeat(40)); await home(q); await helpers(q).says('anote', /not kept in this browser/); assert.equal(await q.isVisible('#input'), true); await q.close() }
+  /* Without a meeting it is the home page */
+  { const q = await ctx.newPage(); await q.goto(url + (disk ? '#summary/' : 'summary')); await home(q); assert.equal(await q.isVisible('#input'), true); await q.close() }
+  /* Opened directly, and from the address from before, which then becomes the new one */
+  for (const to of [new URL(a, url).href, url + '#' + idOf(a)]) { const q = await ctx.newPage(); await q.goto(to); await helpers(q).v.locator('.cl', { hasText: 'Fruit' }).waitFor(); await summed(q); assert.equal(await q.evaluate(() => location.pathname + location.hash), a); await q.close() }
+  if (!disk) { const d = await ctx.newPage(); await d.goto(url + 'demo'); await d.click('#home'); await d.waitForURL(url); await d.close() }
   /* In a new tab it is the home page as well, also from disk, where ./ is a folder */
   const [t] = await Promise.all([ctx.waitForEvent('page'), p.click('#home', { modifiers: ['ControlOrMeta'] })]); await t.waitForSelector('#claim'); assert.equal(t.url(), url);
   assert.deepEqual(noise, []); await ctx.close(); console.log('ok addresses', url.slice(0, 7));
@@ -1618,6 +1627,14 @@ async function tooltips(url, browser) {
   } finally { await ctx.close() }
   console.log('ok tooltips', url.slice(0, 7));
 }
+/* What a reader keeps at the older address is not at the new one, so there the demo and the introduction open on the same site */
+async function olderAddress(url, browser) {
+  for (const [host, to] of [['saidwhere.vercel.app', 'https://saidwhere.vercel.app'], ['saidwhere.xyz', 'https://saidwhere.xyz']]) {
+    const ctx = await browser.newContext(); await ctx.route('**/*', r => r.request().url() === `https://${host}/` ? r.fulfill({ contentType: 'text/html', body: file('index.html') }) : r.abort());
+    const p = await ctx.newPage(); await p.goto(`https://${host}/`); assert.deepEqual(await p.evaluate(() => [document.getElementById('demo').href, document.getElementById('intro').href]), [`${to}/demo`, `${to}/intro`]); await ctx.close();
+  }
+  console.log('ok older address');
+}
 /* The demo is a finished example that needs no service and keeps nothing. When it doesn't come, the page says so */
 async function demo(url, browser) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } }), p = await ctx.newPage(), noise = []; p.on('pageerror', e => noise.push(e.message)); p.setDefaultTimeout(15000); let there = true;
@@ -1642,7 +1659,7 @@ async function nowPlaying(url, browser) {
     const quiet = Buffer.from(b); quiet.fill(128, 44 + rate * 20); await v.locator('#aud').setInputFiles({ name: 'm.wav', mimeType: 'audio/wav', buffer: quiet }); await v.locator('#pb:not(.bare)').waitFor(); await v.locator('#player').evaluate(async a => { while (!(a.duration > 69)) await new Promise(r => setTimeout(r, 50)) });
     const bar = await box(); assert.equal(bar.on, false); assert.equal(await v.locator('#lv').isVisible(), false);
     /* It grows upwards, and the controls stay where they are */
-    if (!await v.locator('.cl.on').count()) await v.locator('.cl .h').first().click(); await v.locator('.cl.on .q').click(); await v.locator('#pb.on').waitFor(); const big = await box();
+    if (!await v.locator('.cl.on').count()) await v.locator('.cl .h').first().click(); await v.locator('.cl.on .q').click(); await v.locator('#pb.on').waitFor(); await p.waitForTimeout(150); const big = await box();
     assert.ok(big.h > bar.h + 60); assert.deepEqual([big.x, big.bottom, big.right, big.pp], [bar.x, bar.bottom, bar.right, bar.pp]); assert.ok(big.map <= big.top, 'the timeline ends above it'); assert.equal(big.head, 'Playing the original recording from 0:01'); assert.equal(big.said, 'The apples arrive on Monday.'); assert.deepEqual(big.marks, ['arrive on Monday']);
     /* The waves are those of the recording */
     await p.waitForTimeout(2200); assert.ok(await high() > .5, 'a tone is loud'); await seek(24); await p.waitForTimeout(3200); assert.ok(await high() < .2, 'silence is flat');
@@ -1650,12 +1667,23 @@ async function nowPlaying(url, browser) {
     await seek(8.5); await p.waitForTimeout(500); const one = await box(); await seek(26.5); await p.waitForTimeout(500); const two = await box(); assert.match(one.said, /^We looked at .* …$/); assert.match(two.said, /^… .*in the cellar\.$/); assert.match(one.said + two.said, /<b>nobody<\/b>/); assert.deepEqual([one.h, two.h], [big.h, big.h], 'the box keeps its height'); assert.equal(two.head, 'Playing the original recording from 0:08'); assert.deepEqual(two.marks, []);
     /* Paused it is the bar again */
     await v.locator('#pp').click(); await v.locator('#pb:not(.on)').waitFor(); assert.deepEqual(await box().then(x => [x.h, x.x, x.top, x.map]), [bar.h, bar.x, bar.top, bar.map]);
+    /* A file that can't be played doesn't leave the box open */
+    await v.locator('#pp').click(); await v.locator('#pb.on').waitFor(); await v.locator('#aud').setInputFiles({ name: 'no.wav', mimeType: 'audio/wav', buffer: Buffer.from('not a sound') }); await v.locator('#pb:not(.on)').waitFor(); assert.equal(await v.locator('#pp').getAttribute('aria-label'), 'Play');
     /* The colors of the page unless the reader wants the opposite. That is remembered, follows the page to dark, and is solid */
     const page = await shade('html'); assert.equal(await shade('#pb'), page); await p.click('#gear'); await v.locator('#pc [data-pc=contrast]').click(); assert.equal(await v.locator('#oi').isDisabled(), true); assert.equal(await shade('#pb'), LOOKS.dark.ember.card); assert.equal(await v.locator('#pb').evaluate(e => getComputedStyle(e).backgroundColor), 'rgb(27, 28, 32)');
     await v.locator('#ld [data-ld=dark]').click(); assert.equal(await shade('#pb'), page); await v.locator('#ld [data-ld=light]').click(); await p.reload(); await v.locator('.cl').first().waitFor(); assert.equal(await shade('#pb'), LOOKS.dark.ember.card); await v.locator('#pc [data-pc=same]').evaluate(e => e.click()); assert.equal(await shade('#pb'), page); assert.equal(await v.locator('#oi').isDisabled(), false);
     /* On a phone, and without moving waves for who doesn't want movement */
     await p.emulateMedia({ reducedMotion: 'reduce' }); await p.setViewportSize({ width: 375, height: 740 }); await v.locator('#aud').setInputFiles(wav); await v.locator('#pb:not(.bare)').waitFor(); await seek(9); await v.locator('#pp').click(); await v.locator('#pb.on').waitFor(); await p.waitForTimeout(300); const small = await box(); assert.ok(small.x >= 0 && small.right <= 375 && small.h < 230 && small.map <= small.top, JSON.stringify(small)); assert.equal(await v.locator('#wf').isVisible(), false); assert.match(small.said, /^We looked/);
     assert.equal(await v.locator('#lq').evaluate(e => e.scrollHeight <= e.clientHeight + 1), true, 'nothing is cut off');
+    /* However narrow it is, in whatever language, every word gets its turn and none is cut off: also without marks to stop at, and for a word that is wider than the box */
+    await p.emulateMedia({ reducedMotion: 'no-preference' }); const ZH = '我們這個星期把每一箱都打開來看過一次，然後把裡面有什麼東西寫下來，因為已經沒有人說得出來蘋果到底跑到哪裡去了，結果最後發現全部都放在地下室，根本沒有人去看過，所以我們決定從下個星期開始每天都要點一次，點完要簽名。', FLAT = ZH.replace(/[，。]/g, ''), LINK = 'See https://example.com/' + Array.from({ length: 48 }, (_, i) => (i * 7919 + 47000).toString(36)).join('') + ' for it.', EN = LONG.replace(/<\/?b>/g, '');
+    await p.setViewportSize({ width: 1280, height: 800 }); await p.click('#back'); await p.fill('#ttext', [ZH, FLAT, LINK, EN, 'That is all.'].map((x, i) => `[0${i >> 2}:${String(i * 15 % 60 + 1).padStart(2, '0')}] Ann: ${x}`).join('\n')); await p.fill('#stext', JSON.stringify([{ topic: 'Fruit', claims: [{ text: 'Every crate', cites: [[1, '每一箱']] }] }])); await p.click('#go'); await v.locator('#s4').waitFor({ state: 'attached' }); await v.locator('#aud').setInputFiles(wav); await v.locator('#pb:not(.bare)').waitFor(); await v.locator('#pp').click(); await v.locator('#pb.on').waitFor();
+    for (const width of [320, 390, 700, 1280]) { await p.setViewportSize({ width, height: 740 }); await p.waitForTimeout(200); const r = await v.locator('#player').evaluate(async (a, all) => { const q = document.getElementById('lq'), got = all.map(() => ''), cut = []; for (let t = 1.05, last = ''; t < 61; t += .7) { const there = new Promise(r => a.addEventListener('seeked', r, { once: true })); a.currentTime = t; await there; a.dispatchEvent(new Event('timeupdate')); const x = q.textContent; if (x === last) continue; last = x; got[['0:01', '0:16', '0:31', '0:46'].indexOf(document.getElementById('lf').textContent.split(' ').at(-1))] += x.replace(/^… ?| ?…$/g, ''); if (q.scrollHeight > q.clientHeight + 1 || q.scrollWidth > q.clientWidth + 1) cut.push(x) } const bare = x => x.replace(/\s/g, ''); return { cut, lost: got.filter((x, i) => bare(x) !== bare(all[i])) } }, [ZH, FLAT, LINK, EN]); assert.deepEqual(r, { cut: [], lost: [] }, String(width)); const b4 = await box(); assert.ok(b4.map <= b4.top && b4.x >= 0 && b4.right <= width, JSON.stringify([width, b4])) }
+    /* A double-click corrects a sentence also where the box is about to be: the box waits for the second click. After one click it comes, and the sentence moves above it */
+    await p.setViewportSize({ width: 1280, height: 800 }); await p.click('#back'); await p.fill('#ttext', Array.from({ length: 40 }, (_, i) => `[00:${String(i + 1).padStart(2, '0')}] Ann: Crate number ${i + 1} is full.`).join('\n')); await p.fill('#stext', JSON.stringify([{ topic: 'Fruit', claims: [{ text: 'All full', cites: [[1, 'is full']] }] }])); await p.click('#go'); await v.locator('#s40').waitFor({ state: 'attached' }); await v.locator('#aud').setInputFiles(wav); await v.locator('#pb:not(.bare)').waitFor();
+    const low = await v.locator('#pb').evaluate((e, over) => { const y = e.getBoundingClientRect().top; return [...document.querySelectorAll('.s')].filter(s => { const r = s.getBoundingClientRect(), m = r.top + r.height / 2; return m < y - 8 && m > y - over }).map(s => s.id) }, big.h - bar.h - 12); assert.ok(low.length >= 1, 'a sentence where the box will be');
+    await v.locator(`#${low[0]} p`).dblclick({ position: { x: 60, y: 10 }, delay: 40 }); await v.locator('#sx').waitFor(); await p.waitForTimeout(600); assert.equal(await box().then(x => x.on), false, 'it stops for the correction'); await p.keyboard.press('Escape'); await v.locator('#player').evaluate(a => a.pause()); await v.locator('#pb:not(.on)').waitFor(); await p.waitForTimeout(500);
+    await v.locator('#tx').evaluate(e => { e.scrollTop = 0 }); await v.locator(`#${low.at(-1)} p`).click({ position: { x: 60, y: 10 } }); await v.locator('#pb.on').waitFor(); await p.waitForTimeout(500); assert.ok(await v.locator('.s.now').evaluate(e => e.getBoundingClientRect().bottom <= document.getElementById('pb').getBoundingClientRect().top), 'what is said is not under the box');
     assert.deepEqual(noise, []);
   } finally { await ctx.close() }
   console.log('ok now playing');
@@ -1664,6 +1692,6 @@ async function nowPlaying(url, browser) {
 const closed = c => Promise.race([c.close(), new Promise(r => setTimeout(r, 5000))]);
 /* At the same time, each in a browser of its own, because they use the clipboard. ONLY=lengths,flow runs just those */
 const disk = pathToFileURL(join(root, 'index.html')).href, alone = async (f, url) => { if (process.env.ONLY && !process.env.ONLY.split(',').includes(f.name)) return; const c = await chromium.launch({ channel: 'chrome' }); try { await f(url, c, mkdtempSync(join(tmp, 'run-'))) } finally { await closed(c) } };
-const done = await Promise.allSettled([alone(speakerSide, disk), alone(nowPlaying, disk), alone(correcting, disk), alone(correcting, `http://127.0.0.1:${server.address().port}/`), alone(outline, disk), alone(selecting, disk), alone(selecting, `http://127.0.0.1:${server.address().port}/`), alone(firstTime, disk), alone(transcribing, disk), alone(lengths, disk), alone(splitting, disk), alone(aloud, disk), alone(meetings, disk), alone(stored, disk), alone(stored, `http://127.0.0.1:${server.address().port}/`), alone(losses, `http://127.0.0.1:${server.address().port}/`), alone(replacing, `http://127.0.0.1:${server.address().port}/`), alone(cards, `http://127.0.0.1:${server.address().port}/`), alone(recording, `http://127.0.0.1:${server.address().port}/`), alone(podcasts, `http://127.0.0.1:${server.address().port}/`), alone(waiting, disk), alone(anthropic, disk), alone(tooltips, disk), alone(demo, `http://127.0.0.1:${server.address().port}/`), alone(addresses, disk), alone(addresses, `http://127.0.0.1:${server.address().port}/`), alone(flow, disk), alone(flow, `http://127.0.0.1:${server.address().port}/`)]);
+const done = await Promise.allSettled([alone(speakerSide, disk), alone(nowPlaying, disk), alone(correcting, disk), alone(correcting, `http://127.0.0.1:${server.address().port}/`), alone(outline, disk), alone(selecting, disk), alone(selecting, `http://127.0.0.1:${server.address().port}/`), alone(firstTime, disk), alone(transcribing, disk), alone(lengths, disk), alone(splitting, disk), alone(aloud, disk), alone(meetings, disk), alone(stored, disk), alone(stored, `http://127.0.0.1:${server.address().port}/`), alone(losses, `http://127.0.0.1:${server.address().port}/`), alone(replacing, `http://127.0.0.1:${server.address().port}/`), alone(cards, `http://127.0.0.1:${server.address().port}/`), alone(recording, `http://127.0.0.1:${server.address().port}/`), alone(podcasts, `http://127.0.0.1:${server.address().port}/`), alone(waiting, disk), alone(anthropic, disk), alone(tooltips, disk), alone(demo, `http://127.0.0.1:${server.address().port}/`), alone(olderAddress, disk), alone(addresses, disk), alone(addresses, `http://127.0.0.1:${server.address().port}/`), alone(flow, disk), alone(flow, `http://127.0.0.1:${server.address().port}/`)]);
 server.close(); rmSync(tmp, { recursive: true }); { const bad = done.filter(r => r.reason); for (const r of bad.slice(1)) console.error(r.reason); if (bad.length) throw bad[0].reason }
 process.exit(0);
