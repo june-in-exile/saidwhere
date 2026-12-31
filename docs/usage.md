@@ -78,9 +78,13 @@ Click the six dots beside a point or heading to turn it into something else, dup
 
 ## Exports
 
-To export only what you have checked, choose **Checked Only** at the top of the export menu. Copied text, Markdown and PDF don't carry the flags. **HTML Page** does: whoever opens it sees which points are still flagged, and why.
+The export menu first asks what to export: **Points** or **Transcript**.
 
-**HTML Page**, in the export menu, saves a single file that works on its own. It has the summary with your edits and ticks, or only its checked points if you chose **Checked Only**. The whole transcript is in it, so think before you share it. So is the recording, every track of it, when one is loaded: the file is then about a third larger than the recording, and whoever opens it can listen without loading anything. Without a recording, they can still have it read aloud by a voice of their own device. The other meetings kept in this browser are never in it.
+To export only the points you have checked, choose **Checked Only** at the top of **Points**. Copied text, Markdown and PDF don't carry the flags. **HTML Page** does: whoever opens it sees which points are still flagged, and why.
+
+**Transcript** saves the whole transcript, with the speakers, whatever is checked: **Plain Text** (.txt) with a time before every sentence, or **Subtitles** (.srt). A transcript without times only has Plain Text. Times inside long blocks are estimated, as on the page. A subtitle stays until the next one starts, or for as long as it takes to say it slowly, because the page doesn't keep when a sentence ended.
+
+**HTML Page**, under **Points**, saves a single file that works on its own. It has the summary with your edits and ticks, or only its checked points if you chose **Checked Only**. The whole transcript is in it, so think before you share it. So is the recording, every track of it, when one is loaded: the file is then about a third larger than the recording, and whoever opens it can listen without loading anything. Without a recording, they can still have it read aloud by a voice of their own device. The other meetings kept in this browser are never in it.
 
 ## Listening along
 
