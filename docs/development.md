@@ -1,6 +1,6 @@
 # Development
 
-There are no dependencies. Node 20 or later is enough.
+There is nothing to install. Node 20 or later is enough.
 
 ```bash
 npm run build   # src/, prompts/ and template/ -> index.html and skills/saidwhere/assets/template.html
@@ -12,6 +12,7 @@ npm test
 - `src/recorder.js` records the microphone and the computer's sound, `src/tape-store.js` keeps the recordings in IndexedDB, and `src/record-page.js` is what the page shows of them.
 - `src/podcast.js` reads links, feeds and the transcripts of podcasts, and `src/podcast-page.js` is the window that imports an episode.
 - `src/edit.js` works out which pieces of a recording are left when sentences are deleted, muted or moved, and joins them. `src/cut-page.js` is the page for it, Cut Audio. It is `index.html` under another address, `/cut`, or `#cut` when opened from disk.
+- `src/mp3-worker.js` makes the MP3 that Cut Audio exports, in a worker. The encoder is [`vendor/lamejs`](../vendor/lamejs), under the LGPL-3.0 and not the MIT license. The build puts it into `index.html` unchanged, in a block of its own, so anyone can replace it.
 - `src/tips.js` draws the tooltips, the same ones in both.
 - `src/viewer.js` holds the changes the build makes to the viewer.
 - `src/brand.js` holds the name and the default colors, `src/logo.svg` the logo.

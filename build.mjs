@@ -16,6 +16,10 @@ const inScript = s => s.replaceAll('<', '\\u003c');
 const LOGO = existsSync(new URL('src/logo.svg', import.meta.url)) ? read('src/logo.svg').trim() : '';
 const ICON = LOGO ? `<link rel="icon" href="data:image/svg+xml,${encodeURIComponent(LOGO.replace('>', '>' + INK))}">` : '<link rel="icon" href="data:,">';
 
+const LAMEJS = `/* lamejs 1.2.7, a port of the LAME MP3 encoder (https://lame.sourceforge.net) to JavaScript, unchanged. License: LGPL-3.0, unlike the rest of this page.
+   Its source: https://github.com/shijinyu/lamejs
+   The text of the license, and how to put another version of it here: https://github.com/june-in-exile/saidwhere/tree/main/vendor/lamejs */`;
+
 /* The viewer as the page uses and saves it */
 export const adapted = () => viewer(read('template/template.html'), { logo: LOGO, icon: ICON });
 
@@ -43,6 +47,10 @@ export function build() {
   const script = `"use strict";(()=>{\nconst TEMPLATE=${inScript(JSON.stringify(template))},LOOKS=${JSON.stringify([light, dark].map(o => Object.keys(o)))},COLORS=${JSON.stringify({ ...light, ...dark })},BASE=${JSON.stringify([LIGHT, DARK].map((o, k) => Object.entries(Object.values(LOOKS)[k]).find(e => e[1] === o)[0]))},PROMPTS=${inScript(JSON.stringify(prompts))};\n${tip}\n${core}\n${cards}\n${rec}\n${free}\n${app}\n})();`;
   if (/<\/script|<!--/i.test(script)) throw new Error('The script would end early inside HTML');
 
+  /* Someone else's work under another license, so it stays in one piece that can be replaced, and says so itself */
+  const mp3 = `\n${LAMEJS}\n${read('vendor/lamejs/lamejs.iife.js').trim()}\n${read('src/mp3-worker.js')}`;
+  if (/<\/script|<!--/i.test(mp3)) throw new Error('The MP3 encoder would end early inside HTML');
+
   /* A second function of the same name silently takes the place of the first, everywhere */
   const names = [...script.matchAll(/^(?:async )?function (\w+)/gm)].map(m => m[1]), twice = names.find((n, i) => names.indexOf(n) !== i);
   if (twice) throw new Error(`There are two functions called ${twice}`);
@@ -50,7 +58,7 @@ export function build() {
   /* The bar's buttons have the icons of the viewer's own */
   const glyph = id => template.match(new RegExp(`<button id="${id}"[^>]*>(<svg.*?</svg>)`))[1];
   new Script(script); // stops at a name that is there twice, which would leave the page dead
-  const parts = { TOUR: read('src/tour.html').trim(), NAME, ICON, LOGO, CREDIT, EXPORT: glyph('down'), GEAR: glyph('gb'), CSS: [...looks, ...circles].join('\n') + '\n' + creditCss(1000) + '\n' + read('src/app.css'), SCRIPT: script };
+  const parts = { TOUR: read('src/tour.html').trim(), NAME, ICON, LOGO, CREDIT, EXPORT: glyph('down'), GEAR: glyph('gb'), CSS: [...looks, ...circles].join('\n') + '\n' + creditCss(1000) + '\n' + read('src/app.css'), MP3: mp3, SCRIPT: script };
   return read('src/app.html').replace(/\{\{(\w+)\}\}/g, (_, k) => parts[k]);
 }
 
