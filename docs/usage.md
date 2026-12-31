@@ -35,11 +35,19 @@ What is sent, and what is kept for how long, is under [Privacy](privacy.md).
 
 ## History
 
-**History**, in the bar on top, lists the transcripts kept in this browser, the last opened first. Click one to go to it, from the input screen or from an open summary. Its ticks, edits and details come along, and so does its recording while it is [kept](#starting-from-a-recording). A transcript you haven't made a summary of yet is kept too when you open the list. One from before the list existed may say that its transcript has to be added again, because it wasn't kept then.
+**History**, in the bar on top, lists the transcripts kept in this browser on the left, the last opened first, and the recordings on the right. On a phone they are two tabs. Click one to go to it, from the input screen or from an open summary. Its ticks, edits and details come along, and so does its recording while it is [kept](#starting-from-a-recording). A transcript you haven't made a summary of yet is kept too when you open the list. One from before the list existed may say that its transcript has to be added again, because it wasn't kept then.
 
 An open summary has an address of its own, so a reload stays there, your browser's Back and Forward work, and you can bookmark it. The address works only in this browser, because the summary is kept nowhere else. Click the logo to go to the home page.
 
-The bin beside a transcript takes it away with its summary, ticks and edits, and **Delete All** takes away every one, with the transcripts made from recordings and the recordings themselves. Both ask first and say what goes with it, and neither can be undone. If it was made from a recording that is still here, a second question asks whether to delete that too. Your AI services, the colors and pages you have exported stay.
+Under the name of a transcript stands its recording, and a recording says how many transcripts use it. Point at one to see what belongs together, or press that line to keep it lit. On a phone it takes you to the other tab, with a button to go back. Double-click a name to change it. A transcript and its recording each have a name of their own, because several transcripts can come from one recording.
+
+The clock with a date says when you last opened a transcript, and the hourglass until when a recording is kept.
+
+The arrow beside a transcript downloads it as **Plain Text** or **Subtitles**, and the one beside a recording downloads that. On a phone the three dots open all of this, with **Rename** and **Delete**.
+
+The bin beside a transcript deletes it with its summary, ticks, edits and what you cut. Its recording stays, unless you tick that it goes too. If another transcript uses the recording, it always stays. The bin beside a recording deletes only that: the transcripts made from it stay, and can't be played any more. The bin at the top of each list deletes all of it. Every deletion asks first and can't be undone. Your AI services, the colors and pages you have exported stay.
+
+In its last days a recording is marked in yellow, with when it expires. Download it if you want to keep it. After that, its transcript says when it expired.
 
 A browser gives a page only so much room, about 5 million characters. An hour of talk can take 80,000, most of it the transcript. When it is full, the page says that changes are no longer kept, until you delete a transcript.
 
@@ -102,13 +110,15 @@ Click the six dots beside a point or heading to turn it into something else, dup
 
 ## Exports
 
-The export menu first asks what to export: **Points** or **Transcript**.
+The export menu first asks what to export: **HTML Page**, **Summary**, **Transcript** or, when one is loaded, **Recording**.
 
-To export only the points you have checked, choose **Checked Only** at the top of **Points**. Copied text, Markdown and PDF don't carry the flags. **HTML Page** does: whoever opens it sees which points are still flagged, and why.
+**Summary** can be copied, or saved as Markdown or PDF. To export only the points you have checked, choose **Checked Only** at the top of **Summary** or **HTML Page**. Copied text, Markdown and PDF don't carry the flags. **HTML Page** does: whoever opens it sees which points are still flagged, and why.
 
 **Transcript** saves the whole transcript, with the speakers and [your corrections](#correcting-the-transcript), whatever is checked: **Plain Text** (.txt) with a time before every sentence, or **Subtitles** (.srt). A transcript without times only has Plain Text. Times inside long blocks are estimated, as on the page. A subtitle stays until the next one starts, or for as long as it takes to say it slowly, because the page doesn't keep when a sentence ended.
 
-**HTML Page**, under **Points**, saves a single file that works on its own. It has the summary with your edits and ticks, or only its checked points if you chose **Checked Only**. The whole transcript is in it, so think before you share it. So is the recording, every track of it, when one is loaded: the file is then about a third larger than the recording, and whoever opens it can listen without loading anything. Without a recording, they can still have it read aloud by a voice of their own device. The other transcripts kept in this browser are never in it.
+**Recording** saves the recording as it is. With several tracks there is a button for each.
+
+**HTML Page** saves a single file that works on its own. It has the summary with your edits and ticks, or only its checked points if you chose **Checked Only**. The whole transcript is in it, so think before you share it. So is the recording, every track of it, when one is loaded: the file is then about a third larger than the recording, and whoever opens it can listen without loading anything. Without a recording, they can still have it read aloud by a voice of their own device. The other transcripts kept in this browser are never in it.
 
 ## Listening along
 
@@ -141,7 +151,7 @@ After **Stop** you can listen to it in the box: the timeline, 10 seconds back or
 
 **Download** saves it as a file.
 
-The recording is written to this browser every second, unencrypted. After a reload or a crash it is listed again, up to the last second or so, and can be used, but not continued. Recordings go after 7 days, and the list shows the date. The gear in the bar on top changes that, from 1 to 30 days. More days count for the recordings you have already, too; fewer count only for new ones. Safari may delete them sooner, when you haven't used the page for 7 days. Double-click the name of a recording, which is its date at first, to give it another, which a download has too. The icons beside it play, use, download and delete it, so you can hear which one it is before you use it. One recording plays at a time, and none while you record. Once a recording has become a transcript, it is marked **Transcribed**, and is listed here while the Transcript and Recording boxes are empty. **Use** then opens its transcript instead of making a new one. When it has more than one, for example because you corrected some words, you choose which. If you deleted them all, it is transcribed again. You also find it under **History**, **Recordings**, where it can be renamed as well. Leave the name empty to go back to the date. After you delete its transcript, the page asks whether to delete it too, and **Delete All** deletes every recording. **Use for Playback** loads it for the transcript it belongs to.
+The recording is written to this browser every second, unencrypted. After a reload or a crash it is listed again, up to the last second or so, and can be used, but not continued. Recordings go after 7 days, and the list shows the date. The gear in the bar on top changes that, from 1 to 30 days. More days count for the recordings you have already, too; fewer count only for new ones. Safari may delete them sooner, when you haven't used the page for 7 days. Double-click the name of a recording, which is its date at first, to give it another, which a download has too. The icons beside it play, use, download and delete it, so you can hear which one it is before you use it. One recording plays at a time, and none while you record. Once a recording has become a transcript, it is marked **Transcribed**, and is listed here while the Transcript and Recording boxes are empty. **Use** then opens its transcript instead of making a new one. When it has more than one, for example because you corrected some words, you choose which. If you deleted them all, it is transcribed again. You also find it under **History**, **Recordings**, where it can be renamed as well. Leave the name empty to go back to the date. **Use for Playback** loads it for the transcript it belongs to.
 
 While one tab works on a recording, other tabs don't show it and can't delete it. If the browser runs out of room, the page asks you to stop and download.
 

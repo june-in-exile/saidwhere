@@ -4,6 +4,22 @@ export const DAYS = 7, MOST_DAYS = 30;
 export const daysOf = v => { const n = Math.round(Number(v)); return v === null || v === undefined || String(v).trim() === '' || !Number.isFinite(n) ? DAYS : Math.min(MOST_DAYS, Math.max(1, n)) };
 export const expired = (t, now) => t.expiresAt <= now;
 export const until = t => { const d = new Date(t.expiresAt); return `${'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[d.getMonth()]} ${d.getDate()}` };
+/* Two days before it goes, and on the last day, a recording says so. By the days on the calendar, as a reader counts them */
+export function leaving(t, now) {
+  const start = x => new Date(x).setHours(0, 0, 0, 0), n = Math.round((start(t.expiresAt) - start(now)) / 864e5);
+  return !t.kept || !(n <= 2) ? '' : n > 1 ? `Expires in ${n} days` : n === 1 ? 'Expires tomorrow' : 'Expires today';
+}
+/* A recording can be transcribed more than once, and each transcript can be one of its own. off: the transcripts it was taken away from. It is still offered beside them, but doesn't come back by itself */
+export const isFrom = (t, id) => !!id && !!t.transcripts?.includes(id), comesWith = (t, id) => isFrom(t, id) && !t.off?.includes(id);
+/* The recording of a transcript is the newest one, with the tracks that were loaded together with it */
+export const tapesOf = (tapes, id) => { const t = tapes.findLast(t => comesWith(t, id)); return !t ? [] : t.group ? tapes.filter(x => x.group === t.group && comesWith(x, id)) : [t] };
+/* from: [id, what its recording knows it by] of every transcript. recs: the recordings of each transcript, users: the transcripts of each recording */
+export function related(from, tapes) {
+  const recs = new Map(from.map(([id, made]) => [id, tapesOf(tapes, made)]));
+  return { recs, users: new Map(tapes.map(t => [t.id, from.map(([id]) => id).filter(id => recs.get(id).includes(t))])) };
+}
+/* Why a transcript has no recording any more. was: what is noted already, live: the transcripts that still exist, the only ones it is noted for */
+export const lostNow = (was, tapes, why, live) => ({ ...Object.fromEntries(Object.entries(was).filter(([id]) => live.has(id))), ...Object.fromEntries(tapes.flatMap(t => (t.transcripts ?? []).filter(id => live.has(id) && comesWith(t, id)).map(id => [id, why === 'expired' ? { why, at: t.expiresAt } : { why }]))) });
 /* list: [number, sound] in any order. What comes after a gap can't be played */
 export const fromStart = list => { const all = new Map(list), out = []; while (all.has(out.length)) out.push(all.get(out.length)); return out };
 
