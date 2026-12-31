@@ -272,7 +272,7 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
 #ctop{flex:none;display:flex;align-items:center;gap:8px;padding-block:14px}#ctop>div{flex:1}#ctop h2{font-size:24px;line-height:1.2}#ctop p{font-size:14px;line-height:20px;color:var(--mut)}
 #cut>#cfirst{width:min(620px,calc(100% - 40px));margin:5vh auto auto;padding:32px 28px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}#cfile{font-weight:650;overflow-wrap:anywhere}#cfile:empty{display:none}#cwhy{font-size:15px;line-height:23px;color:var(--mut);max-width:44ch}#cfirst .row{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:4px}
 #cut>#chere{flex:0 1 auto;min-height:120px;overflow-y:auto;width:min(620px,calc(100% - 40px));margin:16px auto auto;padding:16px 20px}#cut>#cfirst:has(+#chere:not([hidden])){flex:none;margin-bottom:0}#chere h3{font-size:15px}#ctapes{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}#ctapes button{display:block;width:100%;padding:8px 12px;text-align:left;white-space:normal}#ctapes :is(b,small){display:block}#ctapes b{font-size:15px;font-weight:650}#ctapes small{font-size:13px;color:var(--mut)}
-#cwork{flex:1;min-height:0;display:flex;flex-direction:column;border-top:1px solid var(--line)}#cbar{flex:none;display:flex;align-items:center;gap:8px;padding-block:8px;border-bottom:1px solid var(--line)}#cbar p{flex:1;font-size:14px;line-height:19px;color:var(--mut)}#cbar.choosing{background:var(--gbg)}#cbar.choosing p{color:var(--ink);font-weight:600}
+#cwork{flex:1;min-height:0;display:flex;flex-direction:column;border-top:1px solid var(--line)}#cbar{flex:none;display:flex;align-items:center;gap:8px;padding-block:8px;border-bottom:1px solid var(--line)}#cbar p{flex:1;font-size:14px;line-height:19px;color:var(--mut)}#cbar.choosing{background:var(--gbg)}#cbar.choosing p{color:var(--ink);font-weight:600}#cdel{color:var(--g)}#cdel.off{visibility:hidden}#cbar.choosing #cdel{display:none}@media not all and (pointer:coarse){#cdel{display:none}}
 #clist{flex:1;overflow-y:auto;list-style:none;margin:0;padding-block:8px 24px}#clist li{display:flex;align-items:flex-start;gap:4px;border-radius:8px}#clist button{border-color:transparent;background:none;min-height:40px}#clist button:not(.said){flex:none;color:var(--g)}#clist button:not(.said):hover:enabled{background:var(--soft)}
 #clist .said{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;flex:1;display:flex;align-items:baseline;justify-content:flex-start;gap:10px;padding:7px 8px;text-align:left;white-space:normal;font-size:16px;line-height:1.55}#clist .said:hover{background:var(--soft)}#clist .at{flex:none;width:58px;color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums}#clist .words{flex:1;overflow-wrap:anywhere}
 #cut label.main{background:var(--g);border-color:var(--g);color:var(--on,#fff)}#clist .muted .words{color:var(--mut);text-decoration:line-through 2px var(--g)}#clist .hush{width:40px;padding:0;color:var(--mut)}#clist .hush .i{width:20px;height:20px}#clist .muted .hush{color:var(--g)}#clist .now{background-color:var(--soft);background-image:linear-gradient(var(--g),var(--g));background-size:3px 100%;background-repeat:no-repeat}#clist .now .at{color:var(--g);font-weight:650}#clist .in{background-color:var(--gbg)}#clist.choosing .hush,#clist.choosing .do,#clist.choosing .line:not(.in) .grip,#clist .grip:disabled{visibility:hidden}
@@ -281,7 +281,7 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
 #cplay{min-width:76px}#ctime{font-size:14px;font-variant-numeric:tabular-nums}#cfoot .note{flex:1;height:auto;margin:0}#intake{position:relative}#tocut{position:absolute;right:0;top:4px}
 #tocut a{display:flex;align-items:center;gap:10px;min-height:42px;padding:5px 16px 5px 8px;border:1px solid var(--gfill);border-radius:22px;background:var(--gbg);color:var(--ink);font-size:15px;line-height:20px;text-decoration:none}#tocut a:hover{border-color:var(--g)}#tocut strong,#tocut .go-on{color:var(--g)}#tocut .new{flex:none;padding:2px 10px;border-radius:12px;background:var(--g);color:var(--on);font-size:13px;font-weight:700}#tocut .new[hidden]+span{margin-left:8px}#tocut .go-on{margin-left:auto;transition:transform .2s}#tocut a:hover .go-on{transform:translateX(3px)}
 @media(min-width:641px) and (max-width:960px){#tocut .how{display:none}}
-@media(max-width:640px){#cut>*,#cbar,#clist{padding-inline:12px}#ctop{padding-block:10px}.cuts #by{display:none}/* Five icons need the room of the name. The logo still leads home */body.cuts:has(#cwork:not([hidden])) #bar h1{position:absolute;width:1px;margin:0;padding:0;overflow:hidden;clip-path:inset(50%)}body.cuts:has(#cwork:not([hidden])) #bar #au{display:none}#clist .at{width:40px}#clist .said{gap:6px}#cwave{gap:1px;height:36px}#cfoot .note{order:9;flex:1 0 100%}#cundo{margin-left:auto}#cpick{flex:1 0 100%;order:-1}#ctop:has(~#cwork:not([hidden])) p{display:none}#cbar{flex-wrap:wrap}#cbar p{flex:1 0 100%}#cbar button{flex:1}#tocut{position:static;margin-top:10px}}
+@media(max-width:640px){#cut>*,#cbar,#clist{padding-inline:12px}#ctop{padding-block:10px}.cuts #by{display:none}/* Five icons need the room of the name. The logo still leads home */body.cuts:has(#cwork:not([hidden])) #bar h1{position:absolute;width:1px;margin:0;padding:0;overflow:hidden;clip-path:inset(50%)}body.cuts:has(#cwork:not([hidden])) #bar #au{display:none}#clist .at{width:40px}#clist .said{gap:6px}#cwave{gap:1px;height:36px}#cfoot .note{order:9;flex:1 0 100%}#cundo{margin-left:auto}#cpick{flex:1 0 100%;order:-1}#ctop:has(~#cwork:not([hidden])) p{display:none}#cbar{flex-wrap:wrap}#cbar.choosing p{flex:1 0 100%}#cbar:not(.choosing){flex-wrap:nowrap}#cend{flex:1}#tocut{position:static;margin-top:10px}}
 @media(pointer:coarse){#cut :is(button,.file),#cexp button{min-height:44px}#clist button:not(.said,.grip){min-width:52px}}
 
 </style></head><body>
@@ -384,7 +384,7 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
   </section>
   <section id="chere" class="panel" aria-labelledby="h21" hidden><h3 id="h21">Recordings in This Browser</h3><ul id="ctapes"></ul></section>
   <div id="cwork" hidden>
-    <div id="cbar"><p id="cleft" role="status"></p><button id="cend" hidden>To the End</button></div>
+    <div id="cbar"><p id="cleft" role="status"></p><button id="cdel" class="off">Delete</button><button id="cend" hidden>To the End</button></div>
     <ol id="clist" aria-label="Sentences"></ol>
   </div>
   <div id="cdrop" hidden></div>
@@ -3426,7 +3426,7 @@ function drawBars() {
 const cutButton = (text, cls, f, label) => { const b = el('button', text, cls); b.onclick = f; if (label) b.setAttribute('aria-label', label); return b };
 function cutRow(s, i) {
   const li = el('li', undefined, 'line'), said = cutButton(undefined, 'said', e => pressLine(i, e.shiftKey)), text = el('span', undefined, 'words'); if (s.who) text.append(el('b', s.who + ' ')); text.append(s.text);
-  said.append(el('span', clock(Math.floor(s.start)), 'at'), text); li.append(said, cutButton(undefined, 'hush', () => muteLines(takeIn(i))), cutButton('Delete', 'do', () => cutSpan(takeIn(i)), `Delete: ${s.text}`), cutButton(undefined, 'grip', () => gripPress(i), `Move: ${s.text}`)); return li;
+  said.append(el('span', clock(Math.floor(s.start)), 'at'), text); li.append(said, cutButton(undefined, 'hush', () => muteLines(takeIn(i))), cutButton(undefined, 'grip', () => gripPress(i), `Move: ${s.text}`)); return li;
 }
 /* The list goes by places: the first sentence that is heard has place 0, whatever its number is. ids are sentences, in the order they are heard in */
 const viewNow = () => viewOf(cutting.edits.order, cutting.S.length), placesOf = view => { const P = []; view.forEach((i, k) => { P[i] = k }); return P };
@@ -3457,8 +3457,8 @@ const HUSH = on => `<svg class="i" aria-hidden="true"><use href="#i-${on ? 'mute
 function drawRows() {
   const { S, edits, rows } = cutting, quiet = new Set(edits.mute); let heard = -1;
   for (const i of seenNow()) {
-    const li = rows[i], m = quiet.has(i), [said, hush, turn, grip] = li.children, name = said.querySelector('b'), seam = i !== heard + 1, verb = m ? 'Unmute' : 'Mute'; li.classList.toggle('muted', m); li.classList.toggle('seam', seam);
-    if (hush.dataset.tip !== verb) { hush.innerHTML = HUSH(m); hush.dataset.tip = verb } hush.setAttribute('aria-label', `${verb}: ${S[i].text}`); hush.disabled = turn.disabled = grip.disabled = !!saving; if (name) name.hidden = S[heard]?.who === S[i].who;
+    const li = rows[i], m = quiet.has(i), [said, hush, grip] = li.children, name = said.querySelector('b'), seam = i !== heard + 1, verb = m ? 'Unmute' : 'Mute'; li.classList.toggle('muted', m); li.classList.toggle('seam', seam);
+    if (hush.dataset.tip !== verb) { hush.innerHTML = HUSH(m); hush.dataset.tip = verb } hush.setAttribute('aria-label', `${verb}: ${S[i].text}`); hush.disabled = grip.disabled = !!saving; if (name) name.hidden = S[heard]?.who === S[i].who;
     if (m) said.setAttribute('aria-description', 'Muted'); else said.removeAttribute('aria-description'); heard = i;
   }
 }
@@ -3469,10 +3469,13 @@ function drawCut() {
   $('cundo').disabled = !edits.past.length || !!saving; $('credo').disabled = !edits.next.length || !!saving; $('cplay').disabled = !long || !!saving; $('csave').disabled = !long; drawExport(); $('cpick').hidden = !!cutting.file && !cutting.odd; $('cpick').classList.toggle('main', !cutting.file); $('cplay').classList.toggle('main', !!cutting.file); $('cnew').disabled = !!saving; tabLine(); paintCut(true);
 }
 /* The line above the list */
+/* Without a keyboard there is no Delete key, so there the bar has a button for what is selected */
+const TOUCH = matchMedia('(pointer:coarse)');
 function sayCut() {
   const { S, edits, place, sound, file } = cutting, n = edits.gone.length, quiet = edits.mute.filter(i => !edits.gone.includes(i)).length, many = selected().length, all = some(S.length, 'sentence'), long = cutNow ? cutNow.frames / cutNow.rate : 0;
+  $('cdel').classList.toggle('off', !many || !!place || !!saving);
   const did = [n && `${n} of ${all} deleted`, quiet && (n ? `${quiet} muted` : `${quiet} of ${all} muted`), !n && !quiet && edits.order && 'Order changed'].filter(Boolean).join(', ');
-  $('cleft').textContent = place ? `Press the sentence that ${place.length === 1 ? 'this one goes' : `these ${place.length} go`} before` : many > 1 ? `${many} selected. Mute, delete or drag one for all` : did ? did + (sound && (n || edits.order) ? `, ${clock(Math.round(long))} of ${clock(Math.round(sound.seconds))} left` : '') : file ? 'Press a sentence to play from there' : 'Choose the recording to listen and export';
+  $('cleft').textContent = place ? `Press the sentence that ${place.length === 1 ? 'this one goes' : `these ${place.length} go`} before` : many > 1 ? `${many} selected. ${TOUCH.matches ? 'Mute or drag one for all' : 'Delete removes them, M mutes them'}` : did ? did + (sound && (n || edits.order) ? `, ${clock(Math.round(long))} of ${clock(Math.round(sound.seconds))} left` : '') : file ? TOUCH.matches ? 'Press a sentence to play from there' : 'Press a sentence to play, Delete to remove it' : 'Choose the recording to listen and export';
 }
 /* What had the focus is gone from the list: the line that is in its place now gets it, or the last one */
 function nextTo(i) { const P = placesOf(viewNow()), L = seenNow(); return L.find(k => P[k] >= P[i]) ?? L.at(-1) }
@@ -3612,7 +3615,7 @@ $('cwav').onclick = exportCut; $('cpause').onclick = pauseExport; $('cquit').onc
 addEventListener('pointerdown', e => { if (!$('cexp').hidden && !e.target.closest?.('#cout')) exportMenu(false) });
 
 $('edits').onclick = openCut; $('cplay').onclick = () => { if (playing) stopCut(); else playCut(cutting.spot) }; $('cundo').onclick = () => stepCut(undo(cutting.edits)); $('credo').onclick = () => stepCut(redo(cutting.edits));
-$('cend').onclick = () => moveCut(cutting.place, null);
+$('cend').onclick = () => moveCut(cutting.place, null); $('cdel').onclick = () => { if (selected().length && !cutting.place) cutSpan(selected()) };
 $('clist').addEventListener('pointerdown', dragStart);
 /* On the window, for a list that is drawn again loses the pointer. The press that ends a drag is not one on the dots, also when the drag was called off before */
 addEventListener('pointermove', dragMove); for (const [type, drops] of [['pointerup', true], ['pointercancel', false]]) addEventListener(type, e => { clearTimeout(pressing); holdAt = null; if (drag?.id === e.pointerId) dragEnd(drops); if (dragEnded) setTimeout(() => { dragEnded = false }) });
