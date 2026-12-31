@@ -77,7 +77,7 @@ To change the order, drag what is selected, or drag one sentence by the dots at 
 
 With the keyboard, ↑ ↓ go from line to line and Shift+↑ ↓ select more, Enter plays from the line, and Alt+↑ ↓ (Option on a Mac) move what is selected. Press ? for all the shortcuts, or open **Keyboard Shortcuts** in the settings.
 
-**Export WAV** saves the result as a new file, about 11 MB a minute in stereo. The recording itself is never changed, cutting and exporting send nothing, and a summary stays as it is. What you cut is kept in this browser, so you can go on later with the same recording, also after correcting words in the transcript. It is deleted with its transcript. **Start a New One** starts over, and the transcript you had is under **History**. The whole sound has to fit in memory: an hour in stereo works in Chrome on a computer, and a longer one is exported with less detail.
+**Export**, at the top right, saves the result as a new WAV file, about 11 MB a minute in stereo. While it works you can pause it, go on from there or cancel. Your changes wait until it is done. The recording itself is never changed, cutting and exporting send nothing, and a summary stays as it is. What you cut is kept in this browser, so you can go on later with the same recording, also after correcting words in the transcript. It is deleted with its transcript. **Start a New One**, the plus at the top right, starts over, and the transcript you had is under **History**. The whole sound has to fit in memory: an hour in stereo works in Chrome on a computer, and a longer one is exported with less detail.
 
 ## Flagged points
 
