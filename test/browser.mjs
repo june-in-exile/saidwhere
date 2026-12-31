@@ -41,7 +41,7 @@ const PARTLY = JSON.stringify([{ topic: 'Launch', claims: [
 const ORDER = ['dark', 'ember', 'wine', 'dusk', 'iris', 'midnight', 'lagoon', 'forest', 'moss', 'graphite'];
 /* Without what a saved file adds: the summary as it was then, and a key of its own */
 const stripNow = h => { const m = h.match(/const D=(\{.*\});?[ ]*$/m), { now, key, top, ...d } = JSON.parse(m[1]); return h.replace(m[1], () => JSON.stringify(d)) };
-const server = createServer((q, r) => { /* A site without a free service */ if (q.url === '/free/v1/status') { r.writeHead(204); r.end(); return } if (!['/', '/demo'].includes(q.url)) { r.writeHead(404); r.end(); return } r.setHeader('Content-Type', 'text/html'); r.end(file('index.html')) });
+const server = createServer((q, r) => { /* A site without a free service */ if (q.url === '/free/v1/status') { r.writeHead(204); r.end(); return } if (!['/', '/demo', '/summary'].includes(q.url)) { r.writeHead(404); r.end(); return } r.setHeader('Content-Type', 'text/html'); r.end(file('index.html')) });
 await new Promise(f => server.listen(0, '127.0.0.1', f));
 /* An AI service that exists only here. It answers with what is in queue, and keeps what it was asked */
 async function brain() {
@@ -309,7 +309,7 @@ async function flow(url, browser, tmp) {
   /* After Back they are still there, with their starts */
   await p.click('#back'); assert.equal(await p.textContent('[data-slot=recording] .name'), 'The recording is loaded on the next screen'); await p.click('#go'); await opened(); await v.locator('#trk').waitFor(); assert.deepEqual(await v.locator('audio').evaluateAll(l => l.map(a => a.off ?? 0)), [0, 5]);
 
-  assert.deepEqual(asked.filter(u => !u.endsWith('saved.html') && u !== url && u !== `${url}free/v1/status`), []); assert.deepEqual(noise, []);
+  assert.deepEqual(asked.filter(u => !u.endsWith('saved.html') && u !== url && u !== `${url}summary` && u !== `${url}free/v1/status`), []); assert.deepEqual(noise, []);
 
   /* On a phone: the bar is the same everywhere, nothing moves and nothing runs off the side */
   await p.setViewportSize({ width: 390, height: 800 }); await p.click('#back'); await helpers(p).card('transcript'); const small = await brand(), rest = await boxes();
@@ -1392,13 +1392,18 @@ async function podcasts(url, browser) {
   await Promise.all(Array.from({ length: 10 }, async () => { for (let c; (c = todo.shift());) { const [width, name, f] = c, ctx = await browser.newContext({ viewport: { width, height: 800 } }), p = await ctx.newPage(), noise = []; p.on('pageerror', e => noise.push(e.message)); p.setDefaultTimeout(8000); try { await p.goto(url); await f(p, ctx); assert.deepEqual(noise, []) } catch (e) { failed.push(`${name} (${width}): ${String(e.message).split('\n').filter(Boolean).slice(0, 14).join(" ").slice(0, 900)} ${/browser\.mjs:\d+:\d+/.exec(e.stack)?.[0] ?? ''}`) } finally { await ctx.close() } } }));
   assert.equal(failed.length, 0, '\n' + failed.map(x => '- ' + x).join('\n')); console.log('ok podcasts', url.slice(0, 7));
 }
-/* An open summary has an address of its own, and the logo leads home. Neither may lose what is on the page */
+/* An open summary has an address of its own, /summary#id, or #summary/id from disk, and the logo leads home. Neither may lose what is on the page */
 async function addresses(url, browser) {
   const A = '[00:01] Ann: Apricots arrive on Monday.\n[00:09] Bob: Good, the shelf is empty.', B = '[00:01] Kim: We move the office in June.\n[00:09] Lee: Boxes arrive on Monday.', sum = (text, quote) => JSON.stringify([{ topic: 'T', claims: [{ text, cites: [[1, quote]] }] }]);
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } }), p = await ctx.newPage(), noise = []; p.on('pageerror', e => noise.push(e.message)); p.setDefaultTimeout(8000); await p.goto(url);
-  const { v, dropped, pick, says } = helpers(p), hash = () => p.evaluate(() => location.hash), steps = () => p.evaluate(() => history.state.n), home = () => p.waitForFunction(() => !document.body.classList.contains('opened') && !location.hash);
-  const shows = async t => { await v.locator('.cl', { hasText: t }).waitFor(); await p.waitForFunction(() => location.hash.length > 1); return hash() }, add = async (t, s) => { await p.fill('#ttext', t); await dropped('s.json', s); await p.click('#go') };
-  assert.equal(await hash(), ''); await add(A, sum('Fruit', 'Apricots arrive')); const a = await shows('Fruit');
+  const disk = url.startsWith('file:'), start = new URL(url).pathname, at = () => p.evaluate(() => location.pathname + location.hash), idOf = a => a.replace(/^[^#]*#(summary\/)?/, '');
+  const { v, dropped, pick, says } = helpers(p), steps = () => p.evaluate(() => history.state.n), home = (q = p) => q.waitForFunction(s => !document.body.classList.contains('opened') && location.pathname + location.hash === s, start);
+  const summed = (q = p) => q.waitForFunction(([s, disk]) => disk ? location.pathname === s && /^#summary\/./.test(location.hash) : location.pathname === s + 'summary' && location.hash.length > 1, [start, disk]);
+  const shows = async t => { await v.locator('.cl', { hasText: t }).waitFor(); await summed(); return at() }, add = async (t, s) => { await p.fill('#ttext', t); await dropped('s.json', s); await p.click('#go') };
+  assert.equal(await at(), start); await add(A, sum('Fruit', 'Apricots arrive')); const a = await shows('Fruit');
+  /* Cut Audio has an address of its own beside it, and Back and Forward go between the three */
+  const cut = () => p.waitForFunction(([s, disk]) => !document.getElementById('cut').hidden && (disk ? location.pathname === s && location.hash === '#cut' : location.pathname === s + 'cut' && !location.hash), [start, disk]);
+  await p.click('#home'); await home(); await p.click('#tocut a'); await cut(); await p.goBack(); await home(); await p.goBack(); assert.equal(await shows('Fruit'), a); await p.goForward(); await home(); await p.goForward(); await cut(); await p.click('#back'); await home();
   /* The logo loads nothing anew, so the recording is still there */
   await p.click('#home'); await home(); await pick('recording', wav); await p.click('#go'); await shows('Fruit'); await p.evaluate(() => { window.same = true }); await p.click('#home'); await home(); assert.equal(await p.evaluate(() => window.same), true); assert.match(await p.textContent('#tape'), /meeting\.wav/);
   await p.goBack(); await shows('Fruit'); await p.goBack(); await home(); await p.goForward(); await shows('Fruit'); await p.reload(); assert.equal(await shows('Fruit'), a);
@@ -1406,19 +1411,23 @@ async function addresses(url, browser) {
   await p.click('#home'); await home(); await p.click('#new'); await add(B, sum('Move', 'We move the office')); const b = await shows('Move'), n = await steps(); assert.notEqual(a, b);
   await p.click('#old'); await p.locator('#kept b', { hasText: 'Untitled' }).nth(1).click(); assert.equal(await shows('Fruit'), a); assert.equal(await steps(), n + 1); await p.goBack(); assert.equal(await shows('Move'), b);
   /* What is not kept yet stays when the browser goes back */
-  await p.click('#home'); await home(); await p.click('#new'); await p.fill('#stext', 'Only a summary'); await p.goBack(); await says('anote', /not kept yet/); assert.equal(await p.inputValue('#stext'), 'Only a summary'); assert.equal(await hash(), '');
+  await p.click('#home'); await home(); await p.click('#new'); await p.fill('#stext', 'Only a summary'); await p.goBack(); await says('anote', /not kept yet/); assert.equal(await p.inputValue('#stext'), 'Only a summary'); assert.equal(await at(), start);
   /* Nor is a recording without a transcript */
-  const past = async () => { await p.evaluate(h => { history.pushState({ n: history.state.n + 1 }, '', h); history.pushState({ n: history.state.n + 1 }, '', location.pathname) }, a) };
+  const past = async () => { await p.evaluate(h => { const home = location.pathname; history.pushState({ n: history.state.n + 1 }, '', h); history.pushState({ n: history.state.n + 1 }, '', home) }, a) };
   await p.fill('#stext', ''); await past(); await pick('recording', wav); await p.waitForSelector('dialog[open]'); await p.keyboard.press('Escape'); await p.goBack(); await says('anote', /not kept yet/); assert.match(await p.textContent('#tape'), /meeting\.wav/); await p.click('#drop');
   /* Back closes a window that is open and goes home, and the step before that is still the one before */
   await p.click('#old'); await p.locator('#kept b', { hasText: 'Untitled' }).nth(1).click(); await shows('Move'); const k = await steps(); await p.click('#old'); await p.goBack(); await home(); assert.equal(await p.locator('dialog[open]').count(), 0); assert.equal(await steps(), k - 1); await p.goForward(); await shows('Move');
   /* A summary that was opened although its box has another text by now comes back too, and coming back is not a change */
-  const on = () => p.evaluate(id => JSON.parse(localStorage.getItem('saidwhere:file:' + id)).on, b.slice(1)); await p.click('#home'); await home(); await p.fill('#stext', '- Another text'); await p.click('#go'); await shows('Move'); const then = await on(); await p.reload(); await shows('Move'); await p.goBack(); await home(); await p.goForward(); await shows('Move'); assert.equal(await on(), then);
+  const on = () => p.evaluate(id => JSON.parse(localStorage.getItem('saidwhere:file:' + id)).on, idOf(b)); await p.click('#home'); await home(); await p.fill('#stext', '- Another text'); await p.click('#go'); await shows('Move'); const then = await on(); await p.reload(); await shows('Move'); await p.goBack(); await home(); await p.goForward(); await shows('Move'); assert.equal(await on(), then);
   /* A hash typed by hand */
   for (const x of ['#%E0%A4%A', '#__proto__', '#<img src=x onerror=top.hacked=1>']) { await p.evaluate(x => { location.hash = x }, x); await home(); await says('anote', /not kept in this browser/) } assert.equal(await p.evaluate(() => window.hacked), undefined); await p.click('#go'); await shows('Move'); await p.click('#home'); await home();
-  /* A deleted meeting, or one from another browser */
-  const q = await ctx.newPage(); await q.goto(url + '#' + '0'.repeat(40)); await q.waitForFunction(() => !location.hash); await helpers(q).says('anote', /not kept in this browser/); assert.equal(await q.isVisible('#input'), true); await q.close();
-  if (url.startsWith('http')) { const q = await ctx.newPage(); await q.goto(url + a); await helpers(q).v.locator('.cl', { hasText: 'Fruit' }).waitFor(); await q.close(); const d = await ctx.newPage(); await d.goto(url + 'demo'); await d.click('#home'); await d.waitForURL(url); await d.close() }
+  /* A deleted meeting, or one from another browser, also at the address from before, the home page and #id */
+  for (const to of [disk ? '#summary/' : 'summary#', '#']) { const q = await ctx.newPage(); await q.goto(url + to + '0'.repeat(40)); await home(q); await helpers(q).says('anote', /not kept in this browser/); assert.equal(await q.isVisible('#input'), true); await q.close() }
+  /* Without a meeting it is the home page */
+  { const q = await ctx.newPage(); await q.goto(url + (disk ? '#summary/' : 'summary')); await home(q); assert.equal(await q.isVisible('#input'), true); await q.close() }
+  /* Opened directly, and from the address from before, which then becomes the new one */
+  for (const to of [new URL(a, url).href, url + '#' + idOf(a)]) { const q = await ctx.newPage(); await q.goto(to); await helpers(q).v.locator('.cl', { hasText: 'Fruit' }).waitFor(); await summed(q); assert.equal(await q.evaluate(() => location.pathname + location.hash), a); await q.close() }
+  if (!disk) { const d = await ctx.newPage(); await d.goto(url + 'demo'); await d.click('#home'); await d.waitForURL(url); await d.close() }
   /* In a new tab it is the home page as well, also from disk, where ./ is a folder */
   const [t] = await Promise.all([ctx.waitForEvent('page'), p.click('#home', { modifiers: ['ControlOrMeta'] })]); await t.waitForSelector('#claim'); assert.equal(t.url(), url);
   assert.deepEqual(noise, []); await ctx.close(); console.log('ok addresses', url.slice(0, 7));
