@@ -37,7 +37,7 @@ What is sent, and what is kept for how long, is under [Privacy](privacy.md).
 
 **History**, in the bar on top, lists the transcripts kept in this browser on the left, the last opened first, and the recordings on the right. On a phone they are two tabs. Click one to go to it, from the input screen or from an open summary. Its ticks, edits and details come along, and so does its recording while it is [kept](#starting-from-a-recording). A transcript you haven't made a summary of yet is kept too when you open the list. One from before the list existed may say that its transcript has to be added again, because it wasn't kept then.
 
-An open summary has an address of its own, so a reload stays there, your browser's Back and Forward work, and you can bookmark it. The address works only in this browser, because the summary is kept nowhere else. Click the logo to go to the home page.
+An open summary has an address of its own, under /summary, so a reload stays there, your browser's Back and Forward work, and you can bookmark it. The address works only in this browser, because the summary is kept nowhere else. Click the logo to go to the home page.
 
 Under the name of a transcript stands its recording, and a recording says how many transcripts use it. Point at one to see what belongs together, or press that line to keep it lit. On a phone it takes you to the other tab, with a button to go back. Double-click a name to change it. A transcript and its recording each have a name of their own, because several transcripts can come from one recording.
 
