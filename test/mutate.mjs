@@ -1,5 +1,5 @@
 /* Do the tests notice a mistake? Makes one small mistake in the code at a time, such as < for <=, builds, and runs the tests that need no browser. A mistake no test notices is a gap: "survived".
-   npm run test:mutation                        all of the files below, a few minutes
+   npm run test:mutation                        all of the files below, about nine minutes
    npm run test:mutation -- src/free.js         only these
    npm run test:mutation -- src/core.js:300-420 only these lines
    Everything happens in copies in the temporary folder, the files here are never changed. Not every survivor is a gap: some mistakes make no difference to anybody */
@@ -21,7 +21,7 @@ const WORDS = new Set('return typeof case in of new delete void throw else do in
 export function tokens(s) {
   const out = [], open = []; let i = 0;
   const add = (kind, end) => { out.push([kind, s.slice(i, end), i]); i = end };
-  const value = () => { const t = out.at(-1); return !!t && (t[0] === 'word' ? !WORDS.has(t[1]) : t[0] !== 'sign' || [')', ']', '}'].includes(t[1])) };
+  const value = () => { const t = out.at(-1); return !!t && !(t[0] === 'text' && t[1].endsWith('${')) && (t[0] === 'word' ? !WORDS.has(t[1]) : t[0] !== 'sign' || [')', ']', '}'].includes(t[1])) };
   const text = () => { let k = i + 1; while (s[k] !== '`' && !(s[k] === '$' && s[k + 1] === '{')) k += s[k] === '\\' ? 2 : 1; if (s[k] === '`') add('text', k + 1); else { add('text', k + 2); open.push(0) } };
   while (i < s.length) {
     const c = s[i];
@@ -80,10 +80,11 @@ function copy(to) {
   writeFileSync(join(to, 'run.mjs'), RUN); writeFileSync(join(to, 'tell.mjs'), TELL);
 }
 /* Gives { code, by }: how it ended, and the tests that failed. A mistake can make a loop endless, so after a while it counts as noticed */
+const going = new Set();
 const run = (dir, file, most) => new Promise(done => {
-  let said = ''; const p = spawn(process.execPath, ['--test-reporter=./tell.mjs', '--test-reporter-destination=stdout', 'run.mjs', file], { cwd: dir, stdio: ['ignore', 'pipe', 'ignore'], env: { ...process.env, SAIDWHERE_SKILL: '' } });
+  let said = ''; const p = spawn(process.execPath, ['--test-reporter=./tell.mjs', '--test-reporter-destination=stdout', 'run.mjs', file], { cwd: dir, stdio: ['ignore', 'pipe', 'ignore'], env: { ...process.env, SAIDWHERE_SKILL: '' } }); going.add(p);
   const late = setTimeout(() => { said = '"no end"\n'; p.kill('SIGKILL') }, most); p.stdout.on('data', x => { said += x });
-  p.on('close', code => { clearTimeout(late); done({ code, by: said.split('\n').filter(l => l.startsWith('"')).map(l => JSON.parse(l)) }) });
+  p.on('close', code => { going.delete(p); clearTimeout(late); done({ code, by: said.split('\n').filter(l => l.startsWith('"')).map(l => JSON.parse(l)) }) });
 });
 
 async function main(args) {
@@ -93,9 +94,11 @@ async function main(args) {
     for (const [at, was, now] of mistakes(s)) { const line = s.slice(0, at).split('\n').length; if (!from || line >= +from && line <= +(to ?? from)) jobs.push({ file, line, at, was, now, code: s.slice(0, at) + now + (/^\w/.test(s[at + was.length] ?? '') && /\w$/.test(now) ? ' ' : '') + s.slice(at + was.length) }) }
   }
   const tmp = mkdtempSync(join(tmpdir(), 'mutate-')), workers = Math.max(1, availableParallelism() - 2), began = Date.now(), done = [];
+  /* Stopped with Ctrl+C, it leaves nothing behind either */
+  for (const [s, code] of [['SIGINT', 130], ['SIGTERM', 143]]) process.once(s, () => { for (const p of going) p.kill('SIGKILL'); rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); process.exit(code) });
   try {
     const dirs = Array.from({ length: workers }, (_, i) => join(tmp, String(i))); dirs.forEach(copy);
-    const plain = await run(dirs[0], jobs[0]?.file ?? FILES[0], 60e3); if (plain.code) throw new Error(`The tests fail without any mistake: ${plain.by.join(', ')}`);
+    const plain = await run(dirs[0], jobs[0]?.file ?? FILES[0], 60e3); if (plain.code !== 0) throw new Error(`The tests fail without any mistake: ${plain.by.join(', ')}`);
     const queue = [...jobs];
     await Promise.all(dirs.map(async dir => {
       for (let j; (j = queue.shift());) {

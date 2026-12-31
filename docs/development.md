@@ -32,7 +32,7 @@ npm run test:mutation
 npm run test:mutation -- src/core.js:300-420
 ```
 
-A mistake that nobody noticed is a question, not always a gap: some change nothing that anyone could see. Only the files that `npm test` runs are looked at. What the page does, in `src/*-page.js` and `src/app.js`, is tested in Chrome.
+A mistake that nobody noticed is a question, not always a gap: some change nothing that anyone could see. Only files that `npm test` runs are looked at, and `src/edit.js` only when it is named. What the page does, in `src/*-page.js` and `src/app.js`, is tested in Chrome.
 
 ## The skill
 

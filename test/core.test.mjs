@@ -325,8 +325,8 @@ test('changes kept before line breaks were evened out are found again, and what 
   /* Nothing differs without a line break in a quote */
   const even = [{ topic: 'Plan', claims: [C[0].claims[1]] }]; assert.equal(renamed(J, even, opt, review(J, even, opt).data), null);
 });
-test('a page made without a time has the time it was made', () => {
-  const before = Date.now(), { data } = check(J, [{ topic: 'A', claims: [{ text: 'x', flag: 'f' }] }], { title: 'T' }), at = +new Date(data.when.replace(' ', 'T')); assert.match(data.when, /^\d{4}-\d\d-\d\d \d\d:\d\d$/); assert.ok(validWhen(data.when)); assert.ok(at > before - 61e3 && at <= Date.now(), data.when); assert.equal(data.made, true);
+test('a page made without a time has the time it was made', t => {
+  t.mock.timers.enable({ apis: ['Date'], now: +new Date(2026, 0, 5, 3, 7) }); const { data } = check(J, [{ topic: 'A', claims: [{ text: 'x', flag: 'f' }] }], { title: 'T' }); assert.equal(data.when, '2026-01-05 03:07'); assert.equal(data.made, true);
   assert.equal(one({ text: 'x', flag: 'f' }).data.made, false); assert.match(said(one({ text: 'x', flag: 'f' }, { when: 'today' })), /must look like/);
 });
 test('the hours, minutes and years of a date have their limits', () => { for (const w of ['2026-01-05 23:59', '0001-01-01', '2026-12-31 00:00']) assert.ok(validWhen(w), w); for (const w of ['2026-01-05 09:60', '0000-01-01', ' 2026-01-05', '2026-01-05 ', '2026-13-01']) assert.ok(!validWhen(w), w) });

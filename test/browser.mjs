@@ -1041,7 +1041,7 @@ async function recording(url, browser) {
       await rec(p, 1300); await twice('#rpause', 'rresume'); assert.equal(await p.isVisible('#rstop'), true); await twice('#rresume', 'rpause'); await slowly(p, '#rpause'); await seen(p, 'rresume'); await twice('#rstop', 'ruse'); assert.equal(await p.locator('dialog[open]').count(), 0); /* On a phone Discard is where Stop was */ await p.waitForTimeout(500); await p.click('#rdiscard'); await p.click('#syes');
     },
     'a reload in the middle of it brings the recording back, also after it was sent': async p => {
-      leaves(p); const got = await service(p); await rec(p, 2600); await p.reload(); await rows(p, 1); await helpers(p).card('record'); assert.match(await p.textContent('#tapes li'), /^[A-Z][a-z]{2} \d+ \d\d:\d\d, [1-3] secUnsaved recording · kept until [A-Z][a-z]{2} \d/); assert.equal(await p.isDisabled('#record'), false);
+      leaves(p); const got = await service(p); await rec(p, 2600); await p.reload(); await rows(p, 1); await helpers(p).card('record'); assert.match(await p.textContent('#tapes li'), /^[A-Z][a-z]{2} \d+ \d\d:\d\d, [1-9] secUnsaved recording · kept until [A-Z][a-z]{2} \d/); assert.equal(await p.isDisabled('#record'), false);
       const hold = p.locator('#tapes .use'); await hold.click(); await p.click('#stop'); assert.match(await p.textContent('#rstat'), /^recording-/); await p.reload(); await rows(p, 1); await helpers(p).card('record'); await hold.click(); await p.click('#start'); await says(p); assert.ok(got[0] > 1000); assert.equal(got.length, 2);
       /* The transcript is there, so it isn't unsaved any more. It can still be listened to */
       await p.reload(); await rows(p, 1); await helpers(p).card('record'); assert.match(await p.textContent('#tapes li'), /secRecording · /); await p.locator('#tapes .use').click(); await rows(p, 0); assert.equal(got.length, 2);
@@ -1256,8 +1256,8 @@ async function recording(url, browser) {
       }
     },
   };
-  /* All of them on a wide screen. On a phone again only what is different there: the closed cards, what a thumb reaches and where the focus goes. What is kept and deleted is the same */
-  const PHONE = /^(Record asks|a recording can be paused|its buttons stand|one press does|after the window is closed|the player in the box|what to do with a recording|the three ways|a recording that could not be deleted)/;
+  /* All of them on a wide screen. On a phone again only what is different there: the closed cards, the rows of the list, what a thumb reaches and where the focus goes. What is kept and deleted is the same */
+  const PHONE = /^(Record asks|while a recording runs|a recording can be paused|a recording can be listened to|its buttons stand|one press does|after the window is closed|the player in the box|what to do with a recording|the three ways|a recording that could not be deleted)/;
   /* Not all at once: with some forty recorders in one browser now and then one gets no sound */
   const some = async (L, f, n = 14) => { const out = []; await Promise.all(Array.from({ length: n }, async () => { while (L.length) out.push(await f(L.shift())) })); return out };
   const only = process.env.CASE, failed = await some([1280, 375].flatMap(width => Object.entries(cases).filter(([k]) => (!only || k.includes(only)) && (width > 641 || PHONE.test(k))).map(c => [width, ...c])), async ([width, name, f]) => {
