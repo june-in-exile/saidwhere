@@ -11,6 +11,9 @@ const pass = (from, to, paths) => paths.map(p => ({ source: `${from}/${p}`, dest
 const free = process.env.FREE_SERVICE_URL?.trim() ? pass('/free/v1', address('FREE_SERVICE_URL', '/free/v1'), ['status', 'code', 'meetings', 'meeting', 'meeting/transcript', 'meeting/parts/:n(\\d+)']) : [];
 const uncached = ['/v1/:path*', '/gpu/v1/:path*', ...free.length ? ['/free/v1/:path*'] : []].map(source => ({ source, headers: [{ key: 'x-vercel-enable-rewrite-caching', value: '0' }] }));
 
+/* The page can ask for the microphone, so no other site may show it inside its own and have it pressed there */
+const guarded = { source: '/(.*)', headers: [{ key: 'Content-Security-Policy', value: "frame-ancestors 'none'" }, { key: 'Permissions-Policy', value: 'microphone=(self), camera=(), geolocation=()' }, { key: 'X-Content-Type-Options', value: 'nosniff' }] };
+
 export const config = {
   framework: null,
   installCommand: '',
@@ -18,7 +21,7 @@ export const config = {
   buildCommand: 'npm test && npm run build && npm run site',
   outputDirectory: 'dist',
   cleanUrls: true,
-  headers: uncached,
+  headers: [guarded, ...uncached],
   rewrites: [
     ...pass('/v1', address('AI_GATEWAY_URL'), ['models', 'chat/completions', 'audio/transcriptions']),
     ...pass('/gpu/v1', address('GPUSTACK_URL'), ['models', 'audio/transcriptions']),

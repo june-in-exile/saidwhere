@@ -1,6 +1,6 @@
 /* The product name, the logo and the default colors. Change them here, then run `npm run build`.
    The logo is src/logo.svg: when that file exists, the build puts it beside the name and uses it as the tab icon. */
-export const NAME = 'Saidwhere';
+export const NAME = 'SaidWhere';
 /* Who made it: beside the name, here and on every page that is saved or made with the skill. A line leads to the author the way one leads from a point to its source.
    In a narrower window it is one small line, without the drawing. Where that stands is up to the page */
 const AUTHOR = 'june-in-exile';
@@ -79,7 +79,8 @@ export function brand(template) {
   h = swap(h, "ember:'Ember'", "ember:'Dark orange'");
   /* A bug in the template: .cl reuses --p, the color of flagged points, for its padding. Inside a point the color is then lost, and with it the dot and the color of the doubt */
   h = all(h, '.cl{--p:', '.cl{--pad:', 2);
-  h = all(h, 'calc(var(--p) + min(', 'calc(var(--pad) + min(', 5);
+  h = all(h, '.und{--p:', '.und{--pad:', 2);
+  h = all(h, 'calc(var(--p) + min(', 'calc(var(--pad) + min(', 8);
   /* The border of an empty tick box is a fixed beige in the template; here it is a neutral gray that also reaches 3:1 */
   return swap(h, '</style></head>', '.ck:not([aria-checked=true]){border-color:color-mix(in srgb,var(--mut) 85%,var(--card))}\n</style></head>');
 }

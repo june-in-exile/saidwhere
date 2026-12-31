@@ -27,6 +27,10 @@ test('without an address, or with one that is not https, the build stops and say
   await assert.rejects(load('https://gateway.example', 'https://gpu.example/v1'), /AI_GATEWAY_URL is set, but/);
 });
 
+test('no other site can show the page inside its own, and only the page itself may ask for the microphone', async () => {
+  const { headers } = await load('https://gateway.example/v1', 'https://gpu.example/v1'), all = Object.fromEntries(headers.find(h => h.source === '/(.*)').headers.map(h => [h.key, h.value]));
+  assert.deepEqual(all, { 'Content-Security-Policy': "frame-ancestors 'none'", 'Permissions-Policy': 'microphone=(self), camera=(), geolocation=()', 'X-Content-Type-Options': 'nosniff' });
+});
 test('the free service is passed on only when there is one, and its answers are never kept', async () => {
   const two = ['https://gateway.example/v1', 'https://gpu.example/v1'], none = await load(...two), on = await load(...two, 'https://free.example/a-b_1/free/v1/');
   assert.ok(![...none.rewrites, ...none.headers].some(r => r.source.startsWith('/free')));

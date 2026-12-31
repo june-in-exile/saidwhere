@@ -8,6 +8,9 @@ npm test
 ```
 
 - `src/core.js` reads the transcript and the answer and does the checking, `src/app.*` is everything around the viewer.
+- `src/cards.js` has what the closed cards of the input screen say on a phone.
+- `src/recorder.js` records the microphone and the computer's sound, `src/tape-store.js` keeps the recordings in IndexedDB, and `src/record-page.js` is what the page shows of them.
+- `src/podcast.js` reads links, feeds and the transcripts of podcasts, and `src/podcast-page.js` is the window that imports an episode.
 - `src/tips.js` draws the tooltips, the same ones in both.
 - `src/viewer.js` holds the changes the build makes to the viewer.
 - `src/brand.js` holds the name and the default colors, `src/logo.svg` the logo.

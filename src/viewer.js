@@ -32,19 +32,24 @@ header:has(:is(#gl,#dm,#kl):not([hidden])){z-index:19}:is(#gl,#kl){max-height:ca
 /* Tooltips come from tips.js. Only the short message after an export is still drawn here */
 [data-tip]:not(.said)::after{display:none!important}.said::after{font-size:13px;color:var(--bg)}
 #dm small{min-height:44px}
+/* The bar over selected words */
+#qp{position:fixed;z-index:18;display:flex;align-items:center;box-sizing:border-box;max-width:calc(100vw - 16px);padding:4px;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:0 8px 24px #0003;font-size:15px}#qp[hidden]{display:none}
+#qp button{flex:none;min-height:34px;padding:0 13px;border:0;border-radius:8px;background:none;font-size:15px}#qp button:hover:enabled{background:var(--soft)}#qp button:disabled{opacity:.45;cursor:default}#qp i{flex:none;width:1px;height:18px;margin:0 3px;background:var(--line)}
+#qp textarea{width:300px;min-width:0;flex:1;max-height:140px;box-sizing:border-box;padding:6px 10px;border:0;outline:none;background:none;color:var(--ink);font:inherit;font-size:16px;line-height:1.4;resize:none;field-sizing:content}#qp:has(textarea:focus){border-color:var(--gfill)}#qp span{padding:6px 10px;max-width:320px;line-height:1.4}#qp .bad{color:var(--p)}
+::highlight(taken){background-color:var(--mk)}
 #tp{position:relative;flex:none;z-index:20}#tp[hidden]{display:none}#trk{padding:5px 10px;white-space:nowrap}#trm{position:absolute;bottom:calc(100% + 12px);right:0;width:300px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:5px;box-shadow:0 8px 24px #343a3e26;display:grid}#trm[hidden]{display:none}#trm p{margin:2px 6px 6px;font-size:13px;line-height:1.4;color:var(--mut)}#trm .tr{display:flex;align-items:center;gap:6px}#trm button{flex:1;min-width:0;border:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#trm label{display:flex;align-items:center;gap:3px;color:var(--mut);font-size:13px}#trm input{width:64px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);font:inherit;font-size:13px}#trm .tr>span{width:79px;font-size:13px;color:var(--mut);text-align:right;padding-right:6px}#trm button:hover{background:var(--soft)}#trm button[aria-pressed=false]{color:var(--mut);text-decoration:line-through}
 #pb.bare{left:auto;right:20px;transform:none;width:auto;padding:0;gap:8px;border:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}#pb.bare :is(#fl,#rb){background:color-mix(in srgb,var(--card) var(--pa,30%),transparent);-webkit-backdrop-filter:blur(var(--pf,3px));backdrop-filter:blur(var(--pf,3px));box-shadow:0 4px 14px color-mix(in srgb,#343a3e33 var(--pa,30%),transparent)}#pb.bare>:not(#fl,#rb){display:none}#pb.bare.nr #fl{display:none}#rb{min-height:40px;align-items:center;gap:8px;padding:0 14px 0 10px;white-space:nowrap}#rb:not([hidden]){display:flex}#pb:not(.bare) #rb,#rb[hidden]{display:none}#rb svg{width:19px;height:19px}#pb:not(.bare) #fl span{display:none}#pb.bare #fl{width:auto;display:flex;align-items:center;gap:8px;padding:0 14px 0 10px;white-space:nowrap}
 `;
 
 /* Runs inside the viewer's own script, right after say() */
 const TIPS = tips.toString(), CODE = String.raw`
-/* Added by Saidwhere, see src/viewer.js.
+/* Added by SaidWhere, see src/viewer.js.
    c.alt: [sentence, quote] for each quote that is in another sentence than the AI said */
 const used=(c,k)=>c.c.findIndex(([i,q])=>i===c.alt[k][0]&&q===c.alt[k][1]);
 const why=c=>V[c.id]?.u?'Unticked: the text changed':ed&&done(c)?'Changing the text clears the tick':'';
 const under=(c,on)=>on&&why(c)?'<p class="why" role="status">'+why(c)+'</p>':'';
 const notes=(n,c)=>{const b=n.querySelector('.why');if(b&&b.textContent!==why(c))b.textContent=why(c)};
-const offers=c=>(c.alt||[]).map(([i],k)=>'<button class="alt" data-use="'+k+'">'+(used(c,k)<0?'Use '+(D.timed?tl(by[i]):'Sentence '+i)+' Instead':'Undo')+'</button>').join('');
+const offers=c=>(c.alt||[]).map(([i],k)=>'<button class="alt" data-use="'+k+'">'+(used(c,k)<0?'Use '+(D.timed?tl(by[i]):'Sentence '+E(i))+' Instead':'Undo')+'</button>').join('');
 /* Takes the offered sentence as a source, and a second time gives it back */
 function use(c,k){if(!c?.alt?.[k])return;const at=used(c,k);if(at<0)c.c.push([...c.alt[k]]);else c.c.splice(at,1);keep();const n=used(c,k);pick(c,Math.max(0,n),n>=0);undo(at<0?'Added the source':'Removed the source')}
 /* An opened point is not left under the player. When it is too tall for that, its first line stays in sight below the heading, which doesn't scroll away */
@@ -52,6 +57,42 @@ function above(c){const e=c&&$('c'+c.id),l=$('list'),p=$('pb').getBoundingClient
 /* An edit clears the tick, because the tick was for the old text. Typing the old text again, or Esc, brings it back */
 function retext(value){const v=value.trim(),[x0,v0]=JSON.parse(e0),same=(sel.me?v:v||sel.x)===(v0?.fix??x0).trim(),u=v0==='ok'||v0?.k||v0?.u?{u:1}:{},put=o=>{if(Object.keys(o).length)V[sel.id]=o;else delete V[sel.id]};
   if(sel.me)sel.x=value;if(same){if(v0)V[sel.id]=v0;else delete V[sel.id]}else put(!sel.me&&v&&v!==sel.x?{fix:v,k:0,...u}:u);if(sel.me)store()}
+/* Words selected in the transcript get a small bar: Summarize asks the AI, which also chooses the sources, and Write My Own takes the reader's text, with every selected sentence as a source. A page on its own has no AI, so there is only the second.
+   at: null, or {q: the [sentence, words] selected, r: their range, m: 'pick', 'need', 'write', 'busy' or 'bad'} */
+const QP=document.createElement('div');QP.id='qp';QP.hidden=true;QP.setAttribute('role','group');QP.setAttribute('aria-label','Selected Text');document.body.append(QP);
+let taken=null,pressed=false,wait4=0;
+const held=on=>{if(window.Highlight&&CSS.highlights){if(on)CSS.highlights.set('taken',new Highlight(on));else CSS.highlights.delete('taken')}};
+/* Above the first selected line. When that is out of sight, below the last one, or at the top of the transcript */
+function hover(){if(!taken||!taken.r.startContainer.isConnected)return;const r=taken.r.getBoundingClientRect(),b=$('tx').getBoundingClientRect(),p=$('s'+taken.q[0][0])?.querySelector('p').getBoundingClientRect(),w=QP.offsetWidth,h=QP.offsetHeight,end=Math.min(b.bottom,$('pb').getBoundingClientRect().top||b.bottom);
+  if(!r.height)return;let y=r.top-h-6;if(y<b.top+4)y=r.bottom+6+h<end?Math.max(b.top+4,r.bottom+6):b.top+4;QP.style.top=Math.min(y,end-h-6)+'px';QP.style.left=Math.max(8,Math.min(innerWidth-w-8,Math.max(r.left,p?.left??0)))+'px'}
+function bar(m,text=''){taken.m=m;const own='<button data-qp="write">Write My Own</button>',ai=window.saidwhere.condense,to=ai&&window.saidwhere.mind?.();
+  QP.innerHTML=m==='pick'?(ai?'<button data-qp="ai" title="'+E(to?'The selected text goes to '+to:'Needs an AI service')+'">Summarize</button><i></i>':'')+own
+    :m==='write'?'<textarea rows="1" aria-label="Your Point" placeholder="Write the point"></textarea><button data-qp="add" disabled>Add</button>'
+    :m==='need'?'<span role="status">Summarize needs an AI service.</span><i></i><button data-qp="set">Set Up</button>'+own
+    :m==='busy'?'<span role="status">Summarizing…</span><i></i><button data-qp="stop">Cancel</button>'
+    :'<span class="bad" role="alert">'+E(text)+'</span><i></i><button data-qp="ai">Try Again</button>';
+  QP.hidden=false;held(m==='pick'?null:taken.r);hover();if(m==='write')QP.firstChild.focus({preventScroll:true})}
+const unbar=()=>{taken=null;QP.hidden=true;held(null)};
+/* The bar waits until the selection is finished. Text that is being written, or a summary under way, is not given up for another selection */
+/* Without a service the bar says so first, and only Set Up opens the settings */
+function offerBar(){clearTimeout(wait4);wait4=setTimeout(()=>{if(pressed||taken&&taken.m!=='pick')return;const g=getSelection(),R=g.rangeCount&&!g.isCollapsed&&g.getRangeAt(0),q=R&&!link&&!dg&&$('seg').contains(R.startContainer)?picked():[];if(!q.length){if(taken)unbar();return}if(taken&&JSON.stringify(taken.q)===JSON.stringify(q)){hover();return}taken={q,r:R.cloneRange()};bar('pick')},120)}
+/* A new point goes under the heading of the summary whose sources are nearest to it */
+function nearest(q){const i=D.top.findIndex(t=>t.id==='hs'),l=i<0?D.top.filter(t=>t.id!=='hc'&&t.id!=='ha'):D.top.slice(i,i+1+kids(i)),a=q[0][0],z=q.at(-1)[0];let best=l[0]||D.top.at(-1),d=Infinity;
+  for(const t of l)for(const c of t.claims)for(const[s]of c.c){const n=s<a?a-s:s>z?s-z:0;if(n<d){d=n;best=t}}
+  if(!best){best={id:uid(),topic:LB.s,h:1,claims:[]};D.top.push(best)}return best}
+function jot(o){unbar();if(ed)finish('blur');if(ren)named(true);getSelection().removeAllRanges();const t=nearest(o.c),c=Object.assign(fresh(t),o),y=$('tx').scrollTop;/* Like the point before it, but not a toggle: nothing is to go under it yet */if(c.n===3)delete c.n;t.claims.push(c);if(!c.f)flag=false;keep();mine=false;pick(c);$('tx').scrollTop=y;mine=true;tab(0);show();draw();undo('Added under “'+short(t.topic)+'”')}
+async function sumUp(){const me=taken;if(!me)return;bar('busy');try{const o=await window.saidwhere.condense(me.q,()=>{if(taken===me)sumUp()});if(taken!==me)return;if(o)jot(o);else bar('pick')}catch(e){if(taken===me)bar('bad',e.message)}}
+const written=()=>{const v=QP.querySelector('textarea')?.value.trim();if(v)jot({x:v,c:taken.q})};
+document.addEventListener('selectionchange',offerBar);
+document.addEventListener('pointerdown',e=>{if(QP.contains(e.target))return;pressed=true;if(taken&&(['bad','need'].includes(taken.m)||taken.m==='write'&&!QP.querySelector('textarea').value.trim()))unbar()},true);
+for(const k of['pointerup','pointercancel'])addEventListener(k,()=>{pressed=false;offerBar()},true);
+$('tx').addEventListener('scroll',()=>hover(),{passive:true});addEventListener('resize',()=>hover());
+/* A press on a button leaves the words selected */
+QP.onmousedown=e=>{if(!e.target.closest('textarea'))e.preventDefault()};
+QP.onclick=e=>{const k=e.target.closest('[data-qp]')?.dataset.qp;if(k==='ai'&&!window.saidwhere.mind())bar('need');else if(k==='ai'||k==='set')sumUp();else if(k==='write')bar('write');else if(k==='add')written();else if(k==='stop'){window.saidwhere.uncondense();unbar();getSelection().removeAllRanges()}};
+QP.oninput=()=>{QP.querySelector('[data-qp=add]').disabled=!QP.querySelector('textarea').value.trim();hover()};
+QP.onkeydown=e=>{e.stopPropagation();if(e.isComposing||e.keyCode===229)return;if(e.key==='Escape'){e.preventDefault();if(taken?.m==='busy')window.saidwhere.uncondense();unbar();getSelection().removeAllRanges()}else if(e.key==='Enter'&&!e.shiftKey&&e.target.matches('textarea')){e.preventDefault();if(!e.repeat)written()}};
+document.addEventListener('keydown',e=>{if(e.key!=='Escape'||!taken||QP.contains(e.target))return;e.preventDefault();e.stopPropagation();if(taken.m==='busy')window.saidwhere.uncondense();unbar();getSelection().removeAllRanges()},true);
 /* What only makes sense around the viewer, such as the AI services, goes from a saved file */
 if(!('inApp' in document.documentElement.dataset))for(const x of document.querySelectorAll('.web'))x.remove();
 (${TIPS})(document);
@@ -63,6 +104,10 @@ window.saidwhere={
     for(const k in V)if(k[0]==='@'&&k!=='@title')v[k]=V[k];
     for(const t of top){for(const c of t.claims){c.x=say(c);if(done(c))v[c.id]='ok';delete c.f0;delete c.alt0}if(t.o?.c&&V[t.o.c.id])v[t.o.c.id]=V[t.o.c.id]}
     return JSON.parse(JSON.stringify({title:val('t'),top,ticks:v}))},looked:null,save:null,full:null,changed:null,again(){store();save()},
+  /* The title was changed outside. Without one it is what the page was made with */
+  title(v){put('t',v||D.title);meta()},
+  /* Undo and redo, for keys pressed in the bar outside */
+  unkey:e=>unkey(e),
   /* Opens or closes the menu of 'down' or 'gb', and closes the other one; null closes both */
   menu(k,key){if(k!=='down'&&!$('dm').hidden)$('down').onclick({detail:1});if(k!=='gb'){settings(false);$('kl').hidden=true}if(k)$(k).onclick({detail:key?0:1})}};
 `;
@@ -72,6 +117,20 @@ const REC = "addEventListener('DOMContentLoaded',()=>{const R=[...document.query
 /* Several tracks of one meeting (a microphone and the computer's sound, or one per person) play as one recording. The longest is the player itself, which the rest follow: play, pause, seek and speed. Each can be muted.
    off: how many seconds after the player a track starts, negative if it started before. A track is quiet before its start and after its end */
 const TRACKS = "const TRK=[];async function tracks(L,p){const len=f=>new Promise(r=>{const a=new Audio(),u=f.url||URL.createObjectURL(f);a.preload='metadata';a.onloadedmetadata=a.onerror=()=>{const d=a.duration;a.removeAttribute('src');a.load();URL.revokeObjectURL(u);r(isFinite(d)?d:0)};a.src=u});const d=L.length>1?await Promise.all(L.map(len)):[0],o=L.map((f,i)=>[f,d[i]]).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);for(const a of TRK.splice(0)){URL.revokeObjectURL(a.src);a.remove()}if(p.src)URL.revokeObjectURL(p.src);p.muted=false;p.src=o[0].url||URL.createObjectURL(o[0]);p.dataset.name=o[0].name;for(const f of o.slice(1)){const a=document.createElement('audio');a.preload='auto';a.src=f.url||URL.createObjectURL(f);a.dataset.name=f.name;a.off=+f.off||0;a.defaultPlaybackRate=a.playbackRate=p.playbackRate;(TRK.at(-1)||p).after(a);TRK.push(a)}window.saidwhere.recs=o;window.saidwhere.offs=()=>[0,...TRK.map(a=>a.off)];listed();return o[0]}\nconst align=(hard)=>{const p=$('player');for(const a of TRK){const t=p.currentTime-a.off,on=t>=0&&(!isFinite(a.duration)||t<a.duration);a.playbackRate=p.playbackRate;if(!on){if(!a.paused)a.pause();if(hard)a.currentTime=Math.max(0,Math.min(t,a.duration||0));continue}if(hard||a.paused||Math.abs(a.currentTime-t)>.3)a.currentTime=t;if(!p.paused&&a.paused)a.play().catch(()=>{})}};\n{const p=$('player');p.addEventListener('play',()=>align(true));p.addEventListener('seeked',()=>align(true));p.addEventListener('pause',()=>TRK.forEach(a=>a.pause()));p.addEventListener('ratechange',()=>TRK.forEach(a=>a.playbackRate=p.playbackRate));p.addEventListener('timeupdate',()=>{if(!p.paused)align(false)})}\nfunction listed(){const b=$('trk'),m=$('trm'),A=[$('player'),...TRK];$('tp').hidden=b.hidden=!TRK.length;m.hidden=true;b.setAttribute('aria-expanded','false');b.textContent=A.length+' tracks';m.innerHTML='<p>Click a track to mute it. Seconds: when it starts after the first one</p>'+A.map((a,i)=>{const n=E(a.dataset.name||'Track '+(i+1));return `<div class=\"tr\"><button data-i=\"${i}\" aria-pressed=\"${!a.muted}\" title=\"Click to mute or unmute\">${n}</button>`+(i?`<label><input type=\"number\" step=\"0.1\" data-i=\"${i}\" value=\"${a.off}\" aria-label=\"Start of ${n}, in seconds after the first track\">s</label>`:'<span>leads</span>')+'</div>'}).join('')}\n$('trk').onclick=()=>{const m=$('trm'),o=m.hidden;m.hidden=!o;$('trk').setAttribute('aria-expanded',o)};$('trm').onclick=e=>{const x=e.target.closest('button');if(!x)return;const a=[$('player'),...TRK][+x.dataset.i];a.muted=!a.muted;x.setAttribute('aria-pressed',!a.muted)};$('trm').oninput=e=>{const x=e.target.closest('input');if(!x)return;const v=parseFloat(x.value);TRK[+x.dataset.i-1].off=isFinite(v)?v:0;align(true)};document.addEventListener('pointerdown',e=>{if(!e.target.closest('#tp')){$('trm').hidden=true;$('trk').setAttribute('aria-expanded','false')}});\n";
+
+/* What the reader changed is read back from the browser's storage. When the page was opened from disk, any other HTML file on the computer can have written there, and the viewer puts ids into its HTML. So it only comes back in the form that the viewer writes, with sources that are in this transcript (has). Otherwise null, and the summary is shown as the AI gave it. Runs inside the viewer */
+export function sound(o, has) {
+  const obj = x => x !== null && typeof x === 'object' && !Array.isArray(x), str = x => typeof x === 'string', opt = (x, f) => x === undefined || x === null || f(x), id = x => str(x) && /^[A-Za-z0-9_-]+$/.test(x), level = x => Number.isSafeInteger(x) && x >= 0;
+  const cites = l => Array.isArray(l) && l.every(q => Array.isArray(q) && q.length === 2 && Number.isSafeInteger(q[0]) && has(q[0]) && str(q[1]));
+  const point = c => obj(c) && id(c.id) && str(c.x) && cites(c.c) && opt(c.alt, cites) && (c.alt0 === 0 || opt(c.alt0, cites)) && opt(c.f, str) && opt(c.f0, str) && opt(c.l, level) && opt(c.n, level) && opt(c.st, s => str(s) && /^[bius]{1,4}$/.test(s));
+  const heading = t => obj(t) && id(t.id) && str(t.topic) && Array.isArray(t.claims) && t.claims.every(point) && opt(t.o, o => obj(o) && point(o.c) && obj(o.was) && Object.values(o.was).every(level));
+  return obj(o) && Array.isArray(o.top) && o.top.every(heading) ? o : null;
+}
+/* The same for the ticks, the reworded points and the details. What has another form is left out */
+export function ticks(V) {
+  const obj = x => x !== null && typeof x === 'object' && !Array.isArray(x);
+  return obj(V) ? Object.fromEntries(Object.entries(V).filter(([, v]) => ['string', 'number'].includes(typeof v) || obj(v) && ['undefined', 'string'].includes(typeof v.fix))) : null;
+}
 
 /* logo: an SVG, icon: a <link> for the tab, both '' when there is no logo */
 export function viewer(template, { logo = '', icon = '' } = {}) {
@@ -102,9 +161,9 @@ export function viewer(template, { logo = '', icon = '' } = {}) {
   sub("$('nr').onclick=()=>{$('ask').close();hush2(true);point(true)};", "$('nr').onclick=()=>{$('ask').close();point(true)};");
   /* The page around the viewer says where the ticks and edits are kept (bin). */
   /* A saved file starts with the summary as it was then (now), until the reader changes something in it. Without storage it still has that */
-  sub("const KEY=D.key,", "const bin=()=>window.frameElement?.bin?.()||localStorage,got=k=>{try{return JSON.parse(bin().getItem(k))}catch(e){return null}},KEY=D.key,");
-  sub('const o=JSON.parse(localStorage.getItem(DOC));', 'const o=got(DOC)||D.now?.[0];');
-  sub('let V={};try{V=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}', 'let V=got(KEY)||D.now?.[1]||{};');
+  sub("const KEY=D.key,", `const bin=()=>window.frameElement?.bin?.()||localStorage,got=k=>{try{return JSON.parse(bin().getItem(k))}catch(e){return null}},sound=${sound},ticks=${ticks},KEY=D.key,`);
+  sub('const o=JSON.parse(localStorage.getItem(DOC));', 'const o=sound(got(DOC),i=>Object.hasOwn(by,i))||D.now?.[0];');
+  sub('let V={};try{V=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}', 'let V=ticks(got(KEY))||D.now?.[1]||{};');
 
   /* When the browser has no more room, the page around the viewer says so. It also notes when something was changed, not merely written once more */
   sub("const store=()=>{try{localStorage.setItem(DOC,JSON.stringify({top:D.top,v:3}))}catch(e){}}", "let sd=JSON.stringify(D.top);const store=()=>{const t=JSON.stringify(D.top);try{bin().setItem(DOC,JSON.stringify({top:D.top,v:3}));if(t!==sd){sd=t;window.saidwhere.changed?.()}}catch(e){window.saidwhere.full?.()}}");
@@ -131,21 +190,25 @@ export function viewer(template, { logo = '', icon = '' } = {}) {
   sub('if(c.me)c.x=t.topic;else', 'if(c.me){c.x=t.topic;delete V[c.id]}else');
 
   /* Export */
-  sub('print window">PDF</button>', 'print window">PDF</button><button data-f="html" class="web" title="A page like this one, in a single file">HTML Page</button>');
+  sub('print window">PDF</button>', 'print window">PDF</button><button data-f="html" class="web">HTML Page</button>');
+  /* Times that may be off are said to be so, here and in a page that was exported */
+  sub('<div id="pe"></div></div>', '<div id="pe"></div><p id="drift" role="note" hidden></p></div>');
+  sub('#pe{display:flex;', '#drift{margin-top:8px;font-size:14px;line-height:19px;color:var(--mut)}#pe{display:flex;');
+  sub("$('gb').onclick=", "if(D.timing){$('drift').textContent=D.timing==='earlier'?'This transcript was made from an earlier download of the episode. If its ads have changed since, the times may be off.':'This is the show’s own transcript. If ads were added to the audio, the times may be off.';$('drift').hidden=false}$('gb').onclick=");
   sub("$('gb').onclick=", "if($('sv'))$('sv').onclick=()=>{settings(false);window.saidwhere.services?.()};$('gb').onclick=");
   sub("(only,f)=>f==='copy'?copy(only):", "(only,f)=>f==='html'?window.saidwhere.save?.(only):f==='copy'?copy(only):");
   const note = part(h, /none=xo==='ok'&&!k;\$\('dn'\)\.textContent=none\?.*?;for\(/, 'the note in the export menu');
-  sub(note, "z=C.filter(c=>c.f&&!done(c)&&say(c).trim()).length,none=xo==='ok'&&!k;$('dn').textContent=none?'Nothing is checked yet. Choose All to export every point.':xo==='ok'?`${k} checked of ${n} points`:`All ${n} points${z?`, ${z} still flagged`:''}`;for(");
+  sub(note, "z=C.filter(c=>c.f&&!done(c)&&say(c).trim()).length,none=xo==='ok'&&!k;$('dn').textContent=none?'Nothing is checked yet. Choose All to export every point.':xo==='ok'?`${k} checked of ${n} points`:`All ${n} points${z?`, ${z} still flagged`:''}${window.saidwhere.notice?.()||''}`;for(");
 
   /* Without a recording the player has nothing to play, so only the buttons to load one and to read the transcript aloud are left, in the corner. Reading aloud brings the whole bar back.
      Without times there can be no recording, so there is only the button to read aloud */
   sub('id="fl" data-tip="Load Recording">', 'id="fl">'); sub('<input type="file" id="aud"', '<span aria-hidden="true">Load Recording</span><input type="file" multiple id="aud"'); sub('<input type="file" id="aud2"', '<input type="file" multiple id="aud2"');
   /* The tracks button stands before the speed, and only shows when there are several */
-  sub("e.target.closest?.('#fx,#find,#tn,#hd input')", "e.target.closest?.('#fx,#find,#tn,#hd input,#trm input')");
+  sub("e.target.closest?.('#fx,#find,#tn,#hd input')", "e.target.closest?.('#fx,#find,#tn,#hd input,#trm input,#qp')");
   sub('<div id="sp">', '<div id="tp" hidden><button id="trk" hidden aria-expanded="false" aria-controls="trm"></button><div id="trm" hidden></div></div><div id="sp">');
   sub("const B=$('pb');if(rk||", "const B=$('pb');B.classList.toggle('bare',!rk&&!$('player').src);if(rk||");
   /* The recording that plays is the one an exported page takes along */
-  sub("e=>{const f=e.target.files[0];if(!f)return;const p=$('player');if(p.src)URL.revokeObjectURL(p.src);p.src=URL.createObjectURL(f);", "async e=>{const L=[...e.target.files];if(!L.length)return;const p=$('player'),f=await tracks(L,p);$('pb').classList.remove('bare');const hb=document.querySelector('#dm [data-f=html]');if(hb)hb.dataset.n='With Recording';");
+  sub("e=>{const f=e.target.files[0];if(!f)return;const p=$('player');if(p.src)URL.revokeObjectURL(p.src);p.src=URL.createObjectURL(f);", "async e=>{const L=[...e.target.files];if(!L.length)return;const p=$('player'),f=await tracks(L,p);$('pb').classList.remove('bare');");
   /* A page exported with its recording has it at the end, in base64. It plays as if it had been loaded by hand */
   sub('\npick(null);\n}</script>', "\n$('pb').classList.toggle('bare',!$('player').src);pick(null);\n" + TRACKS + REC + "}</script>");
   /* The timeline counts minutes, and says so */

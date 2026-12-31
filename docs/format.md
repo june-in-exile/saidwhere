@@ -119,7 +119,7 @@ Everything else opens with all its points. The points below are flagged, in the 
 | `text` is missing or blank | the point is flagged and shown as "(no text)", and exports leave it out |
 | the same `id`, or the same `text` without an `id`, as another point | both are shown, and the second is flagged and gets an id of its own, ending in `-2` |
 
-A tick takes the blue dot away. Exports don't carry it. When more than half of the quotes are nowhere in the transcript, the page also says that the answer was probably made from a different transcript.
+A tick takes the blue dot away. Of the exports, only **HTML Page** carries it. When more than half of the quotes are nowhere in the transcript, the page also says that the answer was probably made from a different transcript.
 
 A sentence number in quotation marks, `["12", "…"]`, is read as the number 12.
 

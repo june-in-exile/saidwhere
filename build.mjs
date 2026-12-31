@@ -20,7 +20,7 @@ const ICON = LOGO ? `<link rel="icon" href="data:image/svg+xml,${encodeURICompon
 export const adapted = () => viewer(read('template/template.html'), { logo: LOGO, icon: ICON });
 
 /* The same viewer as the skill's page template. Its build.py fills in the title and the data */
-export const forSkill = () => adapted().replace('<!DOCTYPE html>\n', '<!DOCTYPE html>\n<!-- Generated from the Saidwhere viewer. Changes made here are lost: make them in src/ or template/ and run "npm run build" -->\n');
+export const forSkill = () => adapted().replace('<!DOCTYPE html>\n', '<!DOCTYPE html>\n<!-- Generated from the SaidWhere viewer. Changes made here are lost: make them in src/ or template/ and run "npm run build" -->\n');
 
 export function build() {
   const template = adapted();
@@ -32,13 +32,15 @@ export function build() {
 
   const core = read('src/core.js').replace(/^export /gm, '');
   const tip = read('src/tips.js').replace(/^export /gm, '');
+  const cards = read('src/cards.js').replace(/^export /gm, '');
+  const rec = ['recorder', 'tape-store', 'podcast'].map(f => read(`src/${f}.js`).replace(/^import .*\n/gm, '').replace(/^export /gm, '')).join('\n');
   const free = read('src/free.js').replace(/^import .*\n/gm, '').replace(/^export /gm, '');
   /* The free option's part of the page comes last: it uses what app.js sets up */
-  const app = read('src/app.js').replace(/^import .*\n/gm, '') + '\n' + read('src/free-page.js');
-  if (/^\s*(?:import|export)\b/m.test(tip + core + free + app)) throw new Error('An import or export is left in the inlined script');
-  /* The two prompt files are the only source of the prompts. Their introduction, above the line, is for whoever reads the files */
-  const prompts = Object.fromEntries(['new-summary', 'add-sources'].map(k => [k, promptBody(read(`prompts/${k}.md`))]));
-  const script = `"use strict";(()=>{\nconst TEMPLATE=${inScript(JSON.stringify(template))},LOOKS=${JSON.stringify([light, dark].map(o => Object.keys(o)))},COLORS=${JSON.stringify({ ...light, ...dark })},BASE=${JSON.stringify([LIGHT, DARK].map((o, k) => Object.entries(Object.values(LOOKS)[k]).find(e => e[1] === o)[0]))},PROMPTS=${inScript(JSON.stringify(prompts))};\n${tip}\n${core}\n${free}\n${app}\n})();`;
+  const app = read('src/app.js').replace(/^import .*\n/gm, '') + '\n' + ['listen-page', 'record-page', 'podcast-page', 'free-page'].map(f => read(`src/${f}.js`)).join('\n');
+  if (/^\s*(?:import|export)\b/m.test(tip + core + cards + rec + free + app)) throw new Error('An import or export is left in the inlined script');
+  /* The prompt files are the only source of the prompts. Their introduction, above the line, is for whoever reads the files */
+  const prompts = Object.fromEntries(['new-summary', 'add-sources', 'summarize-selection'].map(k => [k, promptBody(read(`prompts/${k}.md`))]));
+  const script = `"use strict";(()=>{\nconst TEMPLATE=${inScript(JSON.stringify(template))},LOOKS=${JSON.stringify([light, dark].map(o => Object.keys(o)))},COLORS=${JSON.stringify({ ...light, ...dark })},BASE=${JSON.stringify([LIGHT, DARK].map((o, k) => Object.entries(Object.values(LOOKS)[k]).find(e => e[1] === o)[0]))},PROMPTS=${inScript(JSON.stringify(prompts))};\n${tip}\n${core}\n${cards}\n${rec}\n${free}\n${app}\n})();`;
   if (/<\/script|<!--/i.test(script)) throw new Error('The script would end early inside HTML');
 
   /* A second function of the same name silently takes the place of the first, everywhere */

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<!-- Nothing may be loaded. The only things ever sent are a recording, the prompt and a request for the list of models, to the services the reader chose, or to this site's free one when they chose that. The page shown inside this one may send nothing at all, see src/viewer.js -->
+<!-- Nothing may be loaded. The microphone, and the computer's sound where the browser gives it, are used only after Record, and what it records stays here. The only things ever sent are a recording, the prompt and a request for the list of models, to the services the reader chose, or to this site's free one when they chose that. Importing a podcast asks Apple, the show's feed and the servers of its audio and transcript, and sends them no cookies and nothing of the meeting. The page shown inside this one may send nothing at all, see src/viewer.js -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; media-src blob: 'self'; connect-src https: http:; base-uri 'none'; form-action 'none'">
 <title>{{NAME}}</title>
 {{ICON}}
@@ -8,21 +8,23 @@
 {{CSS}}
 </style></head><body>
 <!-- The icons, drawn with the line of the element that uses them -->
-<svg hidden fill="none" stroke="currentColor"><symbol id="i-wave" viewBox="0 0 24 24"><path d="M4 10v4M8 6.5v11M12 3.5v17M16 7.5v9M20 10v4"/></symbol><symbol id="i-ai" viewBox="0 0 24 24"><path d="M10 6l1.7 4.3L16 12l-4.3 1.7L10 18l-1.7-4.3L4 12l4.3-1.7z"/><path d="M18.5 3v4M16.5 5h4M18.5 17v4M16.5 19h4"/></symbol><symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13.5a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7l-1.5 1.5M14 10.5a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7l1.5-1.5"/></symbol><symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15.5" r="4.7"/><path d="M11.4 12.1L20 3.5M16.5 7l3 3M13.8 9.7l2.2 2.2"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></symbol><symbol id="i-hid" viewBox="0 0 24 24"><path d="M9.8 5.8A9 9 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.8 3.5M6.3 7.2A16.5 16.5 0 0 0 2.5 12S6 18.5 12 18.5a9 9 0 0 0 4.4-1.2M10 10a2.8 2.8 0 0 0 4 4M4 4l16 16"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="M6.5 9.5l5.5 5.5 5.5-5.5"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.8"/><path d="M12 11v5M12 7.8v.1"/></symbol><symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3.5h8l4 4v13H6zM9 12h6M9 15.5h6"/></symbol><symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 4.5h14a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-7L7.5 20.5v-4H5A1.5 1.5 0 0 1 3.5 15V6A1.5 1.5 0 0 1 5 4.5zM8 9h8M8 12.5h5"/></symbol><symbol id="i-old" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5M4 4v4.5h4.5M12 7.8V12l3 2"/></symbol><symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 2.8V6.5M16 2.8V6.5"/></symbol></svg>
-<!-- One bar for every screen: the logo, the name and the light/dark button never move -->
+<svg hidden fill="none" stroke="currentColor"><symbol id="i-open" viewBox="0 0 24 24"><path d="M4 18.5v-13h5.5l2 2.5H18v3M4 18.5l3-7.5h14.5l-3 7.5z"/></symbol><symbol id="i-use" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></symbol><symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 6.5v11M15 6.5v11" stroke-width="3"/></symbol><symbol id="i-less" viewBox="0 0 24 24"><path d="M5 6.5A9 9 0 1 1 3 12M5 2.5v4h4"/><text x="12" y="15.8" font-size="8.5" font-weight="700" text-anchor="middle" fill="currentColor" stroke="none">10</text></symbol><symbol id="i-more" viewBox="0 0 24 24"><path d="M19 6.5A9 9 0 1 0 21 12M19 2.5v4h-4"/><text x="12" y="15.8" font-size="8.5" font-weight="700" text-anchor="middle" fill="currentColor" stroke="none">10</text></symbol><symbol id="i-get" viewBox="0 0 24 24"><path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 19.5h14"/></symbol><symbol id="i-bin" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7M10.2 10.5v5.5M13.8 10.5v5.5"/></symbol><symbol id="i-wave" viewBox="0 0 24 24"><path d="M4 10v4M8 6.5v11M12 3.5v17M16 7.5v9M20 10v4"/></symbol><symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></symbol><symbol id="i-cam" viewBox="0 0 24 24"><rect x="3" y="6" width="12.5" height="12" rx="2.5"/><path d="M15.5 10.8L21 7.5v9l-5.5-3.3"/></symbol><symbol id="i-pod" viewBox="0 0 24 24"><circle cx="12" cy="10.5" r="2"/><path d="M8.2 14.3a5.4 5.4 0 1 1 7.6 0M6 17.2a9 9 0 1 1 12 0M12 14.5V21"/></symbol><symbol id="i-ai" viewBox="0 0 24 24"><path d="M10 6l1.7 4.3L16 12l-4.3 1.7L10 18l-1.7-4.3L4 12l4.3-1.7z"/><path d="M18.5 3v4M16.5 5h4M18.5 17v4M16.5 19h4"/></symbol><symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13.5a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7l-1.5 1.5M14 10.5a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7l1.5-1.5"/></symbol><symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15.5" r="4.7"/><path d="M11.4 12.1L20 3.5M16.5 7l3 3M13.8 9.7l2.2 2.2"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></symbol><symbol id="i-hid" viewBox="0 0 24 24"><path d="M9.8 5.8A9 9 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.8 3.5M6.3 7.2A16.5 16.5 0 0 0 2.5 12S6 18.5 12 18.5a9 9 0 0 0 4.4-1.2M10 10a2.8 2.8 0 0 0 4 4M4 4l16 16"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="M6.5 9.5l5.5 5.5 5.5-5.5"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.8"/><path d="M12 11v5M12 7.8v.1"/></symbol><symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3.5h8l4 4v13H6zM9 12h6M9 15.5h6"/></symbol><symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 4.5h14a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-7L7.5 20.5v-4H5A1.5 1.5 0 0 1 3.5 15V6A1.5 1.5 0 0 1 5 4.5zM8 9h8M8 12.5h5"/></symbol><symbol id="i-old" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5M4 4v4.5h4.5M12 7.8V12l3 2"/></symbol></svg>
+<!-- One bar for every screen: the logo, the name and the light/dark button never move. The logo and the name lead to the home page, wherever this page is served from -->
 <header id="bar">
-  <span id="logo" aria-hidden="true">{{LOGO}}</span><h1>{{NAME}}</h1>
+  <a id="home" href="./"><span id="logo" aria-hidden="true">{{LOGO}}</span><h1>{{NAME}}</h1></a>
   {{CREDIT}}
   <p id="sum" class="res" role="status"></p>
   <!-- Back and Export show only once a summary is open, so they sit left of the buttons that are always there, which then never move -->
   <button id="back" class="res ic" aria-label="Back" data-tip="Back. Everything you entered is still there"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4.5M11 5.5L4.5 12l6.5 6.5"/></svg></button>
   <button id="out" class="res ic" aria-label="Export" data-tip="Export" aria-expanded="false">{{EXPORT}}</button>
-  <button id="old" class="ic" data-tip="Meetings kept in this browser" aria-haspopup="dialog" aria-label="Meetings"><svg class="i" aria-hidden="true"><use href="#i-old"/></svg></button>
+  <!-- Only while a recording runs: the way back to it -->
+  <button id="live" hidden><span></span><b></b></button>
+  <button id="old" class="ic" data-tip="Meetings kept in this browser" aria-haspopup="dialog" aria-label="Histories"><svg class="i" aria-hidden="true"><use href="#i-old"/></svg></button>
   <button id="gear" class="ic" aria-label="Settings" data-tip="Settings" aria-expanded="false">{{GEAR}}</button>
-  <a id="by" href="https://github.com/june-in-exile/saidwhere" target="_blank" rel="noopener" aria-label="Saidwhere on GitHub" data-tip="Opens the Saidwhere repository on GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.4-5.27 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg></a>
+  <a id="by" href="https://github.com/june-in-exile/saidwhere" target="_blank" rel="noopener" aria-label="SaidWhere on GitHub" data-tip="Opens the SaidWhere repository on GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.4-5.27 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg></a>
 </header>
 <!-- The settings of this screen. The viewer has its own menu in the same place, with the same first entries -->
-<div id="menu" role="group" aria-label="Settings" hidden><button id="svc">AI Services</button><b>Appearance</b><div id="ld" class="sg" role="group" aria-label="Appearance"><button data-ld="light">Light</button><button data-ld="dark">Dark</button></div><b>Colors</b><div id="lm" role="group" aria-label="Colors"></div><a id="intro" href="https://saidwhere.vercel.app/intro" target="_blank" rel="noopener" title="Opens the website in a new tab">What is Saidwhere? ↗</a></div>
+<div id="menu" role="group" aria-label="Settings" hidden><button id="svc">AI Services</button><b>Appearance</b><div id="ld" class="sg" role="group" aria-label="Appearance"><button data-ld="light">Light</button><button data-ld="dark">Dark</button></div><b>Colors</b><div id="lm" role="group" aria-label="Colors"></div><div id="keeps" role="group" aria-label="Recordings" hidden><b>Recordings</b><label><span>Keep for</span><input id="days" type="number" inputmode="numeric" min="1" step="1" aria-describedby="dayshint"><span>days</span></label><small id="dayshint" role="status">1 to 30 days. A shorter time applies to new recordings only.</small></div><a id="intro" href="https://saidwhere.vercel.app/intro" target="_blank" rel="noopener" title="Opens the website in a new tab">What is SaidWhere? ↗</a></div>
 <div id="input">
   <main>
     <p id="claim">See where in the meeting each point of a summary was said.</p>
@@ -30,43 +32,59 @@
     <!-- The hint floats beside the demo button, so nothing below moves when it goes -->
     <div id="drow">
       <a id="demo" href="https://saidwhere.vercel.app/demo"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l10.5-6.5z"/></svg><em>Try the demo<b>: Jensen Huang’s Senate hearing</b></em><span aria-hidden="true">→</span></a>
-      <p id="dhint" role="note" hidden><span><b>New here?</b> Start with a finished example. No setup or API key needed.</span><button id="dhx">Got it</button></p>
+      <p id="dhint" role="note" hidden><span><b>New here?</b> Start with a finished example. No setup or API key needed.</span><button id="dhx">Got It</button></p>
     </div>
     <!-- The transcript as a picture: how much is said when. Silent until there is one -->
     <div id="wave" aria-hidden="true"></div>
     <p id="ends" aria-hidden="true"><span></span><span></span></p>
     <!-- The start of what the reader puts in, right above the boxes it is about -->
-    <div id="intake"><h2 id="h9">Your meeting</h2><p id="need">Add a transcript or a recording. The summary can be left out.</p></div>
-    <!-- In the order of the screen with the result: the summary left, what it is checked against right -->
+    <div id="intake"><h2 id="h9">Your Meeting</h2><p id="need">Add a transcript or a recording. The summary can be left out.</p></div>
+    <!-- In the order of the screen with the result: the summary left, what it is checked against right. On a phone each is a card that opens from its name, in another order (arrange in app.js) -->
     <div class="two">
+      <!-- Recording has a card of its own on a phone. On a wide screen what is in it (#mic) stands in the box of the recording, see arrange in app.js -->
+      <section class="panel" id="recs" aria-labelledby="h13" data-slot="record">
+        <div class="head"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-mic"/></svg></span><h2 id="h13"><button class="fold" aria-expanded="false"><span>Record</span><span class="state"></span></button></h2></div>
+      </section>
+      <!-- So has a podcast (#import, #podhas) -->
+      <section class="panel" id="pods" aria-labelledby="h15" data-slot="podcast">
+        <div class="head"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-pod"/></svg></span><h2 id="h15"><button class="fold" aria-expanded="false"><span>Import</span><span class="state"></span></button></h2></div>
+        <div id="podhas" hidden><p id="pname"></p><p id="phint"></p><div class="row"><button id="pdrop">Remove</button><button id="psave2">Download</button><button id="make2" hidden>Transcribe</button><button id="new3" hidden>Start a New Meeting</button></div></div>
+      </section>
       <section class="panel" aria-labelledby="h2" data-slot="summary">
-        <div class="head"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-doc"/></svg></span><h2 id="h2">Summary</h2><label class="file">Choose File<input type="file" accept=".md,.markdown,.txt,.json" aria-label="Choose the summary file"></label></div>
-        <textarea id="stext" aria-labelledby="h2" aria-describedby="mnote" spellcheck="false" autocomplete="off" placeholder="Paste the summary to check, or leave it empty and AI writes one"></textarea>
+        <div class="head"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-doc"/></svg></span><h2 id="h2"><span class="plain">Summary</span><button class="fold" aria-expanded="false"><span>Summary</span><span class="state"></span></button></h2><label class="file" data-tip="Choose File"><svg class="i" aria-hidden="true"><use href="#i-open"/></svg><span class="slim">Choose File</span><input type="file" data-tip="Choose File" accept=".md,.markdown,.txt,.json" aria-label="Choose the summary file"></label></div>
+        <textarea id="stext" aria-label="Summary" aria-describedby="mnote" spellcheck="false" autocomplete="off" placeholder="Paste the summary to check, or leave it empty and AI writes one"></textarea>
         <p class="note" id="mnote" role="status"></p>
       </section>
       <section class="panel" aria-labelledby="h1" data-slot="transcript">
-        <div class="head"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-chat"/></svg></span><h2 id="h1">Transcript</h2><label class="file">Choose File<input type="file" accept=".srt,.vtt,.md,.markdown,.json,.txt" aria-label="Choose the transcript file"></label></div>
-        <textarea id="ttext" aria-labelledby="h1" aria-describedby="tnote" spellcheck="false" autocomplete="off" placeholder="Paste the transcript, or add a recording instead"></textarea>
+        <div class="head"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-chat"/></svg></span><h2 id="h1"><span class="plain">Transcript</span><button class="fold" aria-expanded="false"><span>Transcript</span><span class="state"></span></button></h2><label class="file" data-tip="Choose File"><svg class="i" aria-hidden="true"><use href="#i-open"/></svg><span class="slim">Choose File</span><input type="file" data-tip="Choose File" accept=".srt,.vtt,.md,.markdown,.json,.txt" aria-label="Choose the transcript file"></label></div>
+        <textarea id="ttext" aria-label="Transcript" aria-describedby="tnote" spellcheck="false" autocomplete="off" placeholder="Paste the transcript, or add a recording instead"></textarea>
         <p class="note" id="tnote" role="status"></p>
       </section>
       <!-- Either a transcript or a recording: while there is one, the other is closed and says why. With a transcript, the recording is loaded in the summary, to listen along -->
       <section class="panel" id="rec" aria-labelledby="h7" data-slot="recording">
-        <div class="head"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-wave"/></svg></span><h2 id="h7">Recording</h2><label class="file">Choose File<input type="file" id="pickrec" accept="audio/*,video/*" aria-label="Choose the recording" aria-describedby="tape"></label></div>
-        <label id="tape" for="pickrec"><span class="name" role="status"></span><span class="why"></span><button id="drop" disabled>Remove</button></label>
+        <div class="head"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-wave"/></svg></span><h2 id="h7"><span class="plain">Recording</span><button class="fold" aria-expanded="false"><span>Upload</span><span class="state"></span></button></h2></div>
+        <div id="tape">
+          <div id="mic">
+            <!-- On a phone the card already has the name of its button (.plain), so the button says what comes next (.slim) --><button id="record"><span class="plain">Record</span><span class="slim">Start</span></button>
+            <p id="rstat" role="status"></p>
+            <div id="meter" hidden><b id="rtime">0:00</b><i id="level" aria-hidden="true"><i></i></i></div>
+            <audio id="rplay" hidden></audio>
+            <div id="rbox" role="group" aria-label="Listen" hidden><div class="keys"><button id="rless" aria-label="Back 10 seconds" data-tip="Back 10 Seconds"><svg class="i" aria-hidden="true"><use href="#i-less"/></svg></button><button id="rhear"></button><button id="rmore" aria-label="Forward 10 seconds" data-tip="Forward 10 Seconds"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button><button id="rspeed" aria-label="Speed 1×" data-tip="Speed">1×</button></div></div>
+            <!-- The likely next step stands on the right, as in the dialogs --><div class="row"><button id="ralone" hidden>Mic Only</button><button id="rback" hidden>Choose Again</button><button id="rcancel" hidden>Cancel</button><button id="rpause" hidden>Pause</button><button id="rstop" hidden>Stop</button><button id="rresume" hidden>Resume</button><button id="rdiscard" hidden>Discard</button><button id="rsave" hidden>Download</button><button id="ruse" hidden>Transcribe</button><button id="new2" hidden>Start a New Meeting</button></div>
+            <p id="rhint"></p>
+          </div>
+          <label id="choose"><svg class="i" aria-hidden="true"><use href="#i-wave"/></svg><span class="plain">Upload</span><span class="slim">Choose File</span><input type="file" id="pickrec" accept="audio/*,video/*" aria-label="Choose the recording"></label>
+          <button id="import"><svg class="i" aria-hidden="true"><use href="#i-pod"/></svg><span class="plain">Import</span><span class="slim">Podcast</span></button>
+          <span class="name" role="status"></span><span class="why"></span><span class="acts"><button id="drop" disabled>Remove</button><button id="psave" hidden>Download</button><button id="make" hidden>Transcribe</button><button id="new" hidden>Start a New Meeting</button></span></div>
       </section>
     </div>
+    <!-- Recordings made here that are not in the box: nothing recorded goes away unless the reader discards it -->
+    <ul id="tapes" aria-label="Recordings" hidden></ul>
     <!-- The note says what the button will do, and afterwards what came of it -->
     <div class="go"><button id="mind" class="main" disabled>Said Where?</button><p class="note" id="anote" role="status"></p><button id="go" disabled>Open Summary</button></div>
     <!-- Last on the screen, so opening it moves nothing else -->
-    <details id="details" class="panel">
-      <summary><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-cal"/></svg></span><span>Meeting Details</span><span id="short"></span></summary>
-      <div class="fields">
-        <label class="wide">Title<input id="title" autocomplete="off"><span>Left blank: the transcript’s file name, or Untitled meeting</span></label>
-        <!-- Picked as a date and an optional time. #when holds them as one value, 2026-01-05 or 2026-01-05 09:30, which is what is kept and checked -->
-        <label>Date and time<input id="when" type="hidden"><span class="pair"><input id="wday" type="date" aria-label="Date" aria-describedby="whenhelp"><input id="wtime" type="time" aria-label="Time" aria-describedby="whenhelp"></span><span id="whenhelp">Optional. Time can be left out</span></label>
-        <label>Attendees<input id="people" autocomplete="off" placeholder="Ann, Bob"><span>Left blank: the transcript’s speakers</span></label>
-      </div>
-    </details>
+    <!-- What the recording, the podcast or an earlier visit says about the meeting. The reader changes it in the summary -->
+    <input type="hidden" id="title"><input type="hidden" id="when"><input type="hidden" id="people">
   </main>
 </div>
 <div id="result" hidden>
@@ -81,6 +99,26 @@
     <div id="done" role="progressbar" aria-label="Progress"><i></i></div>
   </div>
   <footer class="go"><button id="toset">Settings</button><button id="stop">Cancel</button><button id="start" class="main">Start</button></footer>
+</dialog>
+<!-- After Import: where from. One way so far -->
+<dialog id="from" class="picks" aria-labelledby="h19">
+  <header class="cap"><h2 id="h19">Import a Recording</h2><button class="x ic" aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></header>
+  <div class="body">
+    <button id="fpod" aria-describedby="fpodd"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-pod"/></svg></span><span><b>Podcast</b><small id="fpodd">From Apple Podcasts or an RSS feed</small></span></button>
+  </div>
+</dialog>
+<!-- An episode of a podcast: a link, the list of episodes, then the one that was chosen -->
+<dialog id="pod" aria-labelledby="h16">
+  <header class="cap"><h2 id="h16">Import a Podcast</h2><button class="x ic" aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></header>
+  <div class="body">
+    <label id="pfind">Link to a Show or an Episode<input id="plink" inputmode="url" autocomplete="off" spellcheck="false" aria-describedby="pnote" placeholder="Apple Podcasts or RSS"></label>
+    <div id="plist" hidden><b id="pshow"></b><input id="pq" type="search" aria-label="Search the episodes" placeholder="Search the episodes" autocomplete="off"><ul id="peps"></ul><button id="pmore">Show More</button></div>
+    <div id="pone" hidden><div class="panel"><b id="ptitle"></b><small id="pmeta"></small></div>
+      <fieldset id="phow" hidden><legend>Transcript</legend><label><input type="radio" name="phow" id="pears" checked> <span>Transcribe the audio<small>The times match the audio</small></span></label><label><input type="radio" name="phow" id="pown"> <span>Use the show’s transcript<small>Free, but times may drift if ads were added</small></span></label></fieldset></div>
+    <div id="pbar" role="progressbar" aria-label="Progress" hidden><i></i></div>
+    <div class="info"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><p class="note" id="pnote" role="status"></p></div>
+  </div>
+  <footer class="go"><button id="pback" hidden>Back</button><button id="pstop">Cancel</button><button id="pgo" class="main">Find Episodes</button></footer>
 </dialog>
 <!-- Without a service of the reader's own: the two ways to go on. Only on a site with a free service -->
 <dialog id="free" aria-labelledby="h10">
@@ -99,33 +137,47 @@
 </dialog>
 <!-- The meetings kept in this browser, for both screens. An exported page is made from the open one alone -->
 <dialog id="meets" aria-labelledby="h8">
-  <header class="cap"><h2 id="h8" tabindex="-1">Meetings</h2><button class="x ic" aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></header>
+  <header class="cap"><h2 id="h8" tabindex="-1">Histories</h2><button class="x ic" aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></header>
   <div class="body">
     <ul id="kept"></ul>
-    <label id="stay" hidden><input type="checkbox" id="stays"><span><b>Keep Meetings After This Tab Is Closed</b><small>This page was opened from disk, so other HTML files you open from this computer could read what is kept.</small></span></label>
+    <section id="krec" aria-labelledby="h14" hidden><h3 id="h14">Recordings</h3><ul id="ktapes"></ul></section>
+    <label id="stay" hidden><input type="checkbox" id="stays"><span><b>Keep meetings after this tab is closed</b><small>If on, other HTML files you open from this computer can read them. If off, they are gone when you close this tab.</small></span></label>
   </div>
   <!-- Outside the part that scrolls: it may ask before something is lost -->
   <div class="info"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><p class="note" id="knote" role="status"></p></div>
   <footer class="go"><button id="wipe">Delete All</button></footer>
+</dialog>
+<!-- After Record: is there anything to hear from the computer? Only where the browser gives its sound -->
+<dialog id="kind" class="picks" aria-labelledby="h18">
+  <header class="cap"><h2 id="h18">Record a Meeting</h2><button class="x ic" aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></header>
+  <div class="body">
+    <button id="kroom" aria-describedby="kroomd"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-mic"/></svg></span><span><b>In Person</b><small id="kroomd">Records the microphone</small></span></button>
+    <button id="kcall" aria-describedby="kcalld"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-cam"/></svg></span><span><b>Online Meeting</b><small id="kcalld">Records the microphone and the computer’s sound. The browser asks what to share.</small></span></button>
+  </div>
+</dialog>
+<!-- Asks before anything is deleted, over the meetings or over the input screen -->
+<dialog id="sure" role="alertdialog" aria-labelledby="h17" aria-describedby="swhat">
+  <div class="body"><h2 id="h17"></h2><p id="swhat"></p></div>
+  <footer class="go"><button id="sno">Cancel</button><button id="syes"></button></footer>
 </dialog>
 <!-- The services, for both screens -->
 <dialog id="set" aria-labelledby="h4">
   <header class="cap"><h2 id="h4" tabindex="-1">AI Services</h2><span class="tag" aria-hidden="true"><svg class="i" aria-hidden="true"><use href="#i-ai"/></svg>AI</span><button class="x ic" aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></header>
   <div class="body">
     <section class="panel" aria-labelledby="h5">
-      <div class="top"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-wave"/></svg></span><div><h3 id="h5">Speech to Text</h3><p>Optional, to start from a recording</p></div></div>
+      <div class="top"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-wave"/></svg></span><div><h3 id="h5">Speech to Text (Optional)</h3><p>To start from a recording</p></div></div>
       <div class="fields">
         <div class="wide"><label for="url">Service Address</label><div class="box"><svg class="i" aria-hidden="true"><use href="#i-link"/></svg><input id="url" type="url" autocomplete="off" spellcheck="false" placeholder="https://example.com/v1" role="combobox" aria-expanded="false" aria-controls="models" aria-autocomplete="none"><button data-models="url" tabindex="-1" aria-label="Show Services" data-tip="Well-known services"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg></button></div></div>
-        <div><label for="key">API key</label><div class="box"><svg class="i" aria-hidden="true"><use href="#i-key"/></svg><input id="key" type="password" autocomplete="off"><button class="eye" data-eye="key"></button></div></div>
-        <div><label for="model">Model</label><div class="box"><input id="model" autocomplete="off" spellcheck="false" placeholder="whisper-1" role="combobox" aria-expanded="false" aria-controls="models" aria-autocomplete="none"><button data-models="model" tabindex="-1" aria-label="Show Models" data-tip="Ask the service for its models"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg></button></div></div>
+        <div><label for="key">API Key</label><div class="box"><svg class="i" aria-hidden="true"><use href="#i-key"/></svg><input id="key" type="password" autocomplete="off"><button class="eye" data-eye="key"></button></div></div>
+        <div><label for="model">Model</label><div class="box"><input id="model" readonly autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="models" aria-autocomplete="none"><button data-models="model" tabindex="-1" aria-label="Show Models" data-tip="Ask the service for its models"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg></button></div></div>
       </div>
     </section>
     <section class="panel" aria-labelledby="h6">
-      <div class="top"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-ai"/></svg></span><div><h3 id="h6">AI Summary &amp; Insights</h3><p>Required, to write the summary and find the sources</p></div></div>
+      <div class="top"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-ai"/></svg></span><div><h3 id="h6">AI Summary &amp; Insights (Required)</h3><p>To write the summary and find the sources</p></div></div>
       <div class="fields">
         <div class="wide"><label for="aiurl">Service Address</label><div class="box"><svg class="i" aria-hidden="true"><use href="#i-link"/></svg><input id="aiurl" type="url" autocomplete="off" spellcheck="false" placeholder="https://example.com/v1" role="combobox" aria-expanded="false" aria-controls="models" aria-autocomplete="none"><button data-models="aiurl" tabindex="-1" aria-label="Show Services" data-tip="Well-known services"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg></button></div></div>
-        <div><label for="aikey">API key</label><div class="box"><svg class="i" aria-hidden="true"><use href="#i-key"/></svg><input id="aikey" type="password" autocomplete="off"><button class="eye" data-eye="aikey"></button></div></div>
-        <div><label for="aimodel">Model</label><div class="box"><input id="aimodel" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="models" aria-autocomplete="none"><button data-models="aimodel" tabindex="-1" aria-label="Show Models" data-tip="Ask the service for its models"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg></button></div></div>
+        <div><label for="aikey">API Key</label><div class="box"><svg class="i" aria-hidden="true"><use href="#i-key"/></svg><input id="aikey" type="password" autocomplete="off"><button class="eye" data-eye="aikey"></button></div></div>
+        <div><label for="aimodel">Model</label><div class="box"><input id="aimodel" readonly autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="models" aria-autocomplete="none"><button data-models="aimodel" tabindex="-1" aria-label="Show Models" data-tip="Ask the service for its models"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg></button></div></div>
       </div>
     </section>
     <div class="info"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><p class="note" id="snote" role="status"></p></div>
