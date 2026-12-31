@@ -1,6 +1,6 @@
 /* ---------- Cut Audio: a page of its own, /cut, that cuts the recording by its transcript ---------- */
 /* It works on the recording and the transcript that are on the input screen, and can also take them in itself. What is cut out is kept in this browser under a name made from the times (editName), the recording is not.
-   cutting: null while there is nothing to cut, or {S: the sentences, name, edits, file, tried: the recording that was read last, sound: {a, C, rate, seconds, loud}, seconds: how long the recording was the last time, rows, folds: the long cuts that take one line, [first, last], pick: null, or {from} while a section is chosen, at: the sentence that Tab goes to, spot: the place in the result in seconds, odd: the recording seems to be another one} */
+   cutting: null while there is nothing to cut, or {S: the sentences, name, edits, file, tried: the recording that was read last, sound: {a, C, rate, seconds, loud}, seconds: how long the recording was the last time, rows, folds: the long cuts that take one line, [first, last], opened: those that were shown, pick: null, or {from} while a section is chosen, at: the sentence that Tab goes to, spot: the place in the result in seconds, odd: the recording seems to be another one} */
 const CUT_RATES = [48000, 44100, 32000, 24000], CUT_ROOM = 1.6e9, CUT_CHUNK = 10, CUT_FOLD = 4, CUT_BARS = 160;
 const CUT_SEEN = 'saidwhere:cut-seen', cutSeen = () => { $('tocut').querySelector('.new').hidden = !!store.get(CUT_SEEN) };
 let cutting = null, cutTurn = 0, playing = null, saving = null, cutNow = null, cutRisky = false;
@@ -23,7 +23,7 @@ function syncCut() {
   if (!S) { if (cutting) dropCut(); intakeCut(f); tapesCut(); return }
   if (cutting?.name !== name) {
     dropCut(); const was = saneEdits(kept(EDITS + name), S);
-    cutting = { S, name, edits: { ...NO_EDITS, gone: was.gone }, file: null, tried: null, sound: null, seconds: was.seconds, rows: [], folds: cutRuns(was.gone), pick: null, at: 0, spot: 0 }; cutting = { ...cutting, rows: S.map(cutRow) }; drawCut();
+    cutting = { S, name, edits: { ...NO_EDITS, gone: was.gone }, file: null, tried: null, sound: null, seconds: was.seconds, rows: [], folds: cutRuns(was.gone), opened: [], pick: null, at: 0, spot: 0 }; cutting = { ...cutting, rows: S.map(cutRow) }; drawCut();
     if (!f) tell('cnote', 'Choose the recording to listen and to export. It stays on this device.');
   }
   if (f && !cutting.file && cutting.tried !== f) readSound(f); tapesCut();
@@ -110,8 +110,18 @@ function cutRow(s, i, S) {
 }
 /* A long cut takes one line until it is opened. Only a section folds, and what was cut before. Lines cut one by one stay, or the next Cut would come to the place of the one that was just pressed */
 function foldRow([a, b]) {
-  const { S } = cutting, li = el('li', undefined, 'folded'); Object.assign(li.dataset, { from: a, to: b }); li.append(el('span', `${b - a + 1} sentences cut, ${clock(Math.floor(S[a].start))} to ${clock(Math.floor(S[b].end))}`), cutButton('Hear the Cut', 'join', () => hearCut(a)), cutButton('Show', '', () => { cutting = { ...cutting, folds: cutting.folds.filter(r => r[0] !== a) }; drawCut(); focusLine(a) }), cutButton('Restore All', '', () => cutSpan(a, b, false)));
+  const { S } = cutting, li = el('li', undefined, 'folded'); Object.assign(li.dataset, { from: a, to: b }); li.append(el('span', `${b - a + 1} sentences cut, ${clock(Math.floor(S[a].start))} to ${clock(Math.floor(S[b].end))}`), cutButton('Hear the Cut', 'join', () => hearCut(a)), cutButton('Show', '', () => { cutting = { ...cutting, folds: cutting.folds.filter(r => r[0] !== a), opened: [...cutting.opened, [a, b]] }; drawCut(); focusLine(a) }), cutButton('Restore All', '', () => cutSpan(a, b, false)));
   li.children[1].disabled = !cutNow; return li;
+}
+/* A long cut that was opened: its lines under a header that stays in sight and hides them again. The header is there until then, also when lines are brought back, so that nothing moves under the pointer */
+function openedRow([a, b]) {
+  const gone = cutting.edits.gone.filter(i => i >= a && i <= b), li = el('li', undefined, 'cutgroup'), top = el('div', undefined, 'folded cuthead'), lines = el('ul'); for (const x of [li, top]) Object.assign(x.dataset, { from: a, to: a - 1 });
+  const all = cutButton('Restore All', '', () => { closeOpened(a); if (!cutSpan(a, b, false)) drawCut() }); all.disabled = !gone.length || !!saving;
+  top.append(el('span', `${some(gone.length, 'sentence')} cut, ${clock(Math.floor(cutting.S[a].start))} to ${clock(Math.floor(cutting.S[b].end))}`), cutButton('Hide', '', () => hideCut([a, b])), all); lines.append(...cutting.rows.slice(a, b + 1)); li.append(top, lines); return li;
+}
+const closeOpened = a => { cutting = { ...cutting, opened: cutting.opened.filter(r => r[0] !== a) } };
+function hideCut([a, b]) {
+  closeOpened(a); cutting = { ...cutting, folds: [...cutting.folds, ...cutRuns(cutting.edits.gone.filter(i => i >= a && i <= b))] }; drawCut(); lineOf(a)?.scrollIntoView({ block: 'nearest' });
 }
 /* A press on a sentence plays from there. While a section is chosen it says where that begins or ends */
 function pressLine(i) {
@@ -124,8 +134,9 @@ function pressLine(i) {
 function drawCut() {
   if (!cutting) return; const { S, edits, rows, pick, sound, file } = cutting, gone = new Set(edits.gone), folds = pick ? [] : cutting.folds.filter(([a, b]) => b - a + 1 >= CUT_FOLD && rows.slice(a, b + 1).every((_, k) => gone.has(a + k))), at = new Map(folds.map(r => [r[0], r])), hid = new Set(folds.flatMap(([a, b]) => Array.from({ length: b - a + 1 }, (_, k) => a + k)));
   const was = document.activeElement, on = was?.closest?.('#clist li'), i = !on ? -1 : on.dataset.from ? +on.dataset.from : rows.indexOf(on), top = $('clist').scrollTop, n = edits.gone.length, long = cutNow ? cutNow.frames / cutNow.rate : 0;
+  const groups = pick ? [] : cutting.opened, start = new Map(groups.map(r => [r[0], r])), inside = i => groups.some(([a, b]) => i >= a && i <= b);
   rows.forEach((li, i) => { const g = gone.has(i), [said, join, turn] = li.children; li.classList.toggle('gone', g); join.hidden = !g; join.disabled = !cutNow; turn.textContent = g ? 'Restore' : 'Cut'; turn.setAttribute('aria-label', `${g ? 'Restore' : 'Cut'}: ${S[i].text}`); turn.disabled = !!saving; if (g) said.setAttribute('aria-description', 'Cut out'); else said.removeAttribute('aria-description') });
-  $('clist').classList.toggle('choosing', !!pick); $('clist').replaceChildren(...rows.flatMap((li, i) => at.has(i) ? [foldRow(at.get(i))] : hid.has(i) ? [] : [li])); $('clist').scrollTop = top; if (was !== document.activeElement && was?.isConnected) was.focus({ preventScroll: true }); else if (i >= 0 && !was.isConnected) keepFocus(i);
+  $('clist').classList.toggle('choosing', !!pick); $('clist').replaceChildren(...rows.flatMap((li, i) => start.has(i) ? [openedRow(start.get(i))] : at.has(i) ? [foldRow(at.get(i))] : hid.has(i) || inside(i) ? [] : [li])); $('clist').scrollTop = top; if (was !== document.activeElement && was?.isConnected) was.focus({ preventScroll: true }); else if (i >= 0 && !was.isConnected) keepFocus(i);
   $('cbar').classList.toggle('choosing', !!pick); $('crange').textContent = pick ? 'Cancel' : 'Cut a Section'; $('crange').disabled = !!saving;
   $('cleft').textContent = pick ? pick.from === null ? 'Press the first sentence to cut' : 'Now press the last one. Everything between goes too' : n ? `${n} of ${some(S.length, 'sentence')} cut${sound ? `, ${clock(Math.round(long))} of ${clock(Math.round(sound.seconds))} left` : ''}` : file ? 'Press a sentence to play from there' : 'Choose the recording to listen and export';
   $('cundo').disabled = !edits.past.length || !!saving; $('credo').disabled = !edits.next.length || !!saving; $('cplay').disabled = !long || !!saving; $('csave').disabled = !long || !!saving; $('cpick').hidden = !!file && !cutting.odd; $('cpick').classList.toggle('main', !file); $('cplay').classList.toggle('main', !!file); $('cnew').disabled = !!saving; markPick(); tabLine(); paintCut(true);
@@ -159,11 +170,11 @@ const cutSpan = (a, b, off) => changeCut(switchLines(cutting.edits, Array.from({
 
 function cutSection(a, b) {
   const e = switchLines(cutting.edits, Array.from({ length: b - a + 1 }, (_, k) => a + k), true), run = cutRuns(e.gone).find(r => r[0] <= a && r[1] >= b);
-  cutting = { ...cutting, folds: [...cutting.folds.filter(r => r[1] < run[0] || r[0] > run[1]), run] }; if (changeCut(e)) tell('cnote', `${some(b - a + 1, 'sentence')} cut. Undo brings ${a === b ? 'it' : 'them'} back.`); else drawCut();
+  cutting = { ...cutting, folds: [...cutting.folds.filter(r => r[1] < run[0] || r[0] > run[1]), run], opened: cutting.opened.filter(r => r[1] < run[0] || r[0] > run[1]) }; if (changeCut(e)) tell('cnote', `${some(b - a + 1, 'sentence')} cut. Undo brings ${a === b ? 'it' : 'them'} back.`); else drawCut();
 }
 /* Undo and redo show where something changed */
 function stepCut(e) {
-  const was = cutting.edits.gone; if (!changeCut(e)) return; const i = cutting.S.findIndex((_, k) => was.includes(k) !== e.gone.includes(k)); if (i < 0) return;
+  const was = cutting.edits.gone; if (e !== cutting.edits) cutting = { ...cutting, opened: cutting.opened.filter(([a, b]) => e.gone.some(i => i >= a && i <= b)) }; if (!changeCut(e)) return; const i = cutting.S.findIndex((_, k) => was.includes(k) !== e.gone.includes(k)); if (i < 0) return;
   const li = lineOf(i); if (li && !inSight(li)) li.scrollIntoView({ block: 'center' });
 }
 /* The same recording is cut in another tab: this one goes along, and Undo goes back to what was here */
@@ -214,7 +225,7 @@ $('cnew').onclick = () => { if (freshCut()) $('cone').focus() }; $('cnew').onblu
 for (const id of ['cone', 'ctwo']) $(id).onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f && (isMedia(f) || !f.type)) takeCut(f) };
 $('clist').onpointerover = e => { if (cutting?.pick && cutting.pick.from !== null) { const i = cutting.rows.indexOf(e.target.closest('.line')); if (i >= 0) markPick(i) } };
 $('clist').onkeydown = e => {
-  const by = { ArrowDown: 1, ArrowUp: -1 }[e.key], fold = e.target.closest('.folded')?.dataset, i = !cutting ? -1 : fold ? by ? +(by > 0 ? fold.to : fold.from) : -1 : cutting.rows.indexOf(e.target.closest('.line')); if (i < 0 || e.metaKey || e.ctrlKey || e.altKey) return;
+  const by = { ArrowDown: 1, ArrowUp: -1 }[e.key], fold = e.target.closest('.folded')?.dataset, i = !cutting ? -1 : fold ? by ? +(by > 0 ? fold.to : fold.from) : -1 : cutting.rows.indexOf(e.target.closest('.line')); if (i < 0 && !(fold && by) || !cutting || e.metaKey || e.ctrlKey || e.altKey) return;
   if (by) { e.preventDefault(); cutting = { ...cutting, at: i }; moveLine(by) } else if ((e.key === 'Delete' || e.key === 'Backspace') && !cutting.pick) { e.preventDefault(); cutting = { ...cutting, at: i }; cutSpan(i, i, !cutting.edits.gone.includes(i)) }
 };
 addEventListener('keydown', e => {
