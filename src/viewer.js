@@ -38,7 +38,7 @@ header:has(:is(#gl,#dm,#kl):not([hidden])){z-index:19}:is(#gl,#kl){max-height:ca
 #qp textarea{width:300px;min-width:0;flex:1;max-height:140px;box-sizing:border-box;padding:6px 10px;border:0;outline:none;background:none;color:var(--ink);font:inherit;font-size:16px;line-height:1.4;resize:none;field-sizing:content}#qp:has(textarea:focus){border-color:var(--gfill)}#qp span{padding:6px 10px;max-width:320px;line-height:1.4}#qp .bad{color:var(--p)}
 ::highlight(taken){background-color:var(--mk)}
 #tp{position:relative;flex:none;z-index:20}#tp[hidden]{display:none}#trk{padding:5px 10px;white-space:nowrap}#trm{position:absolute;bottom:calc(100% + 12px);right:0;width:300px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:5px;box-shadow:0 8px 24px #343a3e26;display:grid}#trm[hidden]{display:none}#trm p{margin:2px 6px 6px;font-size:13px;line-height:1.4;color:var(--mut)}#trm .tr{display:flex;align-items:center;gap:6px}#trm button{flex:1;min-width:0;border:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#trm label{display:flex;align-items:center;gap:3px;color:var(--mut);font-size:13px}#trm input{width:64px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);font:inherit;font-size:13px}#trm .tr>span{width:79px;font-size:13px;color:var(--mut);text-align:right;padding-right:6px}#trm button:hover{background:var(--soft)}#trm button[aria-pressed=false]{color:var(--mut);text-decoration:line-through}
-#pb.bare{left:auto;right:20px;transform:none;width:auto;padding:0;gap:8px;border:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}#pb.bare :is(#fl,#rb){background:color-mix(in srgb,var(--card) var(--pa,30%),transparent);-webkit-backdrop-filter:blur(var(--pf,3px));backdrop-filter:blur(var(--pf,3px));box-shadow:0 4px 14px color-mix(in srgb,#343a3e33 var(--pa,30%),transparent)}#pb.bare>:not(#fl,#rb){display:none}#pb.bare.nr #fl{display:none}#rb{min-height:40px;align-items:center;gap:8px;padding:0 14px 0 10px;white-space:nowrap}#rb:not([hidden]){display:flex}#pb:not(.bare) #rb,#rb[hidden]{display:none}#rb svg{width:19px;height:19px}#pb:not(.bare) #fl span{display:none}#pb.bare #fl{width:auto;display:flex;align-items:center;gap:8px;padding:0 14px 0 10px;white-space:nowrap}
+#pb.bare{left:auto;right:20px;transform:none;width:auto;padding:0;gap:8px;border:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}#pb.bare :is(#fl,#rb){background:color-mix(in srgb,var(--card) var(--pa,30%),transparent);-webkit-backdrop-filter:blur(var(--pf,3px));backdrop-filter:blur(var(--pf,3px));box-shadow:0 4px 14px color-mix(in srgb,#343a3e33 var(--pa,30%),transparent)}#pb.bare>:not(#fl,#rb){display:none}#pb.bare.nr #fl{display:none}#pb.bare[data-look] :is(#fl,#rb){background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}#rb{min-height:40px;align-items:center;gap:8px;padding:0 14px 0 10px;white-space:nowrap}#rb:not([hidden]){display:flex}#pb:not(.bare) #rb,#rb[hidden]{display:none}#rb svg{width:19px;height:19px}#pb:not(.bare) #fl span{display:none}#pb.bare #fl{width:auto;display:flex;align-items:center;gap:8px;padding:0 14px 0 10px;white-space:nowrap}
 `;
 
 /* Runs inside the viewer's own script, right after say() */
@@ -142,7 +142,7 @@ export function viewer(template, { logo = '', icon = '' } = {}) {
   let h = brand(template);
   const sub = (from, to, n = 1) => { h = all(h, from, to, n) };
   /* Settings under the app's own name, so the input screen and the viewer share light and dark */
-  sub("'meeting-trace:", "'saidwhere:", 5);
+  sub("'meeting-trace:", "'saidwhere:", 6);
   /* Not everything with a transcript is a meeting, and who speaks in a podcast doesn't attend one */
   sub('Attendee Order', 'Order of People', 2);
   sub('Add Attendee', 'Add Person', 3);
@@ -166,6 +166,8 @@ export function viewer(template, { logo = '', icon = '' } = {}) {
   /* Every heading starts open, so that no flagged point is out of sight */
   sub('open=new Set(OPEN)', 'open=new Set(D.top.map(t=>t.id))');
   sub('if(go){goto(c.c[n][0]);nearby()}draw()}', 'if(go){goto(c.c[n][0]);nearby()}above(c);draw()}');
+  /* The player grows when it plays, which can cover a point that was above it */
+  sub('keepUp(true);live()};face();', "keepUp(true);live();if(sel&&$('c'+sel.id)?.getBoundingClientRect().top<$('pb').getBoundingClientRect().top)above(sel)};face();");
   sub('<span class="dot" role="img" aria-label="Flagged"></span>', '<span class="dot" role="img" aria-label="Flagged" title="Flagged: open to see why"></span>');
   /* Without times a sentence or a source can only be read aloud, so there is nothing to ask, wherever it is clicked */
   sub('if(!D.timed){if(hard)need(s);return}', 'if(!D.timed){need(s);return}');
@@ -207,7 +209,7 @@ export function viewer(template, { logo = '', icon = '' } = {}) {
   sub('<div data-p=""><button data-to="summary"', '<div data-p=""><button data-to="html" data-n="›" class="web"><span><b>HTML Page</b><small id="dh"></small></span></button><button data-to="summary"');
   sub('<small>Plain text or subtitles</small></span></button></div>', '<small>Plain text or subtitles</small></span></button><div id="ds"></div></div><div data-p="html" class="web" role="group" aria-label="HTML Page" hidden><button data-to="" class="bk" aria-label="Back from HTML Page">HTML Page</button><div id="xh" class="sg" role="group" aria-label="Which Points"><button data-xo="all">All</button><button data-xo="ok">Checked Only</button></div><button data-f="html">Download</button><small id="dk"></small></div>');
   sub("for(const x of m.querySelectorAll('[data-p=summary] [data-f]'))", "for(const x of m.querySelectorAll('[data-p=summary] [data-f],[data-p=html] [data-f]'))");
-  sub("[$('so'),$('xo'),$('mx')]", "[$('so'),$('xo'),$('xh'),$('mx')].filter(Boolean)");
+  sub("[$('so'),$('xo'),$('mx'),$('pc')]", "[$('so'),$('xo'),$('xh'),$('mx'),$('pc')].filter(Boolean)");
   /* Times that may be off are said to be so, here and in a page that was exported */
   sub('<div id="pe"></div></div>', '<div id="pe"></div><p id="drift" role="note" hidden></p></div>');
   sub('#pe{display:flex;', '#drift{margin-top:8px;font-size:14px;line-height:19px;color:var(--mut)}#pe{display:flex;');
