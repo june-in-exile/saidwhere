@@ -1,5 +1,5 @@
 import { AnswerError, EDITS, FILE, HEARD, LAST, TO_ANSWER, TO_MODELS, TraceError, apart, asSubtitles, askAgain, carry, checkSegments, clock, cuts, decode, deltas, endpoint, fillPrompt, isClaims, isSegments, lastStart, numbered, onePoint, outline, page, passage, parseTranscript, readAnswer, reason, renamed, review, sane, sha1, stranger, validWhen, wav, wavHead } from './core.js';
-import { NO_EDITS, aroundCut, destOf, editMarks, editName, piecesOf, plan, redo, cutRuns, saneEdits, sentencesOf, sourceOf, switchLines, undo } from './edit.js';
+import { NO_EDITS, aroundCut, destLine, destOf, editMarks, editName, lineAt, moveLines, packOrder, piecesOf, plan, redo, runsIn, saneEdits, sentencesOf, sourceOf, stepTo, switchLines, undo, viewOf } from './edit.js';
 import { cardStates } from './cards.js';
 import { addedTape, fileOf, recorder, sameFile, sharesSound, tapeLabel, tapeLine, tapeName, tidyName } from './recorder.js';
 import { DAYS, daysOf, expired, MOST_DAYS, tapeStore, until } from './tape-store.js';
