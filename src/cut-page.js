@@ -400,7 +400,7 @@ addEventListener('keydown', e => {
   else if ((e.key === '?' || e.key === '？') && !e.isComposing && !e.repeat && !e.target.closest?.('input,textarea')) { e.preventDefault(); cutKeys($('ckeys').hidden) }
 });
 /* Whether a key is for the list and the sound, and not for a field, a menu or a window */
-const cutKey = e => cutScreen && !!cutting && $('menu').hidden && $('cexp').hidden && !document.querySelector('dialog[open]') && !e.target.closest?.('input,textarea,select');
+const cutKey = e => cutScreen && !!cutting && $('cexp').hidden && !document.querySelector('dialog[open]') && !e.target.closest?.('input,textarea,select');
 /* Space plays and pauses wherever the focus is. A sentence that was pressed keeps it, and as a button it would take Space as another press and start over. Enter still presses it. The browser presses a button when Space is let go, so that is stopped too. Who goes to another button with Tab wants to press that one */
 let spaced = false, tabbed = false;
 addEventListener('keydown', e => { if (e.key === 'Tab') tabbed = true }, true); addEventListener('pointerdown', () => { tabbed = false }, true);
