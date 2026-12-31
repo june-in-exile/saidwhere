@@ -85,7 +85,7 @@ test('contrast of every look', t => {
 
 test('a changed template is noticed', () => {
   const t = text('template/template.html');
-  for (const cut of ['[data-look=dark]{', "clay:'Clay'", "ember:'Ember'", "let at='gold';", '.cl{--p:24px', 'if(sel.me){sel.x=e.target.value', 'none?\'Nothing is checked', 'k2=done(t)&&done(c);if(c.f']) assert.throws(() => viewer(t.replace(cut, '')), /template\.html/, cut);
+  for (const cut of ['[data-look=dark]{', "clay:'Clay'", "ember:'Ember'", "let at='gold';", '.cl{--p:12px', 'if(sel.me){sel.x=e.target.value', 'none?\'Nothing is checked', 'k2=done(t)&&done(c);if(c.f']) assert.throws(() => viewer(t.replace(cut, '')), /template\.html/, cut);
   assert.ok(!/--p:\d/.test(viewer(t))); assert.ok(!viewer(t).includes("'meeting-trace:"));
 });
 
