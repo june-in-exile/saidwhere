@@ -101,18 +101,18 @@
 </div>
 <!-- Cutting a recording by its transcript, under /cut (cut-page.js) -->
 <div id="cut" hidden>
-  <div id="ctop"><div><h2>Cut Audio</h2><p>Delete, mute or move lines of the transcript, and the recording follows</p></div></div>
+  <div id="ctop"><div><h2>Cut Audio</h2></div><button id="csum" class="main" hidden disabled>Summarize</button></div>
   <section id="cfirst" class="panel" aria-label="The recording">
     <span class="tile"><svg class="i" aria-hidden="true"><use href="#i-wave"/></svg></span><p id="cfile"></p><p id="cwhy"></p>
     <div class="row"><label class="file">Choose Recording<input type="file" id="cone" accept="audio/*,video/*" aria-label="Choose the recording to cut"></label><button id="cmake" class="main" hidden>Transcribe</button></div>
   </section>
   <section id="chere" class="panel" aria-labelledby="h21" hidden><h3 id="h21">Recordings in This Browser</h3><ul id="ctapes"></ul></section>
   <div id="cwork" hidden>
-    <div id="cbar"><p id="cleft" role="status"></p><button id="cdel" class="off">Delete</button><button id="cend" hidden>To the End</button></div>
+    <div id="cbar"><p id="cleft" role="status"></p><button id="cdel" class="off">Delete</button><button id="cend" hidden>To the End</button><button id="cundo" disabled>Undo</button><button id="credo" disabled>Redo</button></div>
     <ol id="clist" aria-label="Sentences"></ol>
   </div>
   <div id="cdrop" hidden></div>
-  <div id="cfoot"><div id="cwave" aria-hidden="true"></div><button id="cplay" class="main" aria-keyshortcuts="Space" disabled>Play</button><span id="ctime"></span><p id="cnote" class="note" role="status"></p><label class="file" id="cpick">Choose Recording<input type="file" id="ctwo" accept="audio/*,video/*" aria-label="Choose the recording of this transcript"></label><button id="cundo" disabled>Undo</button><button id="credo" disabled>Redo</button></div>
+  <div id="cfoot"><p id="cnote" class="note" role="status"></p><div id="cbox"><button id="cplay" aria-label="Play" data-tip="Play (Space)" aria-keyshortcuts="Space" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6L19 12z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span id="ctime"></span><div id="cwave" aria-hidden="true"></div><label class="file" id="cpick">Choose Recording<input type="file" id="ctwo" accept="audio/*,video/*" aria-label="Choose the recording of this transcript"></label></div></div>
 </div>
 <div id="result" hidden>
   <div id="view"></div>

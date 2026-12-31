@@ -12,9 +12,11 @@ An AI can sum up a meeting, a podcast or a lecture in a minute, but finding out 
 
 ## What it looks like
 
-![The summary screen for the demo, a Senate hearing with Nvidia CEO Jensen Huang. On the left, a point about when Huang learned of an investigation is open, with its two sources, at 49:04 and 49:28, and a flag saying the two dates disagree. Lines lead from each source to the same sentences, highlighted, in the transcript on the right. The first source is playing: the player at the bottom shows the sound and the sentence being said.](docs/summary-screen.png)
+A podcast episode becomes a summary, and a click on a quote plays the original recording (20 seconds, with sound):
 
-The summary is on the left, the transcript on the right, and lines lead from each point to its sources. This is the [demo](https://saidwhere.xyz/demo), a real three-hour Senate hearing with its recording. It opens without any setup.
+https://github.com/user-attachments/assets/122f11f5-08e0-41e1-84b3-bd1857ff06c4
+
+The summary is on the left, the transcript on the right, and lines lead from each point to its sources. Try it in the [demo](https://saidwhere.xyz/demo), a real three-hour Senate hearing with its recording. It opens without any setup.
 
 ## How to use it
 
@@ -28,7 +30,7 @@ SaidWhere doesn't decide whether a summary is right. It puts the evidence beside
 
 ## Cut a recording by its transcript
 
-[Cut Audio](https://saidwhere.xyz/cut) makes a long recording shorter without a sound editor. Delete a sentence from the transcript and it is gone from the sound too. You can also mute sentences or drag them into another order, one at a time or a whole section, and listen to each cut and move it a little when it sounds wrong. Then save the result as an MP3 or WAV file. The recording itself is never changed, and cutting sends nothing anywhere. Only making a transcript, when the recording has none yet, needs a speech-to-text service or a free code.
+[Cut Audio](https://saidwhere.xyz/cut) makes a long recording shorter without a sound editor. Delete a sentence from the transcript and it is gone from the sound too. You can also mute sentences or drag them into another order, one at a time or a whole section, and listen to each cut and move it a little when it sounds wrong. Then save the result as an MP3 or WAV file, or press **Summarize** for a new summary of what is left. The recording itself is never changed, and cutting sends nothing anywhere. Only making a transcript, when the recording has none yet, needs a speech-to-text service or a free code.
 
 [Cutting the recording](docs/usage.md#cutting-the-recording) has the details and the keyboard shortcuts.
 
