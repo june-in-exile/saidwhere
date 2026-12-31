@@ -55,7 +55,7 @@ A transcript without times can only be read aloud: click a sentence, a source un
 
 ## Cutting the recording
 
-**Cut Audio** is a page of its own, at [/cut](https://saidwhere.vercel.app/cut), that turns a long recording into a shorter one by its transcript. Choose a recording there and Speech to Text makes the transcript. No summary is made. Or open it from the input screen: the **Cut Audio** button beside Your Meeting, or **Cut Audio** under Recording once the transcript has times. It then goes on with what is there. Recordings you made in SaidWhere that are still kept in this browser are listed on the page: one with a transcript opens at once, the others are transcribed first. A meeting you choose under **Histories** brings its recording along if that was made here. A file you uploaded or a podcast is not kept, so after a reload you choose it again.
+**Cut Audio** is a page of its own, at [/cut](https://saidwhere.vercel.app/cut), that turns a long recording into a shorter one by its transcript. Choose a recording there and Speech to Text makes the transcript. No summary is made. Or open it from the input screen: the **Cut Audio** button beside Your Meeting, or **Cut Audio** under Recording once the transcript has times. It then goes on with what is there. Recordings that are still kept in this browser are listed on the page, those you made and those you added: one with a transcript opens at once, the others are transcribed first. A meeting you choose under **Histories** brings its recording along if that is still kept.
 
 Click a sentence to play from there. That never cuts anything. **Cut**, at the end of the line, crosses the sentence out and leaves it out of the sound, and **Restore** brings it back. For a longer part, press **Cut a Section**, then the first and the last sentence: everything between goes too. A section of four or more folds into one line, which you can show or restore as a whole. Sentences cut one by one stay where they are, and fold the next time you open the page. **Undo** and **Redo**, or Ctrl+Z and Ctrl+Shift+Z (Cmd on a Mac), go through your changes until you leave the page. With the keyboard, ↑ ↓ go from line to line, and Delete cuts or restores.
 
@@ -139,7 +139,7 @@ Until you have stopped and chosen, the other boxes are locked, except the summar
 
 **Import**, then **Podcast**, takes a link from Apple Podcasts or the address of a show's RSS feed. A link to an episode goes straight to it, and a link to a show lists its episodes. Apple gives the latest 200, a feed all that are in it. Links from Spotify and YouTube don't work, because those sites don't let other pages read them.
 
-The page downloads the episode into this tab and then goes on as with [a recording you add](#starting-from-a-recording). Its title and date are those of the meeting. You can change them in the summary. A reload loses the audio, so choose **Download** if you want to keep it.
+The page downloads the episode into this tab and then goes on as with [a recording you add](#starting-from-a-recording). Its title and date are those of the meeting. You can change them in the summary. The audio is kept in this browser once it has been transcribed, like [a recording you add](#starting-from-a-recording). Until then a reload loses it.
 
 Many shows don't let web pages read their audio. The page then says so: download the episode from the show's site or a podcast app, and choose the file as your recording.
 
@@ -156,6 +156,8 @@ A long recording has to be cut into parts, which takes a lot of memory. On a pho
 A recording without a transcript goes to the speech-to-text service under **Settings**, **AI Services** ([what it needs](ai-services.md#speech-to-text)), which sends back a transcript with a time for every line. A recording of more than 10 minutes goes in pieces, and the window says which one it is at. If you cancel, or it fails, the recording stays, and **Transcribe** starts it again. Speech to Text takes one track only. You can correct words in the box, and the times stay. If an AI service is filled in too, the summary follows by itself.
 
 The last five transcripts are kept in this browser, so choosing the same recording again brings its transcript back at once. To make a new one, clear the transcript and add the recording again.
+
+A recording you add is treated like one you make here: once it has a transcript it is kept in this browser, unencrypted, for as many days as [recordings](#recording-the-meeting-here) are, 7 at first. You find it under **Histories**, **Recordings**, where you can rename, download and delete it, and deleting its meeting asks whether it goes too. The same file is kept once, and adding it again starts its days anew. A file of more than 300 MB, or one the browser has no room for, isn't kept and works all the same, but has to be chosen again after a reload. The same goes for a page opened from disk, and for a recording you add beside a transcript of your own.
 
 ## A summary that already has its sources
 

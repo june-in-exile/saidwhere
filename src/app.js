@@ -1,7 +1,7 @@
 import { AnswerError, EDITS, FILE, HEARD, LAST, TO_ANSWER, TO_MODELS, TraceError, apart, asSubtitles, askAgain, carry, checkSegments, clock, cuts, decode, deltas, endpoint, fillPrompt, isClaims, isSegments, lastStart, numbered, onePoint, outline, page, passage, parseTranscript, readAnswer, reason, renamed, review, sane, sha1, stranger, validWhen, wav, wavHead } from './core.js';
 import { NO_EDITS, aroundCut, destOf, editMarks, editName, piecesOf, plan, redo, cutRuns, saneEdits, sentencesOf, sourceOf, switchLines, undo } from './edit.js';
 import { cardStates } from './cards.js';
-import { fileOf, recorder, sharesSound, tapeLabel, tapeLine, tapeName, tidyName } from './recorder.js';
+import { addedTape, fileOf, recorder, sameFile, sharesSound, tapeLabel, tapeLine, tapeName, tidyName } from './recorder.js';
 import { DAYS, daysOf, expired, MOST_DAYS, tapeStore, until } from './tape-store.js';
 import { channels, fileNameOf, fits, fromFeed, fromLookup, linkOf, lookupUrl, matching, pickTranscript, publisherSegments, readUpTo, soundType, tidyText } from './podcast.js';
 
@@ -186,22 +186,24 @@ function measure() {
   }
   lasts = lengths.get(f) ?? NaN;
 }
+/* Recorded here, not added */
+const recordedHere = f => !!f && tapes.some(t => t.file === f && !t.added), keptFile = f => !!f && tapes.some(t => t.file === f && t.kept);
 /* A recording makes the transcript. Beside one that is there already it isn't needed, and is only named */
 function record(f, several = false) {
   /* Another recording is another meeting, and doesn't get the title and the date of the episode */
   if (f && have.recording && episodes.has(have.recording) && !have.transcript) unimport();
   if (f && BOX.transcript.value.trim()) { late = several ? 'The recordings' : f.name; ready(); unfold('recording'); return }
-  if (f) { BOX.transcript.blur(); unfold(tapes.some(t => t.file === f) ? 'record' : episodes.has(f) ? 'podcast' : 'recording') } have.recording = f; bound = null; timing = ''; late = ''; crowd = several; played = []; ready(); if (f) hear();
+  if (f) { BOX.transcript.blur(); unfold(recordedHere(f) ? 'record' : episodes.has(f) ? 'podcast' : 'recording') } have.recording = f; bound = null; timing = ''; late = ''; crowd = several; played = []; ready(); if (f) hear();
 }
 /* Either the transcript or the recording. The other one is closed, but never while the reader is writing in it */
 function either(t, r, blank) {
-  const rec = slot('recording'), box = BOX.transcript, off = !!r && blank && document.activeElement !== box, shut = !r && !blank, pod = episodeHere(), own = tapes.some(t => t.file === r), hold = busy();
-  rec.classList.toggle('shut', shut); slot('transcript').classList.toggle('shut', off); box.disabled = slot('transcript').querySelector('input[type=file]').disabled = off || hold; $('pickrec').disabled = shut || hold || own || !!r && !blank; $('drop').disabled = !r && !(bound && played.length); $('import').disabled = shut || hold || !!r || !!job; $('podhas').hidden = !pod && blank; $('new3').hidden = blank; $('pdrop').hidden = $('psave').hidden = $('psave2').hidden = !pod; $('pname').textContent = pod ? pod.name : 'Start a new meeting to import an episode'; $('phint').textContent = pod ? `${wordless.has(r) && blank ? NO_WORDS + ' ' : blank && r ? 'No transcript yet. ' : ''}A reload loses the audio. Download it to keep it` : ''; $('new').hidden = blank; $('edits').hidden = DEMO || hold || !t?.J.timed; $('make').hidden = $('make2').hidden = !r || !blank || own || hold; for (const id of ['new', 'new2', 'new3', 'old']) $(id).disabled = hold;
+  const rec = slot('recording'), box = BOX.transcript, off = !!r && blank && document.activeElement !== box, shut = !r && !blank, pod = episodeHere(), own = recordedHere(r), hold = busy();
+  rec.classList.toggle('shut', shut); slot('transcript').classList.toggle('shut', off); box.disabled = slot('transcript').querySelector('input[type=file]').disabled = off || hold; $('pickrec').disabled = shut || hold || own || !!r && !blank; $('drop').disabled = !r && !(bound && played.length); $('import').disabled = shut || hold || !!r || !!job; $('podhas').hidden = !pod && blank; $('new3').hidden = blank; $('pdrop').hidden = $('psave').hidden = $('psave2').hidden = !pod; $('pname').textContent = pod ? pod.name : 'Start a new meeting to import an episode'; $('phint').textContent = pod ? `${wordless.has(r) && blank ? NO_WORDS + ' ' : blank && r ? 'No transcript yet. ' : ''}${keptFile(r ?? played[0]) ? '' : 'A reload loses the audio. Download it to keep it'}` : ''; $('new').hidden = blank; $('edits').hidden = DEMO || hold || !t?.J.timed; $('make').hidden = $('make2').hidden = !r || !blank || own || hold; for (const id of ['new', 'new2', 'new3', 'old']) $(id).disabled = hold;
   box.placeholder = off ? `Comes from the recording. To paste one instead, ${own ? 'discard' : 'remove'} the recording` : PASTE;
   const next = late ? `${late} can be loaded on the next screen` : 'You can load the recording on the next screen';
   const n = rec.querySelector('.name'); n.classList.toggle('has', !!r);
   n.textContent = n.title = hold ? FINISH : own ? 'You recorded this meeting. Discard that recording to add another one' : pod && PHONE.matches ? 'You imported a podcast. Remove it to add another recording' : pod && !r ? pod.name : r ? r.name : !shut ? 'Choose or drop a recording' : t?.J.timed === false ? 'A recording needs a transcript with times' : played.length ? 'The recording is loaded on the next screen' : next;
-  rec.querySelector('.why').textContent = hold || own || pod && PHONE.matches ? '' : pod && !r ? 'Plays on the next screen. A reload loses it' : r ? blank ? crowd ? 'One track makes the transcript. Load all of them on the next screen' : wordless.has(r) ? NO_WORDS : 'No transcript yet' : late ? next : t?.J.timed === false ? 'The transcript has no times. Clear it to redo it' : 'The transcript was made from it' : shut ? 'Start a new meeting to add a recording' : 'Speech to Text makes the transcript';
+  rec.querySelector('.why').textContent = hold || own || pod && PHONE.matches ? '' : pod && !r ? `Plays on the next screen${keptFile(played[0]) ? '' : '. A reload loses it'}` : r ? blank ? crowd ? 'One track makes the transcript. Load all of them on the next screen' : wordless.has(r) ? NO_WORDS : 'No transcript yet' : late ? next : t?.J.timed === false ? 'The transcript has no times. Clear it to redo it' : 'The transcript was made from it' : shut ? 'Start a new meeting to add a recording' : 'Speech to Text makes the transcript';
 }
 const PASTE = BOX.transcript.placeholder;
 function ready() {
@@ -492,7 +494,7 @@ const ROOM = 600e6, UNCUT = 'Your browser can’t read this recording, so it can
 async function pieces(f) {
   if (!(lasts > WHOLE) && f.size <= BIG) return null;
   /* What was recorded here has one channel, an MP3 says it, and of others two are assumed */
-  const across = tapes.some(t => t.file === f) ? 1 : channels(new Uint8Array(await f.slice(0, 3e6).arrayBuffer()));
+  const across = recordedHere(f) ? 1 : channels(new Uint8Array(await f.slice(0, 3e6).arrayBuffer()));
   if (lasts * RATE * 4 * across > ROOM && matchMedia('(pointer:coarse)').matches) throw new TraceError('This recording is too long for a phone to cut into parts. Add it on a computer.');
   let a; try { a = await new OfflineAudioContext(1, 1, RATE).decodeAudioData(await f.arrayBuffer()) } catch (e) { if (f.size > BIG) throw new TraceError(UNCUT); return null }
   if (a.duration <= WHOLE && f.size <= BIG) return null;

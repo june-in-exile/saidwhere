@@ -40,11 +40,11 @@ async function tapeSoundFor(t) { const f = await tapeFile(t); if (f && cutting &
 async function takeTape(id) {
   const t = tapes.find(t => t.id === id), f = t && await tapeFile(t); if (!f || !cutScreen || cutting || have.recording || job || busy()) return;
   if (BOX.transcript.value.trim() && !freshCut()) return; const m = meetings().map(([, m]) => m).find(m => isFrom(t, madeFrom(m)) && m.text);
-  if (m) change(m); else { if (!$('when').value) setWhen(whenOf(t)); record(f) }
+  if (m) change(m); else { if (!t.added && !$('when').value) setWhen(whenOf(t)); record(f) }
 }
 function intakeCut(f) {
   const odd = !!BOX.transcript.value.trim(); $('cmake').hidden = !f; $('cone').parentElement.classList.toggle('main', !f); $('cfile').textContent = f ? f.name : '';
-  tell('cnote', ''); $('cwhy').textContent = f ? 'It has no transcript yet. Speech to Text makes one, and then you can cut.' : odd ? 'The transcript you have now has no times, so it can’t be used to cut. Choose a recording to have one made.' : 'Choose a recording to start. Speech to Text makes its transcript, and that is where you cut.';
+  tell('cnote', ''); $('cwhy').textContent = f ? 'It has no transcript yet. Speech to Text makes one, and then you can cut.' : odd ? 'The transcript you have now has no times, so it can’t be used to cut. Choose a recording to have one made.' : `Choose a recording to start. Speech to Text makes its transcript, and that is where you cut.${shelf ? ` The recording is kept in this browser for ${some(keepDays(), 'day')}.` : ''}`;
 }
 /* The next recording. What is here goes to Histories. When it can't be kept, that is said first */
 function freshCut() {
@@ -85,9 +85,15 @@ async function readSound(f) {
     const C = Array.from({ length: a.numberOfChannels }, (_, i) => a.getChannelData(i)), other = cutting.seconds && Math.abs(cutting.seconds - a.duration) > .5 || apart(have.transcript.J, a.duration);
     cutting = { ...cutting, sound: { a, C, rate, seconds: a.duration, loud: loudness(C, rate) }, odd: !!other }; cutNow = cutPlan(); drawBars(C[0]); if (!other) shareCut(f);
     if (other) tell('cnote', 'This recording has another length than the one before, so the cuts may be in the wrong places. Listen to them first.', 'warn');
-    else tell('cnote', rate < 44100 ? `This recording is long, so it is exported with less detail (${rate / 1000} kHz).` : 'The recording itself is never changed.', rate < 44100 && 'warn');
+    else tell('cnote', rate < 44100 ? `This recording is long, so it is exported with less detail (${rate / 1000} kHz).` : NEVER, rate < 44100 && 'warn'); if (!other) { transcribed(f, heardFor()); saidKept(f) }
   } catch (e) { if (!on()) return; tell('cnote', e instanceof TraceError ? e.message : 'Your browser can’t read this recording. Try an MP3 or WAV file.', true); cutting = { ...cutting, file: null } }
   drawCut();
+}
+/* Whether it will be there after a reload. Never in place of another message */
+const NEVER = 'The recording itself is never changed.';
+function saidKept(f) {
+  if (cutting?.file !== f || !cutting.sound || $('cnote').textContent !== NEVER) return; const t = tapes.find(t => t.file === f && t.kept), why = unkept.get(f);
+  if (t) tell('cnote', `Kept in this browser until ${until(t)}. ${NEVER}`); else if (why) tell('cnote', `The recording is ${why}, so it isn’t kept. Choose it again after a reload.`, 'warn');
 }
 /* Kept for the input screen and the summary too, and for coming back here. Not one that seems to be from another meeting */
 function shareCut(f) { if (cutSource() === f) return; have.recording = null; playWith([f]); ready() }

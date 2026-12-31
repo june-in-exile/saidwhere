@@ -91,6 +91,30 @@ async function recorded() {
   await p.waitForTimeout(500); await p.reload(); await ready(); assert.equal(await gone(), 'Two', 'nothing has to be chosen after a reload'); await p.click('#cnew'); await tape.waitFor(); assert.match(await tape.textContent(), /Has a transcript/); await tape.click(); await ready(); assert.equal(await gone(), 'Two');
   await p.click('#cnew'); await p.click('#old'); await p.locator('#kept li button').first().click(); await ready(); assert.equal(asked.length, 1, 'it is transcribed once');
 }
+/* An added recording is kept like one that was made here, once it has a transcript, so nothing has to be chosen again after a reload */
+async function uploaded() {
+  const t = await open(), { p, ready, cut, gone } = t, asked = [], bytes = readFileSync(rec), up = { name: 'Weekly talk.wav', mimeType: 'audio/wav', buffer: bytes }; p.on('request', q => { if (q.method() === 'POST') asked.push(1) });
+  const shelf = () => p.evaluate(() => new Promise((ok, no) => { const q = indexedDB.open('saidwhere', 1); q.onerror = no; q.onsuccess = () => { const g = q.result.transaction('tapes').objectStore('tapes').getAll(); g.onsuccess = () => { ok(g.result); q.result.close() } } }));
+  const kept = () => p.waitForFunction(() => /Kept in this browser until/.test(document.getElementById('cnote').textContent));
+  await p.addInitScript(u => localStorage.setItem('saidwhere:service', JSON.stringify({ url: u + 'v1', key: 'x', model: 'ear-short' })), url); await p.goto(url + 'cut'); assert.match(await p.textContent('#cwhy'), /kept in this browser for 7 days/);
+  await p.setInputFiles('#cone', up); await p.waitForSelector('#ask[open]'); assert.equal((await shelf()).length, 0, 'only once it has a transcript'); await p.click('#start'); await ready(); await kept(); await cut(1);
+  const [one] = await shelf(); assert.deepEqual([one.name, one.title, one.bytes, one.added, !!one.partial, one.transcripts.length], ['Weekly talk.wav', 'Weekly talk', bytes.length, true, false, 1]); assert.ok(Math.abs(one.expiresAt - Date.now() - 7 * 864e5) < 6e4);
+  await t.shot('cut-kept'); await p.reload(); await ready(); assert.equal(await gone(), 'Two', 'nothing has to be chosen after a reload');
+  /* Not taken for one that was recorded here, and once in the list however often it is added */
+  await p.click('#back'); assert.doesNotMatch(await p.textContent('#input'), /You recorded this meeting/); await p.click('#edits'); await ready(); await p.click('#cnew'); await p.locator('#ctapes button', { hasText: 'Weekly talk' }).click(); await ready(); assert.equal(asked.length, 1, 'it is transcribed once');
+  /* It can be downloaded as it was, and deleted */
+  await p.click('#old'); const row = p.locator('#ktapes li'); assert.equal(await row.count(), 1); assert.match(await row.textContent(), /Weekly talk.*MB.*kept until/s); await t.shot('kept-list'); const [d] = await Promise.all([p.waitForEvent('download'), row.locator('.get').click()]); assert.equal(d.suggestedFilename(), 'Weekly talk.wav'); assert.ok(readFileSync(await d.path()).equals(bytes));
+  /* Deleting the meeting asks about its recording, and it can stay */
+  await p.locator('#kept .rid').first().click(); await p.click('#syes'); await p.waitForFunction(() => /its recording/i.test(document.getElementById('sure').textContent)); await p.click('#sno'); assert.equal(await row.count(), 1); assert.equal((await shelf()).length, 1);
+  await row.locator('.rid').click(); await p.click('#syes'); await p.waitForFunction(() => document.getElementById('krec').hidden); await p.waitForTimeout(300); assert.equal((await shelf()).length, 0);
+  /* What was cut off while it was written is not offered, and goes */
+  await p.evaluate(() => new Promise(ok => { const q = indexedDB.open('saidwhere', 1); q.onsuccess = () => { const x = q.result.transaction('tapes', 'readwrite'); x.objectStore('tapes').put({ id: 'half', name: 'half.wav', startedAt: Date.now(), length: 1000, expiresAt: Date.now() + 9e8, added: true, partial: true, transcripts: ['x'] }); x.oncomplete = () => { q.result.close(); ok() } } })); await p.reload(); await p.waitForTimeout(500); assert.equal((await shelf()).length, 0);
+}
+/* No room, or too large: it can be cut all the same, and the page says that it isn't kept */
+async function unkept() {
+  const t = await open(), { p, ready, cut, gone } = t; await p.addInitScript(u => { localStorage.setItem('saidwhere:service', JSON.stringify({ url: u + 'v1', key: 'x', model: 'ear-short' })); const put = IDBObjectStore.prototype.put; IDBObjectStore.prototype.put = function (...a) { if (this.name === 'parts') throw new DOMException('full', 'QuotaExceededError'); return put.apply(this, a) } }, url);
+  await p.goto(url + 'cut'); await p.setInputFiles('#cone', { name: 'talk.wav', mimeType: 'audio/wav', buffer: readFileSync(rec) }); await p.waitForSelector('#ask[open]'); await p.click('#start'); await ready(); await p.waitForFunction(() => /isn’t kept/.test(document.getElementById('cnote').textContent)); await cut(1); assert.equal(await gone(), 'Two');
+}
 /* What the reviews found: readings that pile up, a list that is pulled back while it plays, cuts that go to another meeting or stay behind, and two tabs */
 async function reviewed() {
   const t = await open({ width: 1000, height: 600 }), { p, ready, row, cut, gone, keptCuts } = t; await p.addInitScript(() => { const P = OfflineAudioContext.prototype, was = P.decodeAudioData; let now = 0; window.most = 0; P.decodeAudioData = async function (b) { window.most = Math.max(window.most, ++now); try { await new Promise(r => setTimeout(r, 400)); return await was.call(this, b) } finally { now-- } } });
@@ -119,7 +143,7 @@ async function hour() {
   const [d] = await Promise.all([p.waitForEvent('download'), p.click('#csave')]), size = statSync(await d.path()).size, b = readFileSync(await d.path()).subarray(0, 44), s = (size - 44) / b.readUInt32LE(28); console.log('exported in', took(), Math.round(size / 1e6), 'MB', s, 'seconds of 3600'); assert.ok(Math.abs(s - 3510) < 12);
 }
 try {
-  const flows = process.env.LONG ? { hour } : { cutting, 'on a wide screen': () => sections({ width: 1200, height: 800 }, 'wide'), 'on a phone': () => sections({ width: 375, height: 740 }, 'phone'), direct, recorded, reviewed, disk };
+  const flows = process.env.LONG ? { hour } : { cutting, 'on a wide screen': () => sections({ width: 1200, height: 800 }, 'wide'), 'on a phone': () => sections({ width: 375, height: 740 }, 'phone'), direct, recorded, uploaded, unkept, reviewed, disk };
   const done = await Promise.allSettled(Object.values(flows).map(f => f())), bad = done.flatMap((r, i) => r.status === 'rejected' ? [`${Object.keys(flows)[i]}: ${r.reason.stack}`] : []);
   assert.deepEqual(bad, [], bad.join('\n\n')); assert.deepEqual(errors, []); console.log('Cutting works in Chrome');
 } finally { await browser.close(); server.close(); rmSync(tmp, { recursive: true, force: true }) }
