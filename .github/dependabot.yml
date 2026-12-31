@@ -1,0 +1,8 @@
+# Opens a pull request when a GitHub Action used by the workflows has a newer version.
+# There is no npm entry because package.json has no dependencies. Add one together with the first dependency.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
