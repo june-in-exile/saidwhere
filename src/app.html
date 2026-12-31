@@ -171,6 +171,11 @@
     <button id="kcall" aria-describedby="kcalld"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-cam"/></svg></span><span><b>Online Meeting</b><small id="kcalld">Records the microphone and the computer’s sound. The browser asks what to share.</small></span></button>
   </div>
 </dialog>
+<!-- After Use, when more than one transcript was made from the recording -->
+<dialog id="made" class="picks" aria-labelledby="h22">
+  <header class="cap"><h2 id="h22">Choose a Transcript</h2><button class="x ic" aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></header>
+  <div class="body" id="mades"></div>
+</dialog>
 <!-- The recording cut by its transcript. The list has the sentences, and what is removed stays in it, crossed out -->
 <!-- Asks before anything is deleted, over the meetings or over the input screen -->
 <dialog id="sure" role="alertdialog" aria-labelledby="h17" aria-describedby="swhat">
