@@ -9,7 +9,7 @@ let theirs = false;
 /* The computer's sound didn't come. The reader chooses again or records only the microphone */
 let offered = false;
 const live = () => mic.state !== 'idle', runs = () => mic.state === 'recording' || mic.state === 'paused' || mic.state === 'stopping';
-const usedTape = () => have.recording ? tapes.find(t => t.file === have.recording) : undefined;
+const usedTape = () => have.recording ? tapes.find(t => t.file === have.recording && !t.added) : undefined;
 const noted = (id, more) => { tapes = tapes.map(t => t.id === id ? { ...t, ...more } : t); if (shown?.id === id) shown = tapes.find(t => t.id === id) };
 /* The focus goes on to the next thing to press, but only from a button that has just gone. Whoever writes elsewhere keeps writing */
 function micFocus(id) { const at = document.activeElement; if (!at || at === document.body || $('mic').contains(at) && !at.offsetHeight) { if (PHONE.matches && unfolded !== 'record') return; $(id).focus() } }
@@ -99,7 +99,7 @@ function keptAll(tape) {
 async function lookUp() {
   if (!shelf) return false;
   let L, held; try { await writing; L = await shelf.list(); held = new Set((await navigator.locks.query()).held.map(l => l.name)) } catch (e) { return false }
-  const others = L.filter(t => !holds.has(t.id) && held.has(LOCK + t.id)), here = L.filter(t => !holds.has(t.id) && !held.has(LOCK + t.id) && !gone.has(t.id)), old = here.filter(t => expired(t, Date.now()) && !(lastsUntil(t) > Date.now()));
+  const others = L.filter(t => !holds.has(t.id) && held.has(LOCK + t.id)), here = L.filter(t => !holds.has(t.id) && !held.has(LOCK + t.id) && !gone.has(t.id)), old = here.filter(t => /* The tab was closed while it was written */ t.partial || expired(t, Date.now()) && !(lastsUntil(t) > Date.now()));
   for (const t of old) if (await claim(t.id)) { await shelf.drop(t.id).catch(() => { }); letGo(t.id) }
   const now = here.filter(t => !old.includes(t) && !holds.has(t.id) && !gone.has(t.id)), files = new Map(tapes.map(t => [t.id, t.file]));
   tapes = [...tapes.filter(t => !t.kept || holds.has(t.id)), ...now.map(t => ({ ...t, kept: true, file: files.get(t.id) }))].sort((a, b) => a.startedAt - b.startedAt);
@@ -110,14 +110,40 @@ async function lookUp() {
 async function fileFor(t) {
   if (t.file) return t.file;
   let f = null; try { const parts = await shelf.parts(t.id); if (parts.length) f = await fileOf(t, parts) } catch (e) { }
-  if (f) { lengths.set(f, t.length / 1000); noted(t.id, { file: f }) } return f;
+  if (f) { if (t.length) lengths.set(f, t.length / 1000); noted(t.id, { file: f }) } return f;
 }
 const failed = m => { lookUp().then(() => tell($('meets').open ? 'knote' : 'anote', m, true)) };
 /* What the service sent names the meeting: that stays the same when words of the transcript are corrected */
 let hashed = [null, '']; const nameFor = S => { if (!S) return ''; if (hashed[0] !== S) hashed = [S, sha1(JSON.stringify(S))]; return hashed[1] };
 /* A recording can be transcribed more than once, and each transcript can be a meeting of its own */
 const isFrom = (t, id) => !!id && !!t.transcripts?.includes(id);
-function transcribed(f, S) { const t = tapes.find(t => t.file === f), id = nameFor(S); if (!t || isFrom(t, id)) return; const transcripts = [...t.transcripts ?? [], id]; noted(t.id, { transcripts }); if (t.kept) shelf.note(t.id, { transcripts }).catch(() => { }) }
+function transcribed(f, S) { const t = tapes.find(t => t.file === f), id = nameFor(S); if (!t) { keepAdded(f, id); return } if (isFrom(t, id)) return; const transcripts = [...t.transcripts ?? [], id]; noted(t.id, { transcripts }); if (t.kept) shelf.note(t.id, { transcripts }).catch(() => { }) }
+/* ---------- A recording that was added is kept too, once it has a transcript ---------- */
+/* The whole of it has to fit in memory when it is read back */
+const ADDED_MOST = 300e6, ADDED_SLICE = 8e6, unkept = new Map();
+function keepAdded(f, id) {
+  /* After a reload in the middle of the job there is no file */
+  if (!shelf || !f || !id || unkept.has(f)) return;
+  if (f.size > ADDED_MOST) { unkept.set(f, 'too large for this browser'); return }
+  writing = writing.then(async () => {
+    /* The same file again is the same recording */
+    const was = tapes.find(t => t.kept && sameFile(t, f)); if (was && await claim(was.id)) { againAdded(was, f, id); return }
+    await writeAdded(f, id);
+  }).catch(() => { unkept.set(f, 'more than this browser has room for') }).then(() => { ready(); saidKept(f) });
+}
+function againAdded(t, f, id) {
+  const startedAt = Date.now(), more = { startedAt, expiresAt: lastsUntil({ startedAt }), transcripts: [...new Set([...t.transcripts ?? [], id])] };
+  noted(t.id, { ...more, file: f }); shelf.note(t.id, more).catch(() => { });
+}
+async function writeAdded(f, id) {
+  const made = addedTape(f, { now: Date.now(), length: lengths.get(f) ?? await podLength(f), id: Math.random().toString(36).slice(2, 8) }), t = { ...made, transcripts: [id], expiresAt: lastsUntil(made) };
+  await claim(t.id);
+  try {
+    for (let n = 0; n * ADDED_SLICE < f.size; n++) await shelf.part({ ...t, partial: true }, n, await f.slice(n * ADDED_SLICE, (n + 1) * ADDED_SLICE).arrayBuffer());
+    await shelf.note(t.id, { partial: false });
+  } catch (e) { await shelf.drop(t.id).catch(() => { }); letGo(t.id); throw e }
+  tapes = [...tapes, { ...t, kept: true, file: f }];
+}
 /* from: what is left of it in a record that had no room for the text */
 const madeFrom = m => m.heard ? sha1(JSON.stringify(m.heard)) : typeof m.from === 'string' ? m.from : '';
 const ELSEWHERE = 'A recording that is in use in another tab is still there. Discard it in that tab.';
@@ -198,10 +224,10 @@ function nameTape(id, value, list) {
 /* A recording without a transcript is all there is of what was said */
 function sureTape(t, verb, back, f) {
   const text = t.transcripts?.length ? 'The transcript stays, but you can’t listen along any more.' : 'It has no transcript yet, so nothing of it will be left.';
-  sure(t.title ? `${verb} “${t.title}”?` : `${verb} this recording?`, `Recorded ${tapeLine(t)} long. ${text} ${FOREVER}`, verb, back, () => { if (tapes.some(x => x.id === t.id)) f() });
+  sure(t.title ? `${verb} “${t.title}”?` : `${verb} this recording?`, `${t.added ? 'Added' : 'Recorded'} ${tapeLine(t)}${t.length ? ' long' : ''}. ${text} ${FOREVER}`, verb, back, () => { if (tapes.some(x => x.id === t.id)) f() });
 }
 
-async function saveTape(t) { const f = await fileFor(t); if (!f) { failed(LOST); return } const [, own, ext] = /^(.*)\.(.*)$/.exec(t.name); save(f, t.type, t.title ? fileNameOf(t.title, ext, own) : t.name); const downloadedAt = Date.now(); noted(t.id, { downloadedAt }); if (t.kept) shelf.note(t.id, { downloadedAt }).catch(() => { }); micHint() }
+async function saveTape(t) { const f = await fileFor(t); if (!f) { failed(LOST); return } const [, own, ext] = /^(.*)\.(.*)$/.exec(t.name) ?? []; save(f, t.type, t.title && ext && !(t.added && t.name === `${t.title}.${ext}`) ? fileNameOf(t.title, ext, own) : t.name); const downloadedAt = Date.now(); noted(t.id, { downloadedAt }); if (t.kept) shelf.note(t.id, { downloadedAt }).catch(() => { }); micHint() }
 const whenOf = t => { const d = new Date(t.startedAt), p = x => String(x).padStart(2, '0'); return `${day(t.startedAt)} ${p(d.getHours())}:${p(d.getMinutes())}` };
 /* The date of the recording is that of the meeting, unless there is one already. It goes again with the recording */
 const setWhen = v => { $('when').value = v; if (v) typed.add('when'); else typed.delete('when') };

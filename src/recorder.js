@@ -26,16 +26,23 @@ export function withDuration(bytes, ms) {
   out.set(bytes.subarray(0, info[1])); w.setBigUint64(info[1], (1n << 56n) + BigInt(info[3] - info[2] + 11)); out.set(bytes.subarray(info[2], info[3]), info[1] + 8);
   out.set([0x44, 0x89, 0x88], end); w.setFloat64(end + 3, long); out.set(bytes.subarray(info[3]), end + 11); return out;
 }
-/* The file of a recording, the same each time it is made from the same pieces. tape: {name, type, startedAt, length in ms} */
+/* The file of a recording, the same each time it is made from the same pieces. tape: {name, type, startedAt, length in ms}. One that was added comes back as it was */
 export async function fileOf(tape, parts) {
+  if (tape.added) return new File(parts, tape.name, { type: tape.type, lastModified: tape.modified });
   const all = new Blob(parts), HEAD = 4096, head = tape.type === 'audio/webm' ? [withDuration(new Uint8Array(await all.slice(0, HEAD).arrayBuffer()), tape.length), all.slice(HEAD)] : [all];
   return new File(head, tape.name, { type: tape.type, lastModified: tape.startedAt });
 }
 
+/* What is known of a recording that was added, a file. Its date is when it was added, because a file doesn't surely say when it was made */
+export function addedTape(f, { now, length, id }) {
+  return { id: `${now}-${id}`, name: f.name, title: tidyName(f.name.replace(/\.[^.]*$/, '')) || undefined, type: f.type, startedAt: now, length: length > 0 && length < Infinity ? length * 1000 : 0, bytes: f.size, modified: f.lastModified, added: true };
+}
+export const sameFile = (t, f) => !!t.added && t.name === f.name && t.bytes === f.size && t.modified === f.lastModified;
+
 /* How a recording is named in a list: Dec 26 14:02, 23 min */
 export function tapeLine({ startedAt, length }) {
   const d = new Date(startedAt), p = x => String(x).padStart(2, '0'), s = Math.round(length / 1000);
-  return `${'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[d.getMonth()]} ${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}, ${s < 60 ? `${s} sec` : `${Math.round(s / 60)} min`}`;
+  return `${'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[d.getMonth()]} ${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}${length > 0 ? `, ${s < 60 ? `${s} sec` : `${Math.round(s / 60)} min`}` : ''}`;
 }
 /* The reader can give it a name, which is kept beside the name of its file: that one tells the page which recording it is */
 export const tapeName = t => t.title || tapeLine(t);

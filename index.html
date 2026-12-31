@@ -249,7 +249,7 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
 #cwork{flex:1;min-height:0;display:flex;flex-direction:column;border-top:1px solid var(--line)}#cbar{flex:none;display:flex;align-items:center;gap:8px;padding-block:8px;border-bottom:1px solid var(--line)}#cbar p{flex:1;font-size:14px;line-height:19px;color:var(--mut)}#cbar.choosing{background:var(--gbg)}#cbar.choosing p{color:var(--ink);font-weight:600}
 #clist{flex:1;overflow-y:auto;list-style:none;margin:0;padding-block:8px 24px}#clist li{display:flex;align-items:flex-start;gap:4px;border-radius:8px}#clist button{border-color:transparent;background:none;min-height:40px}#clist button:not(.said){flex:none;color:var(--g)}#clist button:not(.said):hover:enabled{background:var(--soft)}
 #clist .said{flex:1;display:flex;align-items:baseline;justify-content:flex-start;gap:10px;padding:7px 8px;text-align:left;white-space:normal;font-size:16px;line-height:1.55}#clist .said:hover{background:var(--soft)}#clist .at{flex:none;width:58px;color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums}#clist .words{flex:1;overflow-wrap:anywhere}
-#cut label.main{background:var(--g);border-color:var(--g);color:var(--on,#fff)}#clist .gone .words{color:var(--mut);text-decoration:line-through 2px var(--g)}#clist .now,#clist .in{background:var(--gbg)}#clist.choosing .join,#clist.choosing .do{visibility:hidden}#clist .folded{align-items:center;margin:4px 0;border:1px dashed var(--line);color:var(--mut);font-size:14px}#clist .folded span{flex:1;padding:8px 10px}
+#cut label.main{background:var(--g);border-color:var(--g);color:var(--on,#fff)}#clist .gone .words{color:var(--mut);text-decoration:line-through 2px var(--g)}#clist .now,#clist .in{background:var(--gbg)}#clist.choosing .join,#clist.choosing .do{visibility:hidden}#clist .folded{align-items:center;margin:4px 0;border:1px dashed var(--line);color:var(--mut);font-size:14px}#clist .folded span{flex:1;padding:8px 10px}#clist .cutgroup{display:block}#clist .cutgroup ul{list-style:none;margin:0;padding:0}#clist .cuthead{position:sticky;top:0;z-index:1;display:flex;gap:4px;border-radius:8px;background:var(--bg)}#clist .cutgroup .line{scroll-margin-top:60px}
 #cfoot{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-block:10px;background:var(--card);border-top:1px solid var(--line)}#cwork[hidden]+#cfoot>:not(#cnote){display:none}#cwork[hidden]+#cfoot:has(#cnote:empty){display:none}#cwave{flex:1 0 100%;height:44px;display:flex;align-items:center;gap:2px;cursor:pointer}#cwave:empty{display:none}#cwave i{flex:1;min-height:3px;border-radius:2px;background:var(--mut)}#cwave .past{background:var(--gfill)}#cwave .gone{opacity:.3;max-height:4px}
 #cplay{min-width:76px}#ctime{font-size:14px;font-variant-numeric:tabular-nums}#cfoot .note{flex:1;height:auto;margin:0}#intake{position:relative}#tocut{position:absolute;right:0;top:4px}
 #tocut a{display:flex;align-items:center;gap:10px;min-height:42px;padding:5px 16px 5px 8px;border:1px solid var(--gfill);border-radius:22px;background:var(--gbg);color:var(--ink);font-size:15px;line-height:20px;text-decoration:none}#tocut a:hover{border-color:var(--g)}#tocut strong,#tocut .go-on{color:var(--g)}#tocut .new{flex:none;padding:2px 10px;border-radius:12px;background:var(--g);color:var(--on);font-size:13px;font-weight:700}#tocut .new[hidden]+span{margin-left:8px}#tocut .go-on{margin-left:auto;transition:transform .2s}#tocut a:hover .go-on{transform:translateX(3px)}
@@ -1200,16 +1200,23 @@ function withDuration(bytes, ms) {
   out.set(bytes.subarray(0, info[1])); w.setBigUint64(info[1], (1n << 56n) + BigInt(info[3] - info[2] + 11)); out.set(bytes.subarray(info[2], info[3]), info[1] + 8);
   out.set([0x44, 0x89, 0x88], end); w.setFloat64(end + 3, long); out.set(bytes.subarray(info[3]), end + 11); return out;
 }
-/* The file of a recording, the same each time it is made from the same pieces. tape: {name, type, startedAt, length in ms} */
+/* The file of a recording, the same each time it is made from the same pieces. tape: {name, type, startedAt, length in ms}. One that was added comes back as it was */
 async function fileOf(tape, parts) {
+  if (tape.added) return new File(parts, tape.name, { type: tape.type, lastModified: tape.modified });
   const all = new Blob(parts), HEAD = 4096, head = tape.type === 'audio/webm' ? [withDuration(new Uint8Array(await all.slice(0, HEAD).arrayBuffer()), tape.length), all.slice(HEAD)] : [all];
   return new File(head, tape.name, { type: tape.type, lastModified: tape.startedAt });
 }
 
+/* What is known of a recording that was added, a file. Its date is when it was added, because a file doesn't surely say when it was made */
+function addedTape(f, { now, length, id }) {
+  return { id: `${now}-${id}`, name: f.name, title: tidyName(f.name.replace(/\.[^.]*$/, '')) || undefined, type: f.type, startedAt: now, length: length > 0 && length < Infinity ? length * 1000 : 0, bytes: f.size, modified: f.lastModified, added: true };
+}
+const sameFile = (t, f) => !!t.added && t.name === f.name && t.bytes === f.size && t.modified === f.lastModified;
+
 /* How a recording is named in a list: Dec 26 14:02, 23 min */
 function tapeLine({ startedAt, length }) {
   const d = new Date(startedAt), p = x => String(x).padStart(2, '0'), s = Math.round(length / 1000);
-  return `${'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[d.getMonth()]} ${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}, ${s < 60 ? `${s} sec` : `${Math.round(s / 60)} min`}`;
+  return `${'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[d.getMonth()]} ${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}${length > 0 ? `, ${s < 60 ? `${s} sec` : `${Math.round(s / 60)} min`}` : ''}`;
 }
 /* The reader can give it a name, which is kept beside the name of its file: that one tells the page which recording it is */
 const tapeName = t => t.title || tapeLine(t);
@@ -1768,22 +1775,24 @@ function measure() {
   }
   lasts = lengths.get(f) ?? NaN;
 }
+/* Recorded here, not added */
+const recordedHere = f => !!f && tapes.some(t => t.file === f && !t.added), keptFile = f => !!f && tapes.some(t => t.file === f && t.kept);
 /* A recording makes the transcript. Beside one that is there already it isn't needed, and is only named */
 function record(f, several = false) {
   /* Another recording is another meeting, and doesn't get the title and the date of the episode */
   if (f && have.recording && episodes.has(have.recording) && !have.transcript) unimport();
   if (f && BOX.transcript.value.trim()) { late = several ? 'The recordings' : f.name; ready(); unfold('recording'); return }
-  if (f) { BOX.transcript.blur(); unfold(tapes.some(t => t.file === f) ? 'record' : episodes.has(f) ? 'podcast' : 'recording') } have.recording = f; bound = null; timing = ''; late = ''; crowd = several; played = []; ready(); if (f) hear();
+  if (f) { BOX.transcript.blur(); unfold(recordedHere(f) ? 'record' : episodes.has(f) ? 'podcast' : 'recording') } have.recording = f; bound = null; timing = ''; late = ''; crowd = several; played = []; ready(); if (f) hear();
 }
 /* Either the transcript or the recording. The other one is closed, but never while the reader is writing in it */
 function either(t, r, blank) {
-  const rec = slot('recording'), box = BOX.transcript, off = !!r && blank && document.activeElement !== box, shut = !r && !blank, pod = episodeHere(), own = tapes.some(t => t.file === r), hold = busy();
-  rec.classList.toggle('shut', shut); slot('transcript').classList.toggle('shut', off); box.disabled = slot('transcript').querySelector('input[type=file]').disabled = off || hold; $('pickrec').disabled = shut || hold || own || !!r && !blank; $('drop').disabled = !r && !(bound && played.length); $('import').disabled = shut || hold || !!r || !!job; $('podhas').hidden = !pod && blank; $('new3').hidden = blank; $('pdrop').hidden = $('psave').hidden = $('psave2').hidden = !pod; $('pname').textContent = pod ? pod.name : 'Start a new meeting to import an episode'; $('phint').textContent = pod ? `${wordless.has(r) && blank ? NO_WORDS + ' ' : blank && r ? 'No transcript yet. ' : ''}A reload loses the audio. Download it to keep it` : ''; $('new').hidden = blank; $('edits').hidden = DEMO || hold || !t?.J.timed; $('make').hidden = $('make2').hidden = !r || !blank || own || hold; for (const id of ['new', 'new2', 'new3', 'old']) $(id).disabled = hold;
+  const rec = slot('recording'), box = BOX.transcript, off = !!r && blank && document.activeElement !== box, shut = !r && !blank, pod = episodeHere(), own = recordedHere(r), hold = busy();
+  rec.classList.toggle('shut', shut); slot('transcript').classList.toggle('shut', off); box.disabled = slot('transcript').querySelector('input[type=file]').disabled = off || hold; $('pickrec').disabled = shut || hold || own || !!r && !blank; $('drop').disabled = !r && !(bound && played.length); $('import').disabled = shut || hold || !!r || !!job; $('podhas').hidden = !pod && blank; $('new3').hidden = blank; $('pdrop').hidden = $('psave').hidden = $('psave2').hidden = !pod; $('pname').textContent = pod ? pod.name : 'Start a new meeting to import an episode'; $('phint').textContent = pod ? `${wordless.has(r) && blank ? NO_WORDS + ' ' : blank && r ? 'No transcript yet. ' : ''}${keptFile(r ?? played[0]) ? '' : 'A reload loses the audio. Download it to keep it'}` : ''; $('new').hidden = blank; $('edits').hidden = DEMO || hold || !t?.J.timed; $('make').hidden = $('make2').hidden = !r || !blank || own || hold; for (const id of ['new', 'new2', 'new3', 'old']) $(id).disabled = hold;
   box.placeholder = off ? `Comes from the recording. To paste one instead, ${own ? 'discard' : 'remove'} the recording` : PASTE;
   const next = late ? `${late} can be loaded on the next screen` : 'You can load the recording on the next screen';
   const n = rec.querySelector('.name'); n.classList.toggle('has', !!r);
   n.textContent = n.title = hold ? FINISH : own ? 'You recorded this meeting. Discard that recording to add another one' : pod && PHONE.matches ? 'You imported a podcast. Remove it to add another recording' : pod && !r ? pod.name : r ? r.name : !shut ? 'Choose or drop a recording' : t?.J.timed === false ? 'A recording needs a transcript with times' : played.length ? 'The recording is loaded on the next screen' : next;
-  rec.querySelector('.why').textContent = hold || own || pod && PHONE.matches ? '' : pod && !r ? 'Plays on the next screen. A reload loses it' : r ? blank ? crowd ? 'One track makes the transcript. Load all of them on the next screen' : wordless.has(r) ? NO_WORDS : 'No transcript yet' : late ? next : t?.J.timed === false ? 'The transcript has no times. Clear it to redo it' : 'The transcript was made from it' : shut ? 'Start a new meeting to add a recording' : 'Speech to Text makes the transcript';
+  rec.querySelector('.why').textContent = hold || own || pod && PHONE.matches ? '' : pod && !r ? `Plays on the next screen${keptFile(played[0]) ? '' : '. A reload loses it'}` : r ? blank ? crowd ? 'One track makes the transcript. Load all of them on the next screen' : wordless.has(r) ? NO_WORDS : 'No transcript yet' : late ? next : t?.J.timed === false ? 'The transcript has no times. Clear it to redo it' : 'The transcript was made from it' : shut ? 'Start a new meeting to add a recording' : 'Speech to Text makes the transcript';
 }
 const PASTE = BOX.transcript.placeholder;
 function ready() {
@@ -2074,7 +2083,7 @@ const ROOM = 600e6, UNCUT = 'Your browser can’t read this recording, so it can
 async function pieces(f) {
   if (!(lasts > WHOLE) && f.size <= BIG) return null;
   /* What was recorded here has one channel, an MP3 says it, and of others two are assumed */
-  const across = tapes.some(t => t.file === f) ? 1 : channels(new Uint8Array(await f.slice(0, 3e6).arrayBuffer()));
+  const across = recordedHere(f) ? 1 : channels(new Uint8Array(await f.slice(0, 3e6).arrayBuffer()));
   if (lasts * RATE * 4 * across > ROOM && matchMedia('(pointer:coarse)').matches) throw new TraceError('This recording is too long for a phone to cut into parts. Add it on a computer.');
   let a; try { a = await new OfflineAudioContext(1, 1, RATE).decodeAudioData(await f.arrayBuffer()) } catch (e) { if (f.size > BIG) throw new TraceError(UNCUT); return null }
   if (a.duration <= WHOLE && f.size <= BIG) return null;
@@ -2619,7 +2628,7 @@ let theirs = false;
 /* The computer's sound didn't come. The reader chooses again or records only the microphone */
 let offered = false;
 const live = () => mic.state !== 'idle', runs = () => mic.state === 'recording' || mic.state === 'paused' || mic.state === 'stopping';
-const usedTape = () => have.recording ? tapes.find(t => t.file === have.recording) : undefined;
+const usedTape = () => have.recording ? tapes.find(t => t.file === have.recording && !t.added) : undefined;
 const noted = (id, more) => { tapes = tapes.map(t => t.id === id ? { ...t, ...more } : t); if (shown?.id === id) shown = tapes.find(t => t.id === id) };
 /* The focus goes on to the next thing to press, but only from a button that has just gone. Whoever writes elsewhere keeps writing */
 function micFocus(id) { const at = document.activeElement; if (!at || at === document.body || $('mic').contains(at) && !at.offsetHeight) { if (PHONE.matches && unfolded !== 'record') return; $(id).focus() } }
@@ -2709,7 +2718,7 @@ function keptAll(tape) {
 async function lookUp() {
   if (!shelf) return false;
   let L, held; try { await writing; L = await shelf.list(); held = new Set((await navigator.locks.query()).held.map(l => l.name)) } catch (e) { return false }
-  const others = L.filter(t => !holds.has(t.id) && held.has(LOCK + t.id)), here = L.filter(t => !holds.has(t.id) && !held.has(LOCK + t.id) && !gone.has(t.id)), old = here.filter(t => expired(t, Date.now()) && !(lastsUntil(t) > Date.now()));
+  const others = L.filter(t => !holds.has(t.id) && held.has(LOCK + t.id)), here = L.filter(t => !holds.has(t.id) && !held.has(LOCK + t.id) && !gone.has(t.id)), old = here.filter(t => /* The tab was closed while it was written */ t.partial || expired(t, Date.now()) && !(lastsUntil(t) > Date.now()));
   for (const t of old) if (await claim(t.id)) { await shelf.drop(t.id).catch(() => { }); letGo(t.id) }
   const now = here.filter(t => !old.includes(t) && !holds.has(t.id) && !gone.has(t.id)), files = new Map(tapes.map(t => [t.id, t.file]));
   tapes = [...tapes.filter(t => !t.kept || holds.has(t.id)), ...now.map(t => ({ ...t, kept: true, file: files.get(t.id) }))].sort((a, b) => a.startedAt - b.startedAt);
@@ -2720,14 +2729,40 @@ async function lookUp() {
 async function fileFor(t) {
   if (t.file) return t.file;
   let f = null; try { const parts = await shelf.parts(t.id); if (parts.length) f = await fileOf(t, parts) } catch (e) { }
-  if (f) { lengths.set(f, t.length / 1000); noted(t.id, { file: f }) } return f;
+  if (f) { if (t.length) lengths.set(f, t.length / 1000); noted(t.id, { file: f }) } return f;
 }
 const failed = m => { lookUp().then(() => tell($('meets').open ? 'knote' : 'anote', m, true)) };
 /* What the service sent names the meeting: that stays the same when words of the transcript are corrected */
 let hashed = [null, '']; const nameFor = S => { if (!S) return ''; if (hashed[0] !== S) hashed = [S, sha1(JSON.stringify(S))]; return hashed[1] };
 /* A recording can be transcribed more than once, and each transcript can be a meeting of its own */
 const isFrom = (t, id) => !!id && !!t.transcripts?.includes(id);
-function transcribed(f, S) { const t = tapes.find(t => t.file === f), id = nameFor(S); if (!t || isFrom(t, id)) return; const transcripts = [...t.transcripts ?? [], id]; noted(t.id, { transcripts }); if (t.kept) shelf.note(t.id, { transcripts }).catch(() => { }) }
+function transcribed(f, S) { const t = tapes.find(t => t.file === f), id = nameFor(S); if (!t) { keepAdded(f, id); return } if (isFrom(t, id)) return; const transcripts = [...t.transcripts ?? [], id]; noted(t.id, { transcripts }); if (t.kept) shelf.note(t.id, { transcripts }).catch(() => { }) }
+/* ---------- A recording that was added is kept too, once it has a transcript ---------- */
+/* The whole of it has to fit in memory when it is read back */
+const ADDED_MOST = 300e6, ADDED_SLICE = 8e6, unkept = new Map();
+function keepAdded(f, id) {
+  /* After a reload in the middle of the job there is no file */
+  if (!shelf || !f || !id || unkept.has(f)) return;
+  if (f.size > ADDED_MOST) { unkept.set(f, 'too large for this browser'); return }
+  writing = writing.then(async () => {
+    /* The same file again is the same recording */
+    const was = tapes.find(t => t.kept && sameFile(t, f)); if (was && await claim(was.id)) { againAdded(was, f, id); return }
+    await writeAdded(f, id);
+  }).catch(() => { unkept.set(f, 'more than this browser has room for') }).then(() => { ready(); saidKept(f) });
+}
+function againAdded(t, f, id) {
+  const startedAt = Date.now(), more = { startedAt, expiresAt: lastsUntil({ startedAt }), transcripts: [...new Set([...t.transcripts ?? [], id])] };
+  noted(t.id, { ...more, file: f }); shelf.note(t.id, more).catch(() => { });
+}
+async function writeAdded(f, id) {
+  const made = addedTape(f, { now: Date.now(), length: lengths.get(f) ?? await podLength(f), id: Math.random().toString(36).slice(2, 8) }), t = { ...made, transcripts: [id], expiresAt: lastsUntil(made) };
+  await claim(t.id);
+  try {
+    for (let n = 0; n * ADDED_SLICE < f.size; n++) await shelf.part({ ...t, partial: true }, n, await f.slice(n * ADDED_SLICE, (n + 1) * ADDED_SLICE).arrayBuffer());
+    await shelf.note(t.id, { partial: false });
+  } catch (e) { await shelf.drop(t.id).catch(() => { }); letGo(t.id); throw e }
+  tapes = [...tapes, { ...t, kept: true, file: f }];
+}
 /* from: what is left of it in a record that had no room for the text */
 const madeFrom = m => m.heard ? sha1(JSON.stringify(m.heard)) : typeof m.from === 'string' ? m.from : '';
 const ELSEWHERE = 'A recording that is in use in another tab is still there. Discard it in that tab.';
@@ -2808,10 +2843,10 @@ function nameTape(id, value, list) {
 /* A recording without a transcript is all there is of what was said */
 function sureTape(t, verb, back, f) {
   const text = t.transcripts?.length ? 'The transcript stays, but you can’t listen along any more.' : 'It has no transcript yet, so nothing of it will be left.';
-  sure(t.title ? `${verb} “${t.title}”?` : `${verb} this recording?`, `Recorded ${tapeLine(t)} long. ${text} ${FOREVER}`, verb, back, () => { if (tapes.some(x => x.id === t.id)) f() });
+  sure(t.title ? `${verb} “${t.title}”?` : `${verb} this recording?`, `${t.added ? 'Added' : 'Recorded'} ${tapeLine(t)}${t.length ? ' long' : ''}. ${text} ${FOREVER}`, verb, back, () => { if (tapes.some(x => x.id === t.id)) f() });
 }
 
-async function saveTape(t) { const f = await fileFor(t); if (!f) { failed(LOST); return } const [, own, ext] = /^(.*)\.(.*)$/.exec(t.name); save(f, t.type, t.title ? fileNameOf(t.title, ext, own) : t.name); const downloadedAt = Date.now(); noted(t.id, { downloadedAt }); if (t.kept) shelf.note(t.id, { downloadedAt }).catch(() => { }); micHint() }
+async function saveTape(t) { const f = await fileFor(t); if (!f) { failed(LOST); return } const [, own, ext] = /^(.*)\.(.*)$/.exec(t.name) ?? []; save(f, t.type, t.title && ext && !(t.added && t.name === `${t.title}.${ext}`) ? fileNameOf(t.title, ext, own) : t.name); const downloadedAt = Date.now(); noted(t.id, { downloadedAt }); if (t.kept) shelf.note(t.id, { downloadedAt }).catch(() => { }); micHint() }
 const whenOf = t => { const d = new Date(t.startedAt), p = x => String(x).padStart(2, '0'); return `${day(t.startedAt)} ${p(d.getHours())}:${p(d.getMinutes())}` };
 /* The date of the recording is that of the meeting, unless there is one already. It goes again with the recording */
 const setWhen = v => { $('when').value = v; if (v) typed.add('when'); else typed.delete('when') };
@@ -2927,7 +2962,7 @@ $('psave').onclick = $('psave2').onclick = () => { const f = episodeHere(); if (
 
 /* ---------- Cut Audio: a page of its own, /cut, that cuts the recording by its transcript ---------- */
 /* It works on the recording and the transcript that are on the input screen, and can also take them in itself. What is cut out is kept in this browser under a name made from the times (editName), the recording is not.
-   cutting: null while there is nothing to cut, or {S: the sentences, name, edits, file, tried: the recording that was read last, sound: {a, C, rate, seconds, loud}, seconds: how long the recording was the last time, rows, folds: the long cuts that take one line, [first, last], pick: null, or {from} while a section is chosen, at: the sentence that Tab goes to, spot: the place in the result in seconds, odd: the recording seems to be another one} */
+   cutting: null while there is nothing to cut, or {S: the sentences, name, edits, file, tried: the recording that was read last, sound: {a, C, rate, seconds, loud}, seconds: how long the recording was the last time, rows, folds: the long cuts that take one line, [first, last], opened: those that were shown, pick: null, or {from} while a section is chosen, at: the sentence that Tab goes to, spot: the place in the result in seconds, odd: the recording seems to be another one} */
 const CUT_RATES = [48000, 44100, 32000, 24000], CUT_ROOM = 1.6e9, CUT_CHUNK = 10, CUT_FOLD = 4, CUT_BARS = 160;
 const CUT_SEEN = 'saidwhere:cut-seen', cutSeen = () => { $('tocut').querySelector('.new').hidden = !!store.get(CUT_SEEN) };
 let cutting = null, cutTurn = 0, playing = null, saving = null, cutNow = null, cutRisky = false;
@@ -2950,7 +2985,7 @@ function syncCut() {
   if (!S) { if (cutting) dropCut(); intakeCut(f); tapesCut(); return }
   if (cutting?.name !== name) {
     dropCut(); const was = saneEdits(kept(EDITS + name), S);
-    cutting = { S, name, edits: { ...NO_EDITS, gone: was.gone }, file: null, tried: null, sound: null, seconds: was.seconds, rows: [], folds: cutRuns(was.gone), pick: null, at: 0, spot: 0 }; cutting = { ...cutting, rows: S.map(cutRow) }; drawCut();
+    cutting = { S, name, edits: { ...NO_EDITS, gone: was.gone }, file: null, tried: null, sound: null, seconds: was.seconds, rows: [], folds: cutRuns(was.gone), opened: [], pick: null, at: 0, spot: 0 }; cutting = { ...cutting, rows: S.map(cutRow) }; drawCut();
     if (!f) tell('cnote', 'Choose the recording to listen and to export. It stays on this device.');
   }
   if (f && !cutting.file && cutting.tried !== f) readSound(f); tapesCut();
@@ -2967,11 +3002,11 @@ async function tapeSoundFor(t) { const f = await tapeFile(t); if (f && cutting &
 async function takeTape(id) {
   const t = tapes.find(t => t.id === id), f = t && await tapeFile(t); if (!f || !cutScreen || cutting || have.recording || job || busy()) return;
   if (BOX.transcript.value.trim() && !freshCut()) return; const m = meetings().map(([, m]) => m).find(m => isFrom(t, madeFrom(m)) && m.text);
-  if (m) change(m); else { if (!$('when').value) setWhen(whenOf(t)); record(f) }
+  if (m) change(m); else { if (!t.added && !$('when').value) setWhen(whenOf(t)); record(f) }
 }
 function intakeCut(f) {
   const odd = !!BOX.transcript.value.trim(); $('cmake').hidden = !f; $('cone').parentElement.classList.toggle('main', !f); $('cfile').textContent = f ? f.name : '';
-  tell('cnote', ''); $('cwhy').textContent = f ? 'It has no transcript yet. Speech to Text makes one, and then you can cut.' : odd ? 'The transcript you have now has no times, so it can’t be used to cut. Choose a recording to have one made.' : 'Choose a recording to start. Speech to Text makes its transcript, and that is where you cut.';
+  tell('cnote', ''); $('cwhy').textContent = f ? 'It has no transcript yet. Speech to Text makes one, and then you can cut.' : odd ? 'The transcript you have now has no times, so it can’t be used to cut. Choose a recording to have one made.' : `Choose a recording to start. Speech to Text makes its transcript, and that is where you cut.${shelf ? ` The recording is kept in this browser for ${some(keepDays(), 'day')}.` : ''}`;
 }
 /* The next recording. What is here goes to Histories. When it can't be kept, that is said first */
 function freshCut() {
@@ -3012,9 +3047,15 @@ async function readSound(f) {
     const C = Array.from({ length: a.numberOfChannels }, (_, i) => a.getChannelData(i)), other = cutting.seconds && Math.abs(cutting.seconds - a.duration) > .5 || apart(have.transcript.J, a.duration);
     cutting = { ...cutting, sound: { a, C, rate, seconds: a.duration, loud: loudness(C, rate) }, odd: !!other }; cutNow = cutPlan(); drawBars(C[0]); if (!other) shareCut(f);
     if (other) tell('cnote', 'This recording has another length than the one before, so the cuts may be in the wrong places. Listen to them first.', 'warn');
-    else tell('cnote', rate < 44100 ? `This recording is long, so it is exported with less detail (${rate / 1000} kHz).` : 'The recording itself is never changed.', rate < 44100 && 'warn');
+    else tell('cnote', rate < 44100 ? `This recording is long, so it is exported with less detail (${rate / 1000} kHz).` : NEVER, rate < 44100 && 'warn'); if (!other) { transcribed(f, heardFor()); saidKept(f) }
   } catch (e) { if (!on()) return; tell('cnote', e instanceof TraceError ? e.message : 'Your browser can’t read this recording. Try an MP3 or WAV file.', true); cutting = { ...cutting, file: null } }
   drawCut();
+}
+/* Whether it will be there after a reload. Never in place of another message */
+const NEVER = 'The recording itself is never changed.';
+function saidKept(f) {
+  if (cutting?.file !== f || !cutting.sound || $('cnote').textContent !== NEVER) return; const t = tapes.find(t => t.file === f && t.kept), why = unkept.get(f);
+  if (t) tell('cnote', `Kept in this browser until ${until(t)}. ${NEVER}`); else if (why) tell('cnote', `The recording is ${why}, so it isn’t kept. Choose it again after a reload.`, 'warn');
 }
 /* Kept for the input screen and the summary too, and for coming back here. Not one that seems to be from another meeting */
 function shareCut(f) { if (cutSource() === f) return; have.recording = null; playWith([f]); ready() }
@@ -3031,8 +3072,18 @@ function cutRow(s, i, S) {
 }
 /* A long cut takes one line until it is opened. Only a section folds, and what was cut before. Lines cut one by one stay, or the next Cut would come to the place of the one that was just pressed */
 function foldRow([a, b]) {
-  const { S } = cutting, li = el('li', undefined, 'folded'); Object.assign(li.dataset, { from: a, to: b }); li.append(el('span', `${b - a + 1} sentences cut, ${clock(Math.floor(S[a].start))} to ${clock(Math.floor(S[b].end))}`), cutButton('Hear the Cut', 'join', () => hearCut(a)), cutButton('Show', '', () => { cutting = { ...cutting, folds: cutting.folds.filter(r => r[0] !== a) }; drawCut(); focusLine(a) }), cutButton('Restore All', '', () => cutSpan(a, b, false)));
+  const { S } = cutting, li = el('li', undefined, 'folded'); Object.assign(li.dataset, { from: a, to: b }); li.append(el('span', `${b - a + 1} sentences cut, ${clock(Math.floor(S[a].start))} to ${clock(Math.floor(S[b].end))}`), cutButton('Hear the Cut', 'join', () => hearCut(a)), cutButton('Show', '', () => { cutting = { ...cutting, folds: cutting.folds.filter(r => r[0] !== a), opened: [...cutting.opened, [a, b]] }; drawCut(); focusLine(a) }), cutButton('Restore All', '', () => cutSpan(a, b, false)));
   li.children[1].disabled = !cutNow; return li;
+}
+/* A long cut that was opened: its lines under a header that stays in sight and hides them again. The header is there until then, also when lines are brought back, so that nothing moves under the pointer */
+function openedRow([a, b]) {
+  const gone = cutting.edits.gone.filter(i => i >= a && i <= b), li = el('li', undefined, 'cutgroup'), top = el('div', undefined, 'folded cuthead'), lines = el('ul'); for (const x of [li, top]) Object.assign(x.dataset, { from: a, to: a - 1 });
+  const all = cutButton('Restore All', '', () => { closeOpened(a); if (!cutSpan(a, b, false)) drawCut() }); all.disabled = !gone.length || !!saving;
+  top.append(el('span', `${some(gone.length, 'sentence')} cut, ${clock(Math.floor(cutting.S[a].start))} to ${clock(Math.floor(cutting.S[b].end))}`), cutButton('Hide', '', () => hideCut([a, b])), all); lines.append(...cutting.rows.slice(a, b + 1)); li.append(top, lines); return li;
+}
+const closeOpened = a => { cutting = { ...cutting, opened: cutting.opened.filter(r => r[0] !== a) } };
+function hideCut([a, b]) {
+  closeOpened(a); cutting = { ...cutting, folds: [...cutting.folds, ...cutRuns(cutting.edits.gone.filter(i => i >= a && i <= b))] }; drawCut(); lineOf(a)?.scrollIntoView({ block: 'nearest' });
 }
 /* A press on a sentence plays from there. While a section is chosen it says where that begins or ends */
 function pressLine(i) {
@@ -3045,8 +3096,9 @@ function pressLine(i) {
 function drawCut() {
   if (!cutting) return; const { S, edits, rows, pick, sound, file } = cutting, gone = new Set(edits.gone), folds = pick ? [] : cutting.folds.filter(([a, b]) => b - a + 1 >= CUT_FOLD && rows.slice(a, b + 1).every((_, k) => gone.has(a + k))), at = new Map(folds.map(r => [r[0], r])), hid = new Set(folds.flatMap(([a, b]) => Array.from({ length: b - a + 1 }, (_, k) => a + k)));
   const was = document.activeElement, on = was?.closest?.('#clist li'), i = !on ? -1 : on.dataset.from ? +on.dataset.from : rows.indexOf(on), top = $('clist').scrollTop, n = edits.gone.length, long = cutNow ? cutNow.frames / cutNow.rate : 0;
+  const groups = pick ? [] : cutting.opened, start = new Map(groups.map(r => [r[0], r])), inside = i => groups.some(([a, b]) => i >= a && i <= b);
   rows.forEach((li, i) => { const g = gone.has(i), [said, join, turn] = li.children; li.classList.toggle('gone', g); join.hidden = !g; join.disabled = !cutNow; turn.textContent = g ? 'Restore' : 'Cut'; turn.setAttribute('aria-label', `${g ? 'Restore' : 'Cut'}: ${S[i].text}`); turn.disabled = !!saving; if (g) said.setAttribute('aria-description', 'Cut out'); else said.removeAttribute('aria-description') });
-  $('clist').classList.toggle('choosing', !!pick); $('clist').replaceChildren(...rows.flatMap((li, i) => at.has(i) ? [foldRow(at.get(i))] : hid.has(i) ? [] : [li])); $('clist').scrollTop = top; if (was !== document.activeElement && was?.isConnected) was.focus({ preventScroll: true }); else if (i >= 0 && !was.isConnected) keepFocus(i);
+  $('clist').classList.toggle('choosing', !!pick); $('clist').replaceChildren(...rows.flatMap((li, i) => start.has(i) ? [openedRow(start.get(i))] : at.has(i) ? [foldRow(at.get(i))] : hid.has(i) || inside(i) ? [] : [li])); $('clist').scrollTop = top; if (was !== document.activeElement && was?.isConnected) was.focus({ preventScroll: true }); else if (i >= 0 && !was.isConnected) keepFocus(i);
   $('cbar').classList.toggle('choosing', !!pick); $('crange').textContent = pick ? 'Cancel' : 'Cut a Section'; $('crange').disabled = !!saving;
   $('cleft').textContent = pick ? pick.from === null ? 'Press the first sentence to cut' : 'Now press the last one. Everything between goes too' : n ? `${n} of ${some(S.length, 'sentence')} cut${sound ? `, ${clock(Math.round(long))} of ${clock(Math.round(sound.seconds))} left` : ''}` : file ? 'Press a sentence to play from there' : 'Choose the recording to listen and export';
   $('cundo').disabled = !edits.past.length || !!saving; $('credo').disabled = !edits.next.length || !!saving; $('cplay').disabled = !long || !!saving; $('csave').disabled = !long || !!saving; $('cpick').hidden = !!file && !cutting.odd; $('cpick').classList.toggle('main', !file); $('cplay').classList.toggle('main', !!file); $('cnew').disabled = !!saving; markPick(); tabLine(); paintCut(true);
@@ -3080,11 +3132,11 @@ const cutSpan = (a, b, off) => changeCut(switchLines(cutting.edits, Array.from({
 
 function cutSection(a, b) {
   const e = switchLines(cutting.edits, Array.from({ length: b - a + 1 }, (_, k) => a + k), true), run = cutRuns(e.gone).find(r => r[0] <= a && r[1] >= b);
-  cutting = { ...cutting, folds: [...cutting.folds.filter(r => r[1] < run[0] || r[0] > run[1]), run] }; if (changeCut(e)) tell('cnote', `${some(b - a + 1, 'sentence')} cut. Undo brings ${a === b ? 'it' : 'them'} back.`); else drawCut();
+  cutting = { ...cutting, folds: [...cutting.folds.filter(r => r[1] < run[0] || r[0] > run[1]), run], opened: cutting.opened.filter(r => r[1] < run[0] || r[0] > run[1]) }; if (changeCut(e)) tell('cnote', `${some(b - a + 1, 'sentence')} cut. Undo brings ${a === b ? 'it' : 'them'} back.`); else drawCut();
 }
 /* Undo and redo show where something changed */
 function stepCut(e) {
-  const was = cutting.edits.gone; if (!changeCut(e)) return; const i = cutting.S.findIndex((_, k) => was.includes(k) !== e.gone.includes(k)); if (i < 0) return;
+  const was = cutting.edits.gone; if (e !== cutting.edits) cutting = { ...cutting, opened: cutting.opened.filter(([a, b]) => e.gone.some(i => i >= a && i <= b)) }; if (!changeCut(e)) return; const i = cutting.S.findIndex((_, k) => was.includes(k) !== e.gone.includes(k)); if (i < 0) return;
   const li = lineOf(i); if (li && !inSight(li)) li.scrollIntoView({ block: 'center' });
 }
 /* The same recording is cut in another tab: this one goes along, and Undo goes back to what was here */
@@ -3135,7 +3187,7 @@ $('cnew').onclick = () => { if (freshCut()) $('cone').focus() }; $('cnew').onblu
 for (const id of ['cone', 'ctwo']) $(id).onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f && (isMedia(f) || !f.type)) takeCut(f) };
 $('clist').onpointerover = e => { if (cutting?.pick && cutting.pick.from !== null) { const i = cutting.rows.indexOf(e.target.closest('.line')); if (i >= 0) markPick(i) } };
 $('clist').onkeydown = e => {
-  const by = { ArrowDown: 1, ArrowUp: -1 }[e.key], fold = e.target.closest('.folded')?.dataset, i = !cutting ? -1 : fold ? by ? +(by > 0 ? fold.to : fold.from) : -1 : cutting.rows.indexOf(e.target.closest('.line')); if (i < 0 || e.metaKey || e.ctrlKey || e.altKey) return;
+  const by = { ArrowDown: 1, ArrowUp: -1 }[e.key], fold = e.target.closest('.folded')?.dataset, i = !cutting ? -1 : fold ? by ? +(by > 0 ? fold.to : fold.from) : -1 : cutting.rows.indexOf(e.target.closest('.line')); if (i < 0 && !(fold && by) || !cutting || e.metaKey || e.ctrlKey || e.altKey) return;
   if (by) { e.preventDefault(); cutting = { ...cutting, at: i }; moveLine(by) } else if ((e.key === 'Delete' || e.key === 'Backspace') && !cutting.pick) { e.preventDefault(); cutting = { ...cutting, at: i }; cutSpan(i, i, !cutting.edits.gone.includes(i)) }
 };
 addEventListener('keydown', e => {

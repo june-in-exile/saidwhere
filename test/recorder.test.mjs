@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { format, nameOf, recorder, sharesSound, tapeLabel, tapeLine, tapeName, tidyName, withDuration } from '../src/recorder.js';
+import { addedTape, fileOf, sameFile, format, nameOf, recorder, sharesSound, tapeLabel, tapeLine, tapeName, tidyName, withDuration } from '../src/recorder.js';
 
 const tick = () => new Promise(r => setImmediate(r));
 /* A microphone and a recorder that do what the test says */
@@ -98,4 +98,9 @@ test('a WebM recording is told how long it is, or players could not show it', ()
   /* One that is there already gets the right value */
   assert.ok(Buffer.from(withDuration(hex(`${head} 1549a966 92 ${scale} 4489 88 ${float(1)} ${cluster}`), 2000)).toString('hex').includes(`448988${float(2000)}${cluster.replace(/\s/g, '')}`));
   for (const x of ['', '00', '1a45dfa3', `${head} 1f43b675 ff`, '1a45dfa3 84 42868101 18538067 84 00000000']) { const b = hex(x || '00').slice(x ? 0 : 1); assert.deepEqual(withDuration(b, 5), b) }
+});
+test('a recording that was added is known by its file and comes back as it was', async () => {
+  const f = new File([new Uint8Array([1, 2, 3])], 'Weekly talk.v2.mp3', { type: 'audio/mpeg', lastModified: 5 }), t = addedTape(f, { now: 1000, length: 90, id: 'x' });
+  assert.deepEqual([t.id, t.title, t.length, t.bytes, t.startedAt, t.added], ['1000-x', 'Weekly talk.v2', 90000, 3, 1000, true]); assert.equal(addedTape(f, { now: 1, length: NaN, id: 'x' }).length, 0); assert.equal(sameFile(t, f), true); assert.equal(sameFile({ ...t, modified: 6 }, f), false); assert.equal(sameFile({ ...t, added: undefined }, f), false);
+  const g = await fileOf(t, [new Uint8Array([1, 2]).buffer, new Uint8Array([3]).buffer]); assert.deepEqual([g.name, g.type, g.lastModified, g.size], [f.name, f.type, 5, 3]); assert.doesNotMatch(tapeLine({ startedAt: 0, length: 0 }), /sec|min|NaN/);
 });
