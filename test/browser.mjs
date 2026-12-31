@@ -1661,12 +1661,15 @@ async function nowPlaying(url, browser) {
     /* It grows upwards, and the controls stay where they are */
     if (!await v.locator('.cl.on').count()) await v.locator('.cl .h').first().click(); await v.locator('.cl.on .q').click(); await v.locator('#pb.on').waitFor(); await p.waitForTimeout(150); const big = await box();
     assert.ok(big.h > bar.h + 60); assert.deepEqual([big.x, big.bottom, big.right, big.pp], [bar.x, bar.bottom, bar.right, bar.pp]); assert.ok(big.map <= big.top, 'the timeline ends above it'); assert.equal(big.head, 'Playing the original recording from 0:01'); assert.equal(big.said, 'The apples arrive on Monday.'); assert.deepEqual(big.marks, ['arrive on Monday']);
+    /* The timeline got shorter: the lines of the open point still end at its marks */
+    const ends = () => v.locator('#links').evaluate(e => { const n = x => Math.round(x), ys = l => [...new Set(l)].sort((a, b) => a - b); return [ys([...e.querySelectorAll('path[stroke="var(--gfill)"]')].map(x => n(+x.getAttribute('d').split(' ').at(-1)))), ys([...document.querySelectorAll('#map rect[height="6"]')].map(x => n(+x.getAttribute('y') + 3)))] });
+    const apart = await ends(); assert.ok(apart[0].length); assert.deepEqual(apart[0], apart[1], 'the lines end at the marks while it plays');
     /* The waves are those of the recording */
     await p.waitForTimeout(2200); assert.ok(await high() > .5, 'a tone is loud'); await seek(24); await p.waitForTimeout(3200); assert.ok(await high() < .2, 'silence is flat');
     /* Of a long sentence, the part being said. It is text, whatever is in it */
     await seek(8.5); await p.waitForTimeout(500); const one = await box(); await seek(26.5); await p.waitForTimeout(500); const two = await box(); assert.match(one.said, /^We looked at .* …$/); assert.match(two.said, /^… .*in the cellar\.$/); assert.match(one.said + two.said, /<b>nobody<\/b>/); assert.deepEqual([one.h, two.h], [big.h, big.h], 'the box keeps its height'); assert.equal(two.head, 'Playing the original recording from 0:08'); assert.deepEqual(two.marks, []);
     /* Paused it is the bar again */
-    await v.locator('#pp').click(); await v.locator('#pb:not(.on)').waitFor(); assert.deepEqual(await box().then(x => [x.h, x.x, x.top, x.map]), [bar.h, bar.x, bar.top, bar.map]);
+    await v.locator('#pp').click(); await v.locator('#pb:not(.on)').waitFor(); assert.deepEqual(await box().then(x => [x.h, x.x, x.top, x.map]), [bar.h, bar.x, bar.top, bar.map]); await p.waitForTimeout(100); const back = await ends(); assert.deepEqual(back[0], back[1], 'and when it is paused');
     /* A file that can't be played doesn't leave the box open */
     await v.locator('#pp').click(); await v.locator('#pb.on').waitFor(); await v.locator('#aud').setInputFiles({ name: 'no.wav', mimeType: 'audio/wav', buffer: Buffer.from('not a sound') }); await v.locator('#pb:not(.on)').waitFor(); assert.equal(await v.locator('#pp').getAttribute('aria-label'), 'Play');
     /* The colors of the page unless the reader wants the opposite. That is remembered, follows the page to dark, and is as see-through as the settings say, playing or not */
