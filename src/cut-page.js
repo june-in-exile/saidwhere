@@ -60,7 +60,7 @@ function syncCut() {
 }
 /* The recordings kept in this browser. The one that the transcript here was made from comes along by itself, once. Without a transcript they can be chosen */
 function tapesCut() {
-  const id = hereId(), own = cutting && !cutSource() && !cutting.file && tapes.findLast(t => comesWith(t, id)), L = cutting || have.recording ? [] : tapes.toReversed();
+  const id = hereId(), own = cutting && !cutSource() && !cutting.file && tapes.find(t => comesWith(t, id)), L = cutting || have.recording ? [] : tapes;
   if (own && cutting.asked !== own.id) { cutting = { ...cutting, asked: own.id }; tapeSoundFor(own) }
   const M = L.length ? heardMeetings() : [], none = !cutting && !have.recording && !L.length;
   $('h21').hidden = $('ctapes').hidden = !L.length; $('chint').hidden = !none || !!BOX.transcript.value.trim(); $('cfirst').classList.toggle('many', !!L.length); $('cfirst').classList.toggle('drop', none);

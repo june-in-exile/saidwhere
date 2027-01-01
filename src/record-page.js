@@ -1,5 +1,5 @@
 /* ---------- Recording on the page ---------- */
-/* mic, tapes and shown are in app.js, because the whole input screen looks at them. tapes: every recording made here that was not discarded. shown: the one that was just finished, until the reader says what to do with it */
+/* mic, tapes and shown are in app.js, because the whole input screen looks at them. tapes: every recording made here that was not discarded, the newest first. shown: the one that was just finished, until the reader says what to do with it */
 const RECORDS = !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder === 'function', SILENT = 5000;
 /* Whether the computer's sound comes along. Phones, Safari and Firefox don't give it */
 const SHARES = RECORDS && sharesSound(navigator.mediaDevices);
@@ -17,7 +17,7 @@ function micFocus(id) { const at = document.activeElement; if (!at || at === doc
 if (RECORDS) mic = recorder({ media: navigator.mediaDevices, Recorder: MediaRecorder, now: () => performance.now(), on: heardFrom, keep: (...a) => keepPart(...a) });
 function heardFrom(state, { why = '', tape, stream, screen, alone: offer = false } = {}) {
   unsure(); micWhy = why; offered = offer; if (state === 'requesting') theirs = false; if (stream) listen(stream, screen);
-  if (tape) { tapes = [...tapes, tape]; shown = tape; lengths.set(tape.file, tape.length / 1000); keptAll(tape) }
+  if (tape) { tapes = newestFirst([tape, ...tapes]); shown = tape; lengths.set(tape.file, tape.length / 1000); keptAll(tape) }
   if (state === 'idle' || tape) hushed(); wake(); if (why || tape) unfold('record');
   ready(); micFocus({ requesting: 'rcancel', recording: 'rstop', paused: 'rresume', stopped: 'ruse', idle: offered ? 'rback' : 'record' }[state]);
 }
@@ -103,7 +103,7 @@ async function lookUp() {
   noteLost(old.filter(t => !t.partial), 'expired'); inOtherTabs = others;
   for (const t of old) if (await claim(t.id)) { await shelf.drop(t.id).catch(() => { }); letGo(t.id) }
   const now = here.filter(t => !old.includes(t) && !holds.has(t.id) && !gone.has(t.id)), files = new Map(tapes.map(t => [t.id, t.file]));
-  tapes = [...tapes.filter(t => !t.kept || holds.has(t.id)), ...now.map(t => ({ ...t, kept: true, file: files.get(t.id) }))].sort((a, b) => a.startedAt - b.startedAt);
+  tapes = newestFirst([...tapes.filter(t => !t.kept || holds.has(t.id)), ...now.map(t => ({ ...t, kept: true, file: files.get(t.id) }))]);
   /* Not ready(): this runs by itself, and a message that was just given stays */
   if (document.activeElement !== $('days')) $('days').value = keepDays(); longer(); states(); canCut(); either(); paintMic(); if ($('meets').open) listKept(); if (cutScreen) tapesCut(); return others.length > 0;
 }
@@ -164,7 +164,7 @@ async function ownFiles() {
 }
 function againAdded(t, f, id, group) {
   const startedAt = Date.now(), more = { startedAt, expiresAt: lastsUntil({ startedAt }), transcripts: [...new Set([...t.transcripts ?? [], ...id ? [id] : []])], off: (t.off ?? []).filter(x => x !== id), group };
-  noted(t.id, { ...more, file: f }); shelf.note(t.id, more).catch(() => { });
+  noted(t.id, { ...more, file: f }); tapes = newestFirst(tapes); shelf.note(t.id, more).catch(() => { });
 }
 async function writeAdded(f, id, group) {
   const made = addedTape(f, { now: Date.now(), length: lengths.get(f) ?? await podLength(f), id: Math.random().toString(36).slice(2, 8) }), t = { ...made, transcripts: id ? [id] : [], expiresAt: lastsUntil(made), ...group && { group } };
@@ -173,7 +173,7 @@ async function writeAdded(f, id, group) {
     for (let n = 0; n * ADDED_SLICE < f.size; n++) await shelf.part({ ...t, partial: true }, n, await f.slice(n * ADDED_SLICE, (n + 1) * ADDED_SLICE).arrayBuffer());
     await shelf.note(t.id, { partial: false });
   } catch (e) { await shelf.drop(t.id).catch(() => { }); letGo(t.id); throw e }
-  tapes = [...tapes, { ...t, kept: true, file: f }];
+  tapes = newestFirst([{ ...t, kept: true, file: f }, ...tapes]);
 }
 /* from: what is left of it in a record that had no room for the text */
 const madeFrom = m => m.heard ? sha1(JSON.stringify(m.heard)) : typeof m.from === 'string' ? m.from : textId(m.text);

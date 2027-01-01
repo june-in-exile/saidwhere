@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { comesWith, leaving, lostNow, related, until } from '../src/tape-store.js';
+import { comesWith, leaving, lostNow, newestFirst, related, until } from '../src/tape-store.js';
 import { check, parseTranscript, reworded, transcriptFile, transcriptName } from '../src/core.js';
 
 const tape = (id, transcripts, more = {}) => ({ id, transcripts, ...more });
@@ -10,9 +10,14 @@ test('two transcripts can share one recording, and one can have none', () => {
   assert.deepEqual([...r.recs].map(([id, L]) => [id, L.map(t => t.id)]), [['a', ['1']], ['b', ['1']], ['c', []], ['d', []]]);
   assert.deepEqual([...r.users], [['1', ['a', 'b']], ['2', []]]);
 });
-test('the newest recording counts, with its other tracks', () => {
-  const T = [tape('old', ['A']), tape('x', ['A'], { group: 'g' }), tape('y', ['A'], { group: 'g' })], r = related([['a', 'A']], T);
+test('the recordings are listed from the newest to the oldest, and the list that came in stays as it was', () => {
+  const L = Object.freeze([tape('b', [], { startedAt: 2 }), tape('a', [], { startedAt: 1 }), tape('c', [], { startedAt: 3 })]);
+  assert.deepEqual(newestFirst(L).map(t => t.id), ['c', 'b', 'a']); assert.equal(L[0].id, 'b'); assert.deepEqual(newestFirst([]), []);
+});
+test('the newest recording counts, with its other tracks in the order they were added', () => {
+  const T = newestFirst([tape('old', ['A'], { startedAt: 1 }), tape('x', ['A'], { group: 'g', startedAt: 2 }), tape('y', ['A'], { group: 'g', startedAt: 3 })]), r = related([['a', 'A']], T);
   assert.deepEqual(r.recs.get('a').map(t => t.id), ['x', 'y']); assert.deepEqual(r.users.get('old'), []); assert.deepEqual(r.users.get('x'), ['a']);
+  const two = newestFirst([tape('old', ['A'], { startedAt: 1 }), tape('new', ['A'], { startedAt: 2 })]); assert.deepEqual(related([['a', 'A']], two).recs.get('a').map(t => t.id), ['new']);
 });
 test('a recording that was taken away from a transcript no longer belongs to it', () => {
   const t = tape('1', ['A', 'B'], { off: ['A'] }); assert.equal(comesWith(t, 'A'), false); assert.equal(comesWith(t, 'B'), true); assert.equal(comesWith(t, ''), false);
