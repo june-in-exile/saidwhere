@@ -43,6 +43,8 @@ What is sent, and what is kept for how long, is under [Privacy](privacy.md).
 
 Click a recording to choose one of the transcripts that use it. **Open Summary** opens that transcript with its summary, or **Open** when it has no summary yet, and **Cut Recording** opens it to cut the recording. This works the same from every screen. On a phone these are under the three dots of the recording, with **Download** and **Rename**.
 
+To know which recording is which, when several have the same name, press the play button beside one. A timeline shows under it, as in the list on the input screen. Only one plays at a time, and it stops when History closes. Whatever else was playing, the summary behind or what you cut, stops for it.
+
 An open summary has an address of its own, under /summary, so a reload stays there, your browser's Back and Forward work, and you can bookmark it. The address works only in this browser, because the summary is kept nowhere else. Click the logo to go to the home page.
 
 Under the name of a transcript stands its recording, and a recording says how many transcripts use it. Point at one to see what belongs together, or press that line to keep it lit. On a phone it takes you to the other tab, with a button to go back. Double-click a name, or press F2, to change it. A transcript and its recording each have a name of their own, because several transcripts can come from one recording.

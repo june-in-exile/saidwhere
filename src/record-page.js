@@ -243,10 +243,12 @@ function listKept() {
   if (!$('meets').open) return; const L = tapes, key = keptKey();
   /* Built anew only when it is another list, so the focus stays where it is, and never while a name is written */
   if (!naming && key !== listedKept) { listedKept = key; $('ktapes').replaceChildren(...L.map(keptRow), ...L.length ? [] : [el('li', 'No recordings yet.', 'none')]) }
-  relate();
+  relate(); paintSound();
 }
+/* Each can be heard, to know which one it is: the same Play button and timeline as in the list above, see hearHere */
 function keptRow({ id }) {
-  const [get, rid, more] = rowButtons(), row = () => tapes.find(t => t.id === id);
+  const [get, rid, more] = rowButtons(), hear = el('button', undefined, 'hear'), row = () => tapes.find(t => t.id === id);
+  hear.onclick = () => { const t = row(); if (t) hearHere(t) };
   const draw = (t, writes) => {
     glyph(get, 'get', 'Download', `Download the recording ${tapeLabel(t)}`); glyph(rid, 'bin', 'Delete', `Delete the recording ${tapeLabel(t)}`); glyph(more, 'dots', 'More', `More actions for the recording ${tapeLabel(t)}`);
     return [(writes || t.title) && tapeLine(t), tapeSize(t), keptFor(t)];
@@ -254,7 +256,7 @@ function keptRow({ id }) {
   get.onclick = () => { const t = row(); if (t) saveTape(t) };
   more.onclick = () => { const t = row(); if (t) tapeActs(more.closest('li'), t) };
   rid.onclick = () => { const t = row(); if (t) sureTape(t, 'Delete', ridOf('ktapes', id), () => { const n = [...$('ktapes').children].indexOf(rowOf('ktapes', id)); dropTape(t); listMeetings(); nextRid('ktapes', Math.max(n, 0)) }) };
-  return tapeRow(id, 'ktapes', draw, [get, rid, more], () => useMenu(id));
+  const li = tapeRow(id, 'ktapes', draw, [hear, get, rid, more], () => useMenu(id)), mid = li.querySelector('.mid'); mid.insertBefore(timeline(id), mid.lastChild); return li;
 }
 /* Without a name it is called by its date again. list: where it was written. That row changes by itself, so its list isn't built anew and the focus stays */
 function nameTape(id, value, list) {
