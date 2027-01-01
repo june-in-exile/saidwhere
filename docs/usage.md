@@ -31,6 +31,8 @@ On the [hosted copy](https://saidwhere.xyz), **Said Where?** offers two ways whe
 - **API Key**, recommended, opens the settings.
 - **Free Code** is for a code you were given. It works for a limited number of uses a day, and the window shows how many are left with the code you enter. The page remembers the last code you entered. One that is refused stays in the box, so you can correct it, until you close the window.
 
+You can also choose ahead of time: as long as one of the two services is missing, **AI Services** in the settings opens the same window, and **Save** keeps the code for the next time.
+
 The window then shows how many people are ahead of you and what is being done. You can reload the page meanwhile. Closing the window cancels the job and deletes it. The use doesn't count then, unless the transcript of your recording was already done or you cancel many times a day. Once a recording has been sent, a reload goes on without it, so load it again in the summary to listen along. One you [recorded on the page](#recording-on-the-page) comes back by itself. Recordings can be up to 60 minutes long. For longer ones, use your own key.
 
 What is sent, and what is kept for how long, is under [Privacy](privacy.md).
@@ -69,7 +71,7 @@ A transcript without times can only be read aloud: click a sentence, a source un
 
 ## Cutting the recording
 
-**Cut Audio** is a page of its own, at [/cut](https://saidwhere.xyz/cut), that turns a long recording into a shorter one by its transcript. Choose a recording there and Speech to Text makes the transcript. No summary is made. Or open it from the input screen: the **Cut Audio** button beside Start Here, or **Cut Audio** under Recording once the transcript has times. It then goes on with what is there. Recordings that are still kept in this browser are listed on the page, those you made and those you added: one with a transcript opens at once, the others are transcribed first. A transcript you choose under **History** brings its recording along if that is still kept.
+**Cut Audio** is a page of its own, at [/cut](https://saidwhere.xyz/cut), that turns a long recording into a shorter one by its transcript. Upload a recording there and Speech to Text makes the transcript. No summary is made. Or open it from the input screen: the **Cut Audio** button beside Start Here, or **Cut Audio** under Recording once the transcript has times. It then goes on with what is there. Recordings that are still kept in this browser are listed under **Your Recordings**, those you made and those you added: one that is **Ready to Cut** opens at once, one that **Needs Transcript** is transcribed first. A transcript whose recording is gone is not listed. Without any recording, you can drop one on the page. A transcript you choose under **History** brings its recording along if that is still kept.
 
 Click a sentence to play from there. That never changes anything. Space plays and pauses, wherever you clicked last.
 

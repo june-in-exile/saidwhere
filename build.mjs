@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { Script } from 'node:vm';
 import { CREDIT, creditCss, DARK, LIGHT, LOOKS, NAME } from './src/brand.js';
 import { promptBody } from './src/core.js';
+import { foot, services, SETTINGS_CSS } from './src/settings.js';
 import { viewer } from './src/viewer.js';
 
 const read = p => readFileSync(new URL(p, import.meta.url), 'utf8');
@@ -58,7 +59,7 @@ export function build() {
   /* The bar's buttons have the icons of the viewer's own */
   const glyph = id => template.match(new RegExp(`<button id="${id}"[^>]*>(<svg.*?</svg>)`))[1];
   new Script(script); // stops at a name that is there twice, which would leave the page dead
-  const parts = { TOUR: read('src/tour.html').trim(), NAME, ICON, LOGO, CREDIT, EXPORT: glyph('down'), GEAR: glyph('gb'), CSS: [...looks, ...circles].join('\n') + '\n' + creditCss(1000) + '\n' + read('src/app.css'), MP3: mp3, SCRIPT: script };
+  const parts = { TOUR: read('src/tour.html').trim(), NAME, ICON, LOGO, CREDIT, EXPORT: glyph('down'), GEAR: glyph('gb'), SERVICES: services('svc'), FOOT: foot({ id: 'ckb', list: 'ckeys', hidden: true }), CSS: [...looks, ...circles].join('\n') + '\n' + creditCss(1000) + '\n' + read('src/app.css') + SETTINGS_CSS, MP3: mp3, SCRIPT: script };
   return read('src/app.html').replace(/\{\{(\w+)\}\}/g, (_, k) => parts[k]);
 }
 

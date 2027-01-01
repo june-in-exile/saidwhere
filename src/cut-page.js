@@ -49,19 +49,31 @@ function syncCut() {
 function tapesCut() {
   const id = hereId(), own = cutting && !cutSource() && !cutting.file && tapes.findLast(t => comesWith(t, id)), L = cutting || have.recording ? [] : tapes.toReversed();
   if (own && cutting.asked !== own.id) { cutting = { ...cutting, asked: own.id }; tapeSoundFor(own) }
-  $('chere').hidden = !L.length; $('ctapes').replaceChildren(...L.map(t => { const li = el('li'), b = cutButton(undefined, '', () => takeTape(t.id)); b.append(el('b', tapeName(t)), el('small', [t.title && tapeLine(t), t.transcripts?.length ? 'Has a transcript' : 'No transcript yet'].filter(Boolean).join(' · '))); li.append(b); return li }));
+  const M = L.length ? heardMeetings() : [], none = !cutting && !have.recording && !L.length;
+  $('h21').hidden = $('ctapes').hidden = !L.length; $('chint').hidden = !none || !!BOX.transcript.value.trim(); $('cfirst').classList.toggle('many', !!L.length); $('cfirst').classList.toggle('drop', none);
+  /* Above the list the button is only an icon, which its tooltip explains */
+  for (const e of [$('cone'), $('cone').parentElement]) if (L.length) e.dataset.tip = 'Upload Recording'; else delete e.dataset.tip;
+  $('ctapes').replaceChildren(...L.map(t => cutTape(t, !!textOf(t, M))));
 }
+function cutTape(t, ready) {
+  const li = el('li'), b = cutButton(undefined, '', () => takeTape(t.id)), name = el('span'); name.append(el('b', tapeName(t)), ...t.title ? [el('small', tapeLine(t))] : []);
+  b.append(name, el('small', ready ? 'Ready to Cut' : 'Needs Transcript', ready ? 'can' : '')); li.append(b); return li;
+}
+/* Each meeting in History with the id of the transcript it came from. The newest is first */
+const heardMeetings = () => meetings().filter(([, m]) => m.text).map(([, m]) => ({ m, id: madeFrom(m) })), textOf = (t, M) => M.find(({ id }) => isFrom(t, id))?.m;
+/* What is deleted in History changes what the list says */
+$('meets').addEventListener('close', () => { if (cutScreen && !cutting) tapesCut() });
 async function tapeFile(t) { if (t.kept && !await claim(t.id)) { failed(TAKEN); return null } const f = await fileFor(t); if (!f) failed(LOST); return f }
 async function tapeSoundFor(t) { const f = await tapeFile(t); if (f && cutting && !cutSource() && !cutting.file && isFrom(t, hereId())) { playWith([f]); ready() } }
 /* Its newest meeting has the transcript, with the words that were corrected. Otherwise it is transcribed */
 async function takeTape(id) {
   const t = tapes.find(t => t.id === id), f = t && await tapeFile(t); if (!f || !cutScreen || cutting || have.recording || job || busy()) return;
-  if (BOX.transcript.value.trim() && !freshCut()) return; const m = meetings().map(([, m]) => m).find(m => isFrom(t, madeFrom(m)) && m.text);
+  if (BOX.transcript.value.trim() && !freshCut()) return; const m = textOf(t, heardMeetings());
   if (m) change(m); else { if (!t.added && !$('when').value) setWhen(whenOf(t)); record(f) }
 }
 function intakeCut(f) {
   const odd = !!BOX.transcript.value.trim(); $('cmake').hidden = !f; $('cone').parentElement.classList.toggle('main', !f); $('cfile').textContent = f ? f.name : '';
-  tell('cnote', ''); $('cwhy').textContent = f ? 'It has no transcript yet. Speech to Text makes one, and then you can cut.' : odd ? 'The transcript you have now has no times, so it can’t be used to cut. Choose a recording to have one made.' : `Choose a recording to start. Speech to Text makes its transcript, and that is where you cut.${shelf ? ` The recording is kept in this browser for ${some(keepDays(), 'day')}.` : ''}`;
+  tell('cnote', ''); $('cwhy').textContent = f ? 'It has no transcript yet. Speech to Text makes one, and then you can cut.' : odd ? 'The transcript you have now has no times, so it can’t be used to cut. Upload a recording to have one made.' : '';
 }
 /* The next recording. What is here goes to History. When it can't be kept, that is said first */
 function freshCut() {

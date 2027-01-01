@@ -24,9 +24,9 @@ async function freeTooLong(code, most) {
   const u = await freely.uses(code, AbortSignal.timeout(4000)), own = u ? u.maxMinutes ?? most : Infinity; return lasts > own * 60 ? own : 0;
 }
 /* An answer that is late isn't the same as a site without a free option, so it is waited for and the page says so */
-const FREE_WAIT = 20000, FREE_LATE = 'The free option didn’t answer. Close this and try again, or fill in your own service.';
-async function freeStatus() {
-  const signal = AbortSignal.timeout(FREE_WAIT), note = setTimeout(() => tell('anote', 'Checking the free option…'), 400); freeAsking = true;
+const FREE_WAIT = 20000, FREE_SOON = 4000, FREE_LATE = 'The free option didn’t answer. Close this and try again, or fill in your own service.';
+async function freeStatus(wait = FREE_WAIT) {
+  const signal = AbortSignal.timeout(wait), note = setTimeout(() => tell('anote', 'Checking the free option…'), 400); freeAsking = true;
   try { return { s: await freely.status(signal), late: signal.aborted } } finally { freeAsking = false; clearTimeout(note); ready() }
 }
 /* Instead of the settings when a service is missing: both ways to go on. code: the one that was just refused, which stays in the box to be corrected until the window is closed */
@@ -37,7 +37,7 @@ async function offer(why, id, next, wrong = '', code = '') {
   if (document.querySelector('dialog[open]') || data || !have.transcript && !have.recording) return;
   if (!s) { settings(wrong || (late ? FREE_LATE : why), id, next); return }
   freeLeft = s.left;
-  $('fcode').value = code || String(kept(FREE)?.code || ''); tell('fnote', wrong || FREE_SENT, !!wrong);
+  $('fuse').textContent = 'Continue'; $('fcode').value = code || String(kept(FREE)?.code || ''); tell('fnote', wrong || FREE_SENT, !!wrong);
   $('fown').onclick = () => { $('free').close(); settings(why, id, next) };
   $('fuse').onclick = async () => {
     const no = m => { tell('fnote', m, true); $('fcode').focus() }, code = $('fcode').value.trim();
@@ -51,6 +51,30 @@ async function offer(why, id, next, wrong = '', code = '') {
     freeCode = code; $('free').close(); freeShow(have.recording?.name); freeRun();
   };
   $('free').showModal(); $(code ? 'fcode' : 'fown').focus(); /* Asking about a wrong code would count as another guess */ if (code && !kept(FREE)) { clearTimeout(freeTyping); freeCount(freeLeft) } else freeUses(0);
+}
+/* The same choice from the settings, ahead of need. A code is only kept there, so the next time it is filled in already. Who has both services goes straight to them.
+   from: the settings it was opened from. They close once the next window is there, see $('svc'), and closed by the reader before that, nothing opens */
+async function aiServices(from = null) {
+  const own = () => { settings(); from?.close() };
+  if (DISK || ear().url && mind().url) { own(); return }
+  if (freeAsking) return;
+  const { s } = await freeStatus(FREE_SOON);
+  if (from && !from.open || [...document.querySelectorAll('dialog[open]')].some(d => d !== from)) return;
+  if (!s) { own(); return }
+  freeLeft = s.left; $('fuse').textContent = 'Save'; $('fcode').value = String(kept(FREE)?.code || ''); tell('fnote', FREE_SENT);
+  $('fown').onclick = () => { $('free').close(); settings() };
+  $('fuse').onclick = freeSave;
+  $('free').showModal(); from?.close(); $('fown').focus(); freeUses(0);
+}
+async function freeSave() {
+  const no = m => { tell('fnote', m, true); $('fcode').focus() }, code = $('fcode').value.trim();
+  if (!code) { no('Enter a code first.'); return }
+  if (freeAsking) return;
+  freeAsking = true; const u = await freely.uses(code, AbortSignal.timeout(FREE_SOON)); freeAsking = false;
+  /* Closed, or another code typed, while it was asked */
+  if (!$('free').open || $('fcode').value.trim() !== code) return;
+  if (!u) { no('This code couldn’t be confirmed. Check it and try again.'); return }
+  keep(FREE, { code }); $('free').close();
 }
 $('fcode').oninput = () => freeUses();
 $('fcode').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { /* or the same key press would close the window that opens next */ e.preventDefault(); $('fuse').click() } };
