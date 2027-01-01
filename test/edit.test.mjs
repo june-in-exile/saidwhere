@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FADE, NO_EDITS, destOf, editMarks, editName, joints, piecesOf, plan, quietAt, redo, render, cutRuns, saneEdits, sentencesOf, sourceOf, switchLines, undo, aroundMuted, destEnd, destLine, levelAt, levelTurns, lineAt, moveLines, packOrder, silentIn, edgesAt, joinsOf, moveEdges, stepEdge } from '../src/edit.js';
+import { FADE, NO_EDITS, destOf, editMarks, editName, joints, piecesOf, plan, quietAt, redo, render, cutRuns, saneEdits, sentencesOf, sourceOf, switchLines, undo, viewOf, aroundMuted, destEnd, destLine, lineAt, moveLines, packOrder, leftOut, spotAfter, edgesAt, joinsOf, moveEdges, stepEdge } from '../src/edit.js';
 import { parseTranscript, wav, wavHead } from '../src/core.js';
 
 const S = [[0, 2], [2, 4], [4, 6], [6, 8]].map(([start, end]) => ({ start, end, text: 'x' })), even = () => 1, near = (a, b, e = .011) => assert.ok(Math.abs(a - b) <= e, `${a} is not ${b}`);
@@ -95,21 +95,19 @@ test('sentences are muted apart from being deleted, and undone in the same steps
   assert.deepEqual([undo(b).mute, undo(b).gone, undo(undo(b)).mute], [[1, 2], [], []]); assert.equal(switchLines(a, [1], true, 'mute'), a); assert.deepEqual(switchLines(a, [1], false, 'mute').mute, [2]);
   assert.deepEqual(saneEdits({ gone: [0], mute: [3, 3, 9, 'x', 1], seconds: 8 }, S), { gone: [0], seconds: 8, mute: [1, 3] }); assert.equal('mute' in saneEdits({ gone: [], mute: 'x' }, S), false);
 });
-test('what is muted makes no sound and keeps its time, and fades on both sides without a jump', () => {
-  const M = silentIn(S, [], [1, 2], 8, even); assert.equal(M.length, 1); near(M[0].start, 2, .16); near(M[0].end, 6, .16);
-  const C = [new Float32Array(8000).fill(.5)], p = plan(piecesOf(S, [], 8, even), 1000, M), all = render(C, p, 0, p.frames), [m] = p.silent; assert.equal(p.frames, 8000);
-  assert.ok(all.slice(m.from, m.to).every(v => v === 0)); assert.ok(Math.abs(all[m.from - p.fade - 1] - 16383) <= 1 && Math.abs(all[m.to + p.fade + 1] - 16383) <= 1); for (let i = 1; i < all.length; i++) assert.ok(Math.abs(all[i] - all[i - 1]) < 1000, `a jump at ${i}`);
-  const parts = []; for (let i = 0; i < p.frames; i += 333) parts.push(...render(C, p, i, Math.min(p.frames, i + 333))); assert.deepEqual(parts, [...all], 'in any size of steps');
-  for (const [x, v] of levelTurns(p)) assert.equal(levelAt(p, x), v); assert.equal(levelAt(p, m.from - p.fade / 2), .5);
+test('what is muted is skipped like what is deleted, and the result gets shorter', () => {
+  const e = switchLines(NO_EDITS, [1, 2], true, 'mute'); assert.deepEqual(leftOut(e), [1, 2]); const P = piecesOf(S, leftOut(e), 8, even), C = [new Float32Array(8000).fill(.5)], p = plan(P, 1000), all = render(C, p, 0, p.frames); assert.deepEqual(P, piecesOf(S, [1, 2], 8, even));
+  assert.ok(Math.abs(p.frames - 4000) < 350, String(p.frames)); assert.ok(all.every(v => v > 16000 / 2), 'no silence is left'); assert.equal(lineAt(p, S, leftOut(e), p.parts[1].at / 1000 + .1), 3, 'the one after it is marked');
+  assert.deepEqual(piecesOf(S, leftOut(switchLines(e, [1, 2], false, 'mute')), 8, even), [{ start: 0, end: 8 }], 'unmuted, all of it is back');
 });
-test('only what is still there is muted, also in another order, and two that touch are one silence', () => {
-  assert.deepEqual(silentIn(S, [1], [1], 8, even), []); const H = S.map(s => ({ ...s, heard: true })), order = [2, 0, 1, 3], P = piecesOf(H, [], 8, even, order), M = silentIn(H, [], [0, 1], 8, even, order), p = plan(P, 1000, M), C = [new Float32Array(8000).fill(.5)], all = render(C, p, 0, p.frames);
-  assert.equal(p.silent.length, 1); assert.ok(all.slice(100, 1900).every(v => v > 16000)); assert.ok(all.slice(2100, 5900).every(v => v === 0)); assert.ok(all.slice(6200, 7900).every(v => v > 16000));
+test('what is left out is in order and each only once, also in another order of the sentences', () => {
+  assert.deepEqual(leftOut({ ...NO_EDITS, gone: [3, 1].sort(), mute: [0, 1] }), [0, 1, 3]); assert.deepEqual(leftOut({ gone: [2] }), [2]);
+  const H = S.map(s => ({ ...s, heard: true })), P = piecesOf(H, leftOut({ gone: [], mute: [0, 1] }), 8, even, [2, 0, 1, 3]); assert.deepEqual(P.map(p => p.of), [[2, 3]], 'the two around it meet');
 });
 test('around a muted sentence as many are heard as the settings say, and never more than there are', () => {
-  const V = [0, 1, 2, 3, 4, 5, 6]; assert.deepEqual(aroundMuted(V, [3], 3, 1, 1), [2, 4]); for (const i of [2, 3, 4]) assert.deepEqual(aroundMuted(V, [2, 3, 4], i, 1, 1), [1, 5], 'neighbours are one silence');
+  const V = [0, 1, 2, 3, 4, 5, 6]; assert.deepEqual(aroundMuted(V, [3], 3, 1, 1), [2, 4]); for (const i of [2, 3, 4]) assert.deepEqual(aroundMuted(V, [2, 3, 4], i, 1, 1), [1, 5], 'neighbours are skipped together');
   assert.deepEqual(aroundMuted(V, [3], 3, 2, 3), [1, 6]); assert.deepEqual(aroundMuted(V, [2], 2, 3, 9), [0, 6]); assert.deepEqual(aroundMuted(V, [3], 3, 2, Infinity), [1, null]); assert.deepEqual(aroundMuted(V, [1, 3], 3, 2, 1), [0, 4], 'another muted one does not count');
-  assert.deepEqual(aroundMuted(V, [0], 0, 2, 1), [0, 1]); assert.deepEqual(aroundMuted(V, [6], 6, 1, 2), [5, 6]); assert.deepEqual(aroundMuted([4, 0, 2], [0], 0, 1, 1), [4, 2]);
+  assert.deepEqual(aroundMuted(V, [0], 0, 2, 1), [1, 1], 'nothing is heard before it'); assert.deepEqual(aroundMuted(V, [6], 6, 1, 2), [5, 5]); assert.deepEqual(aroundMuted([0, 1], [0, 1], 0, 1, 1), [undefined, undefined]); assert.deepEqual(aroundMuted([4, 0, 2], [0], 0, 1, 1), [4, 2]);
   const p = plan([{ start: 0, end: 8 }], 1000); near(destEnd(p, S, 1), 4);
 });
 
@@ -193,22 +191,26 @@ test('what is before the first and after the last sentence has edges too, when i
   assert.equal(pieces(without([0], [end(-1, 3)]), 20, L)[0].end, 3); assert.equal(pieces(without([1], [start(2, 9)]), 20, L)[1].start, 9);
   const [c] = joins(without([0]), 8, H.map((s, i) => i ? s : { ...s, start: 0 })); if (c.part === 0) assert.equal(c.before, null); const [d] = joins(without([3])); assert.equal(d.line, 4); near(d.before.at, 6.05);
 });
-test('a muted sentence beside a cut is silent up to the edge that was moved', () => {
-  const e = without([1], [end(0, 2.6)]), [m] = silentIn(H, e.gone, [0], 8, even, null, e.moved); assert.equal(m.end, 2.6); const f = without([1], [start(2, 3.5)]); assert.equal(silentIn(H, f.gone, [2], 8, even, null, f.moved)[0].start, 3.5);
-  const g = without([1], [end(0, 1.5), start(2, 1.8)]), p = plan(pieces(g), 1000, silentIn(H, g.gone, [0], 8, even, null, g.moved)); assert.equal(levelAt(p, 1900), 1, 'what comes after is heard');
+test('a muted sentence beside a deleted one makes the cut longer, and its edges can be moved', () => {
+  const e = switchLines(without([1]), [2], true, 'mute'), to = moveEdges(e, [start(3, 5.8)]); assert.deepEqual(to.moved, [start(3, 5.8)]); assert.equal(piecesOf(H, leftOut(to), 8, even, null, to.moved)[1].start, 5.8);
+  const back = saneEdits({ gone: [1], mute: [2], moved: [start(3, 5.8)] }, S); assert.deepEqual(back.moved, [start(3, 5.8)], 'kept over a reload');
+  const f = without([1], [start(2, 3.7)]), off = switchLines(f, [2], true, 'mute'); assert.deepEqual(off.moved, f.moved, 'muting does not forget the edge'); assert.equal(pieces(switchLines(off, [2], false, 'mute'))[1].start, 3.7);
 });
 test('moved edges are kept, and only those that make sense are read. What was kept before there were any still is', () => {
   const x = { gone: [1], seconds: 8, moved: [start(2, 3.7), end(0, 2.4)] }; assert.deepEqual(saneEdits(JSON.parse(JSON.stringify(x)), S), { gone: [1], seconds: 8, moved: [end(0, 2.4), start(2, 3.7)] }); assert.equal('moved' in saneEdits({ gone: [1], seconds: 8 }, S), false);
   for (const moved of ['x', null, [null], [end(0, '2')], [end(0, -1)], [end(0, NaN)], [end(1, 3)], [end(3, 3)], [end(9, 3)], [{ line: 0, side: 'top', at: 1 }], [end(.5, 1)]]) assert.equal('moved' in saneEdits({ gone: [1], moved }, S), false, JSON.stringify(moved));
   assert.deepEqual(saneEdits({ gone: [1], moved: [end(0, 2), end(0, 3)] }, S).moved, [end(0, 3)], 'one place for each'); assert.deepEqual(edgesAt([end(0, 2.4)], [], null), []); assert.deepEqual(undo({ gone: [1], mute: [], order: null, past: [{ gone: [], mute: [], order: null }], next: [] }).moved ?? [], []);
 });
-test('beside a muted sentence that was moved away, each piece is silent only for its own sentence', () => {
-  const b = moveLines(NO_EDITS, 4, [2], 0), C = [new Float32Array(8000).fill(.5)], heard = (moved, mute) => { const e = moveEdges(b, moved), p = plan(pieces(e), 1000, silentIn(H, [], mute, 8, even, e.order, e.moved)); return [p, render(C, p, 0, p.frames)] };
-  const [p, x] = heard([end(1, 4.3)], [1]), one = p.parts.find(k => k.of[1] === 1), at = one.at + 4200 - one.from; assert.equal(x[at], 0, 'also what was added to it'); assert.ok(x[p.parts[0].at + 100] > 16000, 'the other one is heard from its beginning');
-  const [q, y] = heard([start(2, 3.8)], [1]); assert.equal(q.parts[0].from, 3800); assert.ok(y[100] > 16000, 'what was added to the other one is heard'); assert.equal(levelAt(q, 3900, 0), 1); assert.equal(levelAt(q, 3900, 1), 0);
+test('a muted sentence that was moved away leaves its neighbours with their own sound', () => {
+  const b = moveEdges(moveLines(NO_EDITS, 4, [2], 0), [start(2, 3.8)]), P = piecesOf(H, leftOut({ ...b, mute: [1] }), 8, even, b.order, b.moved); assert.deepEqual(P.map(p => p.of), [[2, 2], [0, 0], [3, 3]]); assert.equal(P[0].start, 3.8);
 });
 test('edges don’t cross either where a sentence between them has no sound of its own', () => {
   const L = [0, 5, 5, 5, 9].map((s, i, l) => ({ start: s, end: l[i + 1] ?? 12, rough: true })), at = (e, side, k, by) => stepEdge(joins(e, 13, L)[k][side], by); let e = without([1, 3]);
   for (const [k, side, by] of [[0, 'before', 9], [1, 'after', -9]]) { const m = at(e, side, k, by); if (m) e = moveEdges(e, [m]) } const P = pieces(e, 13, L); P.forEach((p, i) => { if (i) assert.ok(p.start >= P[i - 1].end, JSON.stringify(P)) });
 });
 test('a sentence that begins earlier now is the one that is marked there', () => { const e = without([1], [start(2, 3.5)]), p = plan(pieces(e), 1000); assert.equal(lineAt(p, H, [1], p.parts[1].at / 1000 + .1), 2); assert.equal(lineAt(p, H, [1], 1), 0) });
+test('what plays goes on with the next sentence of the list when its own is muted, also in another order', () => {
+  const made = (order, out) => plan(piecesOf(H, out, 8, even, order), 1000), after = (order, mute, t) => spotAfter(made(order, []), [], made(order, mute), mute, H, viewOf(order, 4), t);
+  const o = [0, 2, 3, 1], was = made(o, []), at = (mute, i) => destLine(made(o, mute), H, i); near(after(o, [0], 1), at([0], 2)); near(after(o, [2], destLine(was, H, 2) + 1), at([2], 3)); near(after(o, [2, 3], destLine(was, H, 2) + 1), at([2, 3], 1));
+  near(after(o, [0], destLine(was, H, 3) + 1), at([0], 3) + 1, .03); near(after(o, [1], destLine(was, H, 1) + 1), made(o, [1]).frames / 1000); near(after(null, [1], 3), 2, .1); assert.equal(after(o, [0], was.frames / 1000), made(o, [0]).frames / 1000, 'the end stays the end'); assert.equal(after(o, [0], Infinity), Infinity);
+});

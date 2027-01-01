@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { splitLines, splitSpot, readSplits, wordsOf } from '../src/split.js';
-import { NO_EDITS, joinsOf, piecesOf, saneEdits, sentencesOf, silentIn, joinHalves, splitLine, switchLines, undo, redo, editMarks, stepTo } from '../src/edit.js';
+import { NO_EDITS, joinsOf, piecesOf, saneEdits, sentencesOf, joinHalves, splitLine, switchLines, undo, redo, editMarks, stepTo } from '../src/edit.js';
 import { keepWords, parseTranscript } from '../src/core.js';
 
 const even = () => 1, near = (a, b, e = .011) => assert.ok(Math.abs(a - b) <= e, `${a} is not ${b}`);
@@ -15,7 +15,7 @@ test('a sentence becomes two that share its time and its words', () => {
 });
 test('one of the halves can be deleted, and the other is all that is left of the sentence', () => {
   const e = cut(e0, 1, 11), L = splitLines(S, e.splits), at = L[2].start, first = piecesOf(L, [2], 12, even), second = piecesOf(L, [1], 12, even);
-  assert.equal(first[0].end, at); assert.equal(second[1].start, at); assert.equal(silentIn(L, [], [2], 12, even)[0].start, at);
+  assert.equal(first[0].end, at); assert.equal(second[1].start, at);
   assert.deepEqual(piecesOf(L, [], 12, even), [{ start: 0, end: 12 }], 'nothing changes in the sound before that'); assert.equal(joinsOf(L, [], 12, even).length, 0); assert.equal(joinsOf(L, [2], 12, even)[0].before.at, at);
 });
 test('what was done to other sentences stays with them, and to this one goes for both', () => {
