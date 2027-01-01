@@ -2,13 +2,14 @@
    loud(t) says how loud the recording is around a time. C is a list of channels */
 import { sha1 } from './core.js';
 import { fixPart, lineBefore, readSplits, refitSplits, splitsWith, wordsOf } from './split.js';
+import { cutOut, readTrims, tidyTrims } from './trim.js';
 
 /* How long one piece fades into the next, in seconds */
 export const FADE = .02;
-/* gone: the numbers of the sentences that are deleted, in order. mute: those that are skipped like deleted ones, but stay in the list. order: all of them in the order they are heard in, null while it is that of the recording. moved: the edges of cuts that were moved by hand (see Edges). splits: where sentences were split in two (split.js); all the numbers here are those after the splits. groups: the sentences that are one line of the list, in its order (see Merging). words: the sentences whose words were corrected, {line: the sentence before any split, o: its words in the transcript, text}. past and next: what all of these were, for undo and redo */
-export const NO_EDITS = Object.freeze({ gone: [], mute: [], order: null, moved: [], splits: [], groups: [], words: [], past: [], next: [] });
+/* gone: the numbers of the sentences that are deleted, in order. mute: those that are skipped like deleted ones, but stay in the list. order: all of them in the order they are heard in, null while it is that of the recording. moved: the edges of cuts that were moved by hand (see Edges). splits: where sentences were split in two (split.js); all the numbers here are those after the splits. groups: the sentences that are one line of the list, in its order (see Merging). words: the sentences whose words were corrected, {line: the sentence before any split, o: its words in the transcript, text}. trims: what was taken out of the middle of sentences, in seconds of the recording (trim.js). past and next: what all of these were, for undo and redo */
+export const NO_EDITS = Object.freeze({ gone: [], mute: [], order: null, moved: [], splits: [], groups: [], words: [], trims: [], past: [], next: [] });
 const sameList = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
-const nowOf = e => ({ gone: e.gone, mute: e.mute ?? [], order: e.order ?? null, moved: e.moved ?? [], splits: e.splits ?? [], groups: e.groups ?? [], words: e.words ?? [] });
+const nowOf = e => ({ gone: e.gone, mute: e.mute ?? [], order: e.order ?? null, moved: e.moved ?? [], splits: e.splits ?? [], groups: e.groups ?? [], words: e.words ?? [], trims: e.trims ?? [] });
 /* What is not heard, deleted or muted: this is what the pieces are made without */
 export const leftOut = ({ gone, mute = [] }) => mute.length ? [...new Set([...gone, ...mute])].sort((a, b) => a - b) : gone;
 /* An edge that no longer meets a cut goes with the change, and Undo brings it back */
@@ -18,6 +19,8 @@ export function switchLines(e, lines, on, which = 'gone') {
   const was = e[which] ?? [], L = new Set(lines), rest = was.filter(i => !L.has(i)), now = on ? [...rest, ...L].sort((a, b) => a - b) : rest;
   return sameList(now, was) ? e : stepTo(e, { [which]: now });
 }
+/* L: [from, to] of all that is taken out from now on */
+export function trimTo(e, L) { const trims = tidyTrims(L), was = nowOf(e).trims; return trims.length === was.length && trims.every((x, i) => sameList(x, was[i])) ? e : stepTo(e, { trims }) }
 export const undo = e => e.past.length ? { ...e.past.at(-1), past: e.past.slice(0, -1), next: [nowOf(e), ...e.next] } : e;
 export const redo = e => e.next.length ? { ...e.next[0], past: [...e.past, nowOf(e)], next: e.next.slice(1) } : e;
 
@@ -121,7 +124,7 @@ const sameWords = (marks, S) => { const now = editMarks(S); return now.filter((m
 export function saneEdits(x, S) {
   const words = readWords(x?.words, S), read = x?.splits === undefined ? [] : readSplits(x.splits, S.length), splits = read && refitSplits(withWords(S, words), read); if (!splits || Array.isArray(x?.marks) && !sameWords(x.marks, S)) return { gone: [], seconds: 0 }; const count = S.length + splits.length;
   const [gone, mute] = [x?.gone, x?.mute].map(L => Array.isArray(L) ? [...new Set(L.filter(i => Number.isInteger(i) && i >= 0 && i < count))].sort((a, b) => a - b) : []);
-  const order = readOrder(x?.order, count), moved = readEdges(x?.moved, count, gone, order, mute), groups = readGroups(x?.groups, count, { gone, mute, order }); return { gone, seconds: Number.isFinite(x?.seconds) && x.seconds > 0 ? x.seconds : 0, ...mute.length && { mute }, ...order && { order }, ...moved.length && { moved }, ...splits.length && { splits }, ...groups.length && { groups }, ...words.length && { words } };
+  const order = readOrder(x?.order, count), moved = readEdges(x?.moved, count, gone, order, mute), groups = readGroups(x?.groups, count, { gone, mute, order }), trims = readTrims(x?.trims); return { gone, seconds: Number.isFinite(x?.seconds) && x.seconds > 0 ? x.seconds : 0, ...mute.length && { mute }, ...order && { order }, ...moved.length && { moved }, ...splits.length && { splits }, ...groups.length && { groups }, ...words.length && { words }, ...trims.length && { trims } };
 }
 
 const STEP_AT = .005;
@@ -189,11 +192,13 @@ function withEdges(L, moved, length) {
   }, []).sort((a, b) => a.k - b.k);
 }
 const layout = (S, gone, length, loud, order, moved) => withEdges(order ? movedPieces(S, gone, length, loud, order) : keptPieces(S, gone, length, loud), moved, length);
+/* What is left of pieces when places are taken out of them. A split takes nothing out, so the sound goes on through it */
+export const heardOf = (P, trims) => cutOut(P, trims.filter(([a, b]) => b > a)).filter(audible);
 /* first: the sentence a piece begins with, where that was moved */
-export const piecesOf = (S, gone, length, loud, order = null, moved = []) => layout(S, gone, length, loud, order, moved).filter(audible).map(({ start, end, of, first }) => ({ start, end, ...of ? { of } : moved.some(m => m.side === 'start' && m.line === first) && { first } }));
+export const piecesOf = (S, gone, length, loud, order = null, moved = [], trims = []) => heardOf(layout(S, gone, length, loud, order, moved).filter(audible).map(({ start, end, of, first }) => ({ start, end, ...of ? { of } : moved.some(m => m.side === 'start' && m.line === first) && { first } })), trims);
 /* Every place where the recording doesn't go on as it was. line: the sentence that comes after it, the number of sentences for the end. part: which of piecesOf begins there, as many as there are for none. before and after: the edges, {line, side, at, auto, min, max, moved}, null when nothing is heard on that side */
-export function joinsOf(S, gone, length, loud, order = null, moved = []) {
-  const L = layout(S, gone, length, loud, order, moved), n = S.length, has = m => moved.some(x => isEdge(x, m)), partAt = k => L.slice(0, k).filter(audible).length;
+export function joinsOf(S, gone, length, loud, order = null, moved = [], trims = []) {
+  const L = layout(S, gone, length, loud, order, moved), n = S.length, has = m => moved.some(x => isEdge(x, m)), parts = L.reduce((N, p) => [...N, N.at(-1) + (audible(p) ? heardOf([p], trims).length : 0)], [0]), partAt = k => parts[k];
   const edge = (p, side) => { const own = side === 'end', m = { line: own ? p.last : p.first, side }, [min, max] = own ? p.high : p.low, is = has(m); return (own ? p.last < 0 : p.first >= n) && !audible(p) && !is ? null : { ...m, at: own ? p.end : p.start, auto: p.auto[own ? 1 : 0], min, max, moved: is } };
   const J = L.slice(1).map((p, i) => ({ line: p.first, part: partAt(i + 1), before: edge(L[i], 'end'), after: edge(p, 'start') })), first = L[0], last = L.at(-1);
   return [...first?.first > 0 && first.first < n ? [{ line: first.first, part: 0, before: null, after: edge(first, 'start') }] : [], ...J, ...last && last.last >= 0 && last.last < n - 1 ? [{ line: n, part: partAt(L.length), before: edge(last, 'end'), after: null }] : []];
@@ -214,9 +219,10 @@ export function spotAfter(was, had, now, out, S, view, t) {
   const off = new Set(out), i = lineAt(was, S, had, t); if (!off.has(i)) return destOf(now, sourceOf(was, t));
   const next = view.slice(view.indexOf(i) + 1).find(k => !off.has(k)); return next === undefined ? end : destLine(now, S, next);
 }
-/* Where a sentence begins and ends in the result. Its time can be a little before the piece it is in begins, and beside it there may be another sentence now */
-const partOf = (p, i) => p.parts.find(k => k.of && k.of[0] <= i && i <= k.of[1]);
-const destIn = (p, i, t) => { const k = partOf(p, i); return k ? (k.at + Math.max(0, Math.min(k.to - k.from, t * p.rate - k.from))) / p.rate : destOf(p, t) };
+/* destIn: where time t of sentence i is in the result, also when it was moved. destLine and destEnd: where it begins and ends. Its time can be a little before the piece it is in begins, and beside it there may be another sentence now */
+/* The piece of a sentence can be in several parts, and a time that was taken out between them counts as where the next one begins */
+const partOf = (p, i, t) => { const L = p.parts.filter(k => k.of && k.of[0] <= i && i <= k.of[1]); return L.find(k => t * p.rate < k.to) ?? L.at(-1) };
+export const destIn = (p, i, t) => { const k = partOf(p, i, t); return k ? (k.at + Math.max(0, Math.min(k.to - k.from, t * p.rate - k.from))) / p.rate : destOf(p, t) };
 export const destLine = (p, S, i) => destIn(p, i, S[i].start), destEnd = (p, S, i) => destIn(p, i, S[i].end);
 /* What is played for a sentence that is muted: [first, last] sentence, from so many before it to so many after it, last null for the end of the sound. Only what is heard counts, and when there are fewer, it is as many as there are. Both are undefined when nothing is heard at all. view: the sentences that are not deleted, in their order */
 export function aroundMuted(view, mute, i, before, after) {

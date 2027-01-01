@@ -21,8 +21,8 @@ export const stripTime = (share, from) => from + share * STRIP_SECONDS;
 /* The place nearest to t that the edge can go to, with the limits and the rounding of a step */
 export const slideEdge = (edge, t) => stepEdge(edge, t - edge.at)?.at ?? edge.at;
 /* How loud each bar is, in all channels together. 0 where the recording is over */
-export function stripBars(C, rate, from) {
-  const each = STRIP_SECONDS / STRIP_BARS * rate, long = C[0].length;
+export function stripBars(C, rate, from, seconds = STRIP_SECONDS) {
+  const each = seconds / STRIP_BARS * rate, long = C[0].length;
   return Array.from({ length: STRIP_BARS }, (_, k) => {
     const a = Math.round(from * rate + k * each), b = Math.min(long, Math.round(from * rate + (k + 1) * each)); let sum = 0;
     for (const x of C) for (let i = a; i < b; i++) sum += x[i] * x[i];
