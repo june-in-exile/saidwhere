@@ -10,15 +10,15 @@ You need a transcript or a recording. The summary is optional.
 - **The transcript** goes in the middle: paste it, or choose an SRT, VTT, Markdown, JSON or TXT file, with or without times. It is drawn as a sound wave, higher where more is said.
 - **The recording**, on the right, makes the transcript when you have none ([see below](#starting-from-a-recording)). You can add a file with **Upload**, or by dropping it on the box, [record it here](#recording-on-the-page), or [import a podcast](#importing-a-podcast). While a recording makes the transcript, the transcript box is greyed out. Beside a transcript with times the recording is optional: it plays along in the summary, and **Cut Recording** cuts it. Choose a file then, or **Use** one from [Recordings](#recording-on-the-page), below the buttons. Beside a transcript without times there is nothing a recording could do, so it is greyed out. Clear the transcript, or remove or delete the recording, to switch.
 
-**Start a New One**, to the right of **Start Here** (on a phone, under it), empties the boxes. What you have now stays under [History](#history). When it can't be kept, the page says so and asks once more.
+**Start a New One**, the plus to the right of **Start Here** (on a phone, under it), empties the boxes. What you have now stays under [History](#history). When it can't be kept, the page says so and asks once more.
 
-On a phone, each of these is a card that opens when you tap its name, one at a time. A closed card says what is in it, and **Said Where?** and **Open Summary** stay at the bottom of the screen.
+On a phone, each of these is a card that opens when you tap its name, one at a time. A closed card says what is in it, and **Said Where?** and **Cut Recording** stay at the bottom of the screen.
 
 If you have both, add both here: the transcript, and the recording under Recording. You can also add the recording later in the summary, with **Load Recording** at the bottom right. Either way it is only for playback and cutting, and isn't sent anywhere. It needs a transcript with times. If your transcript doesn't have a time on every line, clear it and add the recording here to get one that does.
 
-- **Said Where?** asks the AI and opens the result. **Open Summary** brings it back later without asking again. Pressing **Said Where?** once more makes a new summary in its place, and asks first when you have ticked or changed something in the one you have.
+- **Said Where?** asks the AI and opens the result. Pressed again, it opens the same summary without asking the AI again. When the transcript or summary box has changed since, it makes a new summary in its place, and asks first when you have ticked or changed something in the one you have.
 
-To have another summary and keep the one you have, press **Start a New One**, the plus at the top of an open summary. The AI then writes a new summary of the same transcript, with ticks of its own. When the summary open is one you brought, the AI still writes its own, and yours stays as it was. The one you had stays under [History](#history), with its ticks and edits. The title, the date, the people and the sentences you corrected are the meeting's, so the new summary has them too.
+To have another summary and keep the one you have, press **Regenerate**, the circling arrow at the top of an open summary, and say yes when it asks. The AI then writes a new summary of the same transcript, with ticks of its own. When the summary open is one you brought, the AI still writes its own, and yours stays as it was. The one you had stays under [History](#history), with its ticks and edits. The title, the date, the people and the sentences you corrected are the meeting's, so the new summary has them too.
 
 The title, the date and the people are filled in for you where they are known: from the name of the transcript's file, the date of a recording made here, the podcast, and the speakers. Click them in the summary to change them. Without a title, a recording made here goes by the name you gave it, or by its date and time. The title can also be changed under **History**: double-click it, or press F2.
 
@@ -45,7 +45,7 @@ Click a recording to choose one of the transcripts that use it. **Open Summary**
 
 To know which recording is which, when several have the same name, press the play button beside one. A timeline shows under it, as in the list on the input screen. Only one plays at a time, and it stops when History closes. Whatever else was playing, the summary behind or what you cut, stops for it.
 
-An open summary has an address of its own, under /summary, so a reload stays there, your browser's Back and Forward work, and you can bookmark it. The address works only in this browser, because the summary is kept nowhere else. Click the logo to go to the home page.
+An open summary has an address of its own, under /summary, so a reload stays there, your browser's Back and Forward work, and you can bookmark it. The address works only in this browser, because the summary is kept nowhere else. Click the logo to go to the home page, or the arrow at the top left to go back.
 
 Under the name of a transcript stands its recording, and a recording says how many transcripts use it. Point at one to see what belongs together, or press that line to keep it lit. On a phone it takes you to the other tab, with a button to go back. Double-click a name, or press F2, to change it. A transcript and its recording each have a name of their own, because several transcripts can come from one recording.
 
@@ -79,7 +79,7 @@ A transcript without times can only be read aloud: click a sentence, a source un
 
 Click a sentence to play from there. That never changes anything. Space plays and pauses, wherever you clicked last.
 
-The **Delete** key takes the sentence you clicked last out of the list and out of the sound, which gets shorter: so does the strip in the player at the bottom. Only undo brings it back. The speaker at the end of the line **mutes** the sentence instead: it stays in the list, crossed out, and is silent for as long as it was. Press the speaker again to unmute it. Ctrl+Z and Ctrl+Shift+Z (Cmd on a Mac) undo and redo your changes until you leave the page. A phone or tablet has no keys for it, so there are **Undo** and **Redo** buttons above the list. When you come back, the first undo brings back everything that was deleted before. The player floats over the sentences like the one on the summary page, and follows the same **Player Colors**, **Player Opacity** and **Player Blur** settings.
+The **Delete** key takes the sentence you clicked last out of the list and out of the sound, which gets shorter: so does the strip in the player at the bottom. Only undo brings it back. The speaker at the end of the line **mutes** the sentence instead: it stays in the list, crossed out, and is silent for as long as it was. Press the speaker again to unmute it. Ctrl+Z and Ctrl+Shift+Z (Cmd on a Mac) undo and redo your changes until you leave the page. **Reset All Changes**, the arrow at the top, takes every deletion, mute, move and split away at once, after asking. One undo brings them all back. The plus beside it, **Start a New One**, empties the page for the next recording. A phone or tablet has no keys for it, so there are **Undo** and **Redo** buttons above the list. When you come back, the first undo brings back everything that was deleted before. The player floats over the sentences like the one on the summary page, and follows the same **Player Colors**, **Player Opacity** and **Player Blur** settings.
 
 To do this with several sentences, drag over them with the mouse, or click the first and Shift-click the last. On a touch screen, tap the first and hold your finger on the last. Then press Delete, or M to mute; the speaker of any selected line also works for all of them. A touch screen has no Delete key, so there a **Delete** button shows above the list while something is selected. When only some are muted, M mutes the rest first, and pressing it again unmutes them all. Esc deselects.
 
@@ -205,4 +205,4 @@ A recording you add is treated like one you make here, whenever and wherever you
 
 ## A summary that already has its sources
 
-A [`claims.json`](format.md) needs no AI service. Add it as the summary, or drop it anywhere on the page, add its transcript and press **Open Summary**. The [`saidwhere:saidwhere` skill](../skills/saidwhere) makes such files too.
+A [`claims.json`](format.md) needs no AI service. Add it as the summary, or drop it anywhere on the page, add its transcript and press **Said Where?**. The [`saidwhere:saidwhere` skill](../skills/saidwhere) makes such files too.

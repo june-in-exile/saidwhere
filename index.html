@@ -65,9 +65,11 @@ button:disabled{opacity:.45;cursor:default}
 #bar h1{flex:none;font-size:20px;line-height:1.2;font-weight:750;margin-right:8px}
 #bar p{flex:1;font-size:14px;line-height:18px;max-height:36px;overflow:hidden;color:var(--mut)}/* A warning on the bar, so it does not read like the grey details around it */
 #bar p.bad{color:var(--warn);font-weight:600}
-#bar button{flex:none}
+#bar button{flex:none}#gap{flex:1}.opened #gap{display:none}
+/* The line parts what the page does from what every page has */
+#sep{flex:none;align-self:center;width:1px;height:24px;margin:0 4px;background:var(--line)}body:not(.opened):not(.cuts) #sep,body.cuts #bar:not(:has(#creset:not([hidden]),#cnew:not([hidden]),#csave:not([hidden]))) #sep{display:none}
 #by{flex:none;color:var(--ink)}#by svg{display:block;box-sizing:border-box;width:38px;height:36px;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink)}#by:hover svg{border-color:var(--g)}#bar [aria-expanded=true]{border-color:var(--g)}
-#out{position:relative}#out.said::after{content:attr(data-tip);position:absolute;top:calc(100% + 6px);right:0;background:var(--ink);color:var(--bg);border-radius:6px;padding:4px 9px;font-size:13px}.short{display:none}body:not(.opened) .res{display:none}body:not(.opened) #old{margin-left:auto}#old.full{color:var(--err);border-color:var(--err)}
+#out{position:relative}#out.said::after{content:attr(data-tip);position:absolute;top:calc(100% + 6px);right:0;background:var(--ink);color:var(--bg);border-radius:6px;padding:4px 9px;font-size:13px}.short{display:none}body:not(.opened) .res{display:none}#old.full{color:var(--err);border-color:var(--err)}
 .opened{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
 
 #input{max-width:1240px;margin:0 auto;padding:0 34px 28px}
@@ -91,7 +93,7 @@ button:disabled{opacity:.45;cursor:default}
 #rec{position:relative}#rec::before{content:'or';position:absolute;z-index:1;left:-23px;top:50%;translate:0 -50%;box-sizing:border-box;width:28px;height:28px;border:1px solid var(--line);border-radius:50%;background:var(--bg);color:var(--mut);font-size:13px;line-height:25px;text-align:center}
 #tape{position:relative;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:12px 15px;border:1px dashed var(--line);border-radius:8px;background:var(--field);text-align:center;font-size:15px;line-height:21px}
 #tape .name{overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}#tape .name.has{font-weight:600}#tape .why{color:var(--mut);font-size:14px}#tape .acts{position:absolute;bottom:8px;display:flex;gap:4px}#tape[data-mode=shut]:has(.acts>:not([hidden]):not(:disabled)){padding-bottom:52px}#new{color:var(--g)}
-/* Start a New One empties every box, so it stands with Start Here, on the right */#intake{position:relative}#intake #new{position:absolute;right:0;top:4px;min-height:40px}
+/* Start a New One empties every box, so it stands with Start Here, on the right */#intake{position:relative}#intake #new{position:absolute;right:0;top:4px;min-height:40px;display:inline-flex;align-items:center;gap:6px}#intake #new .i{width:16px;height:16px}
 /* The recordings kept in this browser, below the buttons */#tapebox{margin-top:24px}#tapebox .head{margin-bottom:8px}#tapebox .head h2{flex:none}#tapebox .head p{flex:1;font-size:14px;color:var(--mut)}#tapebox #tapes{margin:0}
 /* Closed, because the other one is there. What says why stays easy to read */
 .shut .head{opacity:.45}.shut textarea,.shut #tape{background:none;border-style:dashed;color:var(--mut);cursor:default}.shut .file{pointer-events:none}
@@ -108,7 +110,7 @@ textarea::placeholder,.fields input::placeholder{color:var(--mut);opacity:1}
 :is(#record,#rback,#ruse,#rresume,#make,#make2),#rstop:has(+#rresume[hidden]){background:var(--g);border-color:var(--g);color:var(--on);font-weight:650}#record::before,#live::before{content:'';width:10px;height:10px;margin-right:8px;border-radius:50%;background:currentColor}
 #meter{display:flex;align-items:center;gap:12px}#rtime{font-size:26px;line-height:32px;font-variant-numeric:tabular-nums}#level{display:block;width:110px;height:8px;border-radius:4px;background:var(--line);overflow:hidden}#level i{display:block;height:100%;width:0;background:var(--gfill);transition:width .2s}@media(prefers-reduced-motion:reduce){#level i{transition:none}}
 @media(max-width:640px){:is(#choose,#import,.file) .i{display:none}}#choose,#import{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 11px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:14px;font-weight:600;cursor:pointer}#import:disabled{cursor:default}:is(#choose,#import:enabled):hover{border-color:var(--g)}
-#live{color:var(--err);border-color:var(--err);font-weight:650;font-variant-numeric:tabular-nums}#live span{white-space:pre}:not(.shut)>.head>.file:has(:disabled){opacity:.45;pointer-events:none}body:not(.opened) #live:not([hidden]){margin-left:auto}body:not(.opened) #live:not([hidden])+#old{margin-left:0}
+#live{color:var(--err);border-color:var(--err);font-weight:650;font-variant-numeric:tabular-nums}#live span{white-space:pre}:not(.shut)>.head>.file:has(:disabled){opacity:.45;pointer-events:none}body:not(.opened) #live:not([hidden]){margin-left:auto}
 @media(min-width:641px){#tape[data-mode=idle]{gap:8px;overflow:auto}#tape[data-mode=idle] :is(.name,.why){display:none}#tape[data-mode=idle] #mic{display:contents}#tape[data-mode=idle] #rstat{order:-1}#tape[data-mode=idle] :is(#record,#choose,#import){box-sizing:border-box;flex:none;width:100%;max-width:230px;height:40px;gap:8px;font-size:14px}#tape[data-mode=idle] #record::before{margin:0}#tape:not([data-mode=idle]) :is(#choose,#import),#tape:is([data-mode=file],[data-mode=shut]) #mic,#tape:not([data-mode=file],[data-mode=shut],[data-mode=idle]) :is(.name,.why,.acts){display:none}}
 /* The player of the recording in the box, and the timeline of the one that plays in the list. Play is white, so that Transcribe stays the one button in color */
 #rbox{width:100%;max-width:420px}.along{display:flex;align-items:center;gap:10px;font-size:13px;line-height:18px;color:var(--mut);font-variant-numeric:tabular-nums}.along input{appearance:none;flex:1;min-width:0;height:24px;margin:0;border-radius:6px;cursor:pointer;background:linear-gradient(var(--ink) 0 0) 0/calc(var(--at,0)*(100% - 12px) + 6px) 4px no-repeat,linear-gradient(color-mix(in srgb,var(--mut) 45%,var(--field)) 0 0) 0/100% 4px no-repeat}.along input::-webkit-slider-thumb{appearance:none;width:12px;height:12px;border-radius:50%;background:var(--ink)}.along input::-moz-range-thumb{width:12px;height:12px;border:0;border-radius:50%;background:var(--ink)}
@@ -131,7 +133,7 @@ textarea::placeholder,.fields input::placeholder{color:var(--mut);opacity:1}
 #input .file,#input .acts:not(:has(#make:not([hidden]))) button{background:none;border-color:transparent;font-weight:600}#input .file:hover:not(:disabled),#input .acts:not(:has(#make:not([hidden]))) button:hover:not(:disabled){background:var(--soft)}
 /* An icon on a wide screen. On a phone the button has a row of its own, with room for its name */
 @media(min-width:641px){#input .file{width:36px;padding:0;margin-right:-9px}.file .i{width:19px;height:19px}}
-#go:disabled{visibility:hidden}#drop:disabled{display:none}
+#drop:disabled{display:none}
 .fold{display:none}
 .note{margin-top:8px;font-size:14px;line-height:20px;height:40px;color:var(--mut);overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 #anote{flex:1;margin:0;display:flex;align-items:center;font-size:15px}@media(max-width:860px){#anote{height:60px;margin-block:-8px;font-size:14px}}
@@ -141,8 +143,8 @@ textarea::placeholder,.fields input::placeholder{color:var(--mut);opacity:1}
 .go button{min-height:48px}.main{padding:0 20px;font-size:16px;font-weight:650;flex:none;width:176px;background:var(--g);border-color:var(--g);color:var(--on)}
 /* The actions stand in the middle under the boxes, round, with what they do in a line under them. The same size in either style, so nothing moves when the two swap */
 #input .go button{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;width:176px;padding:0 16px;border-radius:24px;font-size:16px;font-weight:650}#input .go .main:not(:disabled){box-shadow:0 6px 18px color-mix(in srgb,var(--g) 28%,transparent)}#input .go .i{display:none;width:18px;height:18px}@media(max-width:760px){#input .go button{width:148px}}
-/* Where the two and Open Summary beside them fit. It stays at the right end, so that nothing moves when it comes */
-@media(min-width:961px){#input .go button{width:196px}#input .go .i{display:block}#input .go{position:relative;flex-wrap:wrap;justify-content:center;gap:10px 14px;margin-top:20px}#input .go #go{position:absolute;right:0;top:0}#input .go #anote{order:9;flex:1 0 100%;justify-content:center;text-align:center;height:22px;margin:0}}
+@media(min-width:641px){#input .go{flex-wrap:wrap;justify-content:center;gap:10px 14px;margin-top:20px}#input .go #anote{order:9;flex:1 0 100%;justify-content:center;text-align:center;height:22px;margin:0}}
+@media(min-width:761px){#input .go button{width:196px}#input .go .i{display:block}}
 .fields{display:grid;grid-template-columns:320px minmax(0,1fr);gap:12px 16px;padding:4px 0 18px}
 .fields .wide{grid-column:1/-1}
 .fields label{font-size:14px;font-weight:600}
@@ -242,15 +244,17 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
 #view{grid-area:1/1}#view iframe{display:block;width:100%;height:100%;border:0}
 
 /* From here down the credit stands under the name, inside the bar, which doesn't scroll */
-@media(max-width:1000px){#bar{padding-right:14px}#bar h1{padding-bottom:12px}#bar #au{position:absolute;left:74px;top:30px;margin:0}}
+@media(max-width:1000px){#bar{padding-right:14px}#bar h1{padding-bottom:12px}#bar #au{position:absolute;left:74px;top:30px;margin:0}/* Under the name, which Back pushes along */:is(.opened,.cuts) #bar #au{left:122px}}
 /* The credit is wider than the name above it, so what comes next in the bar starts after the credit */
 @media(min-width:641px) and (max-width:1000px){#bar h1{margin-right:28px}}
 @media(max-width:900px){.long{display:none}.short{display:inline}#bar p{font-size:13px;line-height:17px}}
 @media(max-width:640px){
   #bar{flex-wrap:wrap;height:auto;padding:0 14px;gap:0 8px}#bar>*{margin-block:5px}#bar #home{margin-right:auto}#bar h1{margin-right:0}
-  #bar #au{left:52px;top:28px}
+  #bar #au{left:52px;top:28px}:is(.opened,.cuts) #bar #au{left:98px}
+  /* On the narrowest phones the credit needs the room Back takes: the bar's buttons close up */
+  @media(max-width:360px){.opened #bar{gap:0 4px}.opened #bar #au{left:94px}}
   /* Second row in the viewer: what was found, a new summary, export, the meetings */
-  #gear,#by{order:1}.opened #sum{order:2;flex:1 0 calc(100% - 160px);width:0;font-size:13px;line-height:17px;height:36px;max-height:none;display:flex;align-items:center;margin-top:0}#snew,#out,.opened #old{order:3;margin-top:0!important}
+  #old,#gear,#by{order:1}.opened #sum{order:2;flex:1 0 calc(100% - 160px);width:0;font-size:13px;line-height:17px;height:36px;max-height:none;display:flex;align-items:center;margin-top:0}#snew,#out{order:3;margin-top:0!important}#gap,.opened #sep{display:none}
   .slim{display:inline}#input{padding:0 16px 160px}#claim{padding:24px 0 0}#intake{margin-top:28px}#wave,#ends{display:none}
   .note{height:60px;-webkit-line-clamp:3}#anote{order:-1;flex:1 0 100%;height:auto;min-height:40px;max-height:60px;margin-block:0}
   /* The buttons stay in sight at the bottom, and the page ends above them */
@@ -269,7 +273,7 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
   /* The bar has room for one row */
   #live{padding:0 8px}#live span,#bar:has(#live:not([hidden])) :is(#by,#old){display:none}
   
-  #input .go button{flex:1 1 0;width:auto;padding:0 8px}/* Three don't fit in words: Cut Recording is its scissors, and still says its name to a screen reader */#input .go #edits{flex:none;width:48px;padding:0}#input .go #edits .i{display:block;width:20px;height:20px}#input .go #edits .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  #input .go button{flex:1 1 0;width:auto;padding:0 8px}
   .fields,dialog .fields{grid-template-columns:minmax(0,1fr)}.panel,dialog .panel{padding:14px}.cap,dialog .go{padding:12px 14px}.body{padding:14px;gap:14px}#meets>.info{margin:0 14px 14px}.head h2{font-size:17px}dialog .note{height:80px;-webkit-line-clamp:4}
   /* Room for Try Again on the narrowest phones */
   dialog .go button{padding-inline:10px}dialog .go .main{flex:1 0 84px}#toset{flex:none}#stop,#unset{width:auto;flex:0 1 104px}
@@ -281,7 +285,7 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
 /* The demo is not the reader's own meeting, so nothing new is made of it */
 .demo #snew{display:none}
 /* Cut Recording: the transcript over the whole page, the player always in sight below it */
-.cuts{display:flex;flex-direction:column;height:100dvh;overflow:hidden}body.cuts #back{display:inline-flex;margin-left:auto}body.cuts #old{margin-left:0}body:not(.cuts) :is(#cnew,#cout){display:none}#cout:has(#csave[hidden]){display:none}#cout{position:relative;flex:none}#csave.busy{color:var(--g);border-color:var(--g);font-size:12px;font-weight:650;font-variant-numeric:tabular-nums}
+.cuts{display:flex;flex-direction:column;height:100dvh;overflow:hidden}body.cuts #back{display:inline-flex}body:not(.cuts) :is(#creset,#cnew,#cout){display:none}#cout:has(#csave[hidden]){display:none}#cout{position:relative;flex:none}#csave.busy{color:var(--g);border-color:var(--g);font-size:12px;font-weight:650;font-variant-numeric:tabular-nums}
 #cexp{position:absolute;z-index:21;right:0;top:calc(100% + 8px);box-sizing:border-box;width:250px;padding:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px #0003;font-size:14px}#cforms button{display:block;width:100%;height:auto;min-height:48px;padding:6px 10px;border-color:transparent;background:none;text-align:left}#cforms button:hover{background:var(--soft)}#cexp :is(b,small){display:block}#cexp b{font-weight:650}#cexp small{font-size:13px;font-weight:400;color:var(--mut)}
 #crun{padding:6px}#cbarx{height:6px;margin:10px 0 12px;border-radius:3px;background:var(--line);overflow:hidden}#cbarx i{display:block;height:100%;width:0;background:var(--gfill)}#crun .row{display:flex;gap:8px}#crun .row button{flex:1}
 #cut{flex:1;min-height:0;display:flex;flex-direction:column}#cut>*,#cbar,#clist{padding-inline:max(20px,calc(50% - 450px))}#cut>#cwork{padding:0}#cut .main{width:auto;min-width:0;font-weight:650}
@@ -316,24 +320,27 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
 @media(hover:none){.skeys{display:none}.foot:not(:has(.about)){display:none}}
 </style></head><body>
 <!-- The icons, drawn with the line of the element that uses them -->
-<svg hidden fill="none" stroke="currentColor"><symbol id="i-until" viewBox="0 0 24 24"><path d="M6.5 3.5h11M6.5 20.5h11M8 3.5v3.2c0 2.2 4 3.8 4 5.3s-4 3.1-4 5.3v3.2M16 3.5v3.2c0 2.2-4 3.8-4 5.3s4 3.1 4 5.3v3.2"/></symbol><symbol id="i-dots" viewBox="0 0 24 24"><path d="M5.5 12h.01M12 12h.01M18.5 12h.01" stroke-width="3"/></symbol><symbol id="i-norec" viewBox="0 0 24 24"><path d="M4 10v4M8 6.5v11M12 13v7.5M12 3.5V8M16 7.5V12M20 10v4M4 4l16 16"/></symbol><symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></symbol><symbol id="i-snip" viewBox="0 0 24 24"><circle cx="6.5" cy="6.8" r="2.7"/><circle cx="6.5" cy="17.2" r="2.7"/><path d="M8.8 8.3L20 16.5M8.8 15.7L20 7.5"/></symbol><symbol id="i-join" viewBox="0 0 24 24"><path d="M3 12h6.5M6.5 8.5L10 12l-3.5 3.5M21 12h-6.5M17.5 8.5L14 12l3.5 3.5"/></symbol><symbol id="i-loud" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.3a8 8 0 0 1 0 11.4"/></symbol><symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></symbol><symbol id="i-open" viewBox="0 0 24 24"><path d="M4 18.5v-13h5.5l2 2.5H18v3M4 18.5l3-7.5h14.5l-3 7.5z"/></symbol><symbol id="i-use" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></symbol><symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 6.5v11M15 6.5v11" stroke-width="3"/></symbol><symbol id="i-less" viewBox="0 0 24 24"><path d="M5 6.5A9 9 0 1 1 3 12M5 2.5v4h4"/><text x="12" y="15.8" font-size="8.5" font-weight="700" text-anchor="middle" fill="currentColor" stroke="none">10</text></symbol><symbol id="i-more" viewBox="0 0 24 24"><path d="M19 6.5A9 9 0 1 0 21 12M19 2.5v4h-4"/><text x="12" y="15.8" font-size="8.5" font-weight="700" text-anchor="middle" fill="currentColor" stroke="none">10</text></symbol><symbol id="i-get" viewBox="0 0 24 24"><path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 19.5h14"/></symbol><symbol id="i-bin" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7M10.2 10.5v5.5M13.8 10.5v5.5"/></symbol><symbol id="i-wave" viewBox="0 0 24 24"><path d="M4 10v4M8 6.5v11M12 3.5v17M16 7.5v9M20 10v4"/></symbol><symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></symbol><symbol id="i-cam" viewBox="0 0 24 24"><rect x="3" y="6" width="12.5" height="12" rx="2.5"/><path d="M15.5 10.8L21 7.5v9l-5.5-3.3"/></symbol><symbol id="i-pod" viewBox="0 0 24 24"><circle cx="12" cy="10.5" r="2"/><path d="M8.2 14.3a5.4 5.4 0 1 1 7.6 0M6 17.2a9 9 0 1 1 12 0M12 14.5V21"/></symbol><symbol id="i-ai" viewBox="0 0 24 24"><path d="M10 6l1.7 4.3L16 12l-4.3 1.7L10 18l-1.7-4.3L4 12l4.3-1.7z"/><path d="M18.5 3v4M16.5 5h4M18.5 17v4M16.5 19h4"/></symbol><symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13.5a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7l-1.5 1.5M14 10.5a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7l1.5-1.5"/></symbol><symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15.5" r="4.7"/><path d="M11.4 12.1L20 3.5M16.5 7l3 3M13.8 9.7l2.2 2.2"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></symbol><symbol id="i-hid" viewBox="0 0 24 24"><path d="M9.8 5.8A9 9 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.8 3.5M6.3 7.2A16.5 16.5 0 0 0 2.5 12S6 18.5 12 18.5a9 9 0 0 0 4.4-1.2M10 10a2.8 2.8 0 0 0 4 4M4 4l16 16"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="M6.5 9.5l5.5 5.5 5.5-5.5"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.8"/><path d="M12 11v5M12 7.8v.1"/></symbol><symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3.5h8l4 4v13H6zM9 12h6M9 15.5h6"/></symbol><symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 4.5h14a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-7L7.5 20.5v-4H5A1.5 1.5 0 0 1 3.5 15V6A1.5 1.5 0 0 1 5 4.5zM8 9h8M8 12.5h5"/></symbol><symbol id="i-anon" viewBox="0 0 24 24"><path d="M3 11.5h18M6.5 11.5l1.6-6.3a1 1 0 0 1 1.4-.7l2.5 1 2.5-1a1 1 0 0 1 1.4.7l1.6 6.3M10.2 16.6q1.8-1.3 3.6 0"/><circle cx="7.4" cy="17" r="2.9"/><circle cx="16.6" cy="17" r="2.9"/></symbol><symbol id="i-old" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5M4 4v4.5h4.5M12 7.8V12l3 2"/></symbol></svg>
+<svg hidden fill="none" stroke="currentColor"><symbol id="i-until" viewBox="0 0 24 24"><path d="M6.5 3.5h11M6.5 20.5h11M8 3.5v3.2c0 2.2 4 3.8 4 5.3s-4 3.1-4 5.3v3.2M16 3.5v3.2c0 2.2-4 3.8-4 5.3s4 3.1 4 5.3v3.2"/></symbol><symbol id="i-dots" viewBox="0 0 24 24"><path d="M5.5 12h.01M12 12h.01M18.5 12h.01" stroke-width="3"/></symbol><symbol id="i-norec" viewBox="0 0 24 24"><path d="M4 10v4M8 6.5v11M12 13v7.5M12 3.5V8M16 7.5V12M20 10v4M4 4l16 16"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></symbol><symbol id="i-snip" viewBox="0 0 24 24"><circle cx="6.5" cy="6.8" r="2.7"/><circle cx="6.5" cy="17.2" r="2.7"/><path d="M8.8 8.3L20 16.5M8.8 15.7L20 7.5"/></symbol><symbol id="i-join" viewBox="0 0 24 24"><path d="M3 12h6.5M6.5 8.5L10 12l-3.5 3.5M21 12h-6.5M17.5 8.5L14 12l3.5 3.5"/></symbol><symbol id="i-loud" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.3a8 8 0 0 1 0 11.4"/></symbol><symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></symbol><symbol id="i-open" viewBox="0 0 24 24"><path d="M4 18.5v-13h5.5l2 2.5H18v3M4 18.5l3-7.5h14.5l-3 7.5z"/></symbol><symbol id="i-use" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></symbol><symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 6.5v11M15 6.5v11" stroke-width="3"/></symbol><symbol id="i-less" viewBox="0 0 24 24"><path d="M5 6.5A9 9 0 1 1 3 12M5 2.5v4h4"/><text x="12" y="15.8" font-size="8.5" font-weight="700" text-anchor="middle" fill="currentColor" stroke="none">10</text></symbol><symbol id="i-more" viewBox="0 0 24 24"><path d="M19 6.5A9 9 0 1 0 21 12M19 2.5v4h-4"/><text x="12" y="15.8" font-size="8.5" font-weight="700" text-anchor="middle" fill="currentColor" stroke="none">10</text></symbol><symbol id="i-get" viewBox="0 0 24 24"><path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 19.5h14"/></symbol><symbol id="i-bin" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7M10.2 10.5v5.5M13.8 10.5v5.5"/></symbol><symbol id="i-wave" viewBox="0 0 24 24"><path d="M4 10v4M8 6.5v11M12 3.5v17M16 7.5v9M20 10v4"/></symbol><symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></symbol><symbol id="i-cam" viewBox="0 0 24 24"><rect x="3" y="6" width="12.5" height="12" rx="2.5"/><path d="M15.5 10.8L21 7.5v9l-5.5-3.3"/></symbol><symbol id="i-pod" viewBox="0 0 24 24"><circle cx="12" cy="10.5" r="2"/><path d="M8.2 14.3a5.4 5.4 0 1 1 7.6 0M6 17.2a9 9 0 1 1 12 0M12 14.5V21"/></symbol><symbol id="i-ai" viewBox="0 0 24 24"><path d="M10 6l1.7 4.3L16 12l-4.3 1.7L10 18l-1.7-4.3L4 12l4.3-1.7z"/><path d="M18.5 3v4M16.5 5h4M18.5 17v4M16.5 19h4"/></symbol><symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13.5a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7l-1.5 1.5M14 10.5a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7l1.5-1.5"/></symbol><symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15.5" r="4.7"/><path d="M11.4 12.1L20 3.5M16.5 7l3 3M13.8 9.7l2.2 2.2"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></symbol><symbol id="i-hid" viewBox="0 0 24 24"><path d="M9.8 5.8A9 9 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.8 3.5M6.3 7.2A16.5 16.5 0 0 0 2.5 12S6 18.5 12 18.5a9 9 0 0 0 4.4-1.2M10 10a2.8 2.8 0 0 0 4 4M4 4l16 16"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="M6.5 9.5l5.5 5.5 5.5-5.5"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.8"/><path d="M12 11v5M12 7.8v.1"/></symbol><symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3.5h8l4 4v13H6zM9 12h6M9 15.5h6"/></symbol><symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 4.5h14a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-7L7.5 20.5v-4H5A1.5 1.5 0 0 1 3.5 15V6A1.5 1.5 0 0 1 5 4.5zM8 9h8M8 12.5h5"/></symbol><symbol id="i-anon" viewBox="0 0 24 24"><path d="M3 11.5h18M6.5 11.5l1.6-6.3a1 1 0 0 1 1.4-.7l2.5 1 2.5-1a1 1 0 0 1 1.4.7l1.6 6.3M10.2 16.6q1.8-1.3 3.6 0"/><circle cx="7.4" cy="17" r="2.9"/><circle cx="16.6" cy="17" r="2.9"/></symbol><symbol id="i-old" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5M4 4v4.5h4.5M12 7.8V12l3 2"/></symbol></svg>
 <!-- One bar for every screen: the logo, the name and the light/dark button never move. The logo and the name lead to the home page, wherever this page is served from -->
 <header id="bar">
+  <!-- Back leads where the reader came from, at the top left -->
+  <button id="back" class="res ic" aria-label="Back" data-tip="Back. Everything you entered is still there"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4.5M11 5.5L4.5 12l6.5 6.5"/></svg></button>
   <a id="home" href="./"><span id="logo" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><g fill="currentColor" opacity=".6"><rect x="2" y="28" width="10" height="18" rx="5"/><rect x="18" y="18" width="10" height="38" rx="5"/><rect x="52" y="24" width="10" height="26" rx="5"/></g><path fill="#DC6831" d="M40 2A9.5 9.5 0 0 1 45 19.6V57A5 5 0 0 1 35 57V19.6A9.5 9.5 0 0 1 40 2Z"/></svg></span><h1>SaidWhere</h1></a>
   <a id="au" href="https://github.com/june-in-exile" target="_blank" rel="noopener"><span>built by</span> <svg viewBox="0 0 46 30" aria-hidden="true"><path d="M4 8C24 8 20 22 44 22" pathLength="1" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="4" cy="8" r="3.5" fill="currentColor"/></svg><b>june-in-exile</b></a>
-  <p id="sum" class="res" role="status"></p>
-  <!-- Back and Export show only once a summary is open, so they sit left of the buttons that are always there, which then never move -->
-  <button id="back" class="res ic" aria-label="Back" data-tip="Back. Everything you entered is still there"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4.5M11 5.5L4.5 12l6.5 6.5"/></svg></button>
+  <p id="sum" class="res" role="status"></p><span id="gap"></span>
+  <!-- What this page does. Then a line, then what every page has, which never moves -->
+  <!-- A new summary of the same transcript, once the reader agrees. The one open now stays under History -->
+  <button id="snew" class="res ic" aria-label="Regenerate" data-tip="Regenerate. This summary stays under History"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 10.5A7.5 7.5 0 0 0 6.2 7.2L4.5 9M4.5 4.5V9H9M4.5 13.5a7.5 7.5 0 0 0 13.3 3.3l1.7-1.8M19.5 19.5V15H15"/></svg></button>
   <button id="out" class="res ic" aria-label="Export" data-tip="Export" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7.5 8.3L12 3.8l4.5 4.5M4.5 13v5A2.5 2.5 0 0 0 7 20.5h10a2.5 2.5 0 0 0 2.5-2.5v-5"/></svg></button>
-  <!-- A new summary of the same transcript. The one open now stays under History -->
-  <button id="snew" class="res ic" aria-label="Start a New One" data-tip="Start a New One. This summary stays under History"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
-  <!-- The same places on the page that cuts, with what it exports itself (cut-page.js) -->
+  <!-- The page that cuts: every change undone at once, once the reader agrees; another recording; and what it exports itself (cut-page.js), in the place of Export above -->
+  <button id="creset" class="ic" aria-label="Reset All Changes" data-tip="Reset All Changes" hidden disabled><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.7M4 4v4.7h4.7"/></svg></button>
+  <button id="cnew" class="ic" aria-label="Start a New One" data-tip="Start a New One" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
   <span id="cout"><button id="csave" class="ic" aria-label="Export" data-tip="Export" aria-expanded="false" aria-controls="cexp" hidden disabled><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7.5 8.3L12 3.8l4.5 4.5M4.5 13v5A2.5 2.5 0 0 0 7 20.5h10a2.5 2.5 0 0 0 2.5-2.5v-5"/></svg></button>
     <div id="cexp" role="group" aria-label="Export" hidden>
       <div id="cforms"><button id="cmp3"><b>MP3</b><small></small></button><button id="cwav"><b>WAV</b><small></small></button></div>
       <div id="crun" hidden><b id="cstate"></b><div id="cbarx" role="progressbar" aria-label="Export"><i></i></div><div class="row"><button id="cpause">Pause</button><button id="cquit">Cancel</button></div></div>
     </div></span>
-  <button id="cnew" class="ic" aria-label="Start a New One" data-tip="Start a New One" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+  <span id="sep" aria-hidden="true"></span>
   <!-- Only while a recording runs: the way back to it -->
   <button id="live" hidden><span></span><b></b></button>
   <button id="old" class="ic" data-tip="History, kept in this browser" aria-haspopup="dialog" aria-label="History"><svg class="i" aria-hidden="true"><use href="#i-old"/></svg></button>
@@ -366,7 +373,7 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
     <div id="wave" aria-hidden="true"></div>
     <p id="ends" aria-hidden="true"><span></span><span></span></p>
     <!-- The start of what the reader puts in, right above the boxes it is about -->
-    <div id="intake"><h2 id="h9">Start Here</h2><p id="need">Add a transcript or a recording. The summary can be left out.</p><!-- Empties every box. What was there stays under History --><button id="new" hidden>Start a New One</button></div>
+    <div id="intake"><h2 id="h9">Start Here</h2><p id="need">Add a transcript or a recording. The summary can be left out.</p><!-- Empties every box. What was there stays under History --><button id="new" hidden><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Start a New One</button></div>
     <!-- In the order of the screen with the result: the summary left, what it is checked against right. On a phone each is a card that opens from its name, in another order (arrange in app.js) -->
     <div class="two">
       <!-- Recording has a card of its own on a phone. On a wide screen what is in it (#mic) stands in the box of the recording, see arrange in app.js -->
@@ -408,7 +415,7 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
     </div>
     <!-- The note says what the button will do, and afterwards what came of it -->
     <!-- Cut Recording beside it: the same boxes, cut instead of summarized. It needs a recording -->
-    <div class="go"><button id="mind" class="main" disabled><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg>Said Where?</button><button id="edits" disabled><svg class="i" aria-hidden="true"><use href="#i-snip"/></svg><span class="lbl">Cut Recording</span></button><p class="note" id="anote" role="status"></p><button id="go" disabled><svg class="i" aria-hidden="true"><use href="#i-doc"/></svg>Open Summary</button></div>
+    <div class="go"><button id="mind" class="main" disabled><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg>Said Where?</button><button id="edits" disabled><svg class="i" aria-hidden="true"><use href="#i-snip"/></svg><span class="lbl">Cut Recording</span></button><p class="note" id="anote" role="status"></p></div>
     <!-- Recordings kept in this browser that are not in the box: nothing recorded goes away unless the reader discards it. Below the buttons, so a long list moves none of them. On a phone the list is in the card Record (arrange in app.js) -->
     <section class="panel" id="tapebox" aria-labelledby="h29" hidden><div class="head"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-wave"/></svg></span><h2 id="h29">Recordings</h2><p>kept in this browser</p></div><ul id="tapes" aria-label="Recordings" hidden></ul></section>
     <!-- Last on the screen, so opening it moves nothing else -->
@@ -2169,9 +2176,8 @@ const PASTE = BOX.transcript.placeholder;
 function ready() {
   risky = false; measure();
   const { transcript: t, claims: c, recording: r } = have, sum = !!BOX.summary.value.trim();
-  $('go').disabled = !t || !c || busy();
-  /* The button to press next stands out: Open Summary once there is one for what is in the boxes. An older one can still be opened */
-  const fits = !!c && about() === asked, next = !!t && fits; $('go').classList.toggle('main', next); $('mind').classList.toggle('main', !next);
+  /* A summary for what is in the boxes: Said Where? opens it. Regenerate on its page makes a new one */
+  const fits = !!c && about() === asked;
   const blank = !BOX.transcript.value.trim(), first = blank && !!r; $('mind').disabled = !t && !first || busy();
   if (t || first) delete $('mind').dataset.tip; else $('mind').dataset.tip = blank ? 'Add a transcript or a recording first' : 'The transcript can’t be read yet';
   canCut(); either(t, r, blank);
@@ -2410,7 +2416,7 @@ const hears = () => mode === 'hear' && !have.transcript;
 /* Where things go is said before they go */
 const mine = () => mode === 'hear' && given && !!have.claims;
 const hint = () => tell('hnote', mode === 'free' ? FREE_SENT : hears() ? !ear().url ? 'Speech to Text is not set up. Add it under Settings.' : `The recording goes to ${host(ear().url)}${mind().url && !mine() && !cutScreen ? `, then its transcript to ${host(mind().url)} for the summary` : ''}.${wordless.has(have.recording) ? ' ' + NO_WORDS : ''}` : mind().url ? `The transcript goes to ${host(mind().url)}.` : '');
-function show(m) { mode = m; $('ask').classList.toggle('mind', m === 'mind' || m === 'free' && !!have.transcript); $('ask').classList.toggle('free', m === 'free'); $('h3').textContent = m === 'hear' ? 'Transcribe' : adding ? 'Start a New One' : 'Said Where?'; $('start').textContent = 'Start'; hint(); if (!$('ask').open) $('ask').showModal() }
+function show(m) { mode = m; $('ask').classList.toggle('mind', m === 'mind' || m === 'free' && !!have.transcript); $('ask').classList.toggle('free', m === 'free'); $('h3').textContent = m === 'hear' ? 'Transcribe' : adding ? 'Regenerate' : 'Said Where?'; $('start').textContent = 'Start'; hint(); if (!$('ask').open) $('ask').showModal() }
 /* The last few transcripts stay in this browser. Transcribing again takes time and money, and words that come out differently would lose the ticks. Another service or model starts anew */
 const mark = f => [idOf(f), ear().url, ear().model].join('|'), past = () => { const l = kept(HEARD); return Array.isArray(l) ? l.filter(x => Array.isArray(x) && (x.length === 2 || x.length === 3)) : [] };
 function remember(f, S) { anew.delete(mark(f)); for (const l = [[mark(f), S, f.size], ...past().filter(([k]) => k !== mark(f))].slice(0, 5); l.length; l.pop()) if (keep(HEARD, l)) return }
@@ -2428,7 +2434,7 @@ function hear(go = false) {
   const f = have.recording, old = !anew.has(mark(f)) && past().find(([k]) => k === mark(f));
   /* The same episode, but another copy of it, whose ads can be longer or shorter */
   timing = old && episodes.has(f) && old[2] && old[2] !== f.size ? 'earlier' : '';
-  if (old) try { take(f, old[1]); $('ask').close(); if (go && !given) askAI(); else $(given && have.claims ? 'go' : 'mind').focus(); return } catch (e) { heard = null }
+  if (old) try { take(f, old[1]); $('ask').close(); if (go && !given) askAI(); else $('mind').focus(); return } catch (e) { heard = null }
   if (!ear().url) { offer(cutScreen ? 'Speech to Text makes the transcript, and then you can cut.' : NEED_EAR, 'url', () => hear(go)); return }
   const no = doubt(ear(), 'key', 'url') ?? (cutScreen || given && have.claims ? null : doubt(mind(), 'aikey', 'aiurl')); if (no) { settings(...no, () => hear(go)); return }
   show('hear'); $('which').textContent = $('which').title = f.name; $('start').focus();
@@ -2500,7 +2506,7 @@ async function ask(to, key, model, messages, signal, at = {}) {
 }
 /* An answer that can't be used gets one more try, with a request that says what was wrong. What was there before stays when that fails too */
 async function consult(to, key, model, signal, at) {
-  /* Start a New One asks the AI for a summary of its own, also when the one open now is the reader's. That one stays under History */
+  /* Regenerate asks the AI for a summary of its own, also when the one open now is the reader's. That one stays under History */
   const s = adding ? '' : BOX.summary.value, messages = [{ role: 'user', content: prompt(s) }], before = [answer, given, asked];
   for (let n = 0; ; n++) {
     Object.assign(at, { stage: 'sent', text: '', thought: '', heard: Date.now(), again: n > 0, summary: s });
@@ -2568,14 +2574,16 @@ function worked() {
 function askAnew() { if (!worked()) { askAI(); return } sure('Make a new summary?', `It replaces the one you have, with your ticks and changes. ${FOREVER}`, 'Make New Summary', () => $('mind'), () => askAI(), { no: 'Keep Summary' }) }
 /* The click on Said Where? is all it takes, unless the service is still missing */
 function askAI() { if (!mind().url) { offer(NEED_AI, 'aiurl', askAI); return } const no = doubt(mind(), 'aikey', 'aiurl'); if (no) { settings(...no, askAI); return } show('mind'); start() }
-/* Start a New One, on an open summary: the AI writes another summary of the same transcript, and the one open now stays under History. adding: until open() has kept it, or the window is closed */
+/* Regenerate, on an open summary: the AI writes another summary of the same transcript, and the one open now stays under History. adding: until open() has kept it, or the window is closed */
 let adding = false;
 function addSummary() {
   if (!data || job) return; const go = () => { if (!data || job) return; adding = true; show('mind'); start() };
   if (!mind().url) { settings(NEED_AI, 'aiurl', go); return } const no = doubt(mind(), 'aikey', 'aiurl'); if (no) { settings(...no, go); return } go();
 }
-$('snew').onclick = addSummary;
-$('mind').onclick = () => { if (have.transcript) askAnew(); else hear(true) }; $('make').onclick = $('make2').onclick = () => { alonePress(); hear() }; $('toset').onclick = () => settings('', hears() ? 'url' : 'aiurl');
+/* What the AI wrote can be written anew, once the reader agrees: it costs a call, and the page changes under the reader */
+$('snew').onclick = () => { if (!data || job) return; sure('Regenerate the Summary?', 'AI writes a new summary from the same transcript. This one stays under History, with your ticks and changes.', 'Regenerate', () => $('snew'), addSummary) };
+/* The summary of what is in the boxes opens. Without one, or once the summary box says something else, one is made */
+$('mind').onclick = () => { if (have.transcript && have.claims && about() === asked) open(); else if (have.transcript) askAnew(); else hear(true) }; $('make').onclick = $('make2').onclick = () => { alonePress(); hear() }; $('toset').onclick = () => settings('', hears() ? 'url' : 'aiurl');
 $('start').onclick = start; $('stop').onclick = () => $('ask').close();
 $('ask').onclose = () => { job?.abort(); job = null; adding = false; $('snew').disabled = false; $('ask').classList.remove('busy'); if (mode === 'free') freeLeave() };
 /* Closed before there was a transcript: the button that goes on from here comes into sight, also from behind the bar of a phone. Not when another window follows, or when the reader is somewhere else already */
@@ -2632,7 +2640,7 @@ function open(again) {
   const { transcript: t, claims: c, recording: r } = have;
   if (!t || !c) return;
   const [title, when, people] = FIELDS.map(k => $(k).value.trim()), m = memory(t);
-  /* Start a New One: the summary there was goes under older, and the new one gets ticks of its own. Also when the AI wrote the same words again: a new one was asked for */
+  /* Regenerate: the summary there was goes under older, and the new one gets ticks of its own. Also when the AI wrote the same words again: a new one was asked for */
   const adds = adding && typeof m.answer === 'string' && typeof m.key === 'string', key = adds ? 'trace-' + sha1(m.key + answer + Date.now()).slice(0, 12) : m.key; adding = false;
   let res; try { res = review(t.J, c, { title: title || named(t) || NAMELESS, when, people: people || undefined, key: typeof key === 'string' ? key : undefined }) } catch (e) { res = { ok: false, errors: ['This answer could not be read.'] } }
   if (!res.ok) { tell('anote', res.errors[0], true); return }
@@ -2678,9 +2686,9 @@ function open(again) {
 function back() {
   /* New Files, because those of the viewer go with it */
   const R = hook?.recs || [], off = hook?.offs?.() || []; if (R.length && !R.some(r => r.url)) played = R.map((r, i) => { const f = Object.assign(new File([r], r.name, { type: r.type, lastModified: r.lastModified }), { off: +off[i] || 0 }); if (episodes.has(r)) { episodes.add(f); sameAs.set(f, sameAs.get(r)) } const t = tapes.find(t => t.file === r || sameFile(t, r)); if (t) noted(t.id, { file: f }); return f }).filter(f => !deleted.has(printOf(f)));
-  unbrief(); $('view').replaceChildren(); data = hook = null; document.body.classList.remove('dim'); for (const k in MENU) { $(k).setAttribute('aria-expanded', false); $(k).classList.remove('said') } $('out').dataset.tip = 'Export'; $('out').innerHTML = ICON; screen(false); address(); ready(); $('go').focus()
+  unbrief(); $('view').replaceChildren(); data = hook = null; document.body.classList.remove('dim'); for (const k in MENU) { $(k).setAttribute('aria-expanded', false); $(k).classList.remove('said') } $('out').dataset.tip = 'Export'; $('out').innerHTML = ICON; screen(false); address(); ready(); $('mind').focus()
 }
-$('go').onclick = open; $('back').onclick = () => { if (cutScreen) leaveCut(); else back() };
+$('back').onclick = () => { if (cutScreen) leaveCut(); else back() };
 
 /* ---------- The address ---------- */
 /* An open summary has an address of its own, /summary#id, and the home page is the address without either. So the browser's Back and Forward go between them, and a reload stays where it was. The part after # is never sent to the server, and it only opens a meeting kept in this browser. From disk there is only one file, so there it is #summary/id. An address from before, the home page with #id, still opens the meeting, and is then corrected.
@@ -3680,7 +3688,7 @@ function dropCut() { dragEnd(false); cutTurn++; if (saving) endExport(); stopCut
 /* Called whenever something in the boxes has changed (ready in app.js) */
 function syncCut() {
   const base = cutLines(), S = base, f = cutSource(), name = S && editName(S); cutRisky = false;
-  $('cwork').hidden = $('csave').hidden = $('csum').hidden = $('cnew').hidden = !S; $('cfirst').hidden = !!S;
+  $('cwork').hidden = $('csave').hidden = $('csum').hidden = $('cnew').hidden = $('creset').hidden = !S; $('cfirst').hidden = !!S;
   if (!S) { if (cutting) dropCut(); intakeCut(f); tapesCut(); return }
   if (cutting?.name !== name) {
     dropCut(); const was = saneEdits(kept(EDITS + name), base);
@@ -3825,7 +3833,7 @@ function drawCut() {
   if (!cutting) return; dragEnd(false); const { edits, rows, place } = cutting, was = document.activeElement, on = was?.closest?.('#clist li'), i = on ? on.matches('.join') ? joinLine(on) : rows.indexOf(on) : -1, list = $('clist'), top = list.scrollTop, long = cutNow ? cutNow.frames / cutNow.rate : 0;
   drawRows(); markSel(); list.classList.toggle('choosing', !!place); drawSlit(); drawJoins(); list.replaceChildren(...listNow()); list.scrollTop = top; if (was !== document.activeElement && was?.isConnected) was.focus({ preventScroll: true }); else if (i >= 0 && !was.isConnected) keepFocus(i);
   $('cbar').classList.toggle('choosing', !!place); $('cend').hidden = !place; sayCut();
-  $('cundo').disabled = !edits.past.length || !!saving; $('credo').disabled = !edits.next.length || !!saving; $('cplay').disabled = !long || !!saving; $('csave').disabled = !long; $('csum').disabled = !long || !!saving; drawExport(); $('cpick').hidden = !!cutting.file && !cutting.odd; $('cpick').classList.toggle('main', !cutting.file); $('cnew').disabled = !!saving; tabLine(); paintCut(true);
+  $('cundo').disabled = !edits.past.length || !!saving; $('creset').disabled = !changed(edits) || !!saving; $('credo').disabled = !edits.next.length || !!saving; $('cplay').disabled = !long || !!saving; $('csave').disabled = !long; $('csum').disabled = !long || !!saving; drawExport(); $('cpick').hidden = !!cutting.file && !cutting.odd; $('cpick').classList.toggle('main', !cutting.file); $('cnew').disabled = !!saving; tabLine(); paintCut(true);
 }
 /* The line above the list */
 /* Without a keyboard there is no Delete key, so there the bar has a button for what is selected */
@@ -3877,6 +3885,13 @@ function cutSpan(ids) {
 }
 /* Silent, and as long as before. When only some of them are, all become silent first */
 function muteLines(ids) { const L = new Set(cutting.edits.mute); changeCut(switchLines(cutting.edits, ids, ids.some(i => !L.has(i)), 'mute')) }
+/* Something differs from the recording as it is */
+const changed = e => !!(e.gone.length || e.mute.length || e.order || e.moved.length || e.splits?.length);
+/* Every change at once, as one step that Undo takes back. It is asked first, with the key that takes back only the last one */
+function resetCut() {
+  if (!cutting || saving || !changed(cutting.edits)) return;
+  sure('Reset All Changes?', `Every deletion, mute, move and split goes, and the recording is whole again. To undo only the last change, press ${undoName()} instead.`, 'Reset All Changes', () => $('creset'), () => { stepCut(stepTo(cutting.edits, { gone: [], mute: [], order: null, moved: [], splits: [] })); saidDone(`All changes reset. ${undoName()} brings them back.`) }, { no: 'Keep Changes' });
+}
 /* Undo and redo show where something changed. The focus goes there too when it was in the list */
 function stepCut(e) {
   if (!sameEdges(e.splits ?? [], cutting.edits.splits ?? [])) { stepSplit(e); return }
@@ -4106,7 +4121,7 @@ $('csave').onclick = e => { const on = $('cexp').hidden; exportMenu(on); if (on 
 for (const [as, F] of Object.entries(CUT_FORMATS)) $(F.button).onclick = () => exportCut(as); $('cpause').onclick = pauseExport; $('cquit').onclick = () => { endExport(); tell('cnote', 'Export canceled.') };
 addEventListener('pointerdown', e => { if (!$('cexp').hidden && !e.target.closest?.('#cout')) exportMenu(false) });
 
-$('edits').onclick = openCut; $('cplay').onclick = () => { if (playing) stopCut(); else playCut(cutting.spot) }; $('cundo').onclick = () => stepCut(undo(cutting.edits)); $('credo').onclick = () => stepCut(redo(cutting.edits));
+$('edits').onclick = openCut; $('creset').onclick = resetCut; $('cplay').onclick = () => { if (playing) stopCut(); else playCut(cutting.spot) }; $('cundo').onclick = () => stepCut(undo(cutting.edits)); $('credo').onclick = () => stepCut(redo(cutting.edits));
 $('cend').onclick = () => moveCut(cutting.place, null); $('cdel').onclick = () => { if (selected().length && !cutting.place) cutSpan(selected()) };
 $('csplit').onclick = () => { if (cutting.parting) endParting(); else splitPress(selected()) };
 $('clist').addEventListener('pointermove', e => { if (!cutting?.parting || e.pointerType === 'touch') return; const i = cutting.rows.indexOf(e.target.closest?.('.line')); if (i >= 0) showSlit(i, spotAt(i, e.clientX, e.clientY)) });
