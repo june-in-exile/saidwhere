@@ -1,18 +1,18 @@
 /* Cutting a recording by its transcript. The recording itself is never changed: what is kept of it is a list of pieces, {start, end} in seconds. No DOM here, and nothing given is changed.
    loud(t) says how loud the recording is around a time. C is a list of channels */
 import { sha1 } from './core.js';
-import { readSplits, refitSplits, splitsWith, wordsOf } from './split.js';
+import { fixPart, lineBefore, readSplits, refitSplits, splitsWith, wordsOf } from './split.js';
 
 /* How long one piece fades into the next, in seconds */
 export const FADE = .02;
-/* gone: the numbers of the sentences that are deleted, in order. mute: those that are skipped like deleted ones, but stay in the list. order: all of them in the order they are heard in, null while it is that of the recording. moved: the edges of cuts that were moved by hand (see Edges). splits: where sentences were split in two (split.js); all the numbers here are those after the splits. past and next: what all five were, for undo and redo */
-export const NO_EDITS = Object.freeze({ gone: [], mute: [], order: null, moved: [], splits: [], past: [], next: [] });
+/* gone: the numbers of the sentences that are deleted, in order. mute: those that are skipped like deleted ones, but stay in the list. order: all of them in the order they are heard in, null while it is that of the recording. moved: the edges of cuts that were moved by hand (see Edges). splits: where sentences were split in two (split.js); all the numbers here are those after the splits. groups: the sentences that are one line of the list, in its order (see Merging). words: the sentences whose words were corrected, {line: the sentence before any split, o: its words in the transcript, text}. past and next: what all of these were, for undo and redo */
+export const NO_EDITS = Object.freeze({ gone: [], mute: [], order: null, moved: [], splits: [], groups: [], words: [], past: [], next: [] });
 const sameList = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
-const nowOf = e => ({ gone: e.gone, mute: e.mute ?? [], order: e.order ?? null, moved: e.moved ?? [], splits: e.splits ?? [] });
+const nowOf = e => ({ gone: e.gone, mute: e.mute ?? [], order: e.order ?? null, moved: e.moved ?? [], splits: e.splits ?? [], groups: e.groups ?? [], words: e.words ?? [] });
 /* What is not heard, deleted or muted: this is what the pieces are made without */
 export const leftOut = ({ gone, mute = [] }) => mute.length ? [...new Set([...gone, ...mute])].sort((a, b) => a - b) : gone;
 /* An edge that no longer meets a cut goes with the change, and Undo brings it back */
-export const stepTo = (e, more) => { const to = { ...nowOf(e), ...more }; return { ...to, moved: edgesAt(to.moved, to.gone, to.order, to.mute), past: [...e.past, nowOf(e)], next: [] } };
+export const stepTo = (e, more) => { const to = { ...nowOf(e), ...more }; return { ...to, moved: edgesAt(to.moved, to.gone, to.order, to.mute), groups: groupsAt(to.groups, to), past: [...e.past, nowOf(e)], next: [] } };
 /* which: the list they go on or come off, gone or mute */
 export function switchLines(e, lines, on, which = 'gone') {
   const was = e[which] ?? [], L = new Set(lines), rest = was.filter(i => !L.has(i)), now = on ? [...rest, ...L].sort((a, b) => a - b) : rest;
@@ -36,16 +36,48 @@ function readOrder(runs, count) {
   if (!Array.isArray(runs) || !runs.every(r => Array.isArray(r) && r.length === 2 && r.every(Number.isInteger) && r[0] >= 0 && r[0] <= r[1] && r[1] < count) || runs.reduce((n, [a, b]) => n + b - a + 1, 0) !== count) return null;
   const view = runs.flatMap(([a, b]) => Array.from({ length: b - a + 1 }, (_, k) => a + k)); return new Set(view).size === count ? inOrder(view) : null;
 }
-/* S: the sentences before any split. Sentence i becomes two after so many characters. What was done to it goes for both, and an edge that was moved stays where it is */
+/* S: the sentences before any split or correction. Sentence i becomes two after so many characters. What was done to it goes for both, and an edge that was moved stays where it is. A merged line comes apart there */
 export function splitLine(e, S, i, chars) {
-  const splits = splitsWith(S, e.splits ?? [], i, chars); if (!splits) return e; const up = n => n > i ? n + 1 : n, both = L => L.flatMap(n => n === i ? [i, i + 1] : [up(n)]), { gone, mute, order, moved } = nowOf(e);
-  return stepTo(e, { splits, gone: both(gone), mute: both(mute), order: order && both(order), moved: moved.map(m => ({ ...m, line: m.line === i && m.side === 'end' ? i + 1 : up(m.line) })) });
+  const splits = splitsWith(withWords(S, e.words), e.splits ?? [], i, chars); if (!splits) return e; const up = n => n > i ? n + 1 : n, both = L => L.flatMap(n => n === i ? [i, i + 1] : [up(n)]), { gone, mute, order, moved, groups } = nowOf(e);
+  return stepTo(e, { splits, groups: groups.flatMap(g => partedAt(both(g), i + 1)), gone: both(gone), mute: both(mute), order: order && both(order), moved: moved.map(m => ({ ...m, line: m.line === i && m.side === 'end' ? i + 1 : up(m.line) })) });
 }
 /* ids: parts of one sentence that follow on each other. They are one again, muted only when all of them were */
 export function joinHalves(e, ids) {
-  const [a, b] = [ids[0], ids.at(-1)], L = new Set(ids), { gone, mute, order, moved, splits } = nowOf(e), down = n => n > b ? n - (b - a) : n, one = L => L.filter(n => n <= a || n > b).map(down), quiet = ids.every(i => mute.includes(i));
-  return stepTo(e, { splits: splits.filter((x, k) => x.line + k + 1 <= a || x.line + k + 1 > b), gone: one(gone), mute: one(mute.filter(n => quiet || !L.has(n))), order: order && inOrder(one(order)), moved: moved.filter(m => !L.has(m.line) || m.line === (m.side === 'start' ? a : b)).map(m => ({ ...m, line: L.has(m.line) ? a : down(m.line) })) });
+  const [a, b] = [ids[0], ids.at(-1)], L = new Set(ids), { gone, mute, order, moved, splits, groups } = nowOf(e), down = n => n > b ? n - (b - a) : n, one = L => L.filter(n => n <= a || n > b).map(down), quiet = ids.every(i => mute.includes(i));
+  return stepTo(e, { splits: splits.filter((x, k) => x.line + k + 1 <= a || x.line + k + 1 > b), groups: groups.map(one), gone: one(gone), mute: one(mute.filter(n => quiet || !L.has(n))), order: order && inOrder(one(order)), moved: moved.filter(m => !L.has(m.line) || m.line === (m.side === 'start' ? a : b)).map(m => ({ ...m, line: L.has(m.line) ? a : down(m.line) })) });
 }
+/* ---------- Merging ---------- */
+/* Sentences that follow on each other in the list can be one line there. That says nothing about the sound, which is the same as before */
+/* Those that are still whole: all of their sentences are in the list, one after the other, and all muted or none */
+export function groupsAt(groups, { gone, mute = [], order = null }) {
+  if (!groups.length) return groups; const out = new Set(gone), quiet = new Set(mute), P = order && new Map(order.filter(i => !out.has(i)).map((i, k) => [i, k]));
+  const beside = (a, b) => P ? P.get(b) === P.get(a) + 1 : b > a && Array.from({ length: b - a - 1 }, (_, k) => a + 1 + k).every(i => out.has(i));
+  return groups.filter(g => g.length > 1 && g.every((i, k) => !out.has(i) && quiet.has(i) === quiet.has(g[0]) && (!k || beside(g[k - 1], i))));
+}
+/* ids: all the sentences of the lines that become one, in the order of the list. Nothing changes when they can't */
+export function mergeLines(e, ids) {
+  const L = new Set(ids), { groups } = nowOf(e); return groupsAt([ids], nowOf(e)).length ? stepTo(e, { groups: [...groups.filter(g => !g.some(i => L.has(i))), [...ids]].sort((a, b) => a[0] - b[0]) }) : e;
+}
+/* A merged line becomes two, the second one from sentence i on */
+const partedAt = (g, i) => { const k = g.indexOf(i); return k > 0 ? [g.slice(0, k), g.slice(k)] : [g] };
+export const partGroup = (e, i) => nowOf(e).groups.some(g => g.indexOf(i) > 0) ? stepTo(e, { groups: nowOf(e).groups.flatMap(g => partedAt(g, i)) }) : e;
+function readGroups(L, count, now) {
+  const good = (Array.isArray(L) ? L : []).filter(g => Array.isArray(g) && g.every(i => Number.isInteger(i) && i >= 0 && i < count));
+  return groupsAt(good.reduce((all, g) => all.some(x => x.some(i => g.includes(i))) ? all : [...all, g], []), now);
+}
+
+/* ---------- Words ---------- */
+/* The sentences with the words as the reader corrected them */
+export function withWords(S, words = []) { if (!words.length) return S; const by = new Map(words.map(w => [w.line, w.text])); return S.map((s, i) => by.has(i) ? { ...s, text: by.get(i) } : s) }
+/* S: the sentences before any split or correction. L: [sentence as it is now, its new words]. Without words a whole sentence gets back those of the transcript, and half of one stays as it is. All of them are one step */
+export function fixLines(e, S, L) {
+  const was = nowOf(e), now = L.reduce(({ words, splits }, [i, text]) => {
+    const T = withWords(S, words), line = lineBefore(splits, i), back = !text.trim() && !splits.some(x => x.line === line), x = fixPart(T, splits, i, back ? S[line].text : text); if (!x) return { words, splits };
+    return { splits: x.splits, words: [...words.filter(w => w.line !== line), ...x.text === S[line].text ? [] : [{ line, o: S[line].text, text: x.text }]].sort((a, b) => a.line - b.line) };
+  }, was); return now.words === was.words ? e : stepTo(e, { words: now.words, splits: now.splits });
+}
+const readWords = (L, S) => (Array.isArray(L) ? L : []).filter((w, k, all) => Number.isInteger(w?.line) && S[w.line]?.text === w.o && typeof w.text === 'string' && w.text.trim() && all.findIndex(x => x?.line === w.line) === k).map(({ line, o, text }) => ({ line, o, text })).sort((a, b) => a.line - b.line);
+
 /* ---------- Edges ---------- */
 /* Where a sentence begins or ends beside a cut, when the reader moved it: {line, side: 'start' or 'end', at: seconds in the recording}. It belongs to the sentence that stays, so it is still right when the cut gets longer at its other end, and when the sentence goes elsewhere. line is -1 for what comes before the first sentence, and the number of sentences for what comes after the last. at is a time and not a distance, so it stays when the automatic place gets better */
 const byLine = (a, b) => a.line - b.line || (a.side === b.side ? 0 : a.side === 'start' ? -1 : 1), isEdge = (a, b) => a.line === b.line && a.side === b.side;
@@ -85,11 +117,11 @@ export const editName = S => sha1(S.map(s => s.start).join('\n'));
 const SAMPLES = 12;
 export const editMarks = S => Array.from({ length: Math.min(SAMPLES, S.length) }, (_, k, n = Math.min(SAMPLES, S.length)) => sha1(S[Math.floor(k * S.length / n)].text).slice(0, 8));
 const sameWords = (marks, S) => { const now = editMarks(S); return now.filter((m, i) => m === marks[i]).length * 3 >= now.length };
-/* Another file on the disk can have put anything there. S: the sentences before any split */
+/* Another file on the disk can have put anything there. S: the sentences before any split or correction */
 export function saneEdits(x, S) {
-  const read = x?.splits === undefined ? [] : readSplits(x.splits, S.length), splits = read && refitSplits(S, read); if (!splits || Array.isArray(x?.marks) && !sameWords(x.marks, S)) return { gone: [], seconds: 0 }; const count = S.length + splits.length;
+  const words = readWords(x?.words, S), read = x?.splits === undefined ? [] : readSplits(x.splits, S.length), splits = read && refitSplits(withWords(S, words), read); if (!splits || Array.isArray(x?.marks) && !sameWords(x.marks, S)) return { gone: [], seconds: 0 }; const count = S.length + splits.length;
   const [gone, mute] = [x?.gone, x?.mute].map(L => Array.isArray(L) ? [...new Set(L.filter(i => Number.isInteger(i) && i >= 0 && i < count))].sort((a, b) => a - b) : []);
-  const order = readOrder(x?.order, count), moved = readEdges(x?.moved, count, gone, order, mute); return { gone, seconds: Number.isFinite(x?.seconds) && x.seconds > 0 ? x.seconds : 0, ...mute.length && { mute }, ...order && { order }, ...moved.length && { moved }, ...splits.length && { splits } };
+  const order = readOrder(x?.order, count), moved = readEdges(x?.moved, count, gone, order, mute), groups = readGroups(x?.groups, count, { gone, mute, order }); return { gone, seconds: Number.isFinite(x?.seconds) && x.seconds > 0 ? x.seconds : 0, ...mute.length && { mute }, ...order && { order }, ...moved.length && { moved }, ...splits.length && { splits }, ...groups.length && { groups }, ...words.length && { words } };
 }
 
 const STEP_AT = .005;

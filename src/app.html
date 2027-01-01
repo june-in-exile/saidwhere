@@ -47,7 +47,10 @@
   {{FOOT}}
 </dialog>
 <!-- The shortcuts of Cut Recording, filled in by cut-page.js -->
-<div id="ckeys" role="group" aria-label="Keyboard Shortcuts" hidden></div>
+<dialog id="ckeys" aria-labelledby="ckh">
+  <header class="cap"><h2 id="ckh" tabindex="-1">Keyboard Shortcuts</h2><button class="x ic" aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></header>
+  <div id="ckl"></div>
+</dialog>
 <div id="input">
   <main>
     <p id="claim">See where each point of a summary was said.</p>

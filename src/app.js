@@ -1,5 +1,5 @@
 import { AnswerError, EDITS, FILE, HEARD, LAST, TO_ANSWER, TO_MODELS, TraceError, apart, asSubtitles, askAgain, carry, checkSegments, clock, cuts, decode, deltas, docName, endpoint, fillPrompt, fitTimes, isClaims, isSegments, keepWords, keysOf, lastStart, letters, numbered, onePoint, outline, page, parseTranscript, passage, readAnswer, reason, renamed, review, reworded, sane, sha1, stranger, transcriptFile, transcriptName, validWhen, wav, wavHead } from './core.js';
-import { NO_EDITS, aroundMuted, destEnd, destLine, destOf, edgesAt, editMarks, editName, joinHalves, joinsOf, leftOut, lineAt, moveEdges, moveLines, packOrder, piecesOf, plan, redo, saneEdits, sentencesOf, sourceOf, splitLine, spotAfter, stepEdge, stepTo, switchLines, undo, viewOf } from './edit.js';
+import { NO_EDITS, aroundMuted, destEnd, destLine, destOf, edgesAt, editMarks, editName, fixLines, groupsAt, joinHalves, joinsOf, leftOut, lineAt, mergeLines, moveEdges, moveLines, packOrder, partGroup, piecesOf, plan, redo, saneEdits, sentencesOf, sourceOf, splitLine, spotAfter, stepEdge, stepTo, switchLines, undo, viewOf, withWords } from './edit.js';
 import { splitLines, splitSpot } from './split.js';
 import { cardStates } from './cards.js';
 import { addedTape, fileOf, recorder, sameFile, sharesSound, tapeLabel, tapeLine, tapeName, tidyName } from './recorder.js';
@@ -370,7 +370,7 @@ const eased = () => { if ($('snote').classList.contains('bad')) tell('snote', us
 const menu = on => { const m = $('menu'); if (on && !m.open) { m.showModal(); $('h25').focus() } else if (!on && m.open) m.close(); if (!data) $('gear').setAttribute('aria-expanded', on) };
 $('menu').addEventListener('close', () => { if (!data) $('gear').setAttribute('aria-expanded', false) });
 /* A click beside the window closes it too */
-$('menu').addEventListener('click', e => { const r = $('menu').getBoundingClientRect(); if (e.target === $('menu') && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) menu(false) });
+const besides = (m, f) => m.addEventListener('click', e => { const r = m.getBoundingClientRect(); if (e.target === m && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) f() }); besides($('menu'), () => menu(false));
 /* AI Services opens before the settings close. Closed first, they would give the focus back to the gear, and goOn would leave it there once AI Services closes */
 $('svc').onclick = () => aiServices($('menu'));
 $('intro').onclick = () => menu(false);
@@ -694,7 +694,7 @@ function open(again) {
   if (!title && !named(t)) res.data.title = unnamed(t.name);
   const made = adds || m.answer !== answer ? Date.now() : madeWhen(m) || Date.now(), older = adds ? [shelved(m), ...m.older ?? []] : m.older;
   const ok = enter(t, { ...m, title, when, people, key: res.data.key, answer, asked, ...boxes(), shown: res.data.title, points: res.stats.points, at: again === true && m.at || Date.now(), on: again === true && m.on || Date.now(), made, ...(older ? { older } : {}) }); settle(); typed.clear();
-  if (adds) metaTo(m.key, res.data.key);
+  if (adds) metaTo(m.key, res.data.key); else if (typeof m.key !== 'string') wordsAlong(t.J, res.data.key);
   if (!picked) { picked = look(); store.set(LOOK, picked) }
   const s = res.stats, odd = stranger(s, res.lost); data = timing ? { ...res.data, timing } : res.data; unbrief(); hook = null; touched = +store.get(data.key + ':at') || 0;
   /* The top says something only when the whole answer is in doubt. A quote that isn't in the transcript flags its point, which says why */
@@ -706,7 +706,7 @@ function open(again) {
   f.onload = () => {
     const w = f.contentWindow, d = f.contentDocument, a = d.getElementById('aud');
     hook = w.saidwhere; hook.look(look());
-    hook.save = saveHTML; hook.take = r => { const t = tapes.find(t => t.file === r || sameFile(t, r)); if (t) saveTape(t); else save(r, r.type, r.name) }; hook.notice = () => (hook.recs || []).some(r => episodes.has(r)) ? ' It is the episode’s audio, so check that you may share it.' : ''; hook.full = () => { touched = Date.now(); room(false) }; hook.changed = () => { touched = Date.now(); store.set(res.data.key + ':at', touched) }; hook.services = () => aiServices(); d.getElementById('intro').href = $('intro').href; hook.condense = condense; hook.uncondense = unbrief; hook.mind = () => host(mind().url); mirror(d); new w.MutationObserver(() => mirror(d)).observe(d.querySelector('.tools'), { attributes: true, subtree: true, attributeFilter: ['aria-expanded', 'class'] });
+    hook.save = saveHTML; hook.take = r => { const t = tapes.find(t => t.file === r || sameFile(t, r)); if (t) saveTape(t); else save(r, r.type, r.name) }; hook.notice = () => (hook.recs || []).some(r => episodes.has(r)) ? ' It is the episode’s audio, so check that you may share it.' : ''; hook.full = () => { touched = Date.now(); room(false) }; hook.changed = () => { touched = Date.now(); store.set(res.data.key + ':at', touched) }; hook.services = () => aiServices(); d.getElementById('intro').href = $('intro').href; hook.condense = condense; hook.uncondense = unbrief; hook.mind = () => host(mind().url); mirror(d); new w.MutationObserver(() => mirror(d)).observe(d.querySelector('.tools'), { attributes: true, subtree: true, attributeFilter: ['aria-expanded', 'class', 'open'] });
     /* The viewer gives the focus back to its own button, which is hidden here. Only after Esc: copying needs the focus to stay in the viewer */
     for (const k in MENU) d.getElementById(MENU[k]).focus = () => { if (w.event?.key === 'Escape') $(k).focus() };
     hook.looked = v => { if (v !== look()) { picked = v; paint() } };
@@ -801,7 +801,7 @@ function base64(b) { const n = 3 << 14, out = []; for (let i = 0; i < b.length; 
 /* The buttons show what the viewer's own would: open or not, and for a moment how the export went */
 function mirror(d) {
   for (const k in MENU) $(k).setAttribute('aria-expanded', d.getElementById(MENU[k]).getAttribute('aria-expanded'));
-  document.body.classList.toggle('dim', $('gear').getAttribute('aria-expanded') === 'true');
+  document.body.classList.toggle('dim', $('gear').getAttribute('aria-expanded') === 'true' || d.getElementById('kl').open);
   const b = d.getElementById('down'), said = b.classList.contains('said'), o = $('out'); o.innerHTML = b.querySelector('svg').outerHTML; o.classList.toggle('said', said); o.dataset.tip = said ? b.dataset.tip : 'Export'; o.setAttribute('aria-label', said ? b.dataset.tip : 'Export');
 }
 for (const k in MENU) $(k).onclick = e => { if (!hook) { if (k === 'gear' && !data) menu(!$('menu').open); return } $('view').firstChild.contentWindow.focus(); hook.menu(MENU[k], !e.detail) };
@@ -819,6 +819,18 @@ const madeWhen = m => m.made || m.on || m.at || 0, shelved = m => ({ key: m.key,
 /* What the ticks say of the meeting itself, and not of a point: its title, time and attendees, and the sentences that were corrected. They start with @, and go with the meeting from one summary to the next */
 const metaOf = key => Object.entries(key && kept(key) || {}).filter(([k]) => k[0] === '@');
 function metaTo(from, to) { const meta = metaOf(from); if (!meta.length && !metaOf(to).length) return; keep(to, { ...Object.fromEntries(Object.entries(kept(to) || {}).filter(([k]) => k[0] !== '@')), ...Object.fromEntries(meta) }) }
+/* The same corrected sentences as Cut Recording has them, {line, o, text} (fixLines in edit.js). base: the sentences of the transcript, which go by their place there */
+const wordKey = (J, i) => '@s' + (J.segments[i].id ?? i + 1);
+function sharedWords(key, base) { const J = have.transcript.J, now = reworded(J, kept(key)).segments; return base.flatMap((s, line) => now[line].text === J.segments[line].text ? [] : [{ line, o: s.text, text: now[line].text }]) }
+/* Those that are right again go too. Gives whether there was room */
+function shareWords(key, base, words) {
+  const J = have.transcript.J, mine = new Set(base.map((_, i) => wordKey(J, i))), rest = Object.entries(kept(key) ?? {}).filter(([k]) => !mine.has(k)), fixes = words.map(w => [wordKey(J, w.line), { fix: w.text, k: 0, o: w.o.replace(/\s+/g, ' ').trim() }]);
+  const ok = keep(key, Object.fromEntries([...rest, ...fixes])); if (ok) store.set(key + ':at', Date.now()); return ok;
+}
+/* The first summary of a transcript gets the words that were corrected on Cut Recording before there was one */
+function wordsAlong(J, key) {
+  if (!J.timed || Object.keys(kept(key) ?? {}).some(k => k.startsWith('@s'))) return; const base = sentencesOf(heardFor(), J), { words } = saneEdits(kept(EDITS + editName(base)), base); if (words) shareWords(key, base, words);
+}
 /* An earlier summary, opened under History, changes places with the one the record has now. Gives the record as it is then, or null */
 function unshelve(id, key) {
   const m = sane(kept(SLOT + id)), o = m?.older?.find(x => x.key === key); if (!o) return null;
