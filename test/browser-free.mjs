@@ -85,7 +85,7 @@ const cases = {
     const written = () => p.waitForFunction(() => /forty crates/.test(document.getElementById('ttext').value)), closed = () => p.waitForFunction(() => !document.getElementById('ask').open);
     await rec(); await p.waitForSelector('#ask[open]'); await says('hnote', /^The recording goes to/); await p.click('#start'); await written(); await closed(); await p.waitForTimeout(300); assert.equal(await p.locator('dialog[open]').count(), 0, 'the transcript is all that was asked for'); assert.equal(S.calls.length, 0);
     await p.click('#mind'); await p.waitForSelector('#free[open]'); await p.click('#free .x');
-    /* Said Where? on a recording wants the summary, so it is asked right after the transcript */
+    /* Summarize on a recording wants the summary, so it is asked right after the transcript */
     await p.evaluate(() => localStorage.removeItem('saidwhere:heard')); await p.fill('#ttext', ''); await rec(); await p.waitForSelector('#ask[open]'); await p.click('#stop'); await p.click('#mind'); await p.click('#start'); await written(); await p.waitForSelector('#free[open]'); assert.equal(S.chats, 0);
   }, { talk: '' }),
   'a reload goes on with the job': () => fresh(async ({ p, opened, says }) => {

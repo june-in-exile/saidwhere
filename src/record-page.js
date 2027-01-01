@@ -209,20 +209,20 @@ const noStart = () => !have.recording && !BOX.transcript.value.trim();
 const aside = () => { const own = ownTapes(); return tapes.filter(t => t !== shown && t.file !== (have.recording ?? 0) && !own.includes(t) && !played.some(f => f === t.file || sameFile(t, f)))
   .sort((a, b) => !!a.transcripts?.length - !!b.transcripts?.length) };
 /* Nothing can be put in while the microphone is on, beside the recording that made the transcript here, or beside a transcript without times (stuck). Use in the list also waits while a recording that just ended is still to be decided on (busy) */
-const stuck = () => live() || !!BOX.transcript.value.trim() && (!!have.recording || !have.transcript?.J.timed), blocked = () => busy() || stuck(), asideKey = () => JSON.stringify([aside().map(t => [t.id, t.transcripts, t.kept, t.title, t.expiresAt]), blocked()]);
+const stuck = () => live() || !!BOX.transcript.value.trim() && (!!have.recording || !have.transcript?.J.timed), blocked = () => busy() || stuck(), noUse = () => busy() ? FINISH : stuck() ? 'Start a new one to use this recording' : '', asideKey = () => JSON.stringify([aside().map(t => [t.id, t.transcripts, t.kept, t.title, t.expiresAt]), noUse()]);
 function listTapes() {
   const L = aside(), key = asideKey(); if (naming || key === listed) return; listed = key;
   $('tapes').hidden = $('tapebox').hidden = !L.length; $('tapes').replaceChildren(...L.map(asideRow)); paintSound();
 }
-/* Use puts it under Recording, and nothing starts by itself: then Said Where? or Cut Recording */
+/* Use puts it under Recording, and nothing starts by itself: then Summarize or Cut Recording */
 function asideRow({ id }) {
   const [use, get, rid] = ['use', 'get', 'rid'].map(c => el('button', undefined, c)), row = () => tapes.find(t => t.id === id), press = f => () => { const t = row(); if (t) f(t) };
   const draw = (t, writes) => {
-    const name = `the recording ${tapeLabel(t)}`; glyph(use, 'use', 'Use', `Use: ${name}`); glyph(get, 'get', 'Download', `Download ${name}`); glyph(rid, 'bin', 'Delete', `Delete ${name}`);
+    const name = `the recording ${tapeLabel(t)}`; glyph(use, 'use', noUse() || 'Use', `Use: ${name}`); glyph(get, 'get', 'Download', `Download ${name}`); glyph(rid, 'bin', 'Delete', `Delete ${name}`);
     return [t.transcripts?.length ? 'Has a transcript' : t.added ? 'No transcript yet' : 'Unsaved recording', (writes || t.title) && tapeLine(t), keptFor(t)];
   };
   const hear = [el('button', undefined, 'hear')]; for (const b of hear) b.onclick = press(playPause);
-  use.disabled = blocked(); use.onclick = press(useTape); get.onclick = press(saveTape); rid.onclick = press(t => discard(t, () => rowOf('tapes', id)?.querySelector('.rid')));
+  use.disabled = blocked(); /* The row goes, and the next one comes to its place */ use.onclick = press(t => { alonePress(); useTape(t) }); get.onclick = press(saveTape); rid.onclick = press(t => discard(t, () => rowOf('tapes', id)?.querySelector('.rid')));
   return tapeRow(id, 'tapes', draw, [...hear, use, get, rid, ...hear.map(() => timeline(id))]);
 }
 /* A recording in either list: its name, which a double click changes, what is known of it, and its buttons. draw: labels the buttons and gives the parts of the second line */
@@ -296,9 +296,13 @@ function openedMade(t) {
   if (!risky && !stash()) { risky = true; tell('anote', loss(), 'warn') } else if (L.length > 1) chooseMade(t, L); else openMade(t, L[0][0]);
   return true;
 }
-/* start: Transcribe under a recording that just ended, which goes on at once. Use in the list doesn't */
+/* start: Transcribe under a recording that just ended, which goes on at once. Use in the list doesn't. taking: reading the file takes a moment, and a second press meanwhile would put it in twice */
+let taking = false;
 async function useTape(t, start = false) {
-  if (stuck() || !BOX.transcript.value.trim() && openedMade(t)) return;
+  if (taking || stuck() || !BOX.transcript.value.trim() && openedMade(t)) return;
+  taking = true; try { await putIn(t, start) } finally { taking = false }
+}
+async function putIn(t, start) {
   if (t.kept && !await claim(t.id)) { failed(TAKEN); return }
   const f = await fileFor(t); if (!f) { failed(LOST); return }
   if (stuck()) return; tapeSound.pause(); shown = null; micWhy = '';

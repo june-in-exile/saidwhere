@@ -36,7 +36,7 @@ function dropCut() { dragEnd(false); cutTurn++; if (saving) endExport(); stopCut
 /* Called whenever something in the boxes has changed (ready in app.js) */
 function syncCut() {
   const base = cutLines(), S = base, f = cutSource(), name = S && editName(S); cutRisky = false;
-  $('cwork').hidden = $('csave').hidden = $('csum').hidden = $('cnew').hidden = !S; $('cfirst').hidden = !!S;
+  $('cwork').hidden = $('csave').hidden = $('csum').hidden = $('cnew').hidden = $('creset').hidden = !S; $('cfirst').hidden = !!S;
   if (!S) { if (cutting) dropCut(); intakeCut(f); tapesCut(); return }
   if (cutting?.name !== name) {
     dropCut(); const was = saneEdits(kept(EDITS + name), base);
@@ -181,7 +181,7 @@ function drawCut() {
   if (!cutting) return; dragEnd(false); const { edits, rows, place } = cutting, was = document.activeElement, on = was?.closest?.('#clist li'), i = on ? on.matches('.join') ? joinLine(on) : rows.indexOf(on) : -1, list = $('clist'), top = list.scrollTop, long = cutNow ? cutNow.frames / cutNow.rate : 0;
   drawRows(); markSel(); list.classList.toggle('choosing', !!place); drawSlit(); drawJoins(); list.replaceChildren(...listNow()); list.scrollTop = top; if (was !== document.activeElement && was?.isConnected) was.focus({ preventScroll: true }); else if (i >= 0 && !was.isConnected) keepFocus(i);
   $('cbar').classList.toggle('choosing', !!place); $('cend').hidden = !place; sayCut();
-  $('cundo').disabled = !edits.past.length || !!saving; $('credo').disabled = !edits.next.length || !!saving; $('cplay').disabled = !long || !!saving; $('csave').disabled = !long; $('csum').disabled = !long || !!saving; drawExport(); $('cpick').hidden = !!cutting.file && !cutting.odd; $('cpick').classList.toggle('main', !cutting.file); $('cnew').disabled = !!saving; tabLine(); paintCut(true);
+  $('cundo').disabled = !edits.past.length || !!saving; $('creset').disabled = !changed(edits) || !!saving; $('credo').disabled = !edits.next.length || !!saving; $('cplay').disabled = !long || !!saving; $('csave').disabled = !long; $('csum').disabled = !long || !!saving; drawExport(); $('cpick').hidden = !!cutting.file && !cutting.odd; $('cpick').classList.toggle('main', !cutting.file); $('cnew').disabled = !!saving; tabLine(); paintCut(true);
 }
 /* The line above the list */
 /* Without a keyboard there is no Delete key, so there the bar has a button for what is selected */
@@ -233,6 +233,13 @@ function cutSpan(ids) {
 }
 /* Silent, and as long as before. When only some of them are, all become silent first */
 function muteLines(ids) { const L = new Set(cutting.edits.mute); changeCut(switchLines(cutting.edits, ids, ids.some(i => !L.has(i)), 'mute')) }
+/* Something differs from the recording as it is */
+const changed = e => !!(e.gone.length || e.mute.length || e.order || e.moved.length || e.splits?.length);
+/* Every change at once, as one step that Undo takes back. It is asked first, with the key that takes back only the last one */
+function resetCut() {
+  if (!cutting || saving || !changed(cutting.edits)) return;
+  sure('Reset All Changes?', `Every deletion, mute, move and split goes, and the recording is whole again. To undo only the last change, press ${undoName()} instead.`, 'Reset All Changes', () => $('creset'), () => { stepCut(stepTo(cutting.edits, { gone: [], mute: [], order: null, moved: [], splits: [] })); saidDone(`All changes reset. ${undoName()} brings them back.`) }, { no: 'Keep Changes' });
+}
 /* Undo and redo show where something changed. The focus goes there too when it was in the list */
 function stepCut(e) {
   if (!sameEdges(e.splits ?? [], cutting.edits.splits ?? [])) { stepSplit(e); return }
@@ -462,7 +469,7 @@ $('csave').onclick = e => { const on = $('cexp').hidden; exportMenu(on); if (on 
 for (const [as, F] of Object.entries(CUT_FORMATS)) $(F.button).onclick = () => exportCut(as); $('cpause').onclick = pauseExport; $('cquit').onclick = () => { endExport(); tell('cnote', 'Export canceled.') };
 addEventListener('pointerdown', e => { if (!$('cexp').hidden && !e.target.closest?.('#cout')) exportMenu(false) });
 
-$('edits').onclick = openCut; $('cplay').onclick = () => { if (playing) stopCut(); else playCut(cutting.spot) }; $('cundo').onclick = () => stepCut(undo(cutting.edits)); $('credo').onclick = () => stepCut(redo(cutting.edits));
+$('edits').onclick = openCut; $('creset').onclick = resetCut; $('cplay').onclick = () => { if (playing) stopCut(); else playCut(cutting.spot) }; $('cundo').onclick = () => stepCut(undo(cutting.edits)); $('credo').onclick = () => stepCut(redo(cutting.edits));
 $('cend').onclick = () => moveCut(cutting.place, null); $('cdel').onclick = () => { if (selected().length && !cutting.place) cutSpan(selected()) };
 $('csplit').onclick = () => { if (cutting.parting) endParting(); else splitPress(selected()) };
 $('clist').addEventListener('pointermove', e => { if (!cutting?.parting || e.pointerType === 'touch') return; const i = cutting.rows.indexOf(e.target.closest?.('.line')); if (i >= 0) showSlit(i, spotAt(i, e.clientX, e.clientY)) });

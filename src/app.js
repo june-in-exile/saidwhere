@@ -74,10 +74,12 @@ function states() {
   $('paper').hidden = !on; $('paste').setAttribute('aria-expanded', on); $('titled').textContent = BOX.transcript.value.trim() ? $('title').value.trim() || origin || 'Untitled Transcript' : '';
 }
 for (const [id, k] of [['paste', 'transcript'], ['check', 'summary']]) $(id).onclick = () => { if (unfolded === k && !BOX[k].value.trim() && !$('paper').hidden && id === 'paste') { unfold(''); return } unfold(k); BOX[k].focus({ preventScroll: true }); slot(k).scrollIntoView({ block: 'nearest' }) };
+/* Why a button is grey, as its tooltip. On a touch screen a tap shows it (tips.js) */
+const whyNot = (b, why) => { if (why) b.dataset.tip = why; else delete b.dataset.tip };
 /* Cutting needs a recording: one in the box, one beside the transcript, or one kept in this browser with it. A transcript alone has nothing to cut. Also once the kept recordings are read (lookUp) */
 function canCut() {
   const sound = soundToCut(); $('edits').hidden = DEMO; $('edits').disabled = !sound || busy();
-  if (sound) delete $('edits').dataset.tip; else $('edits').dataset.tip = BOX.transcript.value.trim() ? 'Needs a recording' : 'Add a recording first';
+  whyNot($('edits'), busy() ? FINISH : sound ? '' : BOX.transcript.value.trim() ? 'Needs a recording' : 'Add a recording first');
 }
 /* answer: the AI's reply as it came, fault: what is wrong with it, size: what is in it */
 /* origin: the name of the file the transcript came from. heard: what the service sent for the text in the box, one entry for each line there */
@@ -195,7 +197,7 @@ function record(f, several = false, quiet = false) {
 /* A recording makes the transcript, so beside it the transcript box is closed, but never while the reader is writing in it. Beside a transcript with times a recording is optional (pairs): it plays along and can be cut. One kept with it comes by itself, so it is named too (ownTapes). Beside one without times there is nothing it could do */
 function either(t = have.transcript, r = have.recording, blank = !BOX.transcript.value.trim()) {
   const rec = slot('recording'), box = BOX.transcript, off = !!r && blank && document.activeElement !== box, pairs = !r && !blank && !!t?.J.timed, shut = !r && !blank && !pairs, pod = episodeHere(), own = recordedHere(r), hold = busy(), mine = pairs ? ownTapes() : [];
-  rec.classList.toggle('shut', shut); slot('transcript').classList.toggle('shut', off); box.disabled = slot('transcript').querySelector('input[type=file]').disabled = off || hold; $('pickrec').disabled = shut || hold || own || !!r && !blank; $('drop').disabled = !r && !played.length && !mine.length; $('import').disabled = shut || pairs || hold || !!r || !!job; $('pair').hidden = !pairs || !!played.length || !!mine.length || hold; $('psave').hidden = !pod; $('new').hidden = blank && !r && !BOX.summary.value.trim(); $('make').hidden = !r || !blank || own || hold; for (const id of ['new', 'old']) $(id).disabled = hold;
+  rec.classList.toggle('shut', shut); slot('transcript').classList.toggle('shut', off); box.disabled = slot('transcript').querySelector('input[type=file]').disabled = off || hold; $('pickrec').disabled = shut || hold || own || !!r && !blank; $('drop').disabled = !r && !played.length && !mine.length; $('import').disabled = shut || pairs || hold || !!r || !!job; whyNot($('import'), hold ? FINISH : !blank ? 'Start a new one to import an episode' : r ? `${own ? 'Delete' : 'Remove'} the recording to import an episode` : ''); $('pair').hidden = !pairs || !!played.length || !!mine.length || hold; $('psave').hidden = !pod; $('new').hidden = blank && !r && !BOX.summary.value.trim(); $('make').hidden = !r || !blank || own || hold; for (const id of ['new', 'old']) $(id).disabled = hold;
   box.placeholder = off ? `Comes from the recording. To paste one instead, ${own ? 'delete' : 'remove'} the recording` : PASTE;
   const next = `${late} can be loaded on the summary screen`, along = played.length > 1 ? `${played.length} tracks` : played[0]?.name ?? '', kept = mine.length > 1 ? `${mine.length} tracks` : mine[0] ? tapeName(mine[0]) : '';
   const n = rec.querySelector('.name'); n.classList.toggle('has', !!r || pairs && !!(along || kept));
@@ -207,13 +209,12 @@ const PASTE = BOX.transcript.placeholder;
 function ready() {
   risky = false; measure();
   const { transcript: t, claims: c, recording: r } = have, sum = !!BOX.summary.value.trim();
-  $('go').disabled = !t || !c || busy();
-  /* The button to press next stands out: Open Summary once there is one for what is in the boxes. An older one can still be opened */
-  const fits = !!c && about() === asked, next = !!t && fits; $('go').classList.toggle('main', next); $('mind').classList.toggle('main', !next);
+  /* A summary for what is in the boxes: the key opens it. Regenerate on its page makes a new one */
+  const fits = !!c && about() === asked;
   const blank = !BOX.transcript.value.trim(), first = blank && !!r; $('mind').disabled = !t && !first || busy();
-  if (t || first) delete $('mind').dataset.tip; else $('mind').dataset.tip = blank ? 'Add a transcript or a recording first' : 'The transcript can’t be read yet';
+  whyNot($('mind'), busy() ? FINISH : t || first ? '' : blank ? 'Add a transcript or a recording first' : 'The transcript can’t be read yet');
   /* What the key does depends on whether there is a summary already */
-  const [name, does] = sum ? [fits ? 'Check Again' : 'Check My Summary', 'Finds where each point was said'] : [fits ? 'Summarize Again' : 'Summarize', 'AI writes it, with where each point was said'];
+  const [name, does] = fits ? ['Open Summary', 'Each point beside where it was said'] : sum ? ['Check My Summary', 'Finds where each point was said'] : ['Summarize', 'AI writes it, with where each point was said'];
   $('mind').firstChild.textContent = name; $('mind').lastChild.textContent = does; $('check').hidden = sum;
   canCut(); either(t, r, blank);
   if (cutScreen) syncCut();
@@ -444,14 +445,16 @@ $('set').onclose = () => { unlist(); for (const b of $('set').querySelectorAll('
 function follow() { if (!lists) return; const r = lists.getBoundingClientRect(), b = $('set').querySelector('.body').getBoundingClientRect(); if (r.top > b.bottom - 9 || r.bottom < b.top + 9) unlist(); else place() }
 $('set').querySelector('.body').onscroll = follow; addEventListener('resize', follow); visualViewport?.addEventListener('resize', follow);
 $('set').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing && e.target.matches('input')) { /* or the same key press would press the button of the window that opens next */ e.preventDefault(); $('saveset').click() } };
-/* mode: 'hear' for a recording, 'mind' for the prompt alone, 'free' for either with the free option (free-page.js). onward: the reader pressed Said Where?, so a transcript alone is not the end */
+/* mode: 'hear' for a recording, 'mind' for the prompt alone, 'free' for either with the free option (free-page.js). onward: the reader pressed Summarize, so a transcript alone is not the end */
 let job = null, mode = 'hear', onward = false;
 /* Once the transcript is there, only the summary is left to do, also when that has to be tried again */
 const hears = () => mode === 'hear' && !have.transcript;
 /* Where things go is said before they go */
 const mine = () => mode === 'hear' && given && !!have.claims;
 const hint = () => tell('hnote', mode === 'free' ? FREE_SENT : hears() ? !ear().url ? 'Speech to Text is not set up. Add it under Settings.' : `The recording goes to ${host(ear().url)}${mind().url && !mine() && !cutScreen ? `, then its transcript to ${host(mind().url)} for the summary` : ''}.${wordless.has(have.recording) ? ' ' + NO_WORDS : ''}` : mind().url ? `The transcript goes to ${host(mind().url)}.` : '');
-function show(m) { mode = m; $('ask').classList.toggle('mind', m === 'mind' || m === 'free' && !!have.transcript); $('ask').classList.toggle('free', m === 'free'); $('h3').textContent = m === 'hear' ? 'Transcribe' : adding ? 'Start a New One' : 'Said Where?'; $('start').textContent = 'Start'; hint(); if (!$('ask').open) $('ask').showModal() }
+/* A recording in otherwise empty boxes may be there only to be cut. Not after Summarize, which asks for a summary */
+const offerCut = () => { $('alt').hidden = DEMO || cutScreen || onward || !hears() || !!have.claims || !!BOX.summary.value.trim() };
+function show(m) { mode = m; $('ask').classList.toggle('mind', m === 'mind' || m === 'free' && !!have.transcript); $('ask').classList.toggle('free', m === 'free'); $('h3').textContent = m === 'hear' ? 'Transcribe' : adding ? 'Regenerate' : BOX.summary.value.trim() ? 'Check My Summary' : 'Summarize'; $('start').textContent = 'Start'; hint(); offerCut(); if (!$('ask').open) $('ask').showModal() }
 /* The last few transcripts stay in this browser. Transcribing again takes time and money, and words that come out differently would lose the ticks. Another service or model starts anew */
 const mark = f => [idOf(f), ear().url, ear().model].join('|'), past = () => { const l = kept(HEARD); return Array.isArray(l) ? l.filter(x => Array.isArray(x) && (x.length === 2 || x.length === 3)) : [] };
 function remember(f, S) { anew.delete(mark(f)); for (const l = [[mark(f), S, f.size], ...past().filter(([k]) => k !== mark(f))].slice(0, 5); l.length; l.pop()) if (keep(HEARD, l)) return }
@@ -469,7 +472,7 @@ function hear(go = false) {
   const f = have.recording, old = !anew.has(mark(f)) && past().find(([k]) => k === mark(f));
   /* The same episode, but another copy of it, whose ads can be longer or shorter */
   timing = old && episodes.has(f) && old[2] && old[2] !== f.size ? 'earlier' : '';
-  if (old) try { take(f, old[1]); $('ask').close(); if (go && !given) askAI(); else $(given && have.claims ? 'go' : 'mind').focus(); return } catch (e) { heard = null }
+  if (old) try { take(f, old[1]); $('ask').close(); if (go && !given) askAI(); else $('mind').focus(); return } catch (e) { heard = null }
   if (!ear().url) { offer(cutScreen ? 'Speech to Text makes the transcript, and then you can cut.' : NEED_EAR, 'url', () => hear(go)); return }
   const no = doubt(ear(), 'key', 'url') ?? (cutScreen || given && have.claims ? null : doubt(mind(), 'aikey', 'aiurl')); if (no) { settings(...no, () => hear(go)); return }
   show('hear'); $('which').textContent = $('which').title = f.name; $('start').focus();
@@ -541,7 +544,7 @@ async function ask(to, key, model, messages, signal, at = {}) {
 }
 /* An answer that can't be used gets one more try, with a request that says what was wrong. What was there before stays when that fails too */
 async function consult(to, key, model, signal, at) {
-  /* Start a New One asks the AI for a summary of its own, also when the one open now is the reader's. That one stays under History */
+  /* Regenerate asks the AI for a summary of its own, also when the one open now is the reader's. That one stays under History */
   const s = adding ? '' : BOX.summary.value, messages = [{ role: 'user', content: prompt(s) }], before = [answer, given, asked];
   for (let n = 0; ; n++) {
     Object.assign(at, { stage: 'sent', text: '', thought: '', heard: Date.now(), again: n > 0, summary: s });
@@ -596,7 +599,7 @@ async function start() {
     if (asks) await consult(toMind, b.key, b.model, me.signal, at);
     if (me.signal.aborted) return;
     $('ask').close(); if (cutScreen) $('cplay').focus(); else if (asks || own) open(); else if (onward) askAI(); else $('mind').focus();
-  } catch (e) { if (!me.signal.aborted) { no((mode === 'hear' && have.transcript ? 'The transcript is done. ' : '') + (e instanceof TraceError ? e.message : 'The connection broke off.')); $('start').textContent = 'Try Again' } }
+  } catch (e) { if (!me.signal.aborted) { no((mode === 'hear' && have.transcript ? 'The transcript is done. ' : '') + (e instanceof TraceError ? e.message : 'The connection broke off.')); $('start').textContent = 'Try Again'; offerCut() } }
   finally { clearInterval(timer); if (job === me) { job = null; $('snew').disabled = false; $('ask').classList.remove('busy') } }
 }
 /* What the reader did with the summary that is here: ticks, or points that were changed */
@@ -607,16 +610,20 @@ function worked() {
 }
 /* A new summary takes the place of that one */
 function askAnew() { if (!worked()) { askAI(); return } sure('Make a new summary?', `It replaces the one you have, with your ticks and changes. ${FOREVER}`, 'Make New Summary', () => $('mind'), () => askAI(), { no: 'Keep Summary' }) }
-/* The click on Said Where? is all it takes, unless the service is still missing */
+/* The click on Summarize is all it takes, unless the service is still missing */
 function askAI() { if (!mind().url) { offer(NEED_AI, 'aiurl', askAI); return } const no = doubt(mind(), 'aikey', 'aiurl'); if (no) { settings(...no, askAI); return } show('mind'); start() }
-/* Start a New One, on an open summary: the AI writes another summary of the same transcript, and the one open now stays under History. adding: until open() has kept it, or the window is closed */
+/* Regenerate, on an open summary: the AI writes another summary of the same transcript, and the one open now stays under History. adding: until open() has kept it, or the window is closed */
 let adding = false;
 function addSummary() {
   if (!data || job) return; const go = () => { if (!data || job) return; adding = true; show('mind'); start() };
   if (!mind().url) { settings(NEED_AI, 'aiurl', go); return } const no = doubt(mind(), 'aikey', 'aiurl'); if (no) { settings(...no, go); return } go();
 }
-$('snew').onclick = addSummary;
-$('mind').onclick = () => { if (have.transcript) askAnew(); else hear(true) }; $('make').onclick = () => { alonePress(); hear() }; $('toset').onclick = () => settings('', hears() ? 'url' : 'aiurl');
+/* What the AI wrote can be written anew, once the reader agrees: it costs a call, and the page changes under the reader */
+$('snew').onclick = () => { if (!data || job) return; sure('Regenerate the Summary?', 'AI writes a new summary from the same transcript. This one stays under History, with your ticks and changes.', 'Regenerate', () => $('snew'), addSummary) };
+/* The summary of what is in the boxes opens. Without one, or once the summary box says something else, one is made */
+$('mind').onclick = () => { if (have.transcript && have.claims && about() === asked) open(); else if (have.transcript) askAnew(); else hear(true) }; $('make').onclick = () => { alonePress(); hear() }; $('toset').onclick = () => settings('', hears() ? 'url' : 'aiurl');
+/* The window stays open over the page for cutting, and shows how far the transcript is */
+$('tocut').onclick = () => { if (job) return; openCut(); if (!cutScreen) return; $('alt').hidden = true; $('stop').focus(); start() };
 $('start').onclick = start; $('stop').onclick = () => $('ask').close();
 $('ask').onclose = () => { job?.abort(); job = null; adding = false; $('snew').disabled = false; $('ask').classList.remove('busy'); if (mode === 'free') freeLeave() };
 /* Closed before there was a transcript: the button that goes on from here comes into sight, also from behind the bar of a phone. Not when another window follows, or when the reader is somewhere else already */
@@ -673,7 +680,7 @@ function open(again) {
   const { transcript: t, claims: c, recording: r } = have;
   if (!t || !c) return;
   const [title, when, people] = FIELDS.map(k => $(k).value.trim()), m = memory(t);
-  /* Start a New One: the summary there was goes under older, and the new one gets ticks of its own. Also when the AI wrote the same words again: a new one was asked for */
+  /* Regenerate: the summary there was goes under older, and the new one gets ticks of its own. Also when the AI wrote the same words again: a new one was asked for */
   const adds = adding && typeof m.answer === 'string' && typeof m.key === 'string', key = adds ? 'trace-' + sha1(m.key + answer + Date.now()).slice(0, 12) : m.key; adding = false;
   let res; try { res = review(t.J, c, { title: title || named(t) || NAMELESS, when, people: people || undefined, key: typeof key === 'string' ? key : undefined }) } catch (e) { res = { ok: false, errors: ['This answer could not be read.'] } }
   if (!res.ok) { tell('anote', res.errors[0], true); return }
@@ -719,9 +726,9 @@ function open(again) {
 function back() {
   /* New Files, because those of the viewer go with it */
   const R = hook?.recs || [], off = hook?.offs?.() || []; if (R.length && !R.some(r => r.url)) played = R.map((r, i) => { const f = Object.assign(new File([r], r.name, { type: r.type, lastModified: r.lastModified }), { off: +off[i] || 0 }); if (episodes.has(r)) { episodes.add(f); sameAs.set(f, sameAs.get(r)) } const t = tapes.find(t => t.file === r || sameFile(t, r)); if (t) noted(t.id, { file: f }); return f }).filter(f => !deleted.has(printOf(f)));
-  unbrief(); $('view').replaceChildren(); data = hook = null; document.body.classList.remove('dim'); for (const k in MENU) { $(k).setAttribute('aria-expanded', false); $(k).classList.remove('said') } delete $('out').dataset.tip; screen(false); address(); ready(); $('go').focus()
+  unbrief(); $('view').replaceChildren(); data = hook = null; document.body.classList.remove('dim'); for (const k in MENU) { $(k).setAttribute('aria-expanded', false); $(k).classList.remove('said') } delete $('out').dataset.tip; screen(false); address(); ready(); $('mind').focus()
 }
-$('go').onclick = open; $('back').onclick = () => { if (cutScreen) leaveCut(); else back() };
+$('back').onclick = () => { if (cutScreen) leaveCut(); else back() };
 
 /* ---------- The address ---------- */
 /* An open summary has an address of its own, /summary#id, and the home page is the address without either. So the browser's Back and Forward go between them, and a reload stays where it was. The part after # is never sent to the server, and it only opens a meeting kept in this browser. From disk there is only one file, so there it is #summary/id. An address from before, the home page with #id, still opens the meeting, and is then corrected.
@@ -1045,7 +1052,7 @@ if (DISK) { $('demo').target = '_blank'; $('demo').rel = 'noopener' }
 /* The older address still serves the page. What a reader keeps there is not at the new address, so its links stay on it */
 if (location.hostname === 'saidwhere.vercel.app') for (const id of ['demo', 'intro']) $(id).href = '/' + id;
 { const SEEN = 'saidwhere:demo-seen', seen = () => { store.set(SEEN, '1'); $('dhint').hidden = true }; $('dhint').hidden = DEMO || !!store.get(SEEN) || meetings().length > 0; $('dhx').onclick = seen; $('demo').addEventListener('click', seen); $('demo').addEventListener('auxclick', seen) }
-/* The demo opens its meeting as a reader would: the transcript, the summary with its sources, the title and date, then Said Where? Back goes to an empty home page */
+/* The demo opens its meeting as a reader would: the transcript, the summary with its sources, the title and date, then Open Summary. Back goes to an empty home page */
 if (DEMO) {
   document.body.classList.add('demo'); $('back').onclick = () => { location.href = './' };
   fetch('demo-meeting.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json() }).then(m => {
