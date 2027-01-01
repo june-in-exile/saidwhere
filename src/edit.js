@@ -223,6 +223,11 @@ export function aroundMuted(view, mute, i, before, after) {
   const quiet = new Set(mute), at = view.indexOf(i); let a = at, b = at; while (quiet.has(view[a - 1])) a--; while (quiet.has(view[b + 1])) b++;
   const heard = L => L.filter(k => !quiet.has(k)), was = heard(view.slice(0, a)), next = heard(view.slice(b + 1)); return [was.at(-before) ?? was[0] ?? next[0], after === Infinity ? null : next[after - 1] ?? next.at(-1) ?? was.at(-1)];
 }
+/* What is played for a join at a time of the result: at most so many seconds on each side, and no more than so many sentences before and after it. heard: [from, to] in the result of every sentence that is heard, in order. Those without a length don't count. Gives [from, to], and to can be after the end */
+export function aroundJoin(heard, at, before, after, most) {
+  const from = heard.filter(([a]) => a < at - .05).at(-before)?.[0] ?? 0, to = heard.filter(([, b]) => b > at + .05)[after - 1]?.[1] ?? Infinity;
+  return [Math.max(0, at - most, from), Math.min(at + most, to)];
+}
 /* The sentence that is heard at a place in the result, -1 for none */
 export function lineAt(p, S, gone, t) {
   const at = sourceOf(p, t) + .05, k = p.parts.findLast(k => t * p.rate >= k.at) ?? p.parts[0], out = new Set(gone);
