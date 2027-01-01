@@ -354,6 +354,25 @@ async function touched() {
   /* No Delete key here, so the bar has a button while something is selected. The list stays where it is when it comes */
   const line = () => p.locator('#clist .line').count(), top0 = () => p.evaluate(() => document.getElementById('clist').offsetTop), y0 = await top0(), n0 = await line(); assert.equal(await p.isVisible('#cdel'), true); assert.equal(await p.isVisible('#cundo'), true, 'no keys for undo here'); if (process.env.SHOTS) await p.screenshot({ path: join(process.env.SHOTS, 'touch-delete.png') }); assert.equal(await p.locator('#clist .snip').first().isVisible(), false); await p.tap('#csplit'); assert.equal(await p.textContent('#csplit'), 'Cancel'); await p.tap('#csplit'); assert.equal(await p.textContent('#csplit'), 'Split'); await p.tap('#cdel'); assert.equal(await line(), n0 - 1); for (const b of await p.locator('#clist .join .top button').all()) assert.ok((await b.boundingBox()).height >= 44, 'large enough for a finger'); await p.reload(); await p.locator('#clist .line').first().waitFor(); assert.equal(await p.isVisible('#cdel'), false); assert.equal(await top0(), y0);
 }
+/* The list stays where the reader left it while it plays. Once what plays is out of sight, also behind the player, a button goes to it */
+async function unfollowed(viewport, name) {
+  const t = await open(viewport), { p, ready } = t, phone = viewport.width < 600; await p.goto(url); if (phone) await p.click('[data-slot=transcript] .fold');
+  await p.fill('#ttext', 'WEBVTT\n\n' + Array.from({ length: 60 }, (_, i) => `00:00:${(i / 5).toFixed(3).padStart(6, '0')} --> 00:00:${((i + 1) / 5).toFixed(3).padStart(6, '0')}\nLine ${i + 1}.\n`).join('\n')); await t.toCut(); await p.setInputFiles('#ctwo', rec); await ready();
+  const top = () => p.$eval('#clist', l => l.scrollTop), to = y => p.$eval('#clist', (l, y) => { l.scrollTop = y }, y), shown = () => p.isVisible('#cjump'), comes = () => p.waitForSelector('#cjump', { state: 'visible' }), goes = () => p.waitForSelector('#cjump', { state: 'hidden' }), way = () => p.getAttribute('#cjump', 'data-way');
+  /* Whether the line that plays can be seen: below the top of the list and above the player */
+  const seen = () => p.evaluate(() => { const a = document.querySelector('#clist .now').getBoundingClientRect(), l = document.getElementById('clist').getBoundingClientRect(), b = document.getElementById('cbox').getBoundingClientRect(); return a.bottom > l.top && a.top < b.top });
+  const line = n => p.locator('#clist .line .said').nth(n);
+  assert.equal(await shown(), false, 'nothing plays'); await p.click('#cplay'); await p.waitForSelector('#clist .now'); assert.equal(await shown(), false, 'what plays is in sight');
+  /* It plays on past what is in sight, and nothing moves */
+  await comes(); assert.equal(await top(), 0, 'the list stays'); assert.equal(await seen(), false); assert.equal(await way(), 'down'); await t.shot(name + '-jump'); assert.equal(await t.wide(), false); await p.waitForTimeout(500); assert.equal(await top(), 0);
+  await p.click('#cjump'); await goes(); assert.ok(await top() > 0); assert.equal(await seen(), true); assert.equal(await p.getAttribute('#cplay', 'aria-label'), 'Pause', 'it plays on');
+  /* Past it the button points up. It goes when the reader scrolls there, and when nothing plays */
+  await line(5).evaluate(b => b.click()); await to(99999); await comes(); assert.equal(await way(), 'up'); await to(0); await goes(); await to(99999); await comes(); await p.click('#cplay'); await t.stopped(); assert.equal(await shown(), false);
+  /* Play leaves the list alone too. By keyboard the focus goes on to the player, as the button goes away */
+  await line(5).evaluate(b => b.click()); await p.click('#cplay'); await t.stopped(); await to(99999); const end = await top(); await p.click('#cplay'); await comes(); assert.equal(await top(), end); await p.focus('#cjump'); await p.keyboard.press('Enter'); await goes(); assert.equal(await seen(), true); assert.equal(await p.evaluate(() => document.activeElement.id), 'cplay'); await p.click('#cplay'); await t.stopped();
+  /* A recording that seems to be another one leaves no Play button in the player. The focus then stays with a sentence */
+  await line(0).focus(); await p.keyboard.press('Delete'); await p.reload(); await line(0).waitFor(); await p.setInputFiles('#ctwo', other); await p.waitForSelector('#cpick', { state: 'visible' }); await ready(); assert.equal(await p.isVisible('#cplay'), false); await to(0); await line(2).evaluate(b => b.click()); await p.waitForSelector('#clist .now'); await to(99999); await comes(); await p.focus('#cjump'); await p.keyboard.press('Enter'); await goes(); assert.equal(await p.evaluate(() => document.activeElement.matches('#clist .said')), true);
+}
 /* What the reviews found: readings that pile up, a list that is pulled back while it plays, cuts that go to another meeting or stay behind, and two tabs */
 async function reviewed() {
   const t = await open({ width: 1000, height: 600 }), { p, ready, row, cut, gone, keptCuts } = t; await p.addInitScript(() => { const P = OfflineAudioContext.prototype, was = P.decodeAudioData; let now = 0; window.most = 0; P.decodeAudioData = async function (b) { window.most = Math.max(window.most, ++now); try { await new Promise(r => setTimeout(r, 400)); return await was.call(this, b) } finally { now-- } } });
@@ -411,7 +430,7 @@ async function around() {
 }
 /* A press anywhere but on the open join folds its panel, and still does what it does. A double click gets to the sentence it began on, although the lines under the panel move up */
 async function folded() {
-  const t = await open({ width: 1200, height: 900 }), { p, ready, row } = t; await p.goto(url); await t.fill(vtt); await p.setInputFiles('#ctwo', rec); await ready(); await t.cut(1); await t.cut(4);
+  const t = await open({ width: 1200, height: 640 }), { p, ready, row } = t; await p.goto(url); await t.fill(vtt); await p.setInputFiles('#ctwo', rec); await ready(); await t.cut(1); await t.cut(4);
   const more = p.locator('#clist .adjust'), isOpen = k => more.nth(k).getAttribute('aria-expanded'), shut = () => p.waitForFunction(() => !document.querySelector('#clist .adjust[aria-expanded=true]')), show = async () => { if (await isOpen(0) === 'false') await more.nth(0).click(); assert.equal(await isOpen(0), 'true') };
   await show(); await p.click('#clist .tune q'); await p.locator('#clist .step').nth(1).click(); await p.locator('#clist .hear').first().click(); await p.waitForTimeout(600); assert.equal(await isOpen(0), 'true', 'its own buttons leave it open');
   const b = await p.locator('#clist .strip').first().boundingBox(); await p.mouse.move(b.x + b.width / 2, b.y + 20); await p.mouse.down(); await p.mouse.move(b.x + b.width / 2 + 20, b.y - 60, { steps: 3 }); await p.mouse.up(); await p.waitForTimeout(600); assert.equal(await isOpen(0), 'true', 'nor does a drag that ends beside it');

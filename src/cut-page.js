@@ -243,11 +243,16 @@ function focusLine(i, more) { select(i, more); focusRow(i) }
 /* What plays now is marked */
 let cutMark = null;
 const inSight = li => { const a = li.getBoundingClientRect(), b = $('clist').getBoundingClientRect(); return a.bottom > b.top && a.top < b.bottom };
+/* The list never follows what plays, for the reader may be at work elsewhere in it. Once that is out of sight, also behind the player, a button goes there. Its arrow says which way */
+function paintJump() {
+  const b = $('cjump'), a = cutMark?.isConnected ? cutMark.getBoundingClientRect() : null, way = !a ? '' : a.bottom <= $('clist').getBoundingClientRect().top ? 'up' : a.top >= $('cbox').getBoundingClientRect().top ? 'down' : '';
+  if (way) b.dataset.way = way; else if (document.activeElement === b) { /* Play is not there while the recording seems to be another one */ if ($('cplay').getClientRects().length) $('cplay').focus({ preventScroll: true }); else keepFocus(cutting.at) } b.hidden = !way;
+}
 function paintCut(all = false) {
   if (!cutting) return; const on = !!playing, now = on ? cutting.rows[headOf(lineAt(cutNow, cutting.S, leftOut(cutting.edits), cutting.spot))] ?? null : null;
   const l = on ? 'Pause' : 'Play'; if ($('cplay').getAttribute('aria-label') !== l) { $('cplay').innerHTML = on ? CUT_PAUSE : CUT_PLAY; $('cplay').setAttribute('aria-label', l); $('cplay').dataset.tip = `${l} (Space)` }
   $('ctime').innerHTML = cutNow ? `<b>${clock(Math.floor(cutting.spot))}</b> / ${clock(Math.round(cutNow.frames / cutNow.rate))}` : '';
-  if (cutMark !== now) { /* Not while the reader looks at another part, or presses the buttons of a join */ const goes = playing?.join === undefined && (!cutMark || inSight(cutMark)); cutMark?.classList.remove('now'); now?.classList.add('now'); if (goes) now?.scrollIntoView({ block: 'nearest' }); cutMark = now }
+  if (cutMark !== now) { cutMark?.classList.remove('now'); now?.classList.add('now'); cutMark = now } paintJump();
   sayJoin(); if (all) drawBars(); if (cutNow) { const each = cutting.sound.seconds / CUT_BARS; [...$('cwave').children].forEach((b, k) => b.classList.toggle('past', (k + .5) * each < cutting.spot)) }
 }
 /* The numbers of the sentences change only with this */
@@ -619,6 +624,7 @@ $('csave').onclick = e => { const on = $('cexp').hidden; exportMenu(on); if (on 
 for (const [as, F] of Object.entries(CUT_FORMATS)) $(F.button).onclick = () => exportCut(as); $('cpause').onclick = pauseExport; $('cquit').onclick = () => { endExport(); tell('cnote', 'Export canceled.') };
 addEventListener('pointerdown', e => { if (!$('cexp').hidden && !e.target.closest?.('#cout')) exportMenu(false) });
 
+$('cjump').onclick = () => { cutMark?.scrollIntoView({ block: 'center' }); paintJump() }; $('clist').addEventListener('scroll', paintJump, { passive: true }); addEventListener('resize', paintJump);
 $('edits').onclick = openCut; $('creset').onclick = resetCut; $('cplay').onclick = () => { if (playing) stopCut(); else playCut(cutting.spot) }; $('cundo').onclick = () => stepCut(undo(cutting.edits)); $('credo').onclick = () => stepCut(redo(cutting.edits));
 $('cend').onclick = () => moveCut(cutting.place, null); $('cdel').onclick = () => { if (selected().length && !cutting.place) cutSpan(selected()) };
 $('csplit').onclick = () => { if (cutting.parting) endParting(); else splitPress(selected()) };
