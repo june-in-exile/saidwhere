@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { STRIP_BARS, heardPieces, slideEdge, stripBars, stripFrom, stripShare, stripTime } from '../src/strip.js';
+import { STRIP_BARS, heardPieces, slideEdge, stripBars, stripFrom, stripPan, stripPull, stripShare, stripTime } from '../src/strip.js';
 
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`);
 
@@ -9,9 +9,20 @@ test('a strip is centred on the cut, and stays inside the recording', () => {
   near(stripFrom(1, 2), 0); // shorter than a strip
 });
 
-test('a strip moves along only when the cut is within 0.3 s of its border', () => {
-  near(stripFrom(10.9, 60, 8.5), 8.5); near(stripFrom(11.3, 60, 8.5), 9.8); near(stripFrom(8.7, 60, 8.5), 7.2);
-  near(stripFrom(20, 60, 8.5), 18.5);
+test('a strip moves along only when the cut is within 0.3 s of its border, and no further than it has to', () => {
+  near(stripFrom(10.9, 60, 8.5), 8.5); near(stripFrom(11.3, 60, 8.5), 8.6); near(stripFrom(8.7, 60, 8.5), 8.4);
+  near(stripFrom(20, 60, 8.5), 18.5); near(stripFrom(2, 60, 8.5), .5); // not on it at all: centred
+  near(stripFrom(.1, 60, 0), 0); near(stripFrom(59.9, 60, 57), 57); near(stripFrom(1.9, 2, 0), 0);
+});
+
+test('a strip is moved by whole bars, so that they keep their height, and not out of the recording', () => {
+  near(stripPan(8.5, 1, 60), 9.5); near(stripPan(8.5, -.03, 60), 8.475); near(stripPan(8.5, .01, 60), 8.5);
+  near(stripPan(8.5, -20, 60), 0); near(stripPan(8.5, 90, 60), 57); near(stripPan(0, 1, 2), 0);
+});
+
+test('a handle held near the border pulls the strip along, faster the further it is', () => {
+  for (const x of [.1, .5, .9]) near(stripPull(x), 0);
+  assert.ok(stripPull(.95) > 0); assert.ok(stripPull(1.1) > stripPull(.95)); near(stripPull(.05), -stripPull(.95)); near(stripPull(9), stripPull(2));
 });
 
 test('a time has its place on the strip, and a place its time', () => {

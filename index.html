@@ -307,8 +307,8 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
 /* Where something was deleted: a line with the buttons that play the join and move its edges */
 #clist .join{flex-direction:column;align-items:stretch;gap:0;border-radius:0}#clist .join [hidden]{display:none}#clist .join button{min-height:32px;padding:4px 10px;font-size:13px;font-weight:600}#clist .join .top{display:flex;align-items:center;gap:4px;margin:0}#clist .join .top::before,#clist .join .top::after{content:'';flex:1;height:2px;background:var(--g)}#clist .join .top::before{flex:0 0 28px}#clist .hear{gap:6px;min-width:96px}#clist .hear .i{width:15px;height:15px;fill:currentColor}#clist .join .adjust:not(.is){color:var(--mut)}#clist .join .adjust[aria-expanded=true]{background:var(--soft)}
 .tune{display:grid;justify-items:start;gap:6px;margin:2px 0 8px 32px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:8px}.edge{display:flex;flex-wrap:wrap;align-items:center;gap:6px;width:100%;margin-bottom:6px;font-size:14px}.edge b{flex:none;font-weight:600}.edge q{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--mut);quotes:none}.edge output{min-width:78px;text-align:right;font-variant-numeric:tabular-nums}
-/* The sound on one side of a join. What is kept has the color, the dashed line is where the page had put the cut. A finger that goes up or down still scrolls */
-.strip{position:relative;display:flex;align-items:center;gap:1px;flex:1 0 100%;height:72px;border-radius:8px;background:var(--soft);cursor:ew-resize;touch-action:pan-y;-webkit-user-select:none;user-select:none}.strip i{flex:1;min-width:0;min-height:2px;max-height:86%;border-radius:1px;background:var(--mut);opacity:.45;pointer-events:none}.strip .kept{background:var(--g);opacity:1}.strip span{position:absolute;top:0;bottom:0}.strip .mark{border-left:2px dashed var(--mut);margin-left:-1px;pointer-events:none}.strip .hold{width:28px;margin-left:-14px;background:linear-gradient(var(--g),var(--g)) center/3px 100% no-repeat}.strip .hold::after{content:'';position:absolute;left:7px;top:50%;width:14px;height:28px;margin-top:-14px;border-radius:5px;background:var(--g);box-shadow:0 0 0 2px var(--card)}.strip[aria-disabled=true]{opacity:.5;cursor:default}#clist .join .step{min-width:58px;padding:4px 6px;border-color:var(--line);background:var(--field);color:var(--ink);font-variant-numeric:tabular-nums}#clist .join .step:hover:enabled{border-color:var(--g)}#clist .join .auto{margin-left:-10px}#clist .auto[aria-disabled=true]{opacity:.45;cursor:default}#clist.choosing .join{visibility:hidden}
+/* The sound on one side of a join. What is kept has the color, the dashed line is where the page had put the cut. A finger that goes up or down still scrolls. The handle can be taken a little beside where it is seen, for a drag beside it moves the sound */
+.strip{position:relative;display:flex;align-items:center;gap:1px;flex:1 0 100%;height:72px;border-radius:8px;background:var(--soft);cursor:grab;touch-action:pan-y;-webkit-user-select:none;user-select:none}.strip i{flex:1;min-width:0;min-height:2px;max-height:86%;border-radius:1px;background:var(--mut);opacity:.45;pointer-events:none}.strip .kept{background:var(--g);opacity:1}.strip span{position:absolute;top:0;bottom:0}.strip .mark{border-left:2px dashed var(--mut);margin-left:-1px;pointer-events:none}.strip:active{cursor:grabbing}.strip .hold{width:44px;margin-left:-22px;cursor:ew-resize;background:linear-gradient(var(--g),var(--g)) center/3px 100% no-repeat}.strip .hold::after{content:'';position:absolute;left:15px;top:50%;width:14px;height:28px;margin-top:-14px;border-radius:5px;background:var(--g);box-shadow:0 0 0 2px var(--card)}.strip[aria-disabled=true]{opacity:.5;cursor:default}.strip[aria-disabled=true] .hold{cursor:default}#clist .join .step{min-width:58px;padding:4px 6px;border-color:var(--line);background:var(--field);color:var(--ink);font-variant-numeric:tabular-nums}#clist .join .step:hover:enabled{border-color:var(--g)}#clist .join .auto{margin-left:-10px}#clist .auto[aria-disabled=true]{opacity:.45;cursor:default}#clist.choosing .join{visibility:hidden}
 /* The player is the floating bar of the summary page: its colors or the opposite ones, and its opacity and blur over the sentences that scroll under it. A note floats above it */#cut>#cfoot{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:18;width:min(760px,calc(100vw - 40px));display:flex;flex-direction:column;align-items:center;gap:8px;padding:0;pointer-events:none}#cfoot>*{pointer-events:auto}#cnote:empty{display:none}#cbox{display:flex;align-items:center;gap:12px;width:100%;padding:7px 14px 7px 9px;border:1px solid var(--line);border-radius:99px;background:color-mix(in srgb,var(--card) var(--pa,30%),transparent);-webkit-backdrop-filter:blur(var(--pf,3px));backdrop-filter:blur(var(--pf,3px));color:var(--ink);box-shadow:0 8px 24px color-mix(in srgb,#343a3e33 var(--pa,30%),transparent);font-size:14px}#clist{padding-bottom:124px;scroll-padding-bottom:124px}#cwork[hidden]~#cfoot>:not(#cnote){display:none}#cwork[hidden]~#cfoot:has(#cnote:empty){display:none}#cwave{flex:1 1 0;min-width:0;height:32px;display:flex;align-items:center;gap:2px;cursor:pointer}#cwave:empty{display:none}#cwave i{flex:1;min-height:3px;border-radius:2px;background:var(--mut)}#cwave .past{background:var(--gfill)}#cwave .none{visibility:hidden}
 #cfast{position:fixed;left:0;top:0;z-index:19;pointer-events:none;padding:3px 10px;border-radius:8px;background:var(--ink);color:var(--bg);font-size:15px;font-weight:650}#cfast[hidden]{display:none}#cjump{gap:6px;padding:6px 14px 6px 10px;border-radius:99px;background:var(--card);box-shadow:0 4px 12px #343a3e1f;font-size:14px;font-weight:600}#cjump[data-way=up] .i{transform:rotate(180deg)}
 #cplay{flex:none;width:40px;min-height:40px;padding:0;display:grid;place-items:center}#cplay svg{width:20px;height:20px}#ctime{flex:none;padding:0 4px;font-variant-numeric:tabular-nums;color:var(--mut);white-space:nowrap}#ctime:empty{display:none}#ctime b{color:var(--ink);font-weight:600}/* Before the recording is chosen, the bar holds only the button to choose it */#cbox:has(#cpick:not([hidden])){justify-content:center}#cbox:has(#cpick:not([hidden])) #cplay{display:none}#csp{position:relative;flex:none}#csb[aria-expanded=true]::after{display:none}#csm{position:absolute;right:0;bottom:calc(100% + 12px);display:grid;width:132px;max-height:calc(100dvh - 110px);overflow-y:auto;padding:5px;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px #343a3e26}#csm[hidden],#cbox:has(#cpick:not([hidden])) #csp{display:none}#csm button{border:0;text-align:left}#csm button:hover{background:var(--soft)}#csm button[aria-pressed=true]{background:var(--gbg)}#cfoot .note{width:auto;max-width:100%;height:auto;margin:0;padding:6px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:0 4px 12px #343a3e1f}#cbar.choosing :is(#cundo,#credo){display:none}
@@ -1995,13 +1995,19 @@ function* stretched(read, { channels, rate, speed, from, to, seconds = 1 }) {
 /* The strips of a join on Cut Recording: a few seconds of the recording around the edge of a cut, with how loud it is there. All times are seconds in the recording. An edge is one of joinsOf. No DOM here, and nothing given is changed */
 
 const STRIP_SECONDS = 3, STRIP_BARS = 120;
-/* This close to its border the cut takes the strip along, so that it can go on */
+/* This close to its border the cut takes the strip along, so that it can go on, in seconds */
 const STRIP_BORDER = .3;
-/* Where the strip begins: around the cut, but inside the recording. from: where it begins now, and it stays there as long as the cut is well inside it */
+const inSound = (from, seconds) => Math.max(0, Math.min(seconds - STRIP_SECONDS, from));
+/* Where the strip begins: around the cut, but inside the recording. from: where it begins now. It stays there as long as the cut is well inside it, and near the border it moves no more than it has to, or the handle would jump away from where it was let go */
 function stripFrom(at, seconds, from = null) {
-  if (from !== null && at >= from + STRIP_BORDER && at <= from + STRIP_SECONDS - STRIP_BORDER) return from;
-  return Math.max(0, Math.min(seconds - STRIP_SECONDS, at - STRIP_SECONDS / 2));
+  if (from === null || at < from || at > from + STRIP_SECONDS) return inSound(at - STRIP_SECONDS / 2, seconds);
+  return inSound(Math.max(at + STRIP_BORDER - STRIP_SECONDS, Math.min(at - STRIP_BORDER, from)), seconds);
 }
+/* Where it begins after it was moved by so many seconds: whole bars, for the bars would change their height if the sound were divided at other places */
+function stripPan(from, by, seconds) { const each = STRIP_SECONDS / STRIP_BARS; return inSound(from + Math.round(by / each) * each, seconds) }
+/* How fast it goes by, in seconds each second, while the handle is held at a place on it. That can be beside it, below 0 or above 1. Faster the further the handle is, up to PULL_MOST */
+const PULL_BORDER = STRIP_BORDER / STRIP_SECONDS, PULL_MOST = 6;
+function stripPull(share) { const over = Math.max(0, share - 1 + PULL_BORDER) - Math.max(0, PULL_BORDER - share); return Math.sign(over) * Math.min(PULL_MOST, Math.abs(over) / PULL_BORDER * 1.5) }
 /* From 0 at the left to 1 at the right, null beside the strip */
 function stripShare(t, from) { const x = (t - from) / STRIP_SECONDS; return x < 0 || x > 1 ? null : x }
 const stripTime = (share, from) => from + share * STRIP_SECONDS;
@@ -3796,38 +3802,56 @@ $('pstop').onclick = () => $('pod').close(); $('pod').addEventListener('close', 
 $('psave').onclick = $('psave2').onclick = () => { const f = episodeHere(); if (f) save(f, f.type, f.name) };
 
 /* ---------- The strip of a join ---------- */
-/* One side of a join as a strip of its sound (strip.js), with a handle where it is cut. Nothing is kept here: show(at) writes the number for a place and gives it back, and slide(at) is called once it is let go there. step(by) is for the arrow keys, in seconds.
-   draw takes {edge, pieces: all that is heard, from, bars, top: the loudest bar there is beside it, off: it can't be moved now}. It ends a drag, for then the cut was changed by something else, and so does end, for when the strip is not shown any more */
-const STRIP_STEP = .05;
-function joinStrip(title, { show, slide, step }) {
+/* One side of a join as a strip of its sound (strip.js), with a handle where it is cut. Nothing is kept here: show(at) writes the number for a place and gives it back, and slide(at) is called once it is let go there. step(by) is for the arrow keys, in seconds. look(from) is for when the strip should begin at another place, and answers through see.
+   draw takes {edge, pieces: all that is heard, from, bars, top: the loudest bar there is beside it, seconds: how long the recording is, off: the cut can't be moved now}. It ends a drag, for then the cut was changed by something else, and so does end, for when the strip is not shown any more. see takes what is new of from, bars and top, and a drag goes on */
+const STRIP_STEP = .05, STRIP_DRAG = 5;
+function joinStrip(title, { show, slide, step, look }) {
   const box = el('div', undefined, 'strip'), L = Array.from({ length: STRIP_BARS }, () => el('i')), mark = el('span', undefined, 'mark'), hold = el('span', undefined, 'hold'); box.append(...L, mark, hold); box.tabIndex = 0; box.setAttribute('role', 'slider'); box.setAttribute('aria-label', title);
-  /* drag: {id: of the pointer, by: how far beside the cut it was taken, as a share of the strip, at} */
-  /* held: where an arrow key that is held down has taken it */
-  let now = null, drag = null, held = null;
+  /* drag: {id: of the pointer, holds: it has the handle, and else the sound, x: where it was pressed, to: where it is now, by: how far beside the cut the handle was taken, as a share of the strip, from: where the strip began, on: it has gone far enough, at: where the cut is now} */
+  /* held: where an arrow key that is held down has taken it. spare: what is too little yet to move the strip by a bar */
+  let now = null, drag = null, held = null, spare = 0, turn = 0;
   const put = (e, share) => { e.hidden = share === null; if (share !== null) e.style.left = share * 100 + '%' };
-  const paint = at => { const { edge, from, pieces } = now, x = stripShare(at, from), P = heardPieces(pieces, edge, at); L.forEach((i, k) => { const t = stripTime((k + .5) / STRIP_BARS, from); i.classList.toggle('kept', P.some(([a, b]) => t >= a && t < b)) }); put(hold, x); const from0 = t => (t - edge.auto).toFixed(2); for (const [k, v] of [['min', from0(edge.min)], ['max', from0(edge.max)], ['now', from0(at)], ['text', show(at)]]) box.setAttribute('aria-value' + k, v) };
-  const end = () => { drag = held = null };
-  const draw = next => { now = next; end(); const { edge, from, bars, top, off } = now; L.forEach((i, k) => { i.style.height = (top ? bars[k] / top * 100 : 0) + '%' }); put(mark, stripShare(edge.auto, from)); box.setAttribute('aria-disabled', off); paint(edge.at) };
-  const shareOf = e => { const r = box.getBoundingClientRect(); return (e.clientX - r.left) / r.width };
-  const follow = e => { const at = slideEdge(now.edge, stripTime(Math.max(0, Math.min(1, shareOf(e) - drag.by)), now.from)); drag = { ...drag, at }; paint(at) };
-  const stop = e => { if (drag?.id !== e.pointerId) return; drag = null; paint(now.edge.at) };
+  const paint = (at = (drag?.holds ? drag.at : held) ?? now.edge.at) => { const { edge, from, pieces } = now, P = heardPieces(pieces, edge, at); L.forEach((i, k) => { const t = stripTime((k + .5) / STRIP_BARS, from); i.classList.toggle('kept', P.some(([a, b]) => t >= a && t < b)) }); put(hold, stripShare(at, from)); const from0 = t => (t - edge.auto).toFixed(2); for (const [k, v] of [['min', from0(edge.min)], ['max', from0(edge.max)], ['now', from0(at)], ['text', show(at)]]) box.setAttribute('aria-value' + k, v) };
+  const end = () => { drag = held = null; spare = 0; cancelAnimationFrame(turn) };
+  const see = next => { now = { ...now, ...next }; const { edge, from, bars, top } = now; L.forEach((i, k) => { i.style.height = (top ? bars[k] / top * 100 : 0) + '%' }); put(mark, stripShare(edge.auto, from)); paint() };
+  const draw = next => { end(); box.setAttribute('aria-disabled', next.off); see(next) };
+  const lookAt = from => { if (from !== now.from) look(from) };
+  const shareOf = x => { const r = box.getBoundingClientRect(); return (x - r.left) / r.width };
+  const follow = () => { drag = { ...drag, at: slideEdge(now.edge, stripTime(Math.max(0, Math.min(1, shareOf(drag.to) - drag.by)), now.from)) }; paint() };
+  /* Moves the strip over the recording, by seconds. A handle that is held stays under the pointer */
+  const pan = by => { const was = now.from, want = spare + by, from = stripPan(was, want, now.seconds), rest = want - (from - was); spare = Math.abs(rest) < STRIP_SECONDS / STRIP_BARS ? rest : 0; lookAt(from); if (drag?.holds) follow() };
+  /* While the handle is held near the border, or beside the strip, the sound comes along, until the cut can't go further */
+  const pull = last => t => {
+    if (!drag?.holds) return; const share = shareOf(drag.to) - drag.by, v = drag.on ? stripPull(share) : 0, ahead = stripTime(Math.max(0, Math.min(1, share)), now.from) - drag.at; if (v && ahead * Math.sign(v) < .002) pan(v * Math.min(.05, (t - last) / 1000)); turn = requestAnimationFrame(pull(t));
+  };
+  /* Called off: the cut and the strip are where they were */
+  const back = () => { const { from } = drag; end(); lookAt(from); paint() };
   box.addEventListener('pointerdown', e => {
-    if (e.button || !e.isPrimary || !now || now.off) return; box.setPointerCapture(e.pointerId);
-    drag = { id: e.pointerId, by: e.target === hold ? shareOf(e) - stripShare(now.edge.at, now.from) : 0, at: now.edge.at }; if (e.target !== hold) follow(e);
+    if (e.button || !e.isPrimary || !now || now.off) return; box.setPointerCapture(e.pointerId); end();
+    const holds = e.target === hold; drag = { id: e.pointerId, holds, x: e.clientX, to: e.clientX, by: holds ? shareOf(e.clientX) - stripShare(now.edge.at, now.from) : 0, from: now.from, on: false, at: now.edge.at }; if (holds) turn = requestAnimationFrame(pull(performance.now()));
   });
-  box.addEventListener('pointermove', e => { if (drag?.id === e.pointerId) follow(e) });
-  box.addEventListener('pointerup', e => { if (drag?.id !== e.pointerId) return; const { at } = drag; drag = null; slide(at) });
+  box.addEventListener('pointermove', e => {
+    if (drag?.id !== e.pointerId) return; drag = { ...drag, to: e.clientX, on: drag.on || Math.abs(e.clientX - drag.x) >= STRIP_DRAG };
+    if (drag.holds) follow(); else if (drag.on) lookAt(stripPan(drag.from, (drag.x - e.clientX) / box.clientWidth * STRIP_SECONDS, now.seconds));
+  });
+  /* A press that didn't move puts the cut there */
+  box.addEventListener('pointerup', e => { if (drag?.id !== e.pointerId) return; const { holds, on, at } = drag; end(); if (holds) slide(at); else if (!on) slide(slideEdge(now.edge, stripTime(Math.max(0, Math.min(1, shareOf(e.clientX))), now.from))) });
   /* A finger that goes up or down scrolls, and then the browser takes it from here */
-  box.addEventListener('pointercancel', stop); box.addEventListener('lostpointercapture', stop);
+  for (const type of ['pointercancel', 'lostpointercapture']) box.addEventListener(type, e => { if (drag?.id === e.pointerId) back() });
+  /* Two fingers on a trackpad, or Shift and a wheel. Up and down still scrolls the list. It is not left to the browser, which would go back a page */
+  box.addEventListener('wheel', e => {
+    const turned = e.shiftKey && !e.deltaX, d = turned ? e.deltaY : e.deltaX; if (!now || e.ctrlKey || !d || !turned && Math.abs(d) <= Math.abs(e.deltaY)) return;
+    e.preventDefault(); if (!drag || drag.holds) pan(d * (e.deltaMode ? 16 : 1) / box.clientWidth * STRIP_SECONDS);
+  }, { passive: false });
   /* These keys are for the handle alone. Enter would open the selected sentence, and Esc close the panel during a drag. While an arrow is held nothing is kept or played, or every moment of it would be a step to undo */
   box.addEventListener('keydown', e => {
     if (!now || e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return; const go = { ArrowLeft: () => step(-STRIP_STEP), ArrowRight: () => step(STRIP_STEP), Home: () => slide(now.edge.min), End: () => slide(now.edge.max), Enter: () => { } }[e.key];
-    if (e.key === 'Escape' && drag) { e.preventDefault(); e.stopPropagation(); end(); paint(now.edge.at) }
+    if (e.key === 'Escape' && drag) { e.preventDefault(); e.stopPropagation(); back() }
     if (!go) return; e.preventDefault(); e.stopPropagation(); if (now.off || drag) return; if (!e.repeat) { go(); return }
-    const by = { ArrowLeft: -STRIP_STEP, ArrowRight: STRIP_STEP }[e.key]; if (by) { const at = held ?? now.edge.at; /* As far as the strip shows, like a drag */ held = slideEdge({ ...now.edge, at }, Math.max(now.from, Math.min(stripTime(1, now.from), at + by))); paint(held) }
+    const by = { ArrowLeft: -STRIP_STEP, ArrowRight: STRIP_STEP }[e.key]; if (by) { const at = held ?? now.edge.at; held = slideEdge({ ...now.edge, at }, at + by); lookAt(stripFrom(held, now.seconds, now.from)); paint() }
   });
   const letGo = () => { if (held === null) return; const at = held; held = null; slide(at) }; box.addEventListener('keyup', e => { if (e.key.startsWith('Arrow')) letGo() }); box.addEventListener('blur', letGo);
-  return { box, draw, end };
+  return { box, draw, see, end };
 }
 
 /* ---------- Cut Recording: a page of its own, /cut, that cuts the recording by its transcript ---------- */
@@ -4233,7 +4257,7 @@ function joinsNow() {
 const listNow = () => { const L = new Set(joinsNow()), n = cutting.S.length; return [...rowsNow(), n].flatMap(i => [...L.has(i) ? [joinRow(i)] : [], ...i < n ? [cutting.rows[i]] : []]) };
 const EDGES = [['before', 'Part before ends', 'End the part before'], ['after', 'Part after begins', 'Begin the part after']];
 function edgeRow(n, [key, title, verb]) {
-  const div = el('div', undefined, 'edge'), step = by => cutButton(signed(by), 'step', () => nudgeEdge(n, key, by), `${verb} ${Math.abs(by).toFixed(2)} seconds ${by < 0 ? 'earlier' : 'later'}`), strip = joinStrip(title, { slide: at => nudgeEdge(n, key, at - joinOf(n)[key].at, true), step: by => nudgeEdge(n, key, by),
+  const div = el('div', undefined, 'edge'), step = by => cutButton(signed(by), 'step', () => nudgeEdge(n, key, by), `${verb} ${Math.abs(by).toFixed(2)} seconds ${by < 0 ? 'earlier' : 'later'}`), strip = joinStrip(title, { slide: at => nudgeEdge(n, key, at - joinOf(n)[key].at, true), step: by => nudgeEdge(n, key, by), look: from => lookStrip(div.parentElement, key, from),
     show: at => { const e = joinOf(n)[key], text = e.moved || at !== e.at ? `${signed(at - e.auto)} s` : 'Automatic'; div.querySelector('output').textContent = text; return text } });
   div.dataset.key = key; div.setAttribute('role', 'group'); div.setAttribute('aria-label', title); div.append(el('b', title), el('q'), el('output'), ...EDGE_STEPS.map(step), strip.box); joinStrips.set(div, strip); return div;
 }
@@ -4244,19 +4268,24 @@ function joinRow(n) {
 }
 /* Tab goes on from the join that was pressed */
 function atJoin(n) { cutting = { ...cutting, at: nextTo(n) ?? cutting.at }; tabLine() }
-/* What the strips of the open join show, measured again only where one moves along: {n, sound, before, after: {from, bars}} */
+/* What the strips of the open join show, measured again only where one moves along: {n, sound, top: the loudest bar of both, before, after: {from, bars}} */
 let stripsSeen = null;
 function stripsOf(n, j) {
   const { sound } = cutting, old = stripsSeen?.n === n && stripsSeen.sound === sound ? stripsSeen : null;
   const side = key => { if (!j[key]) return null; const was = old?.[key], from = stripFrom(j[key].at, sound.seconds, was?.from ?? null); return was?.from === from ? was : { from, bars: stripBars(sound.C, sound.rate, from) } };
-  stripsSeen = { n, sound, before: side('before'), after: side('after') }; return stripsSeen;
+  const before = side('before'), after = side('after'); stripsSeen = { n, sound, top: Math.max(...before?.bars ?? [], ...after?.bars ?? []), before, after }; return stripsSeen;
+}
+/* One strip begins at another place. When it gets louder there, both are drawn lower. They don't grow again meanwhile, or they would pump */
+function lookStrip(tune, key, from) {
+  if (!stripsSeen) return; const { sound } = stripsSeen, bars = stripBars(sound.C, sound.rate, from), top = Math.max(stripsSeen.top, ...bars), louder = top > stripsSeen.top; stripsSeen = { ...stripsSeen, top, [key]: { from, bars } };
+  for (const div of tune.querySelectorAll('.edge:not([hidden])')) { const own = div.dataset.key === key; if (own || louder) joinStrips.get(div).see({ top, ...own && { from, bars } }) }
 }
 function drawJoins() {
   const L = joinsNow(); if (!L.includes(cutting.tuned)) cutting = { ...cutting, tuned: null }; if (cutting.tuned === null || !cutNow) stripsSeen = null; joinRows.forEach(li => { for (const div of li.querySelectorAll('.edge')) joinStrips.get(div).end() });
   for (const n of L) {
     const li = joinRow(n), j = joinOf(n), more = li.querySelector('.adjust'), open = cutting.tuned === n && !!j, off = !j || !!saving, is = !!(j?.before?.moved || j?.after?.moved); for (const b of li.querySelectorAll('button')) b.disabled = off;
     more.textContent = is ? 'Adjusted' : 'Adjust'; more.setAttribute('aria-label', more.textContent + more.dataset.at); more.setAttribute('aria-expanded', open); more.classList.toggle('is', is); li.querySelector('.tune').hidden = !open; li.querySelector('.auto').setAttribute('aria-disabled', !is);
-    if (open) { const pieces = cutNow.parts.map(k => [k.from / cutNow.rate, k.to / cutNow.rate]), seen = stripsOf(n, j), top = Math.max(...EDGES.flatMap(([key]) => seen[key]?.bars ?? [])); for (const div of li.querySelectorAll('.edge')) { const { key } = div.dataset, edge = j[key]; div.hidden = !edge; if (!edge) continue; div.querySelector('q').textContent = cutting.S[edge.line]?.text ?? ''; joinStrips.get(div).draw({ edge, pieces, ...seen[key], top, off }) } }
+    if (open) { const pieces = cutNow.parts.map(k => [k.from / cutNow.rate, k.to / cutNow.rate]), seen = stripsOf(n, j), { top } = seen, { seconds } = cutting.sound; for (const div of li.querySelectorAll('.edge')) { const { key } = div.dataset, edge = j[key]; div.hidden = !edge; if (!edge) continue; div.querySelector('q').textContent = cutting.S[edge.line]?.text ?? ''; joinStrips.get(div).draw({ edge, pieces, ...seen[key], top, seconds, off }) } }
   }
   sayJoin();
 }
