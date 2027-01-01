@@ -14,6 +14,8 @@ You need a transcript or a recording. The summary is optional.
 
 On a phone, each of these is a card that opens when you tap its name, one at a time. A closed card says what is in it, and **Said Where?** and **Cut Recording** stay at the bottom of the screen.
 
+When a button is grey, hold the pointer over it to see why. On a touch screen, tap it.
+
 If you have both, add both here: the transcript, and the recording under Recording. You can also add the recording later in the summary, with **Load Recording** at the bottom right. Either way it is only for playback and cutting, and isn't sent anywhere. It needs a transcript with times. If your transcript doesn't have a time on every line, clear it and add the recording here to get one that does.
 
 - **Said Where?** asks the AI and opens the result. Pressed again, it opens the same summary without asking the AI again. When the transcript or summary box has changed since, it makes a new summary in its place, and asks first when you have ticked or changed something in the one you have.
@@ -75,7 +77,7 @@ A transcript without times can only be read aloud: click a sentence, a source un
 
 ## Cutting the recording
 
-**Cut Recording** is a page of its own, at [/cut](https://saidwhere.xyz/cut), that turns a long recording into a shorter one by its transcript. Upload a recording there and Speech to Text makes the transcript. No summary is made. Or open it from the input screen with **Cut Recording**, beside **Said Where?**. It then goes on with what is there. It needs a recording: one under Recording, or the one kept in this browser that the transcript was made from. A transcript alone has nothing to cut, so the button is grey then. Recordings that are still kept in this browser are listed under **Your Recordings**, those you made and those you added: one that is **Ready to Cut** opens at once, one that **Needs Transcript** is transcribed first. A transcript whose recording is gone is not listed. Without any recording, you can drop one on the page. A transcript you choose under **History** brings its recording along if that is still kept.
+**Cut Recording** is a page of its own, at [/cut](https://saidwhere.xyz/cut), that turns a long recording into a shorter one by its transcript. Upload a recording there and Speech to Text makes the transcript. No summary is made. Or open it from the input screen with **Cut Recording**, beside **Said Where?**. It then goes on with what is there. When you add a recording to empty boxes, the **Transcribe** window has **Cut Recording** too: it makes the transcript and opens it here, without a summary. It needs a recording: one under Recording, or the one kept in this browser that the transcript was made from. A transcript alone has nothing to cut, so the button is grey then. Recordings that are still kept in this browser are listed under **Your Recordings**, those you made and those you added: one that is **Ready to Cut** opens at once, one that **Needs Transcript** is transcribed first. A transcript whose recording is gone is not listed. Without any recording, you can drop one on the page. A transcript you choose under **History** brings its recording along if that is still kept.
 
 Click a sentence to play from there. That never changes anything. Space plays and pauses, wherever you clicked last.
 
