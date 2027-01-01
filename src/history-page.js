@@ -72,7 +72,7 @@ $('hback').onclick = () => {
 };
 NARROW.addEventListener('change', () => { if ($('meets').open) turnTo(side) });
 
-/* ---------- Downloading a transcript ---------- */
+/* ---------- The small menu of a row: how a transcript is downloaded, and what a recording opens ---------- */
 function rowButtons() { const L = ['get', 'rid', 'more'].map(c => el('button', undefined, c)); L[2].setAttribute('aria-haspopup', 'dialog'); return L }
 const TEXTS = [['txt', 'Plain Text', '.txt, to read or paste'], ['srt', 'Subtitles', '.srt, with times, for video']];
 /* As it is kept now, with the words that were corrected. null when it can't be read */
@@ -82,17 +82,33 @@ const formsOf = J => J ? TEXTS.filter(([f]) => f === 'txt' || J.timed) : [];
 const saveText = (J, f, title) => save(transcriptFile(J, f), f === 'srt' ? 'application/x-subrip;charset=utf-8' : 'text/plain;charset=utf-8', transcriptName(title, f)), UNREADABLE = 'This transcript can’t be read any more.';
 let getting = null;
 function closeGet(back = false) { if (!getting) return; const b = getting; getting = null; $('hget').hidden = true; b.setAttribute('aria-expanded', 'false'); if (back) b.focus() }
+/* b: what opens it. items: what is in it. left: it opens under the whole row of b, from its start, so what the row says stays in sight. Otherwise it ends where b ends, as under a button at the end of a row */
+function popMenu(b, items, label, left = false) {
+  closeGet(); const box = $('hget'), w = document.documentElement.clientWidth; box.replaceChildren(...items); box.setAttribute('aria-label', label); box.classList.toggle('uses', left);
+  getting = b; b.setAttribute('aria-expanded', 'true'); box.hidden = false; const r = (left && b.closest('li') || b).getBoundingClientRect(), h = box.offsetHeight, low = r.bottom + 4;
+  box.style.cssText = `${left ? `left:${Math.max(8, Math.min(r.left, w - box.offsetWidth - 8))}px` : `right:${w - r.right}px`};top:${low + h + 8 > innerHeight ? r.top - h - 4 : low}px`; box.querySelector('button').focus();
+}
 function getMenu(b, m, title) {
   if (getting === b) { closeGet(true); return } closeGet(); const J = readText(m), L = formsOf(J); if (!L.length) { tell('knote', UNREADABLE, true); return }
-  $('hget').replaceChildren(...L.map(([f, name, about]) => { const x = el('button'); x.dataset.f = f; x.append(el('b', name), el('small', about)); x.onclick = () => { closeGet(true); saveText(J, f, title) }; return x }));
-  getting = b; b.setAttribute('aria-expanded', 'true'); $('hget').hidden = false; const r = b.getBoundingClientRect(), h = $('hget').offsetHeight, low = r.bottom + 4;
-  $('hget').style.cssText = `right:${document.documentElement.clientWidth - r.right}px;top:${low + h + 8 > innerHeight ? r.top - h - 4 : low}px`; $('hget').firstElementChild.focus();
+  popMenu(b, L.map(([f, name, about]) => { const x = el('button'); x.dataset.f = f; x.append(el('b', name), el('small', about)); x.onclick = () => { closeGet(true); saveText(J, f, title) }; return x }), 'Download the transcript');
+}
+/* A recording is opened with one of the transcripts that use it: as that is, or to cut it. On a phone that is in the sheet of the row */
+const usersOf = id => (whose.users.get(id) ?? []).map(k => [k, meetings().find(([i]) => i === k)?.[1]]).filter(([, m]) => typeof m?.text === 'string' && m.text.trim());
+const opensAs = m => m.answer ? 'Open Summary' : 'Open', CUT_AS = 'Cut Recording';
+function useMenu(id) {
+  const li = rowOf('ktapes', id), b = li?.querySelector('b[role=button]'), t = tapes.find(t => t.id === id); if (!b || !t) return;
+  if (NARROW.matches) { tapeActs(li, t); return }
+  if (getting === b) { closeGet(true); return } const L = usersOf(id); if (!L.length) { closeGet(); return }
+  popMenu(b, [el('p', 'Used by'), ...L.map(([k, m]) => {
+    const title = titleOf(m), row = el('div', undefined, 'trow'), name = el('span'), go = (label, cut) => { const x = el('button', label); x.setAttribute('aria-label', `${label}: ${title}`); x.onclick = () => { closeGet(true); openMeeting(k, cut) }; return x };
+    name.append(el('b', title), el('small', m.answer ? m.points ? some(m.points, 'point') : '' : 'no summary yet')); row.append(name, go(opensAs(m), false), go(CUT_AS, true)); return row;
+  })], `Open with ${tapeName(t)}`, true);
 }
 $('meets').addEventListener('pointerdown', e => { if (getting && !$('hget').contains(e.target) && !getting.contains(e.target)) closeGet() });
 $('meets').addEventListener('scroll', () => closeGet(), true); $('meets').addEventListener('close', () => { closeGet(); unlight() });
 $('meets').addEventListener('keydown', e => {
   if (!getting) return; if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeGet(true) }
-  if (['ArrowDown', 'ArrowUp'].includes(e.key)) { e.preventDefault(); const L = [...$('hget').children], i = L.indexOf(document.activeElement); L[(i + (e.key === 'ArrowDown' ? 1 : -1) + L.length) % L.length].focus() }
+  if (['ArrowDown', 'ArrowUp'].includes(e.key)) { e.preventDefault(); const L = [...$('hget').querySelectorAll('button')], i = L.indexOf(document.activeElement); L[(i + (e.key === 'ArrowDown' ? 1 : -1) + L.length) % L.length].focus() }
 });
 $('hget').addEventListener('focusout', e => { if (e.relatedTarget && !$('hget').contains(e.relatedTarget) && e.relatedTarget !== getting) closeGet() });
 
@@ -106,7 +122,7 @@ function openActs(li, title, acts) {
 }
 const writeName = li => () => li.querySelector('.call').write();
 function textActs(li, m, can) { const J = can ? readText(m) : null, title = li.querySelector('b').textContent; openActs(li, title, [...formsOf(J).map(([f, name]) => [`Download ${name}`, '.' + f, () => saveText(J, f, title)]), ['Rename', '', writeName(li)]]) }
-function tapeActs(li, t) { openActs(li, tapeName(t), [['Download', tapeSize(t), () => li.querySelector('.get').click()], ['Rename', '', writeName(li)]]) }
+function tapeActs(li, t) { openActs(li, tapeName(t), [...usersOf(t.id).flatMap(([k, m]) => { const title = titleOf(m); return [[opensAs(m), title, () => openMeeting(k, false)], [CUT_AS, title, () => openMeeting(k, true)]] }), ['Download', tapeSize(t), () => li.querySelector('.get').click()], ['Rename', '', writeName(li)]]) }
 /* A press beside it only closes it, and does nothing to what is behind */
 $('hacts').onclick = e => { if (e.target === $('hacts')) { alonePress(); $('hacts').close() } };
 

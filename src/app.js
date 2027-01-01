@@ -924,12 +924,7 @@ function listMeetings() {
     };
     li.dataset.id = id; small.id = 'about-' + id; to.setAttribute('aria-describedby', small.id); to.append(b); if (!can) to.setAttribute('aria-disabled', 'true'); if (id === at) { li.className = 'at'; to.setAttribute('aria-current', 'true') }
     /* One that can't be opened can still be renamed */
-    const opens = () => {
-      if (!can) return;
-      if (id === at && !foreign(m)) { $('meets').close(); if (!data && !cutScreen && have.claims && about() === asked) open(); return }
-      if (loose) { loose = false; tell('knote', loss(), 'warn'); return }
-      change(m);
-    };
+    const opens = () => { if (can) openMeeting(id) };
     get.disabled = !can; get.onclick = () => getMenu(get, m, titleOf(m)); more.onclick = () => textActs(li, m, can);
     /* A name that was just written may not stand in the row yet */
     rid.onclick = () => sureMeeting(id, m, titleOf(m));
@@ -974,7 +969,16 @@ function sureMeeting(id, m, title) {
     if (both) dropSole(ids, now?.[1] ?? m, id); else if (goes.length) tell('knote', stillThere(goes.length)); if (now && painted) elsewhere(now[1]);
   }, { also });
 }
-/* same: it is the one that is open, and only read again. again: see open */
+/* A transcript of History opens where the reader is: on Cut Recording it is cut there, elsewhere its summary opens, when it has one. cut: where a recording's menu (history-page.js) asks for. What would be lost is said first, and a second press goes on */
+function openMeeting(id, cut = cutScreen) {
+  const m = meetings().find(([i]) => i === id)?.[1]; if (typeof m?.text !== 'string' || !m.text.trim()) return;
+  const here = id === have.transcript?.id && !foreign(m);
+  if (!here && loose) { loose = false; tell('knote', loss(), 'warn'); return }
+  if (!cut && cutScreen) leaveCut();
+  if (here) $('meets').close(); else change(m, false, false, cut);
+  if (cut && !cutScreen) { if (data) back(); openCut() } else if (here && !cut && !data && have.claims && about() === asked) open();
+}
+/* same: it is the one that is open, and only read again. again: see open. stay: its summary doesn't open by itself */
 function change(m, same = false, again = false, stay = false) {
   if (!same) { $('meets').close(); have.recording = null } if (data) back(); if (!same) played = [];
   have.transcript = opened = null; typed.clear(); stale = new Set(); claimsFrom = ''; readClaims('');

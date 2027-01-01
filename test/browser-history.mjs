@@ -97,6 +97,24 @@ async function phone(width) {
   await row('m2').locator('.more').tap(); await t.pause(); await p.locator('#hacts button', { hasText: 'Delete' }).tap(); await t.pause(); assert.equal(await p.innerText('#alsol'), 'Also delete the recording “Zoom”'); await p.tap('#syes'); await t.pause(); assert.equal(await row('m2').count(), 0); assert.equal(await t.at(), 'm3', 'on to the next one');
   await p.tap('#htabr'); assert.equal(await row('r2').locator('.rel').innerText(), 'No transcript uses it'); await t.pause(); await row('r2').locator('.more').tap(); assert.match(await p.locator('#hacts button').nth(0).innerText(), /^Download\s+33 kB$/); await t.pause(); await p.locator('#hacts button', { hasText: 'Rename' }).tap(); await p.fill('#hname', 'Call'); await p.tap('#hsave'); assert.equal(await row('r2').locator('b').innerText(), 'Call'); await p.locator('#wiper').scrollIntoViewIfNeeded(); assert.equal(await p.innerText('#wiper'), 'Delete All Recordings');
 }
+/* A recording opens with one of the transcripts that use it: as it is, or to cut it. Which screen History was opened on doesn't decide that */
+async function opening() {
+  /* Kept as the page keeps them, so that what is opened stays one transcript */
+  const d = five(), t = await start({ ...d, texts: d.texts.map(x => ({ ...x, id: idOf(x.m.title) })) }), { p, row } = t, menu = p.locator('#hget'), at = () => p.evaluate(() => document.activeElement.getAttribute('aria-label') ?? document.activeElement.textContent), cuts = () => p.evaluate(() => document.body.classList.contains('cuts'));
+  const lines = () => p.$$eval('#hget .trow', L => L.map(l => [l.querySelector('b').textContent, ...[...l.querySelectorAll('button')].map(b => b.textContent)].join(' | ')));
+  await row('r1').locator('b').click(); await menu.waitFor(); assert.deepEqual(await lines(), ['Episode | Open | Cut Recording', 'Episode, short version | Open | Cut Recording']); assert.equal(await p.getAttribute('#hget', 'aria-label'), 'Open with EP0'); assert.equal(await row('r1').locator('b').getAttribute('aria-expanded'), 'true'); await t.shot('history-recording-menu');
+  /* The arrows go through its buttons, Escape goes back to the name, and Enter on the name opens it again */
+  assert.equal(await at(), 'Open: Episode'); await p.keyboard.press('ArrowDown'); assert.equal(await at(), 'Cut Recording: Episode'); await p.keyboard.press('Escape'); assert.equal(await menu.isVisible(), false); assert.equal(await at(), 'EP0'); await p.keyboard.press('Enter'); await menu.waitFor();
+  await p.click('#hget [aria-label="Open: Episode, short version"]'); await p.waitForFunction(() => !document.getElementById('meets').open); assert.equal(await p.inputValue('#ttext'), text('Episode, short version')); assert.equal(await cuts(), false);
+  await p.click('#old'); await t.pause(); await row('r1').locator('b').click(); await p.click('#hget [aria-label="Cut Recording: Episode"]'); await p.waitForFunction(() => document.body.classList.contains('cuts') && document.querySelectorAll('#clist li').length >= 2); assert.equal(await p.inputValue('#ttext'), text('Episode'));
+  /* From Cut Recording, Open goes back */
+  await p.click('#old'); await t.pause(); await row('r2').locator('b').click(); await menu.waitFor(); assert.deepEqual(await lines(), ['Weekly Sync | Open | Cut Recording']); await p.click('#hget [aria-label="Open: Weekly Sync"]'); await p.waitForFunction(() => !document.body.classList.contains('cuts')); assert.equal(await p.inputValue('#ttext'), text('Weekly Sync'));
+}
+async function openingOnPhone() {
+  const t = await start(five(), { viewport: { width: 390, height: 740 }, isMobile: true, hasTouch: true }), { p, row } = t; await p.tap('#htabr'); await row('r1').locator('b').tap(); await p.locator('#hacts').waitFor();
+  assert.deepEqual(await p.locator('#hacts button').evaluateAll(L => L.map(b => b.innerText.replace(/\s+/g, ' ').trim())), ['Open Episode', 'Cut Recording Episode', 'Open Episode, short version', 'Cut Recording Episode, short version', 'Download 33 kB', 'Rename', 'Delete', 'Cancel']); await t.shot('history-phone-recording');
+  await p.locator('#hacts button', { hasText: 'Cut Recording' }).nth(1).tap(); await p.waitForFunction(() => document.body.classList.contains('cuts')); assert.equal(await p.inputValue('#ttext'), text('Episode, short version'));
+}
 /* The export menu starts with what can be taken along: the page, the summary, the transcript and the recording */
 async function exporting(viewport = { width: 1200, height: 800 }) {
   const c = await browser.newContext({ viewport, acceptDownloads: true, permissions: ['clipboard-read', 'clipboard-write'] }), p = await c.newPage(), v = p.frameLocator('#view iframe'), m = v.locator('#dm'); p.setDefaultTimeout(7000); p.on('pageerror', e => errors.push(String(e)));
@@ -121,7 +139,7 @@ async function exporting(viewport = { width: 1200, height: 800 }) {
 }
 async function soonOnPhone() { const t = await start(five([1, 5.5]), { viewport: { width: 390, height: 740 }, isMobile: true, hasTouch: true }); assert.equal(await t.p.locator('#htabr').evaluate(b => b.classList.contains('soon')), true); assert.equal(await t.p.getAttribute('#htabr', 'aria-label'), 'Recordings 2, 1 expires soon'); await t.shot('history-phone-soon') }
 try {
-  const flows = { related, dates, deleting, meanwhile, recordings, all, expiring, downloads, 'phone 320': () => phone(320), 'phone 390': () => phone(390), soonOnPhone, exporting: () => exporting(), 'exporting on a phone': () => exporting({ width: 390, height: 740 }) }, picked = process.env.ONLY?.split(','), names = Object.keys(flows).filter(n => !picked || picked.includes(n)), bad = [];
+  const flows = { related, dates, deleting, meanwhile, recordings, all, expiring, downloads, 'phone 320': () => phone(320), 'phone 390': () => phone(390), soonOnPhone, opening, 'opening on a phone': openingOnPhone, exporting: () => exporting(), 'exporting on a phone': () => exporting({ width: 390, height: 740 }) }, picked = process.env.ONLY?.split(','), names = Object.keys(flows).filter(n => !picked || picked.includes(n)), bad = [];
   for (const n of names) await flows[n]().then(() => console.log('ok', n), e => bad.push(`${n}: ${e.stack}`)); assert.deepEqual(errors, []); assert.deepEqual(bad, [], bad.join('\n\n'));
 } finally { browser.close(); server.close() }
 process.exit(0);

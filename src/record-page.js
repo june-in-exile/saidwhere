@@ -225,11 +225,13 @@ function asideRow({ id }) {
 }
 /* A recording in either list: its name, which a double click changes, what is known of it, and its buttons. draw: labels the buttons and gives the parts of the second line */
 const keptFor = t => t.kept ? soonGone(t) || dated('until', 'kept until', until(t), goesOn(t)) : 'only in this tab', soonGone = t => leaving(t, Date.now()), goesOn = t => `This will be deleted automatically on ${until(t)}. Download it if you want to keep it`;
-function tapeRow(id, list, draw, buttons) {
+/* opens: what a press on the name does, in History (history-page.js). Enter does it too, and F2 renames */
+function tapeRow(id, list, draw, buttons, opens) {
   const li = el('li'), text = el('span', undefined, 'in'), b = el('b'), small = el('small'), row = () => tapes.find(t => t.id === id);
   /* While the name is a field, what it stood for goes to the line below */
   const paint = writes => { const t = row(); if (!t) return; b.textContent = tapeName(t); const soon = soonGone(t), L = draw(t, writes).filter(x => x && x !== soon); inLine(small, L); if (soon) { const w = el('span', soon, 'soon'); w.dataset.tip = goesOn(t); small.append(w) } };
-  li.dataset.id = id; b.tabIndex = 0; b.setAttribute('role', 'button'); text.append(nameRow({ at: b, label: 'Recording name', now: () => { const t = row(); return t && { value: t.title ?? '', hint: tapeLine(t) } }, draw: paint, save: s => nameTape(id, s, list) }), small); li.append(list === 'ktapes' ? withLink(text, id, 'r') : text, ...buttons); return li;
+  li.dataset.id = id; b.tabIndex = 0; b.setAttribute('role', 'button'); if (opens) { b.setAttribute('aria-haspopup', 'true'); b.setAttribute('aria-expanded', 'false'); b.addEventListener('keydown', e => { if (['Enter', ' '].includes(e.key) && !e.repeat && !naming) { e.preventDefault(); opens() } }) }
+  text.append(nameRow({ at: b, label: 'Recording name', opens, now: () => { const t = row(); return t && { value: t.title ?? '', hint: tapeLine(t) } }, draw: paint, save: s => nameTape(id, s, list) }), small); li.append(list === 'ktapes' ? withLink(text, id, 'r') : text, ...buttons); return li;
 }
 /* Under History: every recording, which can be given a name */
 const tapeSize = t => { const n = t.bytes ?? t.file?.size ?? 0; return n < 1e6 ? `${Math.ceil(n / 1000)} kB` : `${(n / 1e6).toFixed(1)} MB` };
@@ -250,7 +252,7 @@ function keptRow({ id }) {
   get.onclick = () => { const t = row(); if (t) saveTape(t) };
   more.onclick = () => { const t = row(); if (t) tapeActs(more.closest('li'), t) };
   rid.onclick = () => { const t = row(); if (t) sureTape(t, 'Delete', ridOf('ktapes', id), () => { const n = [...$('ktapes').children].indexOf(rowOf('ktapes', id)); dropTape(t); listMeetings(); nextRid('ktapes', Math.max(n, 0)) }) };
-  return tapeRow(id, 'ktapes', draw, [get, rid, more]);
+  return tapeRow(id, 'ktapes', draw, [get, rid, more], () => useMenu(id));
 }
 /* Without a name it is called by its date again. list: where it was written. That row changes by itself, so its list isn't built anew and the focus stays */
 function nameTape(id, value, list) {
