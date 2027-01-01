@@ -14,7 +14,7 @@ An AI can sum up a meeting, a podcast or a lecture in a minute, but finding out 
 
 A podcast episode becomes a summary, and a click on a quote plays the original recording (20 seconds, with sound):
 
-https://github.com/user-attachments/assets/122f11f5-08e0-41e1-84b3-bd1857ff06c4
+https://github.com/user-attachments/assets/266af9b8-9f1d-45a1-8253-24d6fd45d072
 
 The summary is on the left, the transcript on the right, and lines lead from each point to its sources. Try it in the [demo](https://saidwhere.xyz/demo), a real three-hour Senate hearing with its recording. It opens without any setup.
 
