@@ -30,7 +30,7 @@ SaidWhere doesn't decide whether a summary is right. It puts the evidence beside
 
 ## Cut a recording by its transcript
 
-[Cut Recording](https://saidwhere.xyz/cut) makes a long recording shorter without a sound editor. Delete a sentence from the transcript and it is gone from the sound too. You can also mute sentences or drag them into another order, one at a time or a whole section, and listen to each cut and move it a little when it sounds wrong. Then save the result as an MP3 or WAV file. The recording itself is never changed, and cutting sends nothing anywhere. Only making a transcript, when the recording has none yet, needs a speech-to-text service or a free code.
+[Cut Recording](https://saidwhere.xyz/cut) makes a long recording shorter without a sound editor. Delete a sentence from the transcript and it is gone from the sound too. You can also split a sentence to keep half of it, mute sentences or drag them into another order, one at a time or a whole section, and listen to each cut and move it a little when it sounds wrong. Then save the result as an MP3 or WAV file, or press **Summarize** for a new summary of what is left. The recording itself is never changed, and cutting sends nothing anywhere. Only making a transcript, when the recording has none yet, needs a speech-to-text service or a free code.
 
 [Cutting the recording](docs/usage.md#cutting-the-recording) has the details and the keyboard shortcuts.
 

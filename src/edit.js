@@ -1,13 +1,14 @@
 /* Cutting a recording by its transcript. The recording itself is never changed: what is kept of it is a list of pieces, {start, end} in seconds. No DOM here, and nothing given is changed.
    loud(t) says how loud the recording is around a time. C is a list of channels */
 import { sha1 } from './core.js';
+import { readSplits, refitSplits, splitsWith, wordsOf } from './split.js';
 
 /* How long one piece fades into the next, in seconds */
 export const FADE = .02;
-/* gone: the numbers of the sentences that are deleted, in order. mute: those that are silent and keep their time. order: all of them in the order they are heard in, null while it is that of the recording. moved: the edges of cuts that were moved by hand (see Edges). past and next: what all four were, for undo and redo */
-export const NO_EDITS = Object.freeze({ gone: [], mute: [], order: null, moved: [], past: [], next: [] });
+/* gone: the numbers of the sentences that are deleted, in order. mute: those that are silent and keep their time. order: all of them in the order they are heard in, null while it is that of the recording. moved: the edges of cuts that were moved by hand (see Edges). splits: where sentences were split in two (split.js); all the numbers here are those after the splits. past and next: what all five were, for undo and redo */
+export const NO_EDITS = Object.freeze({ gone: [], mute: [], order: null, moved: [], splits: [], past: [], next: [] });
 const sameList = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
-const nowOf = e => ({ gone: e.gone, mute: e.mute ?? [], order: e.order ?? null, moved: e.moved ?? [] });
+const nowOf = e => ({ gone: e.gone, mute: e.mute ?? [], order: e.order ?? null, moved: e.moved ?? [], splits: e.splits ?? [] });
 /* An edge that no longer meets a cut goes with the change, and Undo brings it back */
 export const stepTo = (e, more) => { const to = { ...nowOf(e), ...more }; return { ...to, moved: edgesAt(to.moved, to.gone, to.order), past: [...e.past, nowOf(e)], next: [] } };
 /* which: the list they go on or come off, gone or mute */
@@ -32,6 +33,16 @@ export const packOrder = order => order && order.reduce((L, i) => { if (L.length
 function readOrder(runs, count) {
   if (!Array.isArray(runs) || !runs.every(r => Array.isArray(r) && r.length === 2 && r.every(Number.isInteger) && r[0] >= 0 && r[0] <= r[1] && r[1] < count) || runs.reduce((n, [a, b]) => n + b - a + 1, 0) !== count) return null;
   const view = runs.flatMap(([a, b]) => Array.from({ length: b - a + 1 }, (_, k) => a + k)); return new Set(view).size === count ? inOrder(view) : null;
+}
+/* S: the sentences before any split. Sentence i becomes two after so many characters. What was done to it goes for both, and an edge that was moved stays where it is */
+export function splitLine(e, S, i, chars) {
+  const splits = splitsWith(S, e.splits ?? [], i, chars); if (!splits) return e; const up = n => n > i ? n + 1 : n, both = L => L.flatMap(n => n === i ? [i, i + 1] : [up(n)]), { gone, mute, order, moved } = nowOf(e);
+  return stepTo(e, { splits, gone: both(gone), mute: both(mute), order: order && both(order), moved: moved.map(m => ({ ...m, line: m.line === i && m.side === 'end' ? i + 1 : up(m.line) })) });
+}
+/* ids: parts of one sentence that follow on each other. They are one again, silent only when all of them were */
+export function joinHalves(e, ids) {
+  const [a, b] = [ids[0], ids.at(-1)], L = new Set(ids), { gone, mute, order, moved, splits } = nowOf(e), down = n => n > b ? n - (b - a) : n, one = L => L.filter(n => n <= a || n > b).map(down), quiet = ids.every(i => mute.includes(i));
+  return stepTo(e, { splits: splits.filter((x, k) => x.line + k + 1 <= a || x.line + k + 1 > b), gone: one(gone), mute: one(mute.filter(n => quiet || !L.has(n))), order: order && inOrder(one(order)), moved: moved.filter(m => !L.has(m.line) || m.line === (m.side === 'start' ? a : b)).map(m => ({ ...m, line: L.has(m.line) ? a : down(m.line) })) });
 }
 /* ---------- Edges ---------- */
 /* Where a sentence begins or ends beside a cut, when the reader moved it: {line, side: 'start' or 'end', at: seconds in the recording}. It belongs to the sentence that stays, so it is still right when the cut gets longer at its other end, and when the sentence goes elsewhere. line is -1 for what comes before the first sentence, and the number of sentences for what comes after the last. at is a time and not a distance, so it stays when the automatic place gets better */
@@ -61,7 +72,7 @@ export const cutRuns = gone => gone.reduce((L, i) => L.length && L.at(-1)[1] ===
 export function sentencesOf(heard, J) {
   const L = J.segments, own = Array.isArray(heard) && heard.length === L.length, rough = !own && L.every(s => s.approx || s.play - s.t === .5);
   const from = (s, i) => own ? heard[i].start : rough && !s.approx ? s.t : s.play;
-  return L.map((s, i) => { const start = from(s, i); return { start, end: own ? heard[i].end : Math.max(start, L[i + 1] ? from(L[i + 1], i + 1) : J.end), text: s.text, who: s.who === '?' ? '' : s.who, rough, heard: own } });
+  return L.map((s, i) => { const start = from(s, i), words = own && wordsOf(heard[i]); return { start, end: own ? heard[i].end : Math.max(start, L[i + 1] ? from(L[i + 1], i + 1) : J.end), text: s.text, who: s.who === '?' ? '' : s.who, rough, heard: own, ...words && { words } } });
 }
 /* Goes by the starts alone, so correcting a word keeps the edits. The last end can be a guess from the text */
 export const editName = S => sha1(S.map(s => s.start).join('\n'));
@@ -69,11 +80,11 @@ export const editName = S => sha1(S.map(s => s.start).join('\n'));
 const SAMPLES = 12;
 export const editMarks = S => Array.from({ length: Math.min(SAMPLES, S.length) }, (_, k, n = Math.min(SAMPLES, S.length)) => sha1(S[Math.floor(k * S.length / n)].text).slice(0, 8));
 const sameWords = (marks, S) => { const now = editMarks(S); return now.filter((m, i) => m === marks[i]).length * 3 >= now.length };
-/* Another file on the disk can have put anything there */
+/* Another file on the disk can have put anything there. S: the sentences before any split */
 export function saneEdits(x, S) {
-  const count = S.length; if (Array.isArray(x?.marks) && !sameWords(x.marks, S)) return { gone: [], seconds: 0 };
+  const read = x?.splits === undefined ? [] : readSplits(x.splits, S.length), splits = read && refitSplits(S, read); if (!splits || Array.isArray(x?.marks) && !sameWords(x.marks, S)) return { gone: [], seconds: 0 }; const count = S.length + splits.length;
   const [gone, mute] = [x?.gone, x?.mute].map(L => Array.isArray(L) ? [...new Set(L.filter(i => Number.isInteger(i) && i >= 0 && i < count))].sort((a, b) => a - b) : []);
-  const order = readOrder(x?.order, count), moved = readEdges(x?.moved, count, gone, order); return { gone, seconds: Number.isFinite(x?.seconds) && x.seconds > 0 ? x.seconds : 0, ...mute.length && { mute }, ...order && { order }, ...moved.length && { moved } };
+  const order = readOrder(x?.order, count), moved = readEdges(x?.moved, count, gone, order); return { gone, seconds: Number.isFinite(x?.seconds) && x.seconds > 0 ? x.seconds : 0, ...mute.length && { mute }, ...order && { order }, ...moved.length && { moved }, ...splits.length && { splits } };
 }
 
 const STEP_AT = .005;
@@ -87,23 +98,27 @@ const LATE = .05, FAR = .15, PULL = 300;
 const between = (loud, t) => quietAt(x => 10 * Math.log10(loud(x) + 1e-7) + PULL * Math.abs(x - t - LATE), t, t + FAR);
 /* REST: how much of a pause stays on each side of a cut */
 const REST = .3;
-/* The stretch that goes with the sentences a to b. In a pause it begins and ends at the quietest place, near the sentences that stay. Without one it goes by the times alone: looking for a quiet place there cut into the words beside it more often */
+/* The stretch that goes with the sentences a to b. In a pause it begins and ends at the quietest place, near the sentences that stay. Where a sentence was split it begins and ends right there. Without a pause it goes by the times alone: looking for a quiet place there cut into the words beside it more often */
 function stretch(S, [a, b], length, loud) {
+  const [from, to] = quietEnds(S, [a, b], length, loud), next = S[b + 1], start = S[a].cut ? S[a].start : next?.cut ? Math.min(from, next.start) : from; return [start, next?.cut ? next.start : Math.max(start, to)];
+}
+const middle = s => (s.start + s.end) / 2;
+function quietEnds(S, [a, b], length, loud) {
   const inside = (lo, hi) => quietAt(loud, Math.max(0, Math.min(lo, hi)), Math.min(length, hi)), one = S[a], last = S[b], before = S[a - 1], after = S[b + 1];
   if (one.rough) {
     /* Speech begins somewhere in its second. Two that begin in the same one share it */
-    const next = after ? after.start : last.end, half = Math.min(one.start + 1, (one.start + next + 1) / 2); return [inside(one.start, half), inside(Math.max(next, half), next + 1)];
+    const next = after ? after.start : last.end, half = Math.min(one.start + 1, (one.start + next + 1) / 2, after?.cut ? middle(one) : Infinity); /* The first part of one that was split can be short, and must not go with the cut beside it */ return [inside(one.start, half), inside(Math.max(next, half), Math.min(next + 1, S[b + 2]?.cut ? middle(after) : Infinity))];
   }
   const near = (end, start) => one.heard && start - end < FAR, till = t => Math.min(length, between(loud, t));
   const from = before ? near(before.end, one.start) ? till(one.start) : inside(before.end, Math.min(before.end + REST, one.start)) : inside(one.start - REST, one.start);
   const to = after ? near(last.end, after.start) ? till(after.start) : inside(Math.max(last.end, after.start - REST), after.start) : inside(last.end, last.end + REST);
-  return [from, Math.max(from, to)];
+  return [from, to];
 }
 /* Where every sentence that stays begins and ends when its neighbours may go elsewhere: one after the other, and never shorter than SHORT, or its sound would go with the one beside it */
 const SHORT = .06;
 /* Several sentences with the same whole second share it, each looking in its own part of it. The parts don't touch */
 function roughStart(S, i, length, loud) {
-  const t = S[i].start; let first = i, end = i + 1; while (S[first - 1]?.start === t) first--; while (S[end]?.start === t) end++; const many = end - first, from = t + (i - first) / many; return Math.min(length, quietAt(loud, from, from + (many > 1 ? .5 : .9) / many));
+  const t = S[i].start; if (S[i].cut) return t; let first = i, end = i + 1; while (S[first - 1]?.start === t) first--; while (S[end]?.start === t) end++; const many = end - first, from = t + (i - first) / many; return Math.min(length, quietAt(loud, from, Math.min(from + (many > 1 ? .5 : .9) / many, S[i + 1]?.cut ? Math.max(from, middle(S[i])) : Infinity)));
 }
 function bordersOf(S, gone, length, loud) {
   const out = new Set(gone), runs = cutRuns(gone), before = new Map(runs.map(r => [r[0], r])), after = new Map(runs.map(r => [r[1], r])), last = S.length - 1, cut = r => stretch(S, r, length, loud), rough = i => roughStart(S, i, length, loud), B = new Map(); let z = 0;

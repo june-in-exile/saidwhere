@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { Script } from 'node:vm';
 import { CREDIT, creditCss, DARK, LIGHT, LOOKS, NAME } from './src/brand.js';
 import { promptBody } from './src/core.js';
+import { foot, services, SETTINGS_CSS } from './src/settings.js';
 import { viewer } from './src/viewer.js';
 
 const read = p => readFileSync(new URL(p, import.meta.url), 'utf8');
@@ -37,7 +38,7 @@ export function build() {
   const core = read('src/core.js').replace(/^export /gm, '');
   const tip = read('src/tips.js').replace(/^export /gm, '');
   const cards = read('src/cards.js').replace(/^export /gm, '');
-  const rec = ['recorder', 'tape-store', 'podcast', 'edit'].map(f => read(`src/${f}.js`).replace(/^import .*\n/gm, '').replace(/^export /gm, '')).join('\n');
+  const rec = ['recorder', 'tape-store', 'podcast', 'split', 'edit'].map(f => read(`src/${f}.js`).replace(/^import .*\n/gm, '').replace(/^export /gm, '')).join('\n');
   const free = read('src/free.js').replace(/^import .*\n/gm, '').replace(/^export /gm, '');
   /* The free option's part of the page comes last: it uses what app.js sets up */
   const app = read('src/app.js').replace(/^import .*\n/gm, '') + '\n' + ['listen-page', 'record-page', 'history-page', 'podcast-page', 'cut-page', 'free-page'].map(f => read(`src/${f}.js`)).join('\n');
@@ -58,7 +59,7 @@ export function build() {
   /* The bar's buttons have the icons of the viewer's own */
   const glyph = id => template.match(new RegExp(`<button id="${id}"[^>]*>(<svg.*?</svg>)`))[1];
   new Script(script); // stops at a name that is there twice, which would leave the page dead
-  const parts = { TOUR: read('src/tour.html').trim(), NAME, ICON, LOGO, CREDIT, EXPORT: glyph('down'), GEAR: glyph('gb'), CSS: [...looks, ...circles].join('\n') + '\n' + creditCss(1000) + '\n' + read('src/app.css'), MP3: mp3, SCRIPT: script };
+  const parts = { TOUR: read('src/tour.html').trim(), NAME, ICON, LOGO, CREDIT, EXPORT: glyph('down'), GEAR: glyph('gb'), SERVICES: services('svc'), FOOT: foot({ id: 'ckb', list: 'ckeys', hidden: true }), CSS: [...looks, ...circles].join('\n') + '\n' + creditCss(1000) + '\n' + read('src/app.css') + SETTINGS_CSS, MP3: mp3, SCRIPT: script };
   return read('src/app.html').replace(/\{\{(\w+)\}\}/g, (_, k) => parts[k]);
 }
 

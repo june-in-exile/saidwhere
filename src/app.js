@@ -1,5 +1,6 @@
-import { AnswerError, EDITS, FILE, HEARD, LAST, TO_ANSWER, TO_MODELS, TraceError, apart, asSubtitles, askAgain, carry, checkSegments, clock, cuts, decode, deltas, docName, endpoint, fillPrompt, fitTimes, isClaims, isSegments, keysOf, lastStart, numbered, onePoint, outline, page, parseTranscript, passage, readAnswer, reason, renamed, review, reworded, sane, sha1, stranger, transcriptFile, transcriptName, validWhen, wav, wavHead } from './core.js';
-import { NO_EDITS, aroundMuted, destEnd, destLine, destOf, edgesAt, editMarks, editName, joinsOf, levelAt, levelTurns, lineAt, moveEdges, moveLines, packOrder, piecesOf, plan, redo, saneEdits, sentencesOf, silentIn, sourceOf, stepEdge, stepTo, switchLines, undo, viewOf } from './edit.js';
+import { AnswerError, EDITS, FILE, HEARD, LAST, TO_ANSWER, TO_MODELS, TraceError, apart, asSubtitles, askAgain, carry, checkSegments, clock, cuts, decode, deltas, docName, endpoint, fillPrompt, fitTimes, isClaims, isSegments, keepWords, keysOf, lastStart, letters, numbered, onePoint, outline, page, parseTranscript, passage, readAnswer, reason, renamed, review, reworded, sane, sha1, stranger, transcriptFile, transcriptName, validWhen, wav, wavHead } from './core.js';
+import { NO_EDITS, aroundMuted, destEnd, destLine, destOf, edgesAt, editMarks, editName, joinHalves, joinsOf, levelAt, levelTurns, lineAt, moveEdges, moveLines, packOrder, piecesOf, plan, redo, saneEdits, sentencesOf, silentIn, sourceOf, splitLine, stepEdge, stepTo, switchLines, undo, viewOf } from './edit.js';
+import { splitLines, splitSpot } from './split.js';
 import { cardStates } from './cards.js';
 import { addedTape, fileOf, recorder, sameFile, sharesSound, tapeLabel, tapeLine, tapeName, tidyName } from './recorder.js';
 import { comesWith, DAYS, daysOf, expired, isFrom, leaving, lostNow, MOST_DAYS, related, tapesOf, tapeStore, until } from './tape-store.js';
@@ -281,7 +282,7 @@ function assign(L) {
   if (!main && L.length === 1 && find('transcript') && (BOX.summary.value.trim() || given)) { L[0][0] = 'ask'; return }
   for (const x of texts) x[0] = x === main ? 'transcript' : main && (x[0] === 'sure' || x[0] === 'transcript') ? 'extra' : 'summary';
 }
-let inside = 0; const over = on => { inside = on ? inside : 0; $('input').classList.toggle('over', on) }, carries = e => [...e.dataTransfer?.types || []].includes('Files');
+let inside = 0; const over = on => { inside = on ? inside : 0; for (const id of ['input', 'cfirst']) $(id).classList.toggle('over', on) }, carries = e => [...e.dataTransfer?.types || []].includes('Files');
 addEventListener('dragenter', e => { if (carries(e)) { inside++; over(true) } });
 addEventListener('dragleave', e => { if (carries(e) && --inside <= 0) over(false) });
 addEventListener('dragover', e => { if (carries(e)) { e.preventDefault(); if (!$('result').hidden) e.dataTransfer.dropEffect = 'none' } });
@@ -370,7 +371,7 @@ $('menu').addEventListener('close', () => { if (!data) $('gear').setAttribute('a
 /* A click beside the window closes it too */
 $('menu').addEventListener('click', e => { const r = $('menu').getBoundingClientRect(); if (e.target === $('menu') && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) menu(false) });
 /* AI Services opens before the settings close. Closed first, they would give the focus back to the gear, and goOn would leave it there once AI Services closes */
-$('svc').onclick = () => { settings(); menu(false) };
+$('svc').onclick = () => aiServices($('menu'));
 $('intro').onclick = () => menu(false);
 addEventListener('keydown', e => { if (e.key === 'Escape' && $('menu').open) { e.preventDefault(); menu(false); $('gear').focus() } });
 $('unset').onclick = () => $('set').close();
@@ -498,7 +499,7 @@ async function heardIn(to, key, model, f, signal) {
   const sent = (...times) => { const body = new FormData(); body.append('file', f, f.name); body.append('model', model); body.append('response_format', 'verbose_json'); for (const x of times) body.append('timestamp_granularities[]', x); return send(to, key, body, {}, signal) };
   const own = `${to} ${model}`, r = await (sentencesOnly.has(own) ? sent('segment') : sent('segment', 'word').catch(async e => { if (![400, 422].includes(e.status)) throw e; const less = await sent('segment'); sentencesOnly.add(own); return less })), j = json(await r.text());
   if (!Array.isArray(j?.segments) && reason(j)) throw new TraceError(`The service answered: ${reason(j)}`);
-  return j && { ...j, segments: fitTimes(j.segments, j.words) };
+  return j && { ...j, segments: keepWords(fitTimes(j.segments, j.words), j.words) };
 }
 /* Most services take only so much at once, so a long recording goes in pieces. 16000 samples a second is what speech models work with, and five minutes of it are 10 MB */
 const WHOLE = 600, BIG = 24e6, RATE = 16000;
@@ -523,7 +524,7 @@ async function transcribe(to, key, model, f, signal, say) {
   let S;
   if (!P) {
     say('Transcribing'); const j = await heardIn(to, key, model, f, signal); asSubtitles(j); if (signal.aborted) return;
-    S = j.segments.filter(s => typeof s?.text === 'string' && line(s.text)).map(s => ({ start: s.start, end: s.end, text: line(s.text), ...typeof s.speaker === 'string' && line(s.speaker) ? { speaker: line(s.speaker) } : {} }));
+    S = j.segments.filter(s => typeof s?.text === 'string' && line(s.text)).map(s => ({ start: s.start, end: s.end, text: line(s.text), ...typeof s.speaker === 'string' && line(s.speaker) ? { speaker: line(s.speaker) } : {}, ...s.w && { w: s.w } }));
   } else {
     if (partly?.own !== own) partly = { own, got: [] };
     const got = partly.got;
@@ -531,7 +532,7 @@ async function transcribe(to, key, model, f, signal, say) {
       say(`Transcribing part ${i + 1} of ${P.length}`, i / P.length); const { start, end, file } = P[i], j = await heardIn(to, key, model, file(), signal); if (signal.aborted) return;
       /* A piece can be silent. Speakers are left out: each piece names them anew, so Speaker 1 here can be somebody else there */
       const said = Array.isArray(j?.segments) ? j.segments.filter(s => typeof s?.text === 'string' && line(s.text)) : null; if (!said || said.length) asSubtitles(j);
-      const at = t => Math.min(end, start + Math.max(0, t)); got.push(said.map(s => ({ start: at(s.start), end: at(s.end), text: line(s.text) })));
+      const at = t => Math.min(end, start + Math.max(0, t)); got.push(said.map(s => ({ start: at(s.start), end: at(s.end), text: line(s.text), ...s.w && { w: s.w } })));
     }
     S = got.flat(); partly = null; asSubtitles({ segments: S });
   }
@@ -698,7 +699,7 @@ function open(again) {
   f.onload = () => {
     const w = f.contentWindow, d = f.contentDocument, a = d.getElementById('aud');
     hook = w.saidwhere; hook.look(look());
-    hook.save = saveHTML; hook.take = r => { const t = tapes.find(t => t.file === r || sameFile(t, r)); if (t) saveTape(t); else save(r, r.type, r.name) }; hook.notice = () => (hook.recs || []).some(r => episodes.has(r)) ? ' It is the episode’s audio, so check that you may share it.' : ''; hook.full = () => { touched = Date.now(); room(false) }; hook.changed = () => { touched = Date.now(); store.set(res.data.key + ':at', touched) }; hook.services = () => settings(); hook.condense = condense; hook.uncondense = unbrief; hook.mind = () => host(mind().url); mirror(d); new w.MutationObserver(() => mirror(d)).observe(d.querySelector('.tools'), { attributes: true, subtree: true, attributeFilter: ['aria-expanded', 'class'] });
+    hook.save = saveHTML; hook.take = r => { const t = tapes.find(t => t.file === r || sameFile(t, r)); if (t) saveTape(t); else save(r, r.type, r.name) }; hook.notice = () => (hook.recs || []).some(r => episodes.has(r)) ? ' It is the episode’s audio, so check that you may share it.' : ''; hook.full = () => { touched = Date.now(); room(false) }; hook.changed = () => { touched = Date.now(); store.set(res.data.key + ':at', touched) }; hook.services = () => aiServices(); d.getElementById('intro').href = $('intro').href; hook.condense = condense; hook.uncondense = unbrief; hook.mind = () => host(mind().url); mirror(d); new w.MutationObserver(() => mirror(d)).observe(d.querySelector('.tools'), { attributes: true, subtree: true, attributeFilter: ['aria-expanded', 'class'] });
     /* The viewer gives the focus back to its own button, which is hidden here. Only after Esc: copying needs the focus to stay in the viewer */
     for (const k in MENU) d.getElementById(MENU[k]).focus = () => { if (w.event?.key === 'Escape') $(k).focus() };
     hook.looked = v => { if (v !== look()) { picked = v; paint() } };

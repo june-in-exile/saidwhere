@@ -1,6 +1,7 @@
 /* What the build changes in the viewer's base, template/template.html. The result is both the summary screen here and, in skills/saidwhere/assets/template.html, the page of the skill.
    A quote that isn't in the transcript is one more reason for the viewer's own flag, see trace() in core.js. There is no second mark for it */
 import { CREDIT, creditCss, NAME, all, brand, part } from './brand.js';
+import { foot, services, SETTINGS_CSS } from './settings.js';
 import { tips } from './tips.js';
 
 const CSS = `
@@ -16,11 +17,11 @@ header{padding:5px 20px 5px 34px}
 /* Around the viewer the bar has the two buttons, so here only the export menu and the list of shortcuts are left, right below them. The settings are a window in the middle. On a phone Export sits far left, so its menu stops 10px from the left edge */
 [data-in-app] .tools{position:absolute;right:0;top:0;margin:0}[data-in-app] :is(#dm,#kl){position:fixed!important;inset:6px var(--gear) auto auto!important;margin:0}[data-in-app] #dm{right:min(var(--out),max(calc(100vw - 300px),10px))!important}
 #dm{width:min(290px,calc(100vw - 20px))}
-#sv{display:flex;justify-content:space-between;align-items:center;width:100%;margin:0 0 18px;padding:5px 11px;border:1px solid var(--line);border-radius:8px}:is(#sv,#kb):hover{border-color:var(--g)}#sv::after{content:"›";font-size:18px;line-height:1;color:var(--mut)}@media(hover:none){.gf{display:none}}
+${SETTINGS_CSS}
 #list .act button{min-height:32px;padding:3px 11px}
 @media(min-width:641px){#fF>span::after{content:' flagged'}}
 /* The same cards, boxes and corners as on the input screen, src/app.css */
-button,.file{background:var(--field)}#pb .file,:where(#dm,#sm,#gm) button{background:none}#sv,#kb{background:var(--field)}:is(#dm,#gm,#kl,#sm){border-radius:12px;box-shadow:0 12px 32px #0003}/* In the export menu everything starts where the words of its entries do */
+button,.file{background:var(--field)}#pb .file,:where(#dm,#sm,#gm) button{background:none}:is(#dm,#gm,#kl,#sm){border-radius:12px;box-shadow:0 12px 32px #0003}/* In the export menu everything starts where the words of its entries do */
 #dm .sg{margin:0 11px 6px}#ds{display:grid;gap:2px}#ds:empty{display:none}
 .cl.on{border-radius:10px;border-bottom-color:transparent;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gfill) 45%,transparent)}
 .q{border:1px solid var(--line)}.q.cur{border-color:var(--gfill);box-shadow:inset 0 0 0 1px var(--gfill)}
@@ -162,7 +163,8 @@ export function viewer(template, { logo = '', icon = '' } = {}) {
   /* The settings only choose the color: ten of them, shown as they look in the current light or dark */
   sub('  m.innerHTML=Object.entries(N).map(([k,n])=>`<button data-look="${k}" aria-label="${n}"></button>`).join(\'\');\n', "  const ld=$('ld');let G;\n");
   sub('const put=()=>{R.dataset.look=at;', "const put=()=>{R.dataset.look=at;const g=Object.hasOwn(DARK,at)?DARK:LIGHT;if(g!==G){G=g;m.innerHTML=Object.entries(G).map(([k,n])=>`<button data-look=\"${k}\" aria-label=\"${n}\" data-tip=\"${n}\"></button>`).join('')}if(ld)for(const x of ld.children)x.setAttribute('aria-pressed',(x.dataset.ld==='dark')===(G===DARK));");
-  sub('<div class="gs">', '<div class="gs"><button id="sv" class="web">AI Services</button>');
+  sub('<div class="gs">', `<div class="gs">${services('sv')}`);
+  sub('<div class="gf"><button id="kb" aria-controls="kl">Keyboard Shortcuts<kbd>?</kbd></button></div>', foot({ id: 'kb', list: 'kl' }));
   sub('<h3 id="g1">Appearance</h3>', '<h3 id="g1">Appearance</h3><div id="ld" class="sg" role="group" aria-label="Light or Dark"><button data-ld="light">Light</button><button data-ld="dark">Dark</button></div>');
 
   /* Every heading starts open, so that no flagged point is out of sight */
@@ -216,7 +218,7 @@ export function viewer(template, { logo = '', icon = '' } = {}) {
   sub('<div id="pe"></div></div>', '<div id="pe"></div><p id="drift" role="note" hidden></p></div>');
   sub('#pe{display:flex;', '#drift{margin-top:8px;font-size:14px;line-height:19px;color:var(--mut)}#pe{display:flex;');
   sub("$('gb').onclick=", "if(D.timing){$('drift').textContent=D.timing==='earlier'?'This transcript was made from an earlier download of the episode. If its ads have changed since, the times may be off.':'This is the show’s own transcript. If ads were added to the audio, the times may be off.';$('drift').hidden=false}$('gb').onclick=");
-  sub("$('gb').onclick=", "if($('sv'))$('sv').onclick=()=>{settings(false);window.saidwhere.services?.()};$('gb').onclick=");
+  sub("$('gb').onclick=", "if($('sv'))$('sv').onclick=()=>{settings(false);window.saidwhere.services?.()};if($('intro'))$('intro').onclick=()=>settings(false);$('gb').onclick=");
   sub("(only,f)=>f==='copy'?copy(only):", "(only,f)=>/^rec/.test(f)?takeRec(+f.slice(3)):f==='html'?window.saidwhere.save?.(only):f==='copy'?copy(only):");
   const note = part(h, /none=xo==='ok'&&!k;\$\('dn'\)\.textContent=none\?.*?;for\(/, 'the note in the export menu');
   sub(note, "z=C.filter(c=>c.f&&!done(c)&&say(c).trim()).length,none=xo==='ok'&&!k;note=none?'Nothing is checked yet. Choose All to export every point.':xo==='ok'?`${k} checked of ${n} points`:`All ${n} points${z?`, ${z} still flagged`:''}`;$('dn').textContent=note;takes(note,none);for(");

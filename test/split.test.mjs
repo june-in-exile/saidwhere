@@ -1,0 +1,91 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { splitLines, splitSpot, readSplits, wordsOf } from '../src/split.js';
+import { NO_EDITS, joinsOf, piecesOf, saneEdits, sentencesOf, silentIn, joinHalves, splitLine, switchLines, undo, redo, editMarks, stepTo } from '../src/edit.js';
+import { keepWords, parseTranscript } from '../src/core.js';
+
+const even = () => 1, near = (a, b, e = .011) => assert.ok(Math.abs(a - b) <= e, `${a} is not ${b}`);
+const frozen = x => { Object.values(x).forEach(v => v && typeof v === 'object' && frozen(v)); return Object.freeze(x) };
+const S = frozen([[0, 4, 'One two.'], [4, 8, 'Keep this, drop that.'], [8, 12, 'Three four.']].map(([start, end, text]) => ({ start, end, text, who: '', rough: false, heard: true })));
+const e0 = frozen({ ...NO_EDITS }), cut = (e, i, chars, L = S) => splitLine(e, L, i, chars);
+
+test('a sentence becomes two that share its time and its words', () => {
+  const e = cut(e0, 1, 11), L = splitLines(S, e.splits); assert.deepEqual(L.map(s => s.text), ['One two.', 'Keep this,', 'drop that.', 'Three four.']);
+  assert.equal(L[1].start, 4); assert.equal(L[1].end, L[2].start); assert.equal(L[2].end, 8); assert.ok(L[2].start > 5.5 && L[2].start < 6.5); assert.equal(splitLines(S, []), S);
+});
+test('one of the halves can be deleted, and the other is all that is left of the sentence', () => {
+  const e = cut(e0, 1, 11), L = splitLines(S, e.splits), at = L[2].start, first = piecesOf(L, [2], 12, even), second = piecesOf(L, [1], 12, even);
+  assert.equal(first[0].end, at); assert.equal(second[1].start, at); assert.equal(silentIn(L, [], [2], 12, even)[0].start, at);
+  assert.deepEqual(piecesOf(L, [], 12, even), [{ start: 0, end: 12 }], 'nothing changes in the sound before that'); assert.equal(joinsOf(L, [], 12, even).length, 0); assert.equal(joinsOf(L, [2], 12, even)[0].before.at, at);
+});
+test('what was done to other sentences stays with them, and to this one goes for both', () => {
+  const e = cut({ ...e0, gone: [2], mute: [1], order: [2, 1, 0], moved: [{ line: 1, side: 'end', at: 7 }, { line: 3, side: 'start', at: 11 }] }, 1, 11);
+  assert.deepEqual([e.gone, e.mute, e.order], [[3], [1, 2], [3, 1, 2, 0]]);
+  const f = cut({ ...e0, gone: [2], moved: [{ line: 1, side: 'end', at: 8.2 }] }, 1, 11); assert.deepEqual(f.moved, [{ line: 2, side: 'end', at: 8.2 }]);
+  const g = cut({ ...e0, gone: [0], moved: [{ line: 1, side: 'start', at: 4.2 }] }, 1, 11); assert.deepEqual(g.moved, [{ line: 1, side: 'start', at: 4.2 }]);
+});
+test('undo and redo take the split along', () => {
+  const e = switchLines(cut(e0, 1, 11), [2], true), b = undo(undo(e)); assert.deepEqual([b.splits, b.gone], [[], []]); assert.deepEqual(redo(redo(b)).gone, [2]); assert.equal(redo(b).splits.length, 1); assert.equal(stepTo(e, { gone: [] }).splits.length, 1);
+});
+test('a half can be split again, before or after the first place', () => {
+  const a = cut(e0, 1, 11), L = splitLines(S, a.splits), b = splitLine(a, S, 2, 5), c = splitLine(a, S, 1, 5), words = e => splitLines(S, e.splits).map(s => s.text);
+  assert.deepEqual(words(b), ['One two.', 'Keep this,', 'drop', 'that.', 'Three four.']); assert.deepEqual(words(c), ['One two.', 'Keep', 'this,', 'drop that.', 'Three four.']); assert.ok(L);
+  for (const e of [b, c]) { const T = splitLines(S, e.splits); T.forEach((s, i) => { if (i) assert.ok(s.start > T[i - 1].start && s.start === T[i - 1].end) }) }
+  assert.deepEqual(words(splitLine(b, S, 4, 6)), ['One two.', 'Keep this,', 'drop', 'that.', 'Three', 'four.']);
+});
+test('no split without words on both sides, or where there is no time for two', () => {
+  assert.equal(cut(e0, 1, 0), e0); assert.equal(cut(e0, 1, 21), e0); assert.equal(cut(e0, 1, 20), e0, 'only a full stop would be left'); assert.equal(cut(e0, 1, 11, [S[0], { ...S[1], end: 4.1 }, S[2]]), e0);
+});
+test('the place goes between words, and what ends a phrase stays with it', () => {
+  const T = 'Keep this, drop that.'; assert.equal(splitSpot(T, 7), 5); assert.equal(splitSpot(T, 8), 11, 'nearer to the end of the word'); assert.equal(splitSpot(T, 9), 11); assert.equal(splitSpot(T, 10), 11); assert.equal(splitSpot(T, 13), 11);
+  assert.equal(splitSpot('我覺得，這個可以', 3), 4); assert.equal(splitSpot('我覺得這個可以', 3), 3); assert.equal(splitSpot('用USDC付錢', 2), 1); assert.equal(splitSpot('用USDC付錢', 4), 5); assert.equal(splitSpot('Don’t stop', 4), 6);
+  for (const x of [['one', 1], ['', 0], ['好。', 1], ['a b', 0]]) assert.equal(splitSpot(...x), null, x.join()); assert.equal(splitSpot('𠮷𠮷', 1), 2, 'not inside a character');
+});
+test('the times of words say where, and the quiet there is used', () => {
+  const words = [['Keep', 4], ['this,', 4.4], ['drop', 7], ['that.', 7.4]].map(([word, start]) => ({ word, start, end: start + .3 })), [k] = keepWords([{ start: 4, end: 8, text: 'Keep this, drop that.' }], words); assert.deepEqual(k.w, [0, 0, 4, 40, 8, 300, 12, 340]);
+  const T = S.map((s, i) => i === 1 ? { ...s, words: wordsOf(k) } : s), e = cut(e0, 1, 11, T), at = loud => splitLines(T, e.splits, loud)[2].start; near(e.splits[0].at, 7); near(at(even), 7); near(at(t => Math.abs(t - 6.97) < .012 ? 1e-6 : 1), 6.97, .012);
+  near(at(t => t > 6.5 && t < 6.9 ? 1e-9 : 1), 6.89, .03); assert.ok(at(t => t < 4.6 ? 1e-9 : 1) > 5.5, 'not in the word before');
+});
+test('without them it looks further for a pause', () => {
+  const e = cut(e0, 1, 11), guess = e.splits[0].at; near(splitLines(S, e.splits, t => Math.abs(t - guess - .6) < .05 ? 1e-9 : 1)[2].start, guess + .6, .06);
+});
+test('words that are no longer those of the sentence still help', () => {
+  const words = wordsOf({ text: 'Keep this drop that', w: [0, 0, 4, 40, 8, 300, 12, 340] }), T = [S[0], { ...S[1], text: 'Keep these, drop that.', words }, S[2]]; const { at } = cut(e0, 1, 12, T).splits[0]; assert.ok(at > 6 && at <= 7.05, String(at));
+  for (const w of [undefined, 'x', [0], [0, 'a'], [], [0, NaN], [4, 0, 0, 4]]) assert.equal(wordsOf({ text: 'a b', w }), null);
+});
+test('what speech to text sent keeps the times of its words, only when they are its words', () => {
+  const L = [{ start: 1, end: 2, text: 'a b' }, { start: 3, end: 4, text: 'c' }], W = ['a', 'b', 'c'].map((word, i) => ({ word, start: [1, 1.5, 3][i], end: 4 }));
+  assert.deepEqual(keepWords(L, W).map(s => s.w), [[0, 0, 1, 50], [0, 0]]); assert.equal(keepWords(L, W.slice(1)), L); assert.equal(keepWords(L, undefined), L);
+  const J = parseTranscript('WEBVTT\n\n00:01.000 --> 00:02.000\na b\n\n00:03.000 --> 00:04.000\nc\n'); assert.deepEqual(sentencesOf(keepWords(L, W), J)[0].words, { at: [[0, 0], [1, .5]], n: 2 }); assert.equal('words' in sentencesOf(L, J)[0], false);
+});
+test('kept splits come back with everything that was done to the halves', () => {
+  const e = switchLines(cut(e0, 1, 11), [2], true), x = JSON.parse(JSON.stringify({ gone: e.gone, splits: e.splits, seconds: 12, marks: editMarks(S) })), r = saneEdits(x, S); assert.deepEqual([r.gone, r.splits], [[2], e.splits]);
+  assert.deepEqual(saneEdits({ gone: [3], splits: e.splits }, S).gone, [3], 'there is one more now'); assert.equal('splits' in saneEdits({ gone: [1] }, S), false);
+  /* Without its splits the numbers would mean other sentences */
+  for (const splits of ['x', [null], [{ line: 9, chars: 2, at: 5 }], [{ line: 1, chars: 0, at: 5 }], [{ line: 1, chars: 3, at: NaN }], [{ line: 1, chars: 3, at: 6 }, { line: 1, chars: 5, at: 5 }]]) { assert.equal(readSplits(splits, 3), null, JSON.stringify(splits)); assert.deepEqual(saneEdits({ gone: [1], splits }, S), { gone: [], seconds: 0 }) }
+});
+test('a correction that made the sentence shorter leaves the splits in place', () => {
+  const e = cut(e0, 1, 11), L = splitLines(S.map((s, i) => i === 1 ? { ...s, text: 'Keep' } : s), e.splits); assert.equal(L.length, 4); assert.equal(L[1].text + L[2].text, 'Keep…', 'never a line without text');
+});
+test('after a correction the split is still at the same words', () => {
+  const x = JSON.parse(JSON.stringify({ gone: [2], splits: splitLine(cut(e0, 1, 11), S, 2, 5).splits, seconds: 12 })), after = text => { const T = S.map((s, i) => i === 1 ? { ...s, text } : s), r = saneEdits(x, T); assert.deepEqual(saneEdits(JSON.parse(JSON.stringify(r)), T).splits, r.splits); return splitLines(T, r.splits).slice(1, 4).map(s => s.text) };
+  assert.deepEqual(after('Please keep this, drop that.'), ['Please keep this,', 'drop', 'that.']); assert.deepEqual(after('Keep it, drop that.'), ['Keep it,', 'drop', 'that.']); assert.deepEqual(after('Keep this, stop that.'), ['Keep this,', 'stop', 'that.']); assert.equal(after('Keep').length, 3);
+});
+test('halves are joined again, and the rest keeps what was done to it', () => {
+  const e = { ...cut(e0, 1, 11), mute: [1, 2, 3], gone: [0], moved: [{ line: 1, side: 'start', at: 4.2 }] }, j = joinHalves(e, [1, 2]); assert.deepEqual([j.splits, j.gone, j.mute, j.moved], [[], [0], [1, 2], [{ line: 1, side: 'start', at: 4.2 }]]);
+  assert.deepEqual(joinHalves({ ...e, mute: [2] }, [1, 2]).mute, [], 'silent only when both were'); assert.deepEqual(joinHalves({ ...e, gone: [], moved: [], order: [3, 1, 2, 0] }, [1, 2]).order, [2, 1, 0]); assert.equal(undo(j).splits.length, 1);
+  const three = splitLine(cut(e0, 1, 11), S, 2, 5); assert.deepEqual(joinHalves(three, [1, 2, 3]).splits, []); assert.deepEqual(splitLines(S, joinHalves(three, [2, 3]).splits).map(s => s.text), ['One two.', 'Keep this,', 'drop that.', 'Three four.']);
+});
+test('with whole seconds, deleting the sentence before a short first half leaves that half', () => {
+  const T = [[0, 'Aa bb.'], [10, 'Oh, and so it goes on and on.'], [16, 'Cc.']].map(([start, text], i, L) => ({ start, end: L[i + 1]?.[0] ?? 20, text, who: '', rough: true, heard: false })), e = cut(e0, 1, 4, T); for (const spot of [10.1, 10.9]) {
+    const L = splitLines(T, e.splits), loud = t => Math.abs(t - spot); for (const order of [null, [1, 0, 2, 3]]) { const P = piecesOf(L, [0], 20, loud, order), p = P.find(p => p.end > L[2].start - .01 && p.start < L[2].start); assert.ok(p && p.start <= (L[1].start + L[1].end) / 2 + .011, JSON.stringify(P)) }
+    const Q = piecesOf(L, [1], 20, loud); assert.ok(Q[1].start - Q[0].end > .2, JSON.stringify(Q)) }
+});
+test('in another order, and with whole seconds only, no sound is lost or heard twice', () => {
+  for (const rough of [false, true]) for (const loud of [even, t => Math.abs(t - 5.1), t => t, t => 99 - t]) {
+    const T = S.map(s => ({ ...s, rough, heard: !rough })), e = cut(e0, 1, 11, T), L = splitLines(T, e.splits, loud); for (const gone of [[], [1], [2]]) {
+      const P = piecesOf(L, gone, 12, loud, [2, 1, 0, 3]).toSorted((a, b) => a.start - b.start); P.forEach((p, i) => { assert.ok(p.end > p.start); if (i) assert.ok(p.start >= P[i - 1].end - 1e-9); if (i && !gone.length) assert.equal(p.start, P[i - 1].end) });
+      const Q = piecesOf(L, gone, 12, loud); assert.ok(Q.every((p, i) => p.end > p.start && (!i || p.start >= Q[i - 1].end)));
+    }
+  }
+});
