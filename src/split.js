@@ -35,6 +35,7 @@ export function splitLines(S, splits, loud) {
 }
 /* Sentence i after the splits: the one it was before them, and how much of that comes before it */
 function whereOf(splits, i) { const k = splits.filter((x, n) => x.line + n + 1 <= i).length, line = i - k, was = splits[k - 1]; return { line, from: was?.line === line ? was.chars : 0 } }
+export const lineBefore = (splits, i) => whereOf(splits, i).line;
 /* Words can be corrected after a split. Then it goes to where the same text is, nearest to its old place */
 const BESIDE = 8, aroundOf = (text, chars) => [text.slice(Math.max(0, chars - BESIDE), chars), text.slice(chars, chars + BESIDE)];
 function placeIn(text, { chars, around }) {
@@ -46,6 +47,12 @@ export const refitSplits = (S, splits) => splits.reduce((L, x) => { const was = 
 export function splitsWith(S, splits, i, chars) {
   const { line, from } = whereOf(splits, i), s = S[line], part = splitLines(S, splits)[i]; const all = from + chars; if (!part || !letters(part.text.slice(0, chars)) || !letters(part.text.slice(chars)) || part.end - part.start < 2 * LEAST) return null;
   const at = Math.max(part.start + LEAST, Math.min(part.end - LEAST, timeOf(s, all).at)); return [...splits, { line, chars: all, at, around: aroundOf(s.text, all) }].sort((a, b) => a.line - b.line || a.chars - b.chars);
+}
+/* The reader corrected sentence i as it is now, which can be one half of S[line]. Gives all the words of that line, and the splits at the same words as before. null when nothing changes */
+export function fixPart(S, splits, i, text) {
+  const { line, from } = whereOf(splits, i), all = S[line].text, to = splits.find(x => x.line === line && x.chars > from)?.chars ?? all.length, part = all.slice(from, to), was = part.trim(), now = text.replace(/\s+/g, ' ').trim(); if (!now || now === was) return null;
+  const at = from + part.indexOf(was), full = all.slice(0, at) + now + all.slice(at + was.length), by = now.length - was.length;
+  return { line, text: full, splits: splits.map(x => { if (x.line !== line) return x; const chars = x.chars > from ? x.chars + by : x.chars; return { ...x, chars, around: aroundOf(full, chars) } }) };
 }
 /* null when one is wrong: every number after it would mean another sentence */
 export function readSplits(L, count) {
