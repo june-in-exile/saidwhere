@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FADE, NO_EDITS, destOf, editMarks, editName, joints, piecesOf, plan, quietAt, redo, render, cutRuns, saneEdits, sentencesOf, sourceOf, switchLines, undo, viewOf, aroundMuted, destEnd, destLine, lineAt, moveLines, packOrder, leftOut, spotAfter, edgesAt, joinsOf, moveEdges, stepEdge } from '../src/edit.js';
+import { aroundJoin, FADE, NO_EDITS, destOf, editMarks, editName, joints, piecesOf, plan, quietAt, redo, render, cutRuns, saneEdits, sentencesOf, sourceOf, switchLines, undo, viewOf, aroundMuted, destEnd, destLine, lineAt, moveLines, packOrder, leftOut, spotAfter, edgesAt, joinsOf, moveEdges, stepEdge } from '../src/edit.js';
 import { parseTranscript, wav, wavHead } from '../src/core.js';
 
 const S = [[0, 2], [2, 4], [4, 6], [6, 8]].map(([start, end]) => ({ start, end, text: 'x' })), even = () => 1, near = (a, b, e = .011) => assert.ok(Math.abs(a - b) <= e, `${a} is not ${b}`);
@@ -213,4 +213,14 @@ test('what plays goes on with the next sentence of the list when its own is mute
   const made = (order, out) => plan(piecesOf(H, out, 8, even, order), 1000), after = (order, mute, t) => spotAfter(made(order, []), [], made(order, mute), mute, H, viewOf(order, 4), t);
   const o = [0, 2, 3, 1], was = made(o, []), at = (mute, i) => destLine(made(o, mute), H, i); near(after(o, [0], 1), at([0], 2)); near(after(o, [2], destLine(was, H, 2) + 1), at([2], 3)); near(after(o, [2, 3], destLine(was, H, 2) + 1), at([2, 3], 1));
   near(after(o, [0], destLine(was, H, 3) + 1), at([0], 3) + 1, .03); near(after(o, [1], destLine(was, H, 1) + 1), made(o, [1]).frames / 1000); near(after(null, [1], 3), 2, .1); assert.equal(after(o, [0], was.frames / 1000), made(o, [0]).frames / 1000, 'the end stays the end'); assert.equal(after(o, [0], Infinity), Infinity);
+});
+
+test('a join is played for so many seconds on each side, and no more sentences than were asked for', () => {
+  const L = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6]];
+  assert.deepEqual(aroundJoin(L, 3, 1, 1, 2.5), [2, 4]); assert.deepEqual(aroundJoin(L, 3, 2, 1, 2.5), [1, 4]); assert.deepEqual(aroundJoin(L, 3, 1, 2, 2.5), [2, 5]);
+  assert.deepEqual(aroundJoin(L, 3, 9, Infinity, 2.5), [.5, 5.5]); assert.deepEqual(aroundJoin([[0, 20], [20, 50]], 20, 1, 1, 2.5), [17.5, 22.5], 'long ones are not played whole');
+  /* With fewer sentences than that it is all there is */
+  assert.deepEqual(aroundJoin(L, 1, 3, 1, 2.5), [0, 2]); assert.deepEqual(aroundJoin(L, 6, 1, 1, 2.5), [5, 8.5]); assert.deepEqual(aroundJoin(L, 0, 1, 1, 2.5), [0, 1]);
+  /* Sentences that share a whole second have no length, and one of those is nothing to hear */
+  assert.deepEqual(aroundJoin([[0, 2], [2, 3], [3, 3], [3, 3], [3, 4]], 3, 1, 1, 2.5), [2, 4]);
 });

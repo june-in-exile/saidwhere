@@ -186,7 +186,7 @@ function select(i, more = false) { cutting = { ...cutting, at: i, sel: { from: m
 /* What a button or a key of line i is for: all that is selected when the line is one of them, and else the line alone */
 function takeIn(i) { if (!selected().includes(i)) select(i); return selected() }
 /* How much is heard around a muted sentence, from the settings: so many before it, and so many after it or all that follows */
-const CUT_BEFORE = 'saidwhere:cut-before', CUT_AFTER = 'saidwhere:cut-after', CUT_MOST = 10, someOf = k => { const n = Number(store.get(k)); return Number.isInteger(n) && n >= 1 && n <= CUT_MOST ? n : 1 }, beforeMuted = () => someOf(CUT_BEFORE), afterMuted = () => store.get(CUT_AFTER) === 'end' ? Infinity : someOf(CUT_AFTER);
+const CUT_BEFORE = 'saidwhere:cut-before', CUT_AFTER = 'saidwhere:cut-after', CUT_MOST = 10, someOf = k => { const n = Number(store.get(k)); return Number.isInteger(n) && n >= 1 && n <= CUT_MOST ? n : 1 }, playsBefore = () => someOf(CUT_BEFORE), playsAfter = () => store.get(CUT_AFTER) === 'end' ? Infinity : someOf(CUT_AFTER);
 /* A press on a sentence plays from there, on a muted one what is around it, and with Shift it selects up to there. When something is being moved, it says where that goes */
 function pressLine(i, more, e) {
   if (dragEnded) { dragEnded = false; return } if (saving) return; const { place, parting, S } = cutting;
@@ -200,7 +200,7 @@ function pressLine(i, more, e) {
 let tap = null;
 function playLine(i) {
   const { S } = cutting;
-  if (!cutNow) { if (!cutting.file) tell('cnote', 'Choose the recording first, then a press on a sentence plays it.') } else if (cutting.edits.mute.includes(i)) { const view = seenNow(), range = n => { const [a, b] = aroundMuted(view, cutting.edits.mute, i, beforeMuted(), n); return a === undefined ? [0, Infinity] : [destLine(cutNow, S, a), b === null ? Infinity : destEnd(cutNow, S, b)] }, silent = r => r[1] <= r[0] + .05; /* Sentences that share a whole second have no length of their own: then as many more as it takes to hear something, or all that is left */ let n = afterMuted(), r = range(n); while (silent(r) && n < view.length) r = range(++n); playCut(r[0], silent(r) ? Infinity : r[1]) } else playCut(beginOf(i));
+  if (!cutNow) { if (!cutting.file) tell('cnote', 'Choose the recording first, then a press on a sentence plays it.') } else if (cutting.edits.mute.includes(i)) { const view = seenNow(), range = n => { const [a, b] = aroundMuted(view, cutting.edits.mute, i, playsBefore(), n); return a === undefined ? [0, Infinity] : [destLine(cutNow, S, a), b === null ? Infinity : destEnd(cutNow, S, b)] }, silent = r => r[1] <= r[0] + .05; /* Sentences that share a whole second have no length of their own: then as many more as it takes to hear something, or all that is left */ let n = playsAfter(), r = range(n); while (silent(r) && n < view.length) r = range(++n); playCut(r[0], silent(r) ? Infinity : r[1]) } else playCut(beginOf(i));
 }
 /* The buttons of every line. seam: what was before it in the recording was deleted or moved away, or it was moved here itself */
 const HUSH = on => `<svg class="i" aria-hidden="true"><use href="#i-${on ? 'mute' : 'loud'}"/></svg>`;
@@ -389,7 +389,7 @@ function endFix(keeps, stays = true) {
 addEventListener('pagehide', () => endFix(true, false));
 
 /* ---------- Joins: hearing one, and moving its edges ---------- */
-/* A join is named by the sentence after it, and the end by the number of sentences. HEARD_BY: how much is played on each side, in seconds. EDGE_STEPS: for what is too fine to drag */
+/* A join is named by the sentence after it, and the end by the number of sentences. HEARD_BY: the most that is played on each side, in seconds. The settings say how many sentences at most. EDGE_STEPS: for what is too fine to drag */
 const HEARD_BY = 2.5, EDGE_STEPS = [-.05, .05], joinRows = new Map(), joinStrips = new WeakMap(), joinOf = n => cutNow?.joins.find(j => j.line === n), joinLine = li => [...joinRows].find(([, x]) => x === li)?.[0] ?? -1;
 const sameEdges = (a, b) => JSON.stringify(a) === JSON.stringify(b), signed = s => `${s <= -.005 ? '−' : '+'}${Math.abs(s).toFixed(2)}`;
 /* Those that the list shows: before every sentence that is heard and doesn't follow on the one heard before it, and at the end when the last one is not there. Not where sentences were only muted, for those are still seen there */
@@ -436,7 +436,7 @@ function sayJoin() {
 const partFrom = k => (cutNow.parts[k]?.at ?? cutNow.frames) / cutNow.rate;
 /* A sentence is played from where it begins, also when that was moved */
 function beginOf(i) { const j = joinOf(i); return j?.after?.moved ? partFrom(j.part) : destLine(cutNow, cutting.S, i) }
-function playJoin(n) { const j = joinOf(n); if (!j) return; const t = partFrom(j.part); playCut(Math.max(0, t - HEARD_BY), t + HEARD_BY, n) }
+function playJoin(n) { const j = joinOf(n); if (!j) return; const quiet = new Set(cutting.edits.mute), heard = seenNow().filter(i => !quiet.has(i)).map(i => [beginOf(i), destEnd(cutNow, cutting.S, i)]), [from, to] = aroundJoin(heard, partFrom(j.part), playsBefore(), playsAfter(), HEARD_BY); playCut(from, to, n) }
 /* Only one is open. The list stays where it is, unless what opens would not be seen */
 function tuneJoin(n) {
   const li = joinRows.get(n ?? cutting.tuned), inside = n === null && li?.querySelector('.tune').contains(document.activeElement); cutting = { ...cutting, tuned: n }; drawJoins(); if (inside) li.querySelector('.adjust').focus(); if (n !== null) li?.scrollIntoView({ block: 'nearest' });
@@ -446,6 +446,17 @@ function nudgeEdge(n, key, by, dragged = false) {
   const e = joinOf(n)?.[key], to = e && stepEdge(e, by); if (to) changeCut(moveEdges(cutting.edits, [to])); else if (!dragged) tell('cnote', 'It can’t go further that way.', 'warn'); playJoin(n);
 }
 function resetJoin(n) { const j = joinOf(n), L = [j?.before, j?.after].filter(e => e?.moved).map(e => ({ ...e, at: null })); if (L.length && changeCut(moveEdges(cutting.edits, L))) playJoin(n) }
+/* A press anywhere else folds the open join, after it has done what it is for. Only pointers count, and a drag that began on the join is not a press beside it. Undo and Redo show the join they change, so they leave it open.
+   The lines under it move up then. So the one that was pressed is kept in its place as far as the list can scroll, and after a press on a sentence it waits for a second one, for a double click has to get to the same sentence */
+const FOLD_WAIT = 450; let besideJoin = false, foldAt = 0;
+function foldJoin(n, by) {
+  if (!cutting || cutting.tuned !== n) return; const list = $('clist'), li = by.closest('#clist li'), top = () => li.getBoundingClientRect().top, was = li?.isConnected ? top() : null; tuneJoin(null); if (was !== null && li.isConnected) list.scrollTop += top() - was;
+}
+addEventListener('pointerdown', e => { besideJoin = !joinRows.get(cutting?.tuned)?.contains(e.target) }, true);
+addEventListener('click', e => {
+  const n = cutting?.tuned ?? null; if (n === null || !besideJoin || !e.detail || joinRows.get(n)?.contains(e.target) || e.target.closest('#cundo,#credo')) return;
+  clearTimeout(foldAt); if (e.target.closest('.said')) foldAt = setTimeout(foldJoin, FOLD_WAIT, n, e.target); else foldJoin(n, e.target);
+});
 /* Undo and redo of a step: that join is shown, and heard as it is now */
 function showEdge(was, now) {
   const has = (L, m) => L.some(x => sameEdges(x, m)), m = [...was.filter(m => !has(now, m)), ...now.filter(m => !has(was, m))][0], j = cutNow?.joins.find(j => [j.before, j.after].some(e => e?.line === m.line && e.side === m.side)); if (j) { tuneJoin(j.line); playJoin(j.line) }
@@ -632,7 +643,7 @@ $('cmx').onclick = e => { const x = e.target.closest('button'); if (x) setPlayer
 for (const id of ['cpc', 'cmx']) $(id).onkeydown = e => { const way = { ArrowRight: 'nextElementSibling', ArrowLeft: 'previousElementSibling' }[e.key]; if (way) { e.preventDefault(); e.target[way]?.focus() } };
 for (const [key, , , slider] of SEE) $(slider).oninput = e => setPlayer(key, e.target.value);
 for (const [id, key, ends] of [['cbefore', CUT_BEFORE], ['cafter', CUT_AFTER, true]]) {
-  const n = $(id), now = ends ? afterMuted() : beforeMuted(); n.append(...Array.from({ length: CUT_MOST }, (_, k) => new Option(k + 1, k + 1)), ...ends ? [new Option('To the end', 'end')] : []);
+  const n = $(id), now = ends ? playsAfter() : playsBefore(); n.append(...Array.from({ length: CUT_MOST }, (_, k) => new Option(k + 1, k + 1)), ...ends ? [new Option('To the end', 'end')] : []);
   n.value = now === Infinity ? 'end' : now; n.onchange = () => store.set(key, n.value);
 }
 
