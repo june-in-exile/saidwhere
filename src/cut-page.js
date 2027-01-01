@@ -388,7 +388,8 @@ function joinsNow() {
 const listNow = () => { const L = new Set(joinsNow()), n = cutting.S.length; return [...rowsNow(), n].flatMap(i => [...L.has(i) ? [joinRow(i)] : [], ...i < n ? [cutting.rows[i]] : []]) };
 const EDGES = [['before', 'Part before ends', 'End the part before'], ['after', 'Part after begins', 'Begin the part after']];
 function edgeRow(n, [key, title, verb]) {
-  const div = el('div', undefined, 'edge'), step = by => cutButton(signed(by), 'step', () => nudgeEdge(n, key, by), `${verb} ${Math.abs(by).toFixed(2)} seconds ${by < 0 ? 'earlier' : 'later'}`), strip = joinStrip({ show: at => { const e = joinOf(n)?.[key]; if (e) div.querySelector('output').textContent = e.moved || at !== e.at ? `${signed(at - e.auto)} s` : 'Automatic' }, slide: at => nudgeEdge(n, key, at - joinOf(n)[key].at, true) });
+  const div = el('div', undefined, 'edge'), step = by => cutButton(signed(by), 'step', () => nudgeEdge(n, key, by), `${verb} ${Math.abs(by).toFixed(2)} seconds ${by < 0 ? 'earlier' : 'later'}`), strip = joinStrip(title, { slide: at => nudgeEdge(n, key, at - joinOf(n)[key].at, true), step: by => nudgeEdge(n, key, by),
+    show: at => { const e = joinOf(n)[key], text = e.moved || at !== e.at ? `${signed(at - e.auto)} s` : 'Automatic'; div.querySelector('output').textContent = text; return text } });
   div.dataset.key = key; div.setAttribute('role', 'group'); div.setAttribute('aria-label', title); div.append(el('b', title), el('q'), el('output'), ...EDGE_STEPS.map(step), strip.box); joinStrips.set(div, strip); return div;
 }
 function joinRow(n) {
