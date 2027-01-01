@@ -1,7 +1,6 @@
 import { AnswerError, EDITS, FILE, HEARD, LAST, TO_ANSWER, TO_MODELS, TraceError, apart, asSubtitles, askAgain, carry, checkSegments, clock, cuts, decode, deltas, docName, endpoint, fillPrompt, fitTimes, isClaims, isSegments, keepWords, keysOf, lastStart, letters, numbered, onePoint, outline, page, parseTranscript, passage, readAnswer, reason, renamed, review, reworded, sane, sha1, stranger, transcriptFile, transcriptName, validWhen, wav, wavHead } from './core.js';
 import { NO_EDITS, aroundMuted, destEnd, destLine, destOf, edgesAt, editMarks, editName, joinHalves, joinsOf, levelAt, levelTurns, lineAt, moveEdges, moveLines, packOrder, piecesOf, plan, redo, saneEdits, sentencesOf, silentIn, sourceOf, splitLine, stepEdge, stepTo, switchLines, undo, viewOf } from './edit.js';
 import { splitLines, splitSpot } from './split.js';
-import { cardStates } from './cards.js';
 import { addedTape, fileOf, recorder, sameFile, sharesSound, tapeLabel, tapeLine, tapeName, tidyName } from './recorder.js';
 import { comesWith, DAYS, daysOf, expired, isFrom, leaving, lostNow, MOST_DAYS, related, tapesOf, tapeStore, until } from './tape-store.js';
 import { channels, fileNameOf, fits, fromFeed, fromLookup, linkOf, lookupUrl, matching, pickTranscript, publisherSegments, readUpTo, soundType, tidyText } from './podcast.js';
@@ -64,33 +63,22 @@ const kept = k => json(store.get(k)), keep = (k, v) => store.set(k, JSON.stringi
 /* What is said on the input screen is said on the page for cutting when that is open */
 const tell = (id, text, bad = false) => { const n = $(id === 'anote' && cutScreen ? 'cnote' : id); delete n.dataset.claims; n.textContent = text; n.title = n.scrollHeight > n.clientHeight ? text : ''; n.classList.toggle('bad', bad === true); n.classList.toggle('warn', bad === 'warn'); if (NOTES[id]) { states(); if (bad === true && !busy()) unfold(NOTES[id]) } };
 
-/* ---------- On a phone: one card open at a time ---------- */
-const PHONE = matchMedia('(max-width:640px)'), NOTES = { tnote: 'transcript', mnote: 'summary' }, CARDS = ['record', 'podcast', 'recording', 'transcript', 'summary'];
-/* The card that is open, '' for none. What went wrong opens its card, and so does whatever puts the focus into it. On a wide screen it has no effect */
+/* ---------- The label and the paper ---------- */
+const PHONE = matchMedia('(max-width:640px)'), NOTES = { tnote: 'transcript', mnote: 'summary' };
+/* The box of text the reader asked for, '' for none. What went wrong opens its box, and so does whatever puts the focus into it */
 let unfolded = '';
-function unfold(k) {
-  unfolded = k; for (const c of CARDS) { slot(c).classList.toggle('open', c === k); slot(c).querySelector('.fold').setAttribute('aria-expanded', c === k) }
-}
+function unfold(k) { unfolded = NOTES.tnote === k || NOTES.mnote === k ? k : ''; states() }
+/* The paper is there while there is text on it or about it. The label has the name of what is in the cassette */
 function states() {
-  const kind = id => ['bad', 'warn'].find(c => $(id).classList.contains(c)), S = cardStates({ text: BOX.transcript.value, read: !!have.transcript, summary: BOX.summary.value, given: given && !!have.claims, recording: !!episodeHere() || !!have.recording || played.length > 0 || ownTapes().length > 0, pod: !!episodeHere(), own: tapes.some(t => t.file === have.recording), runs: mic.state === 'recording' || mic.state === 'paused' ? mic.state : shown ? 'recorded' : !have.recording && tapes.some(t => !t.transcripts?.length) ? 'unsaved' : '', wrong: { transcript: kind('tnote'), summary: kind('mnote') } });
-  for (const c of CARDS) slot(c).querySelector('.state').textContent = S[c];
+  const on = !!unfolded || [BOX.transcript.value, BOX.summary.value, $('tnote').textContent, $('mnote').textContent].some(x => x.trim());
+  $('paper').hidden = !on; $('paste').setAttribute('aria-expanded', on); $('titled').textContent = BOX.transcript.value.trim() ? $('title').value.trim() || origin || 'Untitled Transcript' : '';
 }
+for (const [id, k] of [['paste', 'transcript'], ['check', 'summary']]) $(id).onclick = () => { if (unfolded === k && !BOX[k].value.trim() && !$('paper').hidden && id === 'paste') { unfold(''); return } unfold(k); BOX[k].focus({ preventScroll: true }); slot(k).scrollIntoView({ block: 'nearest' }) };
 /* Cutting needs a recording: one in the box, one beside the transcript, or one kept in this browser with it. A transcript alone has nothing to cut. Also once the kept recordings are read (lookUp) */
 function canCut() {
   const sound = soundToCut(); $('edits').hidden = DEMO; $('edits').disabled = !sound || busy();
   if (sound) delete $('edits').dataset.tip; else $('edits').dataset.tip = BOX.transcript.value.trim() ? 'Needs a recording' : 'Add a recording first';
 }
-/* The order on the screen is the order in the page, so that the keyboard and a screen reader follow it too */
-function arrange() {
-  const phone = PHONE.matches, two = document.querySelector('.two'), row = $('mind').parentElement, at = document.activeElement, on = at?.closest('.two [data-slot]')?.dataset.slot, inside = $('input').contains(at);
-  /* First, because what happens on leaving a box needs all of them in their place */
-  if (inside) at.blur();
-  two.append(...(phone ? CARDS : ['record', 'podcast', 'summary', 'transcript', 'recording']).map(slot)); if (phone) { $('recs').append($('mic'), $('tapes')); $('pods').append($('import'), $('podhas')) } else { $('choose').after($('import')); $('tape').prepend($('mic')); $('tapebox').append($('tapes')) } two.after(row); row.after($('tapebox'));
-  if (phone) unfold(on || ''); if (inside) at.focus({ preventScroll: true });
-}
-for (const c of CARDS) slot(c).querySelector('.fold').onclick = () => unfold(unfolded === c ? '' : c);
-PHONE.addEventListener('change', arrange); if (PHONE.matches) arrange();
-
 /* answer: the AI's reply as it came, fault: what is wrong with it, size: what is in it */
 /* origin: the name of the file the transcript came from. heard: what the service sent for the text in the box, one entry for each line there */
 let heard = null, origin = '', retry = '', answer = '', fault = '', size = '';
@@ -207,12 +195,13 @@ function record(f, several = false, quiet = false) {
 /* A recording makes the transcript, so beside it the transcript box is closed, but never while the reader is writing in it. Beside a transcript with times a recording is optional (pairs): it plays along and can be cut. One kept with it comes by itself, so it is named too (ownTapes). Beside one without times there is nothing it could do */
 function either(t = have.transcript, r = have.recording, blank = !BOX.transcript.value.trim()) {
   const rec = slot('recording'), box = BOX.transcript, off = !!r && blank && document.activeElement !== box, pairs = !r && !blank && !!t?.J.timed, shut = !r && !blank && !pairs, pod = episodeHere(), own = recordedHere(r), hold = busy(), mine = pairs ? ownTapes() : [];
-  rec.classList.toggle('shut', shut); slot('transcript').classList.toggle('shut', off); box.disabled = slot('transcript').querySelector('input[type=file]').disabled = off || hold; $('pickrec').disabled = shut || hold || own || !!r && !blank; $('drop').disabled = !r && !played.length && !mine.length; $('import').disabled = shut || pairs || hold || !!r || !!job; $('pair').hidden = !pairs || !!played.length || !!mine.length || hold; $('podhas').hidden = !pod && blank; $('new3').hidden = blank; $('pdrop').hidden = $('psave').hidden = $('psave2').hidden = !pod; $('pname').textContent = pod ? pod.name : 'Start a new one to import an episode'; $('phint').textContent = pod ? `${wordless.has(r) && blank ? NO_WORDS + ' ' : blank && r ? 'No transcript yet. ' : ''}${keptFile(r ?? played[0]) ? '' : 'A reload loses the audio. Download it to keep it'}` : ''; $('new').hidden = blank && !r && !BOX.summary.value.trim(); $('make').hidden = $('make2').hidden = !r || !blank || own || hold; for (const id of ['new', 'new2', 'new3', 'old']) $(id).disabled = hold;
+  rec.classList.toggle('shut', shut); slot('transcript').classList.toggle('shut', off); box.disabled = slot('transcript').querySelector('input[type=file]').disabled = off || hold; $('pickrec').disabled = shut || hold || own || !!r && !blank; $('drop').disabled = !r && !played.length && !mine.length; $('import').disabled = shut || pairs || hold || !!r || !!job; $('pair').hidden = !pairs || !!played.length || !!mine.length || hold; $('psave').hidden = !pod; $('new').hidden = blank && !r && !BOX.summary.value.trim(); $('make').hidden = !r || !blank || own || hold; for (const id of ['new', 'old']) $(id).disabled = hold;
   box.placeholder = off ? `Comes from the recording. To paste one instead, ${own ? 'delete' : 'remove'} the recording` : PASTE;
   const next = `${late} can be loaded on the summary screen`, along = played.length > 1 ? `${played.length} tracks` : played[0]?.name ?? '', kept = mine.length > 1 ? `${mine.length} tracks` : mine[0] ? tapeName(mine[0]) : '';
   const n = rec.querySelector('.name'); n.classList.toggle('has', !!r || pairs && !!(along || kept));
-  n.textContent = n.title = hold ? FINISH : own ? 'You recorded this here. Delete that recording to add another one' : pod && PHONE.matches ? 'You imported a podcast. Remove it to add another recording' : pod && !r ? pod.name : r ? r.name : pairs ? along || kept || 'Optional: to play along or to cut' : !shut ? 'Choose or drop a recording' : late && t?.J.timed !== false ? next : 'A recording needs a transcript with times';
-  rec.querySelector('.why').textContent = hold || own || pod && PHONE.matches ? '' : pod && !r ? `Plays on the next screen${keptFile(played[0]) ? '' : '. A reload loses it'}` : r ? blank ? crowd ? 'One track makes the transcript. Load all of them on the next screen' : wordless.has(r) ? NO_WORDS : 'No transcript yet' : late ? next : t?.J.timed === false ? 'The transcript has no times. Clear it to redo it' : 'The transcript was made from it' : pairs ? along ? `Plays along with the transcript${keptFile(played[0]) ? '' : '. A reload loses it'}` : kept ? 'Kept with the transcript. It plays along' : tapes.length ? `Choose a file, or use one ${PHONE.matches ? 'under Record' : 'from Recordings below'}` : 'Choose or drop a recording' : shut ? '' : 'Speech to Text makes the transcript';
+  n.textContent = hold ? FINISH : own ? 'You recorded this here. Delete that recording to add another one' : pod && !r ? pod.name : r ? r.name : pairs ? along || kept || 'Optional: to play along or to cut' : !shut ? 'Nothing on this tape yet' : late && t?.J.timed !== false ? next : 'A recording needs a transcript with times';
+  rec.querySelector('.why').textContent = hold || own ? '' : pod && !r ? `Plays on the next screen${keptFile(played[0]) ? '' : '. A reload loses it'}` : r ? blank ? crowd ? 'One track makes the transcript. Load all of them on the next screen' : wordless.has(r) ? NO_WORDS : 'No transcript yet' : late ? next : t?.J.timed === false ? 'The transcript has no times. Clear it to redo it' : 'The transcript was made from it' : pairs ? along ? `Plays along with the transcript${keptFile(played[0]) ? '' : '. A reload loses it'}` : kept ? 'Kept with the transcript. It plays along' : tapes.length ? 'Add its recording to play along or to cut, or use one from Recordings below' : 'Add its recording to play along or to cut' : shut ? '' : 'Add a recording or a transcript to start, or drop the file here';
+  n.title = n.scrollWidth > n.clientWidth ? n.textContent : '';
 }
 const PASTE = BOX.transcript.placeholder;
 function ready() {
@@ -223,6 +212,9 @@ function ready() {
   const fits = !!c && about() === asked, next = !!t && fits; $('go').classList.toggle('main', next); $('mind').classList.toggle('main', !next);
   const blank = !BOX.transcript.value.trim(), first = blank && !!r; $('mind').disabled = !t && !first || busy();
   if (t || first) delete $('mind').dataset.tip; else $('mind').dataset.tip = blank ? 'Add a transcript or a recording first' : 'The transcript can’t be read yet';
+  /* What the key does depends on whether there is a summary already */
+  const [name, does] = sum ? [fits ? 'Check Again' : 'Check My Summary', 'Finds where each point was said'] : [fits ? 'Summarize Again' : 'Summarize', 'AI writes it, with where each point was said'];
+  $('mind').firstChild.textContent = name; $('mind').lastChild.textContent = does; $('check').hidden = sum;
   canCut(); either(t, r, blank);
   if (cutScreen) syncCut();
   else tell('anote', busy() ? FINISH : fault || (fits && (!first || given) ? size + (t ? ' Ready to open.' : first ? ' The recording makes the transcript.' : ' Now add a transcript or a recording.') : first ? `Makes the transcript first, then ${sum ? 'checks your' : 'writes the'} summary.` : ''), !!fault && !busy());
@@ -259,7 +251,7 @@ async function load(k, f) {
 for (const k of ['transcript', 'summary']) slot(k).querySelector('input[type=file]').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) load(k, f) };
 $('pair').onclick = () => $('pickrec').click();
 $('pickrec').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f && (isMedia(f) || !f.type)) record(f) };
-$('drop').onclick = $('pdrop').onclick = () => { takenAway(); const pod = !!episodeHere(); if (!have.recording) { played = []; ready(); $('mind').focus(); return } if (!have.transcript) unimport(); record(null); if (pod && PHONE.matches) { $('import').focus(); return } unfold('transcript'); BOX.transcript.focus() };
+$('drop').onclick = () => { takenAway(); if (!have.recording) { played = []; ready(); $('mind').focus(); return } if (!have.transcript) unimport(); record(null); unfold(''); [$('record'), $('pickrec')].find(b => !b.disabled)?.focus() };
 
 /* A transcript kept as a list: its times only show without the bullets. core.js reads what the skill reads, so this is done here */
 function reads(text) {
@@ -624,12 +616,12 @@ function addSummary() {
   if (!mind().url) { settings(NEED_AI, 'aiurl', go); return } const no = doubt(mind(), 'aikey', 'aiurl'); if (no) { settings(...no, go); return } go();
 }
 $('snew').onclick = addSummary;
-$('mind').onclick = () => { if (have.transcript) askAnew(); else hear(true) }; $('make').onclick = $('make2').onclick = () => { alonePress(); hear() }; $('toset').onclick = () => settings('', hears() ? 'url' : 'aiurl');
+$('mind').onclick = () => { if (have.transcript) askAnew(); else hear(true) }; $('make').onclick = () => { alonePress(); hear() }; $('toset').onclick = () => settings('', hears() ? 'url' : 'aiurl');
 $('start').onclick = start; $('stop').onclick = () => $('ask').close();
 $('ask').onclose = () => { job?.abort(); job = null; adding = false; $('snew').disabled = false; $('ask').classList.remove('busy'); if (mode === 'free') freeLeave() };
 /* Closed before there was a transcript: the button that goes on from here comes into sight, also from behind the bar of a phone. Not when another window follows, or when the reader is somewhere else already */
 function goOn() {
-  const at = document.activeElement, b = ['ruse', 'make', 'make2'].map($).find(b => b.offsetHeight); if (!b || !have.recording || have.transcript || document.querySelector('dialog[open]') || at && at !== document.body && at !== b && at.type !== 'file' && !at.matches('.fold') && at.offsetHeight) return;
+  const at = document.activeElement, b = ['ruse', 'make'].map($).find(b => b.offsetHeight); if (!b || !have.recording || have.transcript || document.querySelector('dialog[open]') || at && at !== document.body && at !== b && at.type !== 'file' && at.offsetHeight) return;
   b.focus({ preventScroll: true }); b.scrollIntoView({ block: PHONE.matches ? 'center' : 'nearest' });
 }
 for (const id of ['ask', 'free', 'set']) $(id).addEventListener('close', goOn);
@@ -873,7 +865,7 @@ const day = t => { const d = new Date(t), p = x => String(x).padStart(2, '0'); r
 let loose = false;
 const loss = () => tight ? 'There is no room to keep what you have now, so it would be lost. Delete an old transcript, or press again to go on without it.' : have.transcript ? 'The summary you added is not kept yet and would be lost. Press again to go on without it.' : 'What is in the boxes now is not kept yet and would be lost. Press again to go on without it.';
 /* Buttons that are only an icon, in the lists of meetings and recordings. What each does and to what is in its label */
-const glyph = (b, icon, tip, label) => { b.innerHTML = `<svg class="i" aria-hidden="true"><use href="#i-${icon}"/></svg>`; b.dataset.tip = tip; b.setAttribute('aria-label', label); return b };
+const glyph = (b, icon, tip, label) => { b.innerHTML = `<svg class="i" aria-hidden="true"><use href="#i-${icon}"/></svg><span class="w">${tip}</span>`; b.dataset.tip = tip; b.setAttribute('aria-label', label); return b };
 /* A date with an icon in place of the words that every row would repeat. A screen reader has them still, and the tooltip (tip) says in plain words what the date means */
 function dated(icon, words, date, tip) { const e = el('span', undefined, 'when'); e.innerHTML = `<svg class="i" aria-hidden="true"><use href="#i-${icon}"/></svg>`; e.append(el('span', words + ' ', 'sr'), date); e.dataset.tip = tip; return e }
 /* The year only where the month and the day could be another year's */
@@ -1002,8 +994,8 @@ const editsOf = m => { try { const J = parsed(m.text, /^\s*[[{]/.test(m.text) ? 
 function dropEdits(m) { const k = editsOf(m); if (k && store.get(k) !== null && !meetings().some(([, o]) => editsOf(o) === k)) store.drop(k) }
 function clear() { entry = known = null; if (data) back(); have.recording = opened = null; played = []; for (const k in BOX) BOX[k].value = ''; readClaims(''); typed.clear(); for (const k of FIELDS) $(k).value = ''; heard = null; readTranscript() }
 /* The boxes for the next meeting, with this one kept under History. risky: it can't be kept, and the reader was told so (ready takes that back) */
-$('new').onclick = $('new2').onclick = $('new3').onclick = () => { if (!risky && !stash()) { risky = true; tell('anote', loss(), 'warn'); return } const own = PHONE.matches && { record: 'record', podcast: 'import' }[unfolded], k = unfolded; clear(); unfold(own ? k : 'recording'); $(own || 'pickrec').focus() };
-$('new').onblur = $('new2').onblur = $('new3').onblur = () => { if (risky) ready() };
+$('new').onclick = () => { if (!risky && !stash()) { risky = true; tell('anote', loss(), 'warn'); return } clear(); unfold(''); $('pickrec').focus() };
+$('new').onblur = () => { if (risky) ready() };
 /* After deleting there may be room again for what could not be kept */
 function settled() { if (tight) { const now = entry && kept(slotOf(entry[0])), ok = !entry || now?.text && now.on >= entry[1].on || enter(...entry); room(ok); if (ok) rewrite() } loose = !stash(); listMeetings(); $('h8').focus() }
 $('stay').hidden = !DISK;

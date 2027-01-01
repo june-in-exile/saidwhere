@@ -67,8 +67,7 @@ function podTake(f, e, words, missed) {
   if (missed || words) wordless.add(f); record(f);
 }
 const podOpen = () => { pod = POD_NONE; $('pq').value = ''; podStep({}); $('pod').showModal(); $('plink').focus(); $('plink').select() };
-/* On a phone the ways to import stand in the card itself */
-$('import').onclick = () => { alonePress(); if (PHONE.matches) podOpen(); else { $('from').showModal(); $('fpod').focus() } };
+$('import').onclick = () => { alonePress(); $('from').showModal(); $('fpod').focus() };
 $('fpod').onclick = () => { alonePress(); $('from').close(); podOpen() };
 $('pgo').onclick = () => { if (pod.step === 'one') podImport(); else if (pod.step === 'find') podFind() };
 $('plink').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); $('pgo').click() } };
@@ -76,4 +75,4 @@ $('pback').onclick = () => { podJob?.abort(); podJob = null; if (pod.step === 'o
 $('pq').oninput = () => { pod = { ...pod, most: POD_PAGE }; podList() }; $('pmore').onclick = () => { pod = { ...pod, most: pod.most + POD_PAGE }; podList() };
 $('pstop').onclick = () => $('pod').close(); $('pod').addEventListener('close', () => { podJob?.abort(); podJob = null });
 /* The file again, because a reload loses it */
-$('psave').onclick = $('psave2').onclick = () => { const f = episodeHere(); if (f) save(f, f.type, f.name) };
+$('psave').onclick = () => { const f = episodeHere(); if (f) save(f, f.type, f.name) };

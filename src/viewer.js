@@ -1,6 +1,6 @@
 /* What the build changes in the viewer's base, template/template.html. The result is both the summary screen here and, in skills/saidwhere/assets/template.html, the page of the skill.
    A quote that isn't in the transcript is one more reason for the viewer's own flag, see trace() in core.js. There is no second mark for it */
-import { CREDIT, creditCss, NAME, all, brand, part } from './brand.js';
+import { CREDIT, CREDIT_CSS, NAME, all, brand, part } from './brand.js';
 import { FAMILIES, FONTS_MARK } from './fonts.js';
 import { foot, services, SETTINGS_CSS } from './settings.js';
 import { tips } from './tips.js';
@@ -154,7 +154,7 @@ export function viewer(template, { logo = '', icon = '' } = {}) {
   sub('Click to set the meeting time', 'Click to set the time');
   sub('aria-label="Meeting timeline.', 'aria-label="Timeline.');
   sub("(f==='md'?'minutes':'meeting')", "(f==='md'?'summary':'transcript')");
-  sub('</style></head>', FAMILIES + CSS + creditCss(1359) + '\n</style></head>');
+  sub('</style></head>', FAMILIES + CSS + CREDIT_CSS + '\n</style></head>');
 
   /* The tab icon, and a small logo with the name beside the header's buttons, where it takes no row of its own. The page around the viewer has both already */
   sub('<title>__TITLE__</title>', `<title>__TITLE__</title>\n${icon}\n<style>\n${FONTS_MARK}\n</style>`);

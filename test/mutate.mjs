@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 /* What the tests without a browser can reach. The pages (app.js and *-page.js) are only tested in a browser, and Cut Recording (edit.js) is still being made */
-const FILES = ['src/core.js', 'src/podcast.js', 'src/recorder.js', 'src/free.js', 'src/tape-store.js', 'src/cards.js', 'src/viewer.js', 'vercel.mjs'];
+const FILES = ['src/core.js', 'src/podcast.js', 'src/recorder.js', 'src/free.js', 'src/tape-store.js', 'src/viewer.js', 'vercel.mjs'];
 
 /* ---------- Code -> mistakes ---------- */
 

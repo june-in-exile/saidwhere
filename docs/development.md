@@ -8,7 +8,8 @@ npm test
 ```
 
 - `src/core.js` reads the transcript and the answer and does the checking, `src/app.*` is everything around the viewer.
-- `src/cards.js` has what the closed cards of the input screen say on a phone.
+- `src/home.css` has the cassette of the home page, `src/app.css` everything else.
+- `src/fonts.js` puts the fonts from `vendor/fonts` into the page.
 - `src/recorder.js` records the microphone and the computer's sound, `src/tape-store.js` keeps the recordings in IndexedDB, and `src/record-page.js` is what the page shows of them.
 - `src/podcast.js` reads links, feeds and the transcripts of podcasts, and `src/podcast-page.js` is the window that imports an episode.
 - `src/split.js` splits a sentence in two for Cut Recording, and finds the place in the recording by the times of the words and how loud it is there

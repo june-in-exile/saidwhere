@@ -2,7 +2,8 @@
 /* One player for the box and the list, so that only one recording plays at a time. playerHas: the id of the recording it has. leftAt: where each was left, in seconds */
 const tapeSound = $('rplay'), SPEEDS = [1, 1.5, 2, .75], SKIP = 10, STEP = 5, leftAt = new Map();
 let playerHas = '', loadTurn = 0, speed = 1;
-const boxTape = () => shown ?? usedTape();
+/* The recording in the cassette, also one that was added, and the one kept with the transcript */
+const boxTape = () => shown ?? tapes.find(t => t.file && t.file === (have.recording || played[0])) ?? (have.recording ? undefined : ownTapes()[0]);
 /* Not while the microphone is on, which would record it again, nor behind a summary. Every recording in the list has a Play button, see asideRow. While History is open every recording in it, on every screen */
 const canHear = id => !live() && ($('meets').open ? tapes.some(t => t.id === id) : !document.body.classList.contains('opened') && (boxTape()?.id === id || aside().some(t => t.id === id)));
 const longOf = t => playerHas === t.id && tapeSound.duration > 0 && Number.isFinite(tapeSound.duration) ? tapeSound.duration : (t.length || 0) / 1000;
@@ -41,7 +42,7 @@ function timeline(id = '') {
 function paintLine(line) {
   const t = tapes.find(t => t.id === line.dataset.id); if (!t) return;
   const [now, bar, end] = line.children, long = longOf(t), at = Math.min(long, spotOf(t)), [a, b] = [at, long].map(s => clock(Math.round(s * 10) / 10 | 0));
-  bar.max = long; bar.value = at; bar.style.setProperty('--at', long ? at / long : 0); bar.setAttribute('aria-label', `Position in the recording ${tapeLabel(t)}`); bar.setAttribute('aria-valuetext', `${a} of ${b}`); now.textContent = a; end.textContent = b;
+  bar.max = long; bar.value = at; bar.style.setProperty('--at', long ? at / long : 0); if (line.parentElement === $('rbox')) { $('rec').style.setProperty('--l', long ? 1 - at / long : 1); $('rec').style.setProperty('--r', long ? at / long : 0) } bar.setAttribute('aria-label', `Position in the recording ${tapeLabel(t)}`); bar.setAttribute('aria-valuetext', `${a} of ${b}`); now.textContent = a; end.textContent = b;
 }
 /* Only when it changes, or a tooltip and a press on the icon would be lost */
 function paintPlay(b, t) {
@@ -49,6 +50,7 @@ function paintPlay(b, t) {
   if (b.dataset.tip !== verb) glyph(b, on ? 'pause' : 'play', verb, label); else if (b.getAttribute('aria-label') !== label) b.setAttribute('aria-label', label);
 }
 function paintSound() {
+  $('rec').classList.toggle('spin', mic.state === 'recording' || !!playerHas && !tapeSound.paused);
   const own = boxTape(); if (own) { $('rbox').querySelector('.along').dataset.id = own.id; paintPlay($('rhear'), own) }
   for (const li of [...$('tapes').children, ...$('ktapes').children]) { const t = tapes.find(t => t.id === li.dataset.id), b = li.querySelector('.hear'); if (!t || !b) continue; paintPlay(b, t); b.disabled = live(); li.querySelector('.along').hidden = playerHas !== t.id }
   for (const line of document.querySelectorAll('.along:not([hidden])')) paintLine(line);

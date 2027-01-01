@@ -4,7 +4,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Script } from 'node:vm';
-import { CREDIT, creditCss, DARK, LIGHT, LOOKS, NAME } from './src/brand.js';
+import { CREDIT, CREDIT_CSS, DARK, LIGHT, LOOKS, NAME } from './src/brand.js';
 import { promptBody } from './src/core.js';
 import { FAMILIES, FONTS_MARK, fontFaces } from './src/fonts.js';
 import { foot, services, SETTINGS_CSS } from './src/settings.js';
@@ -39,15 +39,14 @@ export function build() {
 
   const core = read('src/core.js').replace(/^export /gm, '');
   const tip = read('src/tips.js').replace(/^export /gm, '');
-  const cards = read('src/cards.js').replace(/^export /gm, '');
   const rec = ['recorder', 'tape-store', 'podcast', 'split', 'edit'].map(f => read(`src/${f}.js`).replace(/^import .*\n/gm, '').replace(/^export /gm, '')).join('\n');
   const free = read('src/free.js').replace(/^import .*\n/gm, '').replace(/^export /gm, '');
   /* The free option's part of the page comes last: it uses what app.js sets up */
   const app = read('src/app.js').replace(/^import .*\n/gm, '') + '\n' + ['listen-page', 'record-page', 'history-page', 'podcast-page', 'cut-page', 'free-page'].map(f => read(`src/${f}.js`)).join('\n');
-  if (/^\s*(?:import|export)\b/m.test(tip + core + cards + rec + free + app)) throw new Error('An import or export is left in the inlined script');
+  if (/^\s*(?:import|export)\b/m.test(tip + core + rec + free + app)) throw new Error('An import or export is left in the inlined script');
   /* The prompt files are the only source of the prompts. Their introduction, above the line, is for whoever reads the files */
   const prompts = Object.fromEntries(['new-summary', 'add-sources', 'summarize-selection'].map(k => [k, promptBody(read(`prompts/${k}.md`))]));
-  const script = `"use strict";(()=>{\nconst TEMPLATE=${inScript(JSON.stringify(template))},LOOKS=${JSON.stringify([light, dark].map(o => Object.keys(o)))},COLORS=${JSON.stringify({ ...light, ...dark })},BASE=${JSON.stringify([LIGHT, DARK].map((o, k) => Object.entries(Object.values(LOOKS)[k]).find(e => e[1] === o)[0]))},PROMPTS=${inScript(JSON.stringify(prompts))};\n${tip}\n${core}\n${cards}\n${rec}\n${free}\n${app}\n})();`;
+  const script = `"use strict";(()=>{\nconst TEMPLATE=${inScript(JSON.stringify(template))},LOOKS=${JSON.stringify([light, dark].map(o => Object.keys(o)))},COLORS=${JSON.stringify({ ...light, ...dark })},BASE=${JSON.stringify([LIGHT, DARK].map((o, k) => Object.entries(Object.values(LOOKS)[k]).find(e => e[1] === o)[0]))},PROMPTS=${inScript(JSON.stringify(prompts))};\n${tip}\n${core}\n${rec}\n${free}\n${app}\n})();`;
   if (/<\/script|<!--/i.test(script)) throw new Error('The script would end early inside HTML');
 
   /* Someone else's work under another license, so it stays in one piece that can be replaced, and says so itself */
@@ -58,10 +57,8 @@ export function build() {
   const names = [...script.matchAll(/^(?:async )?function (\w+)/gm)].map(m => m[1]), twice = names.find((n, i) => names.indexOf(n) !== i);
   if (twice) throw new Error(`There are two functions called ${twice}`);
 
-  /* The bar's buttons have the icons of the viewer's own */
-  const glyph = id => template.match(new RegExp(`<button id="${id}"[^>]*>(<svg.*?</svg>)`))[1];
   new Script(script); // stops at a name that is there twice, which would leave the page dead
-  const parts = { TOUR: read('src/tour.html').trim(), NAME, ICON, LOGO, CREDIT, EXPORT: glyph('down'), GEAR: glyph('gb'), SERVICES: services('svc'), FOOT: foot({ id: 'ckb', list: 'ckeys', hidden: true }), FONTS: fontFaces(), CSS: FAMILIES + '\n' + [...looks, ...circles].join('\n') + '\n' + creditCss(1000) + '\n' + read('src/app.css') + SETTINGS_CSS, MP3: mp3, SCRIPT: script };
+  const parts = { TOUR: read('src/tour.html').trim(), NAME, ICON, LOGO, CREDIT, SERVICES: services('svc'), FOOT: foot({ id: 'ckb', list: 'ckeys', hidden: true }), FONTS: fontFaces(), CSS: FAMILIES + '\n' + [...looks, ...circles].join('\n') + '\n' + CREDIT_CSS + '\n' + read('src/app.css') + SETTINGS_CSS + read('src/home.css'), MP3: mp3, SCRIPT: script };
   return read('src/app.html').replace(/\{\{(\w+)\}\}/g, (_, k) => parts[k]);
 }
 

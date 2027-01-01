@@ -12,7 +12,7 @@ const live = () => mic.state !== 'idle', runs = () => mic.state === 'recording' 
 const usedTape = () => have.recording ? tapes.find(t => t.file === have.recording && !t.added) : undefined;
 const noted = (id, more) => { tapes = tapes.map(t => t.id === id ? { ...t, ...more } : t); if (shown?.id === id) shown = tapes.find(t => t.id === id) };
 /* The focus goes on to the next thing to press, but only from a button that has just gone. Whoever writes elsewhere keeps writing */
-function micFocus(id) { const at = document.activeElement; if (!at || at === document.body || $('mic').contains(at) && !at.offsetHeight) { if (PHONE.matches && unfolded !== 'record') return; $(id).focus() } }
+function micFocus(id) { const at = document.activeElement; if (!at || at === document.body || $('mic').contains(at) && !at.offsetHeight) $(id).focus() }
 
 if (RECORDS) mic = recorder({ media: navigator.mediaDevices, Recorder: MediaRecorder, now: () => performance.now(), on: heardFrom, keep: (...a) => keepPart(...a) });
 function heardFrom(state, { why = '', tape, stream, screen, alone: offer = false } = {}) {
@@ -46,7 +46,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 function micHint() {
   const quiet = mic.state === 'recording' && performance.now() - loudAt > SILENT, still = mic.state === 'recording' && !!meter?.other && meter.x.state === 'running' && !theirs && !mic.lost && mic.time() > SILENT, own = usedTape(), touch = matchMedia('(pointer:coarse)').matches;
   const text = mic.state === 'requesting' ? mic.asks === 'screen' ? 'Choose the tab of the meeting or the whole screen, and turn on its audio. The picture isn’t recorded.' : 'The browser asks whether this page may use the microphone.' : mic.state === 'paused' ? 'The microphone is still on.' : mic.state === 'recording' ? failing ? 'This recording can’t be kept in the browser any more. Stop and download it.' : quiet ? still ? 'No sound from the microphone or the computer' : 'No sound from the microphone' : still ? 'No sound from the computer so far' : touch ? 'Keep the screen on. Locking the phone can stop the recording.' : SHARES ? 'You can go to another tab meanwhile.' : 'This browser records only the microphone. You can go to another tab meanwhile.'
-    : shown ? '' : own && have.transcript ? 'The transcript was made from it' : '';
+    : shown ? `Recorded ${tapeLine(shown)}` : own && have.transcript ? 'The transcript was made from it' : '';
   if ($('rhint').textContent !== text) $('rhint').textContent = text; $('rhint').classList.toggle('warn', quiet || still || !!failing && live());
 }
 const unsafe = t => !t.downloadedAt && !t.kept;
@@ -54,11 +54,11 @@ const unsafe = t => !t.downloadedAt && !t.kept;
 const micMode = () => live() ? 'live' : shown ? 'done' : usedTape() ? 'used' : have.recording ? 'file' : BOX.transcript.value.trim() ? 'shut' : 'idle';
 function paintMic() {
   const mode = micMode(), ask = mode === 'idle' && offered && !!micWhy, own = usedTape(), text = !!BOX.transcript.value.trim(), show = (id, on) => { $(id).hidden = !on };
-  $('tape').dataset.mode = $('recs').dataset.mode = mode;
+  $('tape').dataset.mode = $('rec').dataset.mode = mode;
   show('record', mode === 'idle' && !ask || mode === 'file' || mode === 'shut'); $('record').disabled = mode !== 'idle' || !RECORDS || !!job;
   show('rback', ask); show('ralone', ask); $('rback').disabled = $('ralone').disabled = !!job; show('meter', runs()); show('rcancel', mic.state === 'requesting'); show('rpause', mic.state === 'recording'); show('rresume', mic.state === 'paused'); show('rstop', mic.state === 'recording' || mic.state === 'paused');
-  show('rbox', mode === 'done' || mode === 'used'); show('ruse', mode === 'done' || mode === 'used' && !text); show('rdiscard', mode === 'done' || mode === 'used'); show('rsave', mode === 'done' || mode === 'used'); show('new2', text && (mode === 'used' || mode === 'shut')); show('live', runs());
-  const said = micWhy || (mode === 'used' ? own.title ?? own.name : !RECORDS ? 'This browser can’t record here. Add a file instead.' : mode === 'file' ? 'Remove the recording you added to record a new one' : mode === 'shut' ? 'Start a new one to record' : mic.state === 'requesting' ? mic.asks === 'screen' ? 'Waiting for the computer’s sound' : 'Waiting for the microphone' : { recording: 'Recording', paused: 'Paused' }[mic.state] ?? (mode === 'done' ? `Recorded ${tapeLine(shown)}` : ''));
+  show('rbox', !live() && !!boxTape()); $('rec').classList.toggle('odd', !!micWhy); show('ruse', mode === 'done' || mode === 'used' && !text); show('rdiscard', mode === 'done' || mode === 'used'); show('rsave', mode === 'done' || mode === 'used'); show('live', runs());
+  const said = micWhy || (mode === 'used' ? own.title ?? own.name : !RECORDS ? 'This browser can’t record here. Add a file instead.' : mode === 'file' ? 'Remove the recording you added to record a new one' : mode === 'shut' ? 'Start a new one to record' : mic.state === 'requesting' ? mic.asks === 'screen' ? 'Waiting for the computer’s sound' : 'Waiting for the microphone' : { recording: 'Recording', paused: 'Paused' }[mic.state] ?? (mode === 'done' ? 'New Recording' : ''));
   if ($('rstat').textContent !== said) $('rstat').textContent = said; $('rstat').classList.toggle('bad', !!micWhy && (mode === 'idle' && !ask || !!mic.lost && live()));
   micHint(); listTapes(); settleSound();
 }
@@ -231,7 +231,7 @@ const keptFor = t => t.kept ? soonGone(t) || dated('until', 'kept until', until(
 function tapeRow(id, list, draw, buttons, opens) {
   const li = el('li'), text = el('span', undefined, 'in'), b = el('b'), small = el('small'), row = () => tapes.find(t => t.id === id);
   /* While the name is a field, what it stood for goes to the line below */
-  const paint = writes => { const t = row(); if (!t) return; b.textContent = tapeName(t); const soon = soonGone(t), L = draw(t, writes).filter(x => x && x !== soon); inLine(small, L); if (soon) { const w = el('span', soon, 'soon'); w.dataset.tip = goesOn(t); small.append(w) } };
+  const paint = writes => { const t = row(); if (!t) return; b.textContent = tapeName(t); b.classList.toggle('dated', !t.title); const soon = soonGone(t), L = draw(t, writes).filter(x => x && x !== soon); inLine(small, L); if (soon) { const w = el('span', soon, 'soon'); w.dataset.tip = goesOn(t); small.append(w) } };
   li.dataset.id = id; b.tabIndex = 0; b.setAttribute('role', 'button'); if (opens) { b.setAttribute('aria-haspopup', 'true'); b.setAttribute('aria-expanded', 'false'); b.addEventListener('keydown', e => { if (['Enter', ' '].includes(e.key) && !e.repeat && !naming) { e.preventDefault(); opens() } }) }
   text.append(nameRow({ at: b, label: 'Recording name', opens, now: () => { const t = row(); return t && { value: t.title ?? '', hint: tapeLine(t) } }, draw: paint, save: s => nameTape(id, s, list) }), small); li.append(list === 'ktapes' ? withLink(text, id, 'r') : text, ...buttons); return li;
 }
@@ -317,7 +317,7 @@ function dropTapes(L) { noteLost(L, 'deleted'); for (const t of L) dropOne(t) }
 function dropOne(t) {
   tapes = tapes.filter(x => x.id !== t.id); micWhy = ''; for (const f of [t.file, ...played.filter(f => sameFile(t, f))]) if (f) deleted.add(printOf(f)); if (t.added) deleted.add([t.name, t.bytes, t.modified].join('|')); played = played.filter(f => f !== t.file && !sameFile(t, f)); if (shown?.id === t.id) shown = null; if (t.file && have.recording === t.file) { have.recording = null; unsetWhen(t) }
   if (shelf) { gone.add(t.id); writing = writing.then(async () => { if (await claim(t.id)) { await shelf.drop(t.id); letGo(t.id) } else { gone.delete(t.id); setTimeout(failed, 0, TAKEN) } }).catch(() => { if (!t.kept) return; gone.delete(t.id); letGo(t.id); setTimeout(failed, 0, 'This recording could not be deleted. Try again.') }) }
-  ready(); const at = document.activeElement; if (!$('meets').open && (!at || at === document.body || !at.offsetHeight)) ['record', 'new2', 'new', 'mind'].map($).find(b => !b.disabled && b.offsetHeight)?.focus();
+  ready(); const at = document.activeElement; if (!$('meets').open && (!at || at === document.body || !at.offsetHeight)) ['record', 'new', 'mind'].map($).find(b => !b.disabled && b.offsetHeight)?.focus();
 }
 const discard = (t, back) => sureTape(t, 'Delete', back, () => { dropTape(tapes.find(x => x.id === t.id)); tell('anote', 'Recording deleted.') });
 /* The browser asks what to share only for an online meeting. It allows that right after a press, and the one in the window counts */
@@ -334,4 +334,4 @@ addEventListener('beforeunload', e => { if (runs() || tapes.some(unsafe)) e.prev
 addEventListener('pagehide', e => { if (!e.persisted) mic.stop() });
 painted = true; ready();
 /* What a reload or a crash left behind. A tab that is just closing may still hold its lock for a moment */
-lookUp().then(others => { if (!unfolded && aside().some(t => !t.transcripts?.length)) unfold('record'); if (others) setTimeout(lookUp, 1500) });
+lookUp().then(others => { if (others) setTimeout(lookUp, 1500) });
