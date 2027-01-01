@@ -480,7 +480,7 @@ async function skipped() {
   const u = await open(); await u.p.goto(url); await u.fill(vtt); await u.p.setInputFiles('#ctwo', rec); await u.ready(); await u.row(1).locator('.grip').click(); await u.p.click('#cend'); await u.press(0); await u.playing(0); await u.row(0).locator('.hush').click(); await u.playing(2); assert.match(await u.said('ctime'), /^0:0[01]/);
   /* Beside a deleted one the join is before the next that is heard, and can be played and adjusted */
   await row(1).locator('.hush').click(); await t.cut(1); const J = p.locator('#clist .join'); assert.equal(await J.count(), 1); assert.equal(await J.locator('.hear').isDisabled(), false); assert.match(await J.evaluate(e => e.nextElementSibling.textContent), /Five/);
-  await J.locator('.adjust').click(); await J.getByRole('button', { name: /^Begin the part after 0.25 seconds later/ }).click(); assert.match(await J.locator('output').nth(1).textContent(), /0\.25/);
+  await J.locator('.adjust').click(); for (let i = 0; i < 5; i++) await J.getByRole('button', { name: /^Begin the part after 0.05 seconds later/ }).click(); assert.match(await J.locator('output').nth(1).textContent(), /0\.25/);
 }
 /* From disk there is one file only, so there the page is #cut */
 async function disk() {
