@@ -310,7 +310,7 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
 /* The sound on one side of a join. What is kept has the color, the dashed line is where the page had put the cut. A finger that goes up or down still scrolls. The handle can be taken a little beside where it is seen, for a drag beside it moves the sound */
 .strip{position:relative;display:flex;align-items:center;gap:1px;flex:1 0 100%;height:72px;border-radius:8px;background:var(--soft);cursor:grab;touch-action:pan-y;-webkit-user-select:none;user-select:none}.strip i{flex:1;min-width:0;min-height:2px;max-height:86%;border-radius:1px;background:var(--mut);opacity:.45;pointer-events:none}.strip .kept{background:var(--g);opacity:1}.strip span{position:absolute;top:0;bottom:0}.strip .mark{border-left:2px dashed var(--mut);margin-left:-1px;pointer-events:none}.strip:active{cursor:grabbing}.strip .hold{width:44px;margin-left:-22px;cursor:ew-resize;background:linear-gradient(var(--g),var(--g)) center/3px 100% no-repeat}.strip .hold::after{content:'';position:absolute;left:15px;top:50%;width:14px;height:28px;margin-top:-14px;border-radius:5px;background:var(--g);box-shadow:0 0 0 2px var(--card)}.strip[aria-disabled=true]{opacity:.5;cursor:default}.strip[aria-disabled=true] .hold{cursor:default}#clist .join .step{min-width:58px;padding:4px 6px;border-color:var(--line);background:var(--field);color:var(--ink);font-variant-numeric:tabular-nums}#clist .join .step:hover:enabled{border-color:var(--g)}#clist .join .auto{margin-left:-10px}#clist .auto[aria-disabled=true]{opacity:.45;cursor:default}#clist.choosing .join{visibility:hidden}
 /* The player is the floating bar of the summary page: its colors or the opposite ones, and its opacity and blur over the sentences that scroll under it. A note floats above it */#cut>#cfoot{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:18;width:min(760px,calc(100vw - 40px));display:flex;flex-direction:column;align-items:center;gap:8px;padding:0;pointer-events:none}#cfoot>*{pointer-events:auto}#cnote:empty{display:none}#cbox{display:flex;align-items:center;gap:12px;width:100%;padding:7px 14px 7px 9px;border:1px solid var(--line);border-radius:99px;background:color-mix(in srgb,var(--card) var(--pa,30%),transparent);-webkit-backdrop-filter:blur(var(--pf,3px));backdrop-filter:blur(var(--pf,3px));color:var(--ink);box-shadow:0 8px 24px color-mix(in srgb,#343a3e33 var(--pa,30%),transparent);font-size:14px}#clist{padding-bottom:124px;scroll-padding-bottom:124px}#cwork[hidden]~#cfoot>:not(#cnote){display:none}#cwork[hidden]~#cfoot:has(#cnote:empty){display:none}#cwave{flex:1 1 0;min-width:0;height:32px;display:flex;align-items:center;gap:2px;cursor:pointer}#cwave:empty{display:none}#cwave i{flex:1;min-height:3px;border-radius:2px;background:var(--mut)}#cwave .past{background:var(--gfill)}#cwave .none{visibility:hidden}
-#cjump{gap:6px;padding:6px 14px 6px 10px;border-radius:99px;background:var(--card);box-shadow:0 4px 12px #343a3e1f;font-size:14px;font-weight:600}#cjump[data-way=up] .i{transform:rotate(180deg)}
+#cfast{position:fixed;left:0;top:0;z-index:19;pointer-events:none;padding:3px 10px;border-radius:8px;background:var(--ink);color:var(--bg);font-size:15px;font-weight:650}#cfast[hidden]{display:none}#cjump{gap:6px;padding:6px 14px 6px 10px;border-radius:99px;background:var(--card);box-shadow:0 4px 12px #343a3e1f;font-size:14px;font-weight:600}#cjump[data-way=up] .i{transform:rotate(180deg)}
 #cplay{flex:none;width:40px;min-height:40px;padding:0;display:grid;place-items:center}#cplay svg{width:20px;height:20px}#ctime{flex:none;padding:0 4px;font-variant-numeric:tabular-nums;color:var(--mut);white-space:nowrap}#ctime:empty{display:none}#ctime b{color:var(--ink);font-weight:600}/* Before the recording is chosen, the bar holds only the button to choose it */#cbox:has(#cpick:not([hidden])){justify-content:center}#cbox:has(#cpick:not([hidden])) #cplay{display:none}#csp{position:relative;flex:none}#csb[aria-expanded=true]::after{display:none}#csm{position:absolute;right:0;bottom:calc(100% + 12px);display:grid;width:132px;max-height:calc(100dvh - 110px);overflow-y:auto;padding:5px;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px #343a3e26}#csm[hidden],#cbox:has(#cpick:not([hidden])) #csp{display:none}#csm button{border:0;text-align:left}#csm button:hover{background:var(--soft)}#csm button[aria-pressed=true]{background:var(--gbg)}#cfoot .note{width:auto;max-width:100%;height:auto;margin:0;padding:6px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:0 4px 12px #343a3e1f}#cbar.choosing :is(#cundo,#credo){display:none}
 @media(max-width:640px){#cut>*,#cbar,#clist{padding-inline:12px}#ctop{padding-block:10px}.cuts #by{display:none}/* Five icons need the room of the name. The logo still leads home */body.cuts:has(#cwork:not([hidden])) #bar h1{position:absolute;width:1px;margin:0;padding:0;overflow:hidden;clip-path:inset(50%)}body.cuts:has(#cwork:not([hidden])) #bar #au{display:none}#clist .at{width:40px}#clist .said{gap:6px}#cut>#cfoot{bottom:12px;width:calc(100vw - 24px)}#cbox{flex-wrap:wrap;gap:8px 12px;padding:9px 12px;border-radius:20px}#cwave{order:1;flex:1 0 100%;gap:1px}#csp{margin-left:auto}#cpick{flex:1 0 100%;order:-1}#clist{padding-bottom:160px;scroll-padding-bottom:160px}#cbar{flex-wrap:wrap}#cbar.choosing p{flex:1 0 100%}#cbar:not(.choosing){flex-wrap:nowrap}#cend{flex:1}.tune{margin-left:0}.tune,.edge{width:100%;box-sizing:border-box}.edge output{flex:1;text-align:left}.edge q{flex:1 0 50%}}
 @media(pointer:coarse){#cut :is(button,.file),#cexp button{min-height:44px}#clist button:not(.said,.grip){min-width:52px}#clist .join button{min-height:44px}}
@@ -445,7 +445,7 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
     <div id="cbar"><p id="cleft" role="status"></p><button id="csplit" class="off">Split</button><button id="cdel" class="off">Delete</button><button id="cend" hidden>To the End</button><button id="cundo" disabled>Undo</button><button id="credo" disabled>Redo</button></div>
     <ol id="clist" aria-label="Sentences"></ol>
   </div>
-  <div id="cdrop" hidden></div>
+  <div id="cdrop" hidden></div><div id="cfast" aria-hidden="true" hidden></div>
   <div id="cfoot"><p id="cnote" class="note" role="status"></p><button id="cjump" hidden><svg class="i" aria-hidden="true"><use href="#i-down"/></svg>Jump to What Plays</button><div id="cbox"><button id="cplay" aria-label="Play" data-tip="Play (Space)" aria-keyshortcuts="Space" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6L19 12z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span id="ctime"></span><div id="cwave" aria-hidden="true"></div><div id="csp"><button id="csb" data-tip="Speed" aria-label="Speed 1×" aria-expanded="false" aria-controls="csm">1×</button><div id="csm" role="group" aria-label="Speed" hidden></div></div><label class="file" id="cpick">Choose Recording<input type="file" id="ctwo" accept="audio/*,video/*" aria-label="Choose the recording of this transcript"></label></div></div>
 </div>
 <div id="result" hidden>
@@ -4350,7 +4350,7 @@ function dragStart(e) {
 }
 function dragMove(e) {
   if (holdAt && Math.hypot(e.clientX - holdAt[0], e.clientY - holdAt[1]) > 2 * DRAG_FROM) { clearTimeout(pressing); holdAt = null }
-  if (!drag || e.pointerId !== drag.id) return; const on = drag.on || Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > DRAG_FROM; if (!on) return; e.preventDefault();
+  if (!drag || e.pointerId !== drag.id || mouseHold?.fast) return; const on = drag.on || Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > DRAG_FROM; if (!on) return; e.preventDefault();
   if (!drag.on && !drag.picks) { stopCut(); const L = new Set(drag.ids); cutting.rows.forEach((li, i) => li.classList.toggle('lifted', L.has(i))); document.body.classList.add('drags') } drag = { ...drag, on, y: e.clientY }; dragOver(); if (!dragTurn) dragTurn = setInterval(dragScroll, 30);
 }
 /* Near the top or the bottom the list goes on by itself, faster further out */
@@ -4514,7 +4514,7 @@ const cutKeys = on => { const m = $('ckeys'); if (on) menu(false); if (on && !m.
 $('ckeys').addEventListener('close', () => $('ckb').setAttribute('aria-expanded', false)); besides($('ckeys'), () => cutKeys(false));
 {
   const mac = /Mac|iPhone|iPad/.test(navigator.platform), mod = CUT_MOD, K = s => s.split(' ').map(k => `<kbd>${k}</kbd>`).join(' ');
-  $('ckl').innerHTML = [['Space', 'Play or pause'], ['Space', 'Play at the fastest speed (<span id="cpk"></span>)', 'hold'], ['↑ ↓', 'Previous or next sentence'], ['Shift ↑ ↓', 'Select more. Shift and a click, or dragging over them, does the same'], ['Shift Space', 'Play from what is selected'], ['Enter', 'Correct the words of this sentence. A double click does the same'], ['M', 'Mute what is selected, or unmute it'], ['S', 'Split this sentence in two: ← → choose the place, and Enter splits. A click there does too. With several selected, S joins them into one line'], ['Delete', 'Delete what is selected'], ['J', 'Play the join where something was deleted'], [(mac ? '⌥' : 'Alt') + ' ↑ ↓', 'Move what is selected. Dragging it does the same, and onto the middle of the line beside it joins them'], [mod + ' Z', 'Undo'], [mod + ' Shift Z', 'Redo'], ['Esc', 'Deselect, or stop moving'], ['Shift ?', 'Show or hide this list']].map(([k, x, how]) => `<span>${K(k)}${how ? ` <small>${how}</small>` : ''}</span><span>${x}</span>`).join('');
+  $('ckl').innerHTML = [['Space', 'Play or pause'], ['Space', 'Play at the fastest speed (<span id="cpk"></span>). While it plays, holding the mouse on the page does the same', 'hold'], ['↑ ↓', 'Previous or next sentence'], ['Shift ↑ ↓', 'Select more. Shift and a click, or dragging over them, does the same'], ['Shift Space', 'Play from what is selected'], ['Enter', 'Correct the words of this sentence. A double click does the same'], ['M', 'Mute what is selected, or unmute it'], ['S', 'Split this sentence in two: ← → choose the place, and Enter splits. A click there does too. With several selected, S joins them into one line'], ['Delete', 'Delete what is selected'], ['J', 'Play the join where something was deleted'], [(mac ? '⌥' : 'Alt') + ' ↑ ↓', 'Move what is selected. Dragging it does the same, and onto the middle of the line beside it joins them'], [mod + ' Z', 'Undo'], [mod + ' Shift Z', 'Redo'], ['Esc', 'Deselect, or stop moving'], ['Shift ?', 'Show or hide this list']].map(([k, x, how]) => `<span>${K(k)}${how ? ` <small>${how}</small>` : ''}</span><span>${x}</span>`).join('');
 }
 speedCut();
 $('ckb').onclick = () => cutKeys(true);
@@ -4527,13 +4527,14 @@ const cutKey = e => cutScreen && !!cutting && $('cexp').hidden && !document.quer
 /* Space plays and pauses wherever the focus is. A sentence that was pressed keeps it, and as a button it would take Space as another press and start over. Enter still presses it. The browser presses a button when Space is let go, so that is stopped too. Who goes to another button with Tab wants to press that one */
 /* As in the summary: what stands still plays at once, and what plays pauses when Space is let go, unless it was held for HELD ms. Then it was fast for as long, and plays on */
 const HELD = 300;
-let spaced = null, tabbed = false;
+/* spaceIdle: Space went down while the mouse was held, and does nothing until it is let go */
+let spaced = null, spaceIdle = false, tabbed = false;
 const boostCut = on => { if (cutFast !== on) { cutFast = on; speedCut() } };
 function spaceUp(pauses) { const { timer, was } = spaced, fast = cutFast; clearTimeout(timer); spaced = null; boostCut(false); if (pauses && was && !fast && playing) stopCut() }
 addEventListener('keydown', e => { if (e.key === 'Tab') tabbed = true }, true); addEventListener('pointerdown', () => { tabbed = false }, true);
 addEventListener('keydown', e => {
   if (e.key !== ' ' || e.metaKey || e.ctrlKey || e.altKey || $('cplay').disabled || !cutKey(e) || tabbed && e.target.closest?.('button,a') && !e.target.closest('.said,#cplay')) return;
-  e.preventDefault(); if (e.repeat || spaced) return; const own = cutting.rows.indexOf(e.target.closest?.('#clist .line')), i = e.shiftKey ? selRows()[0] ?? own : -1, was = i < 0 && !!playing;
+  e.preventDefault(); if (mouseHold) spaceIdle = true; if (e.repeat || spaced || spaceIdle) return; const own = cutting.rows.indexOf(e.target.closest?.('#clist .line')), i = e.shiftKey ? selRows()[0] ?? own : -1, was = i < 0 && !!playing;
   if (i >= 0) playLine(i); else if (!was) $('cplay').click(); spaced = { was, timer: setTimeout(() => { if (playing) boostCut(true) }, HELD) };
 });
 /* Also where the keyboard writes another script: then only the place of the key says which letter it is */
@@ -4553,9 +4554,30 @@ addEventListener('keydown', e => {
   else if (letter(e, 's')) { e.preventDefault(); splitPress(takeIn(i)) }
   else if (letter(e, 'm')) { e.preventDefault(); muteLines(takeIn(i)) }
 });
-addEventListener('keyup', e => { if (e.key === ' ' && spaced) { e.preventDefault(); spaceUp(true) } });
+addEventListener('keyup', e => { if (e.key !== ' ' || !spaced && !spaceIdle) return; e.preventDefault(); spaceIdle = false; if (spaced) spaceUp(true) });
 /* Let go in another window, it is never heard here */
-addEventListener('blur', () => { if (spaced) spaceUp(false) });
+addEventListener('blur', () => { if (spaced) spaceUp(false); spaceIdle = false; endHold() });
+/* As in the summary: while it plays, holding the mouse on the page does the same as holding Space, but not on what has its own use for pressing. Letting go is then not a press. Dragging is what it always was, also after holding: the speed goes back. A hand that only trembles does not count. A finger that is held selects */
+/* mouseHold: null, or {id: of the pointer, x, y, timer, fast: it was held for HELD ms} */
+const PRESSED = 'button:not(.said),input,textarea,select,a,label,dialog,.strip,#cwave,#menu,#cexp,#csm', TREMBLE = 10;
+let mouseHold = null, holdEnded = false;
+const onScrollbar = ({ target: t, clientX, clientY }) => { const b = t.getBoundingClientRect(); return t.clientWidth > 0 && (t.scrollHeight > t.clientHeight && clientX >= b.left + t.clientLeft + t.clientWidth || t.scrollWidth > t.clientWidth && clientY >= b.top + t.clientTop + t.clientHeight) };
+function startHold(e) {
+  if (!cutScreen || !playing || spaced || mouseHold || e.button || e.pointerType === 'touch' || e.shiftKey || e.metaKey || e.ctrlKey || e.altKey || document.querySelector('dialog[open]') || !e.target.closest || e.target.closest(PRESSED) || onScrollbar(e)) return;
+  mouseHold = { id: e.pointerId, x: e.clientX, y: e.clientY, fast: false, timer: setTimeout(holdFast, HELD) };
+}
+function holdFast() {
+  if (!playing) { mouseHold = null; return } mouseHold = { ...mouseHold, fast: true }; boostCut(true);
+  const b = $('cfast'); b.textContent = cutPeak() + '×'; b.style.transform = `translate(${Math.min(mouseHold.x + 14, innerWidth - 60)}px,${Math.max(8, mouseHold.y - 40)}px)`; b.hidden = false;
+}
+function endHold() { if (!mouseHold) return; const { timer, fast } = mouseHold; clearTimeout(timer); mouseHold = null; if (!fast) return; holdEnded = true; $('cfast').hidden = true; boostCut(false) }
+addEventListener('pointerdown', startHold);
+/* The click of letting go reaches nothing, or it would also fold an open join. A key that presses a button has no detail */
+addEventListener('pointerdown', () => { holdEnded = false }, true);
+addEventListener('click', e => { if (!holdEnded || !e.detail) return; holdEnded = false; e.preventDefault(); e.stopImmediatePropagation() }, true);
+/* Before the list hears of it, so that a drag begins with the same move that ends the holding */
+addEventListener('pointermove', e => { if (mouseHold?.id === e.pointerId && Math.hypot(e.clientX - mouseHold.x, e.clientY - mouseHold.y) > (mouseHold.fast ? TREMBLE : DRAG_FROM)) endHold() }, true);
+for (const type of ['pointerup', 'pointercancel']) addEventListener(type, e => { if (mouseHold?.id === e.pointerId) endHold() });
 addEventListener('keydown', e => {
   if (!cutScreen || !cutting || fixing || document.querySelector('dialog[open]')) return; const z = (e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase();
   if (z === 'z' || z === 'y') { e.preventDefault(); stepCut((e.shiftKey || z === 'y' ? redo : undo)(cutting.edits)) } else if (e.key === 'Escape' && !$('cexp').hidden) { $('csave').focus(); exportMenu(false) } else if (e.key === 'Escape' && drag?.on) dragEnd(false); else if (e.key === 'Escape' && !e.defaultPrevented) { if (cutting.parting) endParting(); else if (cutting.place) { cutting = { ...cutting, place: null }; tell('cnote', ''); drawCut() } else if (cutting.tuned !== null) tuneJoin(null); else if (cutting.sel) { cutting = { ...cutting, sel: null }; markSel(); sayCut() } }

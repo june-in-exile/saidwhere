@@ -494,7 +494,7 @@ function dragStart(e) {
 }
 function dragMove(e) {
   if (holdAt && Math.hypot(e.clientX - holdAt[0], e.clientY - holdAt[1]) > 2 * DRAG_FROM) { clearTimeout(pressing); holdAt = null }
-  if (!drag || e.pointerId !== drag.id) return; const on = drag.on || Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > DRAG_FROM; if (!on) return; e.preventDefault();
+  if (!drag || e.pointerId !== drag.id || mouseHold?.fast) return; const on = drag.on || Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > DRAG_FROM; if (!on) return; e.preventDefault();
   if (!drag.on && !drag.picks) { stopCut(); const L = new Set(drag.ids); cutting.rows.forEach((li, i) => li.classList.toggle('lifted', L.has(i))); document.body.classList.add('drags') } drag = { ...drag, on, y: e.clientY }; dragOver(); if (!dragTurn) dragTurn = setInterval(dragScroll, 30);
 }
 /* Near the top or the bottom the list goes on by itself, faster further out */
@@ -658,7 +658,7 @@ const cutKeys = on => { const m = $('ckeys'); if (on) menu(false); if (on && !m.
 $('ckeys').addEventListener('close', () => $('ckb').setAttribute('aria-expanded', false)); besides($('ckeys'), () => cutKeys(false));
 {
   const mac = /Mac|iPhone|iPad/.test(navigator.platform), mod = CUT_MOD, K = s => s.split(' ').map(k => `<kbd>${k}</kbd>`).join(' ');
-  $('ckl').innerHTML = [['Space', 'Play or pause'], ['Space', 'Play at the fastest speed (<span id="cpk"></span>)', 'hold'], ['↑ ↓', 'Previous or next sentence'], ['Shift ↑ ↓', 'Select more. Shift and a click, or dragging over them, does the same'], ['Shift Space', 'Play from what is selected'], ['Enter', 'Correct the words of this sentence. A double click does the same'], ['M', 'Mute what is selected, or unmute it'], ['S', 'Split this sentence in two: ← → choose the place, and Enter splits. A click there does too. With several selected, S joins them into one line'], ['Delete', 'Delete what is selected'], ['J', 'Play the join where something was deleted'], [(mac ? '⌥' : 'Alt') + ' ↑ ↓', 'Move what is selected. Dragging it does the same, and onto the middle of the line beside it joins them'], [mod + ' Z', 'Undo'], [mod + ' Shift Z', 'Redo'], ['Esc', 'Deselect, or stop moving'], ['Shift ?', 'Show or hide this list']].map(([k, x, how]) => `<span>${K(k)}${how ? ` <small>${how}</small>` : ''}</span><span>${x}</span>`).join('');
+  $('ckl').innerHTML = [['Space', 'Play or pause'], ['Space', 'Play at the fastest speed (<span id="cpk"></span>). While it plays, holding the mouse on the page does the same', 'hold'], ['↑ ↓', 'Previous or next sentence'], ['Shift ↑ ↓', 'Select more. Shift and a click, or dragging over them, does the same'], ['Shift Space', 'Play from what is selected'], ['Enter', 'Correct the words of this sentence. A double click does the same'], ['M', 'Mute what is selected, or unmute it'], ['S', 'Split this sentence in two: ← → choose the place, and Enter splits. A click there does too. With several selected, S joins them into one line'], ['Delete', 'Delete what is selected'], ['J', 'Play the join where something was deleted'], [(mac ? '⌥' : 'Alt') + ' ↑ ↓', 'Move what is selected. Dragging it does the same, and onto the middle of the line beside it joins them'], [mod + ' Z', 'Undo'], [mod + ' Shift Z', 'Redo'], ['Esc', 'Deselect, or stop moving'], ['Shift ?', 'Show or hide this list']].map(([k, x, how]) => `<span>${K(k)}${how ? ` <small>${how}</small>` : ''}</span><span>${x}</span>`).join('');
 }
 speedCut();
 $('ckb').onclick = () => cutKeys(true);
@@ -671,13 +671,14 @@ const cutKey = e => cutScreen && !!cutting && $('cexp').hidden && !document.quer
 /* Space plays and pauses wherever the focus is. A sentence that was pressed keeps it, and as a button it would take Space as another press and start over. Enter still presses it. The browser presses a button when Space is let go, so that is stopped too. Who goes to another button with Tab wants to press that one */
 /* As in the summary: what stands still plays at once, and what plays pauses when Space is let go, unless it was held for HELD ms. Then it was fast for as long, and plays on */
 const HELD = 300;
-let spaced = null, tabbed = false;
+/* spaceIdle: Space went down while the mouse was held, and does nothing until it is let go */
+let spaced = null, spaceIdle = false, tabbed = false;
 const boostCut = on => { if (cutFast !== on) { cutFast = on; speedCut() } };
 function spaceUp(pauses) { const { timer, was } = spaced, fast = cutFast; clearTimeout(timer); spaced = null; boostCut(false); if (pauses && was && !fast && playing) stopCut() }
 addEventListener('keydown', e => { if (e.key === 'Tab') tabbed = true }, true); addEventListener('pointerdown', () => { tabbed = false }, true);
 addEventListener('keydown', e => {
   if (e.key !== ' ' || e.metaKey || e.ctrlKey || e.altKey || $('cplay').disabled || !cutKey(e) || tabbed && e.target.closest?.('button,a') && !e.target.closest('.said,#cplay')) return;
-  e.preventDefault(); if (e.repeat || spaced) return; const own = cutting.rows.indexOf(e.target.closest?.('#clist .line')), i = e.shiftKey ? selRows()[0] ?? own : -1, was = i < 0 && !!playing;
+  e.preventDefault(); if (mouseHold) spaceIdle = true; if (e.repeat || spaced || spaceIdle) return; const own = cutting.rows.indexOf(e.target.closest?.('#clist .line')), i = e.shiftKey ? selRows()[0] ?? own : -1, was = i < 0 && !!playing;
   if (i >= 0) playLine(i); else if (!was) $('cplay').click(); spaced = { was, timer: setTimeout(() => { if (playing) boostCut(true) }, HELD) };
 });
 /* Also where the keyboard writes another script: then only the place of the key says which letter it is */
@@ -697,9 +698,30 @@ addEventListener('keydown', e => {
   else if (letter(e, 's')) { e.preventDefault(); splitPress(takeIn(i)) }
   else if (letter(e, 'm')) { e.preventDefault(); muteLines(takeIn(i)) }
 });
-addEventListener('keyup', e => { if (e.key === ' ' && spaced) { e.preventDefault(); spaceUp(true) } });
+addEventListener('keyup', e => { if (e.key !== ' ' || !spaced && !spaceIdle) return; e.preventDefault(); spaceIdle = false; if (spaced) spaceUp(true) });
 /* Let go in another window, it is never heard here */
-addEventListener('blur', () => { if (spaced) spaceUp(false) });
+addEventListener('blur', () => { if (spaced) spaceUp(false); spaceIdle = false; endHold() });
+/* As in the summary: while it plays, holding the mouse on the page does the same as holding Space, but not on what has its own use for pressing. Letting go is then not a press. Dragging is what it always was, also after holding: the speed goes back. A hand that only trembles does not count. A finger that is held selects */
+/* mouseHold: null, or {id: of the pointer, x, y, timer, fast: it was held for HELD ms} */
+const PRESSED = 'button:not(.said),input,textarea,select,a,label,dialog,.strip,#cwave,#menu,#cexp,#csm', TREMBLE = 10;
+let mouseHold = null, holdEnded = false;
+const onScrollbar = ({ target: t, clientX, clientY }) => { const b = t.getBoundingClientRect(); return t.clientWidth > 0 && (t.scrollHeight > t.clientHeight && clientX >= b.left + t.clientLeft + t.clientWidth || t.scrollWidth > t.clientWidth && clientY >= b.top + t.clientTop + t.clientHeight) };
+function startHold(e) {
+  if (!cutScreen || !playing || spaced || mouseHold || e.button || e.pointerType === 'touch' || e.shiftKey || e.metaKey || e.ctrlKey || e.altKey || document.querySelector('dialog[open]') || !e.target.closest || e.target.closest(PRESSED) || onScrollbar(e)) return;
+  mouseHold = { id: e.pointerId, x: e.clientX, y: e.clientY, fast: false, timer: setTimeout(holdFast, HELD) };
+}
+function holdFast() {
+  if (!playing) { mouseHold = null; return } mouseHold = { ...mouseHold, fast: true }; boostCut(true);
+  const b = $('cfast'); b.textContent = cutPeak() + '×'; b.style.transform = `translate(${Math.min(mouseHold.x + 14, innerWidth - 60)}px,${Math.max(8, mouseHold.y - 40)}px)`; b.hidden = false;
+}
+function endHold() { if (!mouseHold) return; const { timer, fast } = mouseHold; clearTimeout(timer); mouseHold = null; if (!fast) return; holdEnded = true; $('cfast').hidden = true; boostCut(false) }
+addEventListener('pointerdown', startHold);
+/* The click of letting go reaches nothing, or it would also fold an open join. A key that presses a button has no detail */
+addEventListener('pointerdown', () => { holdEnded = false }, true);
+addEventListener('click', e => { if (!holdEnded || !e.detail) return; holdEnded = false; e.preventDefault(); e.stopImmediatePropagation() }, true);
+/* Before the list hears of it, so that a drag begins with the same move that ends the holding */
+addEventListener('pointermove', e => { if (mouseHold?.id === e.pointerId && Math.hypot(e.clientX - mouseHold.x, e.clientY - mouseHold.y) > (mouseHold.fast ? TREMBLE : DRAG_FROM)) endHold() }, true);
+for (const type of ['pointerup', 'pointercancel']) addEventListener(type, e => { if (mouseHold?.id === e.pointerId) endHold() });
 addEventListener('keydown', e => {
   if (!cutScreen || !cutting || fixing || document.querySelector('dialog[open]')) return; const z = (e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase();
   if (z === 'z' || z === 'y') { e.preventDefault(); stepCut((e.shiftKey || z === 'y' ? redo : undo)(cutting.edits)) } else if (e.key === 'Escape' && !$('cexp').hidden) { $('csave').focus(); exportMenu(false) } else if (e.key === 'Escape' && drag?.on) dragEnd(false); else if (e.key === 'Escape' && !e.defaultPrevented) { if (cutting.parting) endParting(); else if (cutting.place) { cutting = { ...cutting, place: null }; tell('cnote', ''); drawCut() } else if (cutting.tuned !== null) tuneJoin(null); else if (cutting.sel) { cutting = { ...cutting, sel: null }; markSel(); sayCut() } }

@@ -243,6 +243,31 @@ async function speeds() {
   await p.click('#gear'); await p.click('#ckb'); assert.match(await said('ckeys'), /hold\s*Play at the fastest speed \(2×\)/); await p.keyboard.press('Escape');
   await p.setViewportSize({ width: 375, height: 740 }); assert.equal(await t.wide(), false); await p.click('#csb'); const small = await p.locator('#csm').boundingBox(); assert.ok(small.x >= 0 && small.x + small.width <= 375 && small.y >= 0); await t.shot('cut-speeds-phone');
 }
+/* While it plays, holding the mouse on the page does the same as holding Space, as in the summary. Letting go is not a click, and dragging stays what it was */
+async function squeezed() {
+  const t = await open(), { p, row, ready, press } = t, rate = () => p.textContent('#csb'), on = () => p.getAttribute('#cplay', 'aria-label'), badge = () => p.isVisible('#cfast'), time = async () => { const [m, x] = (await t.said('ctime')).split(' ')[0].split(':'); return 60 * m + +x };
+  const down = async (l, wait = 500) => { const b = await l.boundingBox(), x = b.x + Math.min(90, b.width / 2), y = b.y + b.height / 2; await p.mouse.move(x, y); await p.mouse.down(); await p.waitForTimeout(wait); return [x, y] }, line = i => row(i).locator('.said');
+  await p.goto(url); await t.fill(vtt); await p.setInputFiles('#ctwo', rec); await ready();
+  /* What stands still is not started by it: letting go is the click that it always was */
+  await down(line(1)); assert.equal(await rate(), '1×'); assert.equal(await on(), 'Play'); await p.mouse.up(); await t.playing(1); assert.equal(await t.picked(), 'Two');
+  /* On another sentence it plays on from where it was, and selects nothing. A hand that trembles keeps the speed */
+  await press(0); await t.playing(0); { const [x, y] = await down(line(5)); assert.equal(await rate(), '2×'); assert.equal(await badge(), true); assert.equal(await p.textContent('#cfast'), '2×'); await t.shot('cut-squeezed'); await p.mouse.move(x + 7, y); assert.equal(await rate(), '2×') }
+  /* Space does nothing meanwhile */
+  await p.keyboard.press('Space'); assert.equal(await rate(), '2×'); assert.equal(await on(), 'Pause');
+  await p.mouse.up(); assert.equal(await rate(), '1×'); assert.equal(await badge(), false); assert.equal(await on(), 'Pause', 'it plays on'); assert.ok(await time() < 6, 'from where it was'); assert.equal(await t.picked(), 'One');
+  /* A short press is a click as before, also right after one that was held */
+  await press(3); await t.playing(3); assert.equal(await t.picked(), 'Four');
+  /* Dragging after holding gives the speed back and selects, and so does dragging at once */
+  for (const wait of [500, 0]) { await press(0); await t.playing(0); await down(line(1), wait); assert.equal(await rate(), wait ? '2×' : '1×'); const b = await line(3).boundingBox(); await p.mouse.move(b.x + 90, b.y + b.height / 2, { steps: 6 }); assert.equal(await rate(), '1×'); assert.equal(await badge(), false); await p.waitForTimeout(400); assert.equal(await rate(), '1×'); await p.mouse.up(); assert.equal(await t.picked(), 'Two,Three,Four'); assert.equal(await on(), 'Pause') }
+  /* Anywhere else on the page too, but not on what has its own use for pressing */
+  await press(0); await t.playing(0); await down(p.locator('#cleft')); assert.equal(await rate(), '2×'); await p.mouse.up(); assert.equal(await rate(), '1×');
+  for (const l of [row(1).locator('.grip'), row(1).locator('.hush'), p.locator('#cwave')]) { await press(0); await t.playing(0); await down(l); assert.equal(await rate(), '1×'); await p.mouse.move(600, 790); await p.mouse.up(); await p.keyboard.press('Escape') }
+  /* The window may never hear that it was let go */
+  await press(0); await t.playing(0); await down(line(2)); assert.equal(await rate(), '2×'); await p.evaluate(() => dispatchEvent(new Event('blur'))); assert.equal(await rate(), '1×'); assert.equal(await badge(), false); assert.equal(await on(), 'Pause'); await p.mouse.up();
+  /* An open join stays open, for letting go is not a press beside it */
+  await p.keyboard.press('Space'); await t.stopped(); await t.cut(1); await p.click('#clist .adjust'); const isOpen = () => p.getAttribute('#clist .adjust', 'aria-expanded'); assert.equal(await isOpen(), 'true');
+  for (const l of [line(4), p.locator('#cleft')]) { await p.evaluate(() => { document.activeElement?.blur() }); await p.click('#clist .tune q'); if (await on() === 'Play') await p.keyboard.press('Space'); await down(l); assert.equal(await rate(), '2×'); await p.mouse.up(); await p.waitForTimeout(600); assert.equal(await isOpen(), 'true') }
+}
 /* The player has the same settings here and in the summary. In two tabs, what is set in one is at once so in the other */
 async function synced() {
   const t = await open(), { p, ready } = t;
@@ -636,7 +661,7 @@ async function hour() {
   was = Date.now(); p.setDefaultTimeout(400000); const [e] = await Promise.all([p.waitForEvent('download'), p.click('#csave').then(() => p.click('#cmp3'))]), bytes = statSync(await e.path()).size, stall = await p.evaluate(() => window.stall); console.log('exported as MP3 in', took(), Math.round(bytes / 1e6), 'MB, longest stall', Math.round(stall), 'ms'); assert.ok(Math.abs(bytes / 16000 - 3510) < 12, String(bytes)); assert.ok(stall < 500, `${stall} ms`);
 }
 try {
-  const flows = process.env.LONG ? { hour } : { cutting, keys, whole, skipped, wording, tabs, 'merging on a wide screen': () => merging({ width: 1200, height: 800 }, 'wide'), 'merging on a phone': () => merging({ width: 375, height: 740 }, 'phone'), offered, grey, twice, 'on a wide screen': () => sections({ width: 1200, height: 800 }, 'wide'), 'on a phone': () => sections({ width: 375, height: 740 }, 'phone'), direct, borders, player, speeds, synced, unstored, summarized, recorded, uploaded, listed, later, unkept, reviewed, disk, touched, looked, slid, shortly, around, folded, 'exporting on a wide screen': () => exporting({ width: 1200, height: 800 }, 'wide'), 'exporting on a phone': () => exporting({ width: 375, height: 740 }, 'phone'), 'joining on a wide screen': () => joined({ width: 1200, height: 800 }, 'wide'), 'joining on a phone': () => joined({ width: 375, height: 740 }, 'phone'), 'splitting on a wide screen': () => parted({ width: 1200, height: 800 }, 'wide'), 'splitting on a phone': () => parted({ width: 375, height: 740 }, 'phone'), 'moving on a wide screen': () => moved({ width: 1100, height: 800 }, 'move'), 'moving on a phone': () => moved({ width: 375, height: 780 }, 'move-phone') };
+  const flows = process.env.LONG ? { hour } : { cutting, keys, whole, skipped, wording, tabs, 'merging on a wide screen': () => merging({ width: 1200, height: 800 }, 'wide'), 'merging on a phone': () => merging({ width: 375, height: 740 }, 'phone'), offered, grey, twice, 'on a wide screen': () => sections({ width: 1200, height: 800 }, 'wide'), 'on a phone': () => sections({ width: 375, height: 740 }, 'phone'), direct, borders, player, speeds, squeezed, synced, unstored, summarized, recorded, uploaded, listed, later, unkept, reviewed, disk, touched, looked, slid, shortly, around, folded, 'exporting on a wide screen': () => exporting({ width: 1200, height: 800 }, 'wide'), 'exporting on a phone': () => exporting({ width: 375, height: 740 }, 'phone'), 'joining on a wide screen': () => joined({ width: 1200, height: 800 }, 'wide'), 'joining on a phone': () => joined({ width: 375, height: 740 }, 'phone'), 'splitting on a wide screen': () => parted({ width: 1200, height: 800 }, 'wide'), 'splitting on a phone': () => parted({ width: 375, height: 740 }, 'phone'), 'moving on a wide screen': () => moved({ width: 1100, height: 800 }, 'move'), 'moving on a phone': () => moved({ width: 375, height: 780 }, 'move-phone') };
   if (process.env.ONLY) for (const k of Object.keys(flows)) if (!process.env.ONLY.split(',').some(x => k.includes(x))) delete flows[k];
   /* One after the other: some hold a finger down or press Pause in time, which fails on a busy computer when another one works in the same Chrome */
   const bad = []; for (const [k, f] of Object.entries(flows)) await f().catch(e => bad.push(`${k}: ${e.stack}`));
