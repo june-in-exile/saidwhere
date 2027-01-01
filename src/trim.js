@@ -22,6 +22,9 @@ export function allOut(S, i, trims) {
 }
 /* Split there. Beside a cut, or in one, there is nothing to split */
 export const splitTrims = (trims, t) => trims.some(([a, b]) => t >= a - TRIM_APART && t <= b + TRIM_APART) ? trims : tidyTrims([...trims, [t, t]]);
+/* The pieces of a stretch that are heard, apart where it was split. whole: as for clipTrims */
+const PIECE_LEAST = .05;
+export const piecesIn = (whole, trims, [from, to]) => without(whole.map(([a, b]) => [Math.max(a, from), Math.min(b, to)]), trims).filter(([a, b]) => b - a >= PIECE_LEAST);
 /* Everything is back in these stretches */
 export const withoutTrims = (trims, spans) => tidyTrims(without(trims, spans));
 export const readTrims = L => tidyTrims((Array.isArray(L) ? L : []).filter(x => Array.isArray(x) && x.length === 2 && x.every(Number.isFinite) && x[0] >= 0));

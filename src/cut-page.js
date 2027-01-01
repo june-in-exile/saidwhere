@@ -437,6 +437,8 @@ function drawJoins() {
 /* What the button of a join does now */
 function sayJoin() {
   joinRows.forEach((li, n) => { const b = li.querySelector('.hear'), on = playing?.join === n, text = on ? 'Stop' : b.dataset.name; if (b.textContent === text) return; b.innerHTML = `<svg class="i" aria-hidden="true"><use href="#i-${on ? 'pause' : 'play'}"/></svg>`; b.append(text); b.setAttribute('aria-label', text + b.dataset.at) });
+  /* Where it plays, on the strips of the open one */
+  if (cutting?.tuned != null && cutNow) for (const div of joinRows.get(cutting.tuned)?.querySelectorAll('.edge:not([hidden])') ?? []) joinStrips.get(div).at(sourceOf(cutNow, cutting.spot));
 }
 /* Where part k of the result begins, in seconds */
 const partFrom = k => (cutNow.parts[k]?.at ?? cutNow.frames) / cutNow.rate;

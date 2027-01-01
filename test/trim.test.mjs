@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { allOut, clipTrims, cutOut, pauseLevel, pausesIn, readTrims, shortened, splitTrims, tidyTrims, waveRows, withoutTrims } from '../src/trim.js';
+import { allOut, clipTrims, cutOut, pauseLevel, pausesIn, piecesIn, readTrims, shortened, splitTrims, tidyTrims, waveRows, withoutTrims } from '../src/trim.js';
 import { destEnd, destIn, destLine, destOf, joinsOf, lineAt, NO_EDITS, piecesOf, plan, redo, saneEdits, sourceOf, splitLine, switchLines, trimTo, undo } from '../src/edit.js';
 
 const near = (a, b, e = .011) => assert.ok(Math.abs(a - b) <= e, `${a} is not ${b}`), nears = (L, M, e) => { assert.equal(L.length, M.length, JSON.stringify(L)); L.flat().forEach((x, i) => near(x, M.flat()[i], e)) };
@@ -25,6 +25,9 @@ test('a place can also be split with nothing taken out, and its pieces can still
 });
 test('a part of a line can have all its places back, and the others stay', () => {
   assert.deepEqual(withoutTrims([[1, 2], [3, 5], [7, 8]], [[2.5, 4]]), [[1, 2], [4, 5], [7, 8]]); assert.deepEqual(withoutTrims([[1, 2]], [[0, 9]]), []);
+});
+test('a sentence is in as many pieces as its cuts and splits make, without what belongs to others', () => {
+  assert.deepEqual(piecesIn([[0, 9]], [], [2, 6]), [[2, 6]]); assert.deepEqual(piecesIn([[0, 9]], [[3, 3], [4, 5]], [2, 6]), [[2, 3], [3, 4], [5, 6]]); assert.deepEqual(piecesIn([[0, 4], [6, 9]], [[1, 2]], [2, 5]), [[2, 4]]); assert.deepEqual(piecesIn([[0, 9]], [[2.02, 6]], [2, 7]), [[6, 7]], 'too short to hear is none');
 });
 test('pauses are found by how loud the recording is, and a short one is not one', () => {
   const loud = t => t >= 2 && t < 3.5 || t >= 5 && t < 5.2 ? 1e-5 : 1, L = pauseLevel(loud, 8); nears(pausesIn(loud, L, 0, 8), [[2, 3.5]], .03); nears(pausesIn(loud, L, 3, 8), [[3, 3.5]], .03);
