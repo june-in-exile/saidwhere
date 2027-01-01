@@ -401,7 +401,7 @@ function joinsNow() {
 const listNow = () => { const L = new Set(joinsNow()), n = cutting.S.length; return [...rowsNow(), n].flatMap(i => [...L.has(i) ? [joinRow(i)] : [], ...i < n ? [cutting.rows[i]] : []]) };
 const EDGES = [['before', 'Part before ends', 'End the part before'], ['after', 'Part after begins', 'Begin the part after']];
 function edgeRow(n, [key, title, verb]) {
-  const div = el('div', undefined, 'edge'), step = by => cutButton(signed(by), 'step', () => nudgeEdge(n, key, by), `${verb} ${Math.abs(by).toFixed(2)} seconds ${by < 0 ? 'earlier' : 'later'}`), strip = joinStrip(title, { slide: at => nudgeEdge(n, key, at - joinOf(n)[key].at, true), step: by => nudgeEdge(n, key, by),
+  const div = el('div', undefined, 'edge'), step = by => cutButton(signed(by), 'step', () => nudgeEdge(n, key, by), `${verb} ${Math.abs(by).toFixed(2)} seconds ${by < 0 ? 'earlier' : 'later'}`), strip = joinStrip(title, { slide: at => nudgeEdge(n, key, at - joinOf(n)[key].at, true), step: by => nudgeEdge(n, key, by), look: from => lookStrip(div.parentElement, key, from),
     show: at => { const e = joinOf(n)[key], text = e.moved || at !== e.at ? `${signed(at - e.auto)} s` : 'Automatic'; div.querySelector('output').textContent = text; return text } });
   div.dataset.key = key; div.setAttribute('role', 'group'); div.setAttribute('aria-label', title); div.append(el('b', title), el('q'), el('output'), ...EDGE_STEPS.map(step), strip.box); joinStrips.set(div, strip); return div;
 }
@@ -412,19 +412,24 @@ function joinRow(n) {
 }
 /* Tab goes on from the join that was pressed */
 function atJoin(n) { cutting = { ...cutting, at: nextTo(n) ?? cutting.at }; tabLine() }
-/* What the strips of the open join show, measured again only where one moves along: {n, sound, before, after: {from, bars}} */
+/* What the strips of the open join show, measured again only where one moves along: {n, sound, top: the loudest bar of both, before, after: {from, bars}} */
 let stripsSeen = null;
 function stripsOf(n, j) {
   const { sound } = cutting, old = stripsSeen?.n === n && stripsSeen.sound === sound ? stripsSeen : null;
   const side = key => { if (!j[key]) return null; const was = old?.[key], from = stripFrom(j[key].at, sound.seconds, was?.from ?? null); return was?.from === from ? was : { from, bars: stripBars(sound.C, sound.rate, from) } };
-  stripsSeen = { n, sound, before: side('before'), after: side('after') }; return stripsSeen;
+  const before = side('before'), after = side('after'); stripsSeen = { n, sound, top: Math.max(...before?.bars ?? [], ...after?.bars ?? []), before, after }; return stripsSeen;
+}
+/* One strip begins at another place. When it gets louder there, both are drawn lower. They don't grow again meanwhile, or they would pump */
+function lookStrip(tune, key, from) {
+  if (!stripsSeen) return; const { sound } = stripsSeen, bars = stripBars(sound.C, sound.rate, from), top = Math.max(stripsSeen.top, ...bars), louder = top > stripsSeen.top; stripsSeen = { ...stripsSeen, top, [key]: { from, bars } };
+  for (const div of tune.querySelectorAll('.edge:not([hidden])')) { const own = div.dataset.key === key; if (own || louder) joinStrips.get(div).see({ top, ...own && { from, bars } }) }
 }
 function drawJoins() {
   const L = joinsNow(); if (!L.includes(cutting.tuned)) cutting = { ...cutting, tuned: null }; if (cutting.tuned === null || !cutNow) stripsSeen = null; joinRows.forEach(li => { for (const div of li.querySelectorAll('.edge')) joinStrips.get(div).end() });
   for (const n of L) {
     const li = joinRow(n), j = joinOf(n), more = li.querySelector('.adjust'), open = cutting.tuned === n && !!j, off = !j || !!saving, is = !!(j?.before?.moved || j?.after?.moved); for (const b of li.querySelectorAll('button')) b.disabled = off;
     more.textContent = is ? 'Adjusted' : 'Adjust'; more.setAttribute('aria-label', more.textContent + more.dataset.at); more.setAttribute('aria-expanded', open); more.classList.toggle('is', is); li.querySelector('.tune').hidden = !open; li.querySelector('.auto').setAttribute('aria-disabled', !is);
-    if (open) { const pieces = cutNow.parts.map(k => [k.from / cutNow.rate, k.to / cutNow.rate]), seen = stripsOf(n, j), top = Math.max(...EDGES.flatMap(([key]) => seen[key]?.bars ?? [])); for (const div of li.querySelectorAll('.edge')) { const { key } = div.dataset, edge = j[key]; div.hidden = !edge; if (!edge) continue; div.querySelector('q').textContent = cutting.S[edge.line]?.text ?? ''; joinStrips.get(div).draw({ edge, pieces, ...seen[key], top, off }) } }
+    if (open) { const pieces = cutNow.parts.map(k => [k.from / cutNow.rate, k.to / cutNow.rate]), seen = stripsOf(n, j), { top } = seen, { seconds } = cutting.sound; for (const div of li.querySelectorAll('.edge')) { const { key } = div.dataset, edge = j[key]; div.hidden = !edge; if (!edge) continue; div.querySelector('q').textContent = cutting.S[edge.line]?.text ?? ''; joinStrips.get(div).draw({ edge, pieces, ...seen[key], top, seconds, off }) } }
   }
   sayJoin();
 }
