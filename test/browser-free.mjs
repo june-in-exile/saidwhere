@@ -51,6 +51,23 @@ const cases = {
     assert.equal(JSON.parse(S.calls.find(c => c.is === 'POST /meeting/transcript').body).numbered, '1|0:01 Ann: Apricots arrive on Monday.\n2|0:09 Bob: We need forty crates.\n');
     await p.waitForTimeout(200); assert.equal(did('DELETE /meeting'), 1, 'the result is deleted there once it is here'); assert.equal(await p.evaluate(() => sessionStorage.getItem('saidwhere:free-job')), null);
   }),
+  'a code can be saved from the settings, on the input screen, in Cut Audio and around a summary': () => fresh(async ({ p, opened, says }) => {
+    S.codes = { 'HELLO-1': 3 }; const services = async () => { await p.click('#gear'); await p.click('#svc'); await p.waitForSelector('#free[open]') }, code = () => p.evaluate(() => JSON.parse(localStorage.getItem('saidwhere:free'))?.code);
+    await services(); assert.equal(await p.isVisible('#menu'), false); assert.equal(await p.textContent('#fuse'), 'Save'); await p.click('#fuse'); await says('fnote', /^Enter a code first/); await use(p, 'nope'); await says('fnote', /couldn’t be confirmed/); assert.equal(await code(), undefined);
+    await use(p); await p.waitForFunction(() => !document.getElementById('free').open); assert.equal(await code(), 'HELLO-1'); assert.equal(did('POST /meetings'), 0, 'nothing is started');
+    await services(); assert.equal(await p.inputValue('#fcode'), 'HELLO-1'); await p.click('#fown'); await p.waitForSelector('#set[open]'); await p.click('#unset');
+    await p.click('#mind'); await p.waitForSelector('#free[open]'); assert.equal(await p.textContent('#fuse'), 'Continue'); assert.equal(await p.inputValue('#fcode'), 'HELLO-1'); await p.click('#fuse'); await opened();
+    await p.click('#gear'); await p.frameLocator('#view iframe').locator('#sv').click(); await p.waitForSelector('#free[open]'); assert.equal(await p.textContent('#fuse'), 'Save'); await p.click('#free .x');
+    await p.click('#back'); await p.fill('#ttext', ''); await p.click('#tocut a'); await services(); await p.click('#free .x');
+  }),
+  'settings that are closed while the site is asked open nothing more': () => fresh(async ({ p }) => {
+    S.late = 500; await p.click('#gear'); await p.click('#svc'); assert.equal(await p.isVisible('#menu'), true); await p.keyboard.press('Escape'); await p.waitForTimeout(900); assert.equal(await p.locator('dialog[open]').count(), 0);
+    S.late = 0; await p.click('#gear'); await p.click('#svc'); await p.waitForSelector('#free[open]'); assert.equal(await p.isVisible('#menu'), false);
+  }),
+  'AI Services opens directly with both services set up, or without a free option': async () => {
+    await fresh(async ({ p, own }) => { const v = { url: `${at}/own/v1`, key: 'k', model: 'm' }; await own(v); await p.evaluate(x => localStorage.setItem('saidwhere:service', JSON.stringify(x)), v); await p.click('#gear'); await p.click('#svc'); await p.waitForSelector('#set[open]'); assert.equal(S.calls.length, 0) });
+    await fresh(async ({ p }) => { await p.click('#gear'); await p.click('#svc'); await p.waitForSelector('#set[open]'); assert.equal(await p.isVisible('#free'), false) }, { status: null });
+  },
   'a recording: its transcript, then the summary': () => fresh(async ({ p, opened, rec }) => {
     await rec(); await p.waitForSelector('#free[open]'); await use(p); await opened(); const o = JSON.parse(S.calls.find(c => c.is === 'POST /meetings').body); assert.equal(o.needs, 'both'); assert.equal(o.parts, 1); assert.ok(Math.abs(o.seconds - 12) < .1);
     assert.deepEqual(S.calls.find(c => c.is === 'PUT /meeting/parts/1').body, wav); await p.click('#back'); assert.match(await p.inputValue('#ttext'), /We need forty crates/);

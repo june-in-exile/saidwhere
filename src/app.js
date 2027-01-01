@@ -275,7 +275,7 @@ function assign(L) {
   if (!main && L.length === 1 && find('transcript') && (BOX.summary.value.trim() || given)) { L[0][0] = 'ask'; return }
   for (const x of texts) x[0] = x === main ? 'transcript' : main && (x[0] === 'sure' || x[0] === 'transcript') ? 'extra' : 'summary';
 }
-let inside = 0; const over = on => { inside = on ? inside : 0; $('input').classList.toggle('over', on) }, carries = e => [...e.dataTransfer?.types || []].includes('Files');
+let inside = 0; const over = on => { inside = on ? inside : 0; for (const id of ['input', 'cfirst']) $(id).classList.toggle('over', on) }, carries = e => [...e.dataTransfer?.types || []].includes('Files');
 addEventListener('dragenter', e => { if (carries(e)) { inside++; over(true) } });
 addEventListener('dragleave', e => { if (carries(e) && --inside <= 0) over(false) });
 addEventListener('dragover', e => { if (carries(e)) { e.preventDefault(); if (!$('result').hidden) e.dataTransfer.dropEffect = 'none' } });
@@ -364,7 +364,7 @@ $('menu').addEventListener('close', () => { if (!data) $('gear').setAttribute('a
 /* A click beside the window closes it too */
 $('menu').addEventListener('click', e => { const r = $('menu').getBoundingClientRect(); if (e.target === $('menu') && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) menu(false) });
 /* AI Services opens before the settings close. Closed first, they would give the focus back to the gear, and goOn would leave it there once AI Services closes */
-$('svc').onclick = () => { settings(); menu(false) };
+$('svc').onclick = () => aiServices($('menu'));
 $('intro').onclick = () => menu(false);
 addEventListener('keydown', e => { if (e.key === 'Escape' && $('menu').open) { e.preventDefault(); menu(false); $('gear').focus() } });
 $('unset').onclick = () => $('set').close();
@@ -692,7 +692,7 @@ function open(again) {
   f.onload = () => {
     const w = f.contentWindow, d = f.contentDocument, a = d.getElementById('aud');
     hook = w.saidwhere; hook.look(look());
-    hook.save = saveHTML; hook.take = r => { const t = tapes.find(t => t.file === r || sameFile(t, r)); if (t) saveTape(t); else save(r, r.type, r.name) }; hook.notice = () => (hook.recs || []).some(r => episodes.has(r)) ? ' It is the episode’s audio, so check that you may share it.' : ''; hook.full = () => { touched = Date.now(); room(false) }; hook.changed = () => { touched = Date.now(); store.set(res.data.key + ':at', touched) }; hook.services = () => settings(); hook.condense = condense; hook.uncondense = unbrief; hook.mind = () => host(mind().url); mirror(d); new w.MutationObserver(() => mirror(d)).observe(d.querySelector('.tools'), { attributes: true, subtree: true, attributeFilter: ['aria-expanded', 'class'] });
+    hook.save = saveHTML; hook.take = r => { const t = tapes.find(t => t.file === r || sameFile(t, r)); if (t) saveTape(t); else save(r, r.type, r.name) }; hook.notice = () => (hook.recs || []).some(r => episodes.has(r)) ? ' It is the episode’s audio, so check that you may share it.' : ''; hook.full = () => { touched = Date.now(); room(false) }; hook.changed = () => { touched = Date.now(); store.set(res.data.key + ':at', touched) }; hook.services = () => aiServices(); d.getElementById('intro').href = $('intro').href; hook.condense = condense; hook.uncondense = unbrief; hook.mind = () => host(mind().url); mirror(d); new w.MutationObserver(() => mirror(d)).observe(d.querySelector('.tools'), { attributes: true, subtree: true, attributeFilter: ['aria-expanded', 'class'] });
     /* The viewer gives the focus back to its own button, which is hidden here. Only after Esc: copying needs the focus to stay in the viewer */
     for (const k in MENU) d.getElementById(MENU[k]).focus = () => { if (w.event?.key === 'Escape') $(k).focus() };
     hook.looked = v => { if (v !== look()) { picked = v; paint() } };
