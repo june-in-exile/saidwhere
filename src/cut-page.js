@@ -407,7 +407,7 @@ $('cnew').onclick = () => { if (freshCut()) $('cone').focus() }; $('cnew').onblu
 for (const id of ['cone', 'ctwo']) $(id).onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f && (isMedia(f) || !f.type)) takeCut(f) };
 /* ---------- The settings ---------- */
 for (const [id, key, ends] of [['cbefore', CUT_BEFORE], ['cafter', CUT_AFTER, true]]) {
-  const n = $(id), now = ends ? afterMuted() : beforeMuted(); n.append(...Array.from({ length: CUT_MOST }, (_, k) => new Option(some(k + 1, 'sentence'), k + 1)), ...ends ? [new Option('To the end', 'end')] : []);
+  const n = $(id), now = ends ? afterMuted() : beforeMuted(); n.append(...Array.from({ length: CUT_MOST }, (_, k) => new Option(k + 1, k + 1)), ...ends ? [new Option('To the end', 'end')] : []);
   n.value = now === Infinity ? 'end' : now; n.onchange = () => store.set(key, n.value);
 }
 
@@ -425,7 +425,7 @@ addEventListener('keydown', e => {
   else if ((e.key === '?' || e.key === '？') && !e.isComposing && !e.repeat && !e.target.closest?.('input,textarea')) { e.preventDefault(); cutKeys($('ckeys').hidden) }
 });
 /* Whether a key is for the list and the sound, and not for a field, a menu or a window */
-const cutKey = e => cutScreen && !!cutting && $('menu').hidden && $('cexp').hidden && !document.querySelector('dialog[open]') && !e.target.closest?.('input,textarea,select');
+const cutKey = e => cutScreen && !!cutting && $('cexp').hidden && !document.querySelector('dialog[open]') && !e.target.closest?.('input,textarea,select');
 /* Space plays and pauses wherever the focus is. A sentence that was pressed keeps it, and as a button it would take Space as another press and start over. Enter still presses it. The browser presses a button when Space is let go, so that is stopped too. Who goes to another button with Tab wants to press that one */
 let spaced = false, tabbed = false;
 addEventListener('keydown', e => { if (e.key === 'Tab') tabbed = true }, true); addEventListener('pointerdown', () => { tabbed = false }, true);

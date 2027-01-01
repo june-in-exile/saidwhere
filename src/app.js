@@ -357,11 +357,15 @@ $('saveset').onclick = () => {
 };
 /* What was missing is no longer said once something was done about it */
 const eased = () => { if ($('snote').classList.contains('bad')) tell('snote', usual) }; $('set').addEventListener('input', eased);
-/* The gear opens the menu of the screen it is on */
-const menu = on => { $('menu').hidden = !on; if (!data) $('gear').setAttribute('aria-expanded', on) };
-$('svc').onclick = () => { menu(false); settings() };
+/* The gear opens the settings of the screen it is on, a window like History */
+const menu = on => { const m = $('menu'); if (on && !m.open) { m.showModal(); $('h25').focus() } else if (!on && m.open) m.close(); if (!data) $('gear').setAttribute('aria-expanded', on) };
+$('menu').addEventListener('close', () => { if (!data) $('gear').setAttribute('aria-expanded', false) });
+/* A click beside the window closes it too */
+$('menu').addEventListener('click', e => { const r = $('menu').getBoundingClientRect(); if (e.target === $('menu') && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) menu(false) });
+/* AI Services opens before the settings close. Closed first, they would give the focus back to the gear, and goOn would leave it there once AI Services closes */
+$('svc').onclick = () => { settings(); menu(false) };
 $('intro').onclick = () => menu(false);
-addEventListener('keydown', e => { if (e.key === 'Escape' && !$('menu').hidden) { e.preventDefault(); menu(false); $('gear').focus() } });
+addEventListener('keydown', e => { if (e.key === 'Escape' && $('menu').open) { e.preventDefault(); menu(false); $('gear').focus() } });
 $('unset').onclick = () => $('set').close();
 for (const b of document.querySelectorAll('dialog .x')) b.onclick = () => b.closest('dialog').close();
 /* The key is hidden until the eye is pressed. The eye is only there when there is something to see */
@@ -713,7 +717,7 @@ function open(again) {
 function back() {
   /* New Files, because those of the viewer go with it */
   const R = hook?.recs || [], off = hook?.offs?.() || []; if (R.length && !R.some(r => r.url)) played = R.map((r, i) => { const f = Object.assign(new File([r], r.name, { type: r.type, lastModified: r.lastModified }), { off: +off[i] || 0 }); if (episodes.has(r)) { episodes.add(f); sameAs.set(f, sameAs.get(r)) } const t = tapes.find(t => t.file === r || sameFile(t, r)); if (t) noted(t.id, { file: f }); return f }).filter(f => !deleted.has(printOf(f)));
-  unbrief(); $('view').replaceChildren(); data = hook = null; for (const k in MENU) { $(k).setAttribute('aria-expanded', false); $(k).classList.remove('said') } $('out').dataset.tip = 'Export'; $('out').innerHTML = ICON; screen(false); address(); ready(); $('go').focus()
+  unbrief(); $('view').replaceChildren(); data = hook = null; document.body.classList.remove('dim'); for (const k in MENU) { $(k).setAttribute('aria-expanded', false); $(k).classList.remove('said') } $('out').dataset.tip = 'Export'; $('out').innerHTML = ICON; screen(false); address(); ready(); $('go').focus()
 }
 $('go').onclick = open; $('back').onclick = () => { if (cutScreen) leaveCut(); else back() };
 
@@ -782,9 +786,10 @@ function base64(b) { const n = 3 << 14, out = []; for (let i = 0; i < b.length; 
 /* The buttons show what the viewer's own would: open or not, and for a moment how the export went */
 function mirror(d) {
   for (const k in MENU) $(k).setAttribute('aria-expanded', d.getElementById(MENU[k]).getAttribute('aria-expanded'));
+  document.body.classList.toggle('dim', $('gear').getAttribute('aria-expanded') === 'true');
   const b = d.getElementById('down'), said = b.classList.contains('said'), o = $('out'); o.innerHTML = b.querySelector('svg').outerHTML; o.classList.toggle('said', said); o.dataset.tip = said ? b.dataset.tip : 'Export'; o.setAttribute('aria-label', said ? b.dataset.tip : 'Export');
 }
-for (const k in MENU) $(k).onclick = e => { if (!hook) { if (k === 'gear' && !data) { menu($('menu').hidden); if (!e.detail && !$('menu').hidden) $('svc').focus() } return } $('view').firstChild.contentWindow.focus(); hook.menu(MENU[k], !e.detail) };
+for (const k in MENU) $(k).onclick = e => { if (!hook) { if (k === 'gear' && !data) menu(!$('menu').open); return } $('view').firstChild.contentWindow.focus(); hook.menu(MENU[k], !e.detail) };
 /* Ctrl+Z pressed while a button of the bar has the focus, such as after Esc closed its menu, is meant for the summary too */
 addEventListener('keydown', e => { if (!document.querySelector('dialog[open]')) hook?.unkey(e) });
 /* A click in the bar is outside the viewer, which can't notice it. Light and dark leave the settings open, to see the colors change */

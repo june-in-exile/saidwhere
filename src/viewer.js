@@ -13,22 +13,22 @@ header{padding:5px 20px 5px 34px}
 @media(max-width:640px){header{padding:6px 14px;gap:4px 12px}.hd{display:contents}h1{flex:1 1 0}.tools{order:1}#pe{order:2;flex:0 0 100%;margin-top:0}#dm{left:auto;right:0}.tabs{padding:6px 14px}.tabs button{min-height:40px}}
 #sw #au{margin-left:4px}/* On a phone the credit gets a line of its own, or it would squeeze the title */@media(max-width:640px){:root:not([data-in-app]) :is(.tools,#sw){display:contents}#sw>svg,#dw,#gp{order:1}#sw #au{order:3;margin:0 0 0 auto}}/* In between it stands under the name, so that title, time and attendees keep their one row */@media(min-width:641px) and (max-width:1359px){:root:not([data-in-app]) #sw{display:grid;grid-template-columns:auto auto;gap:0 6px;line-height:16px}#sw>svg{grid-row:span 2}#sw #au{margin:0}}
 #sw{display:flex;align-items:center;gap:6px;margin-right:6px;color:var(--mut);font-size:14px;font-weight:650}#sw>svg{width:20px;height:20px;color:var(--ink)}[data-in-app] #sw,[data-in-app] :is(#down,#gb){display:none}@media(max-width:640px){#sw{margin:0}#sw>span{display:none}}
-/* Around the viewer the bar has the two buttons, so here only their menus are left, right below them. On a phone Export sits far left, so its menu stops 10px from the left edge */
-[data-in-app] .tools{position:absolute;right:0;top:0;margin:0}[data-in-app] :is(#dm,#gl,#kl){position:fixed!important;inset:6px var(--gear) auto auto!important;margin:0}[data-in-app] #dm{right:min(var(--out),max(calc(100vw - 300px),10px))!important}
+/* Around the viewer the bar has the two buttons, so here only the export menu and the list of shortcuts are left, right below them. The settings are a window in the middle. On a phone Export sits far left, so its menu stops 10px from the left edge */
+[data-in-app] .tools{position:absolute;right:0;top:0;margin:0}[data-in-app] :is(#dm,#kl){position:fixed!important;inset:6px var(--gear) auto auto!important;margin:0}[data-in-app] #dm{right:min(var(--out),max(calc(100vw - 300px),10px))!important}
 #dm{width:min(290px,calc(100vw - 20px))}
-#sv,#kb{display:flex;justify-content:space-between;align-items:center;width:100%;margin:0;padding:5px 11px;border:1px solid var(--line);border-radius:8px}#kb{margin-top:14px}:is(#sv,#kb):hover{border-color:var(--g)}#sv::after{content:"›";font-size:18px;line-height:1;color:var(--mut)}@media(hover:none){#kb{display:none}}
+#sv{display:flex;justify-content:space-between;align-items:center;width:100%;margin:0 0 18px;padding:5px 11px;border:1px solid var(--line);border-radius:8px}:is(#sv,#kb):hover{border-color:var(--g)}#sv::after{content:"›";font-size:18px;line-height:1;color:var(--mut)}@media(hover:none){.gf{display:none}}
 #list .act button{min-height:32px;padding:3px 11px}
 @media(min-width:641px){#fF>span::after{content:' flagged'}}
 /* The same cards, boxes and corners as on the input screen, src/app.css */
-button,.file{background:var(--field)}#pb .file,:where(#dm,#sm,#gm) button{background:none}#sv,#kb{background:var(--field)}:is(#gl,#dm,#gm,#kl,#sm){border-radius:12px;box-shadow:0 12px 32px #0003}/* One rhythm in the settings, as in those of the input screen: 14 between the choices, 8 below a name. In the export menu everything starts where the words of its entries do */
-#gl{padding:14px}#gl>b{margin:14px 0 8px}#gl>b:first-child{margin-top:0}#gl :is(.sg,#lm),#gl #lm{margin-bottom:0}#gl .op{margin:14px 0 0}#dm .sg{margin:0 11px 6px}#ds{display:grid;gap:2px}#ds:empty{display:none}
+button,.file{background:var(--field)}#pb .file,:where(#dm,#sm,#gm) button{background:none}#sv,#kb{background:var(--field)}:is(#dm,#gm,#kl,#sm){border-radius:12px;box-shadow:0 12px 32px #0003}/* In the export menu everything starts where the words of its entries do */
+#dm .sg{margin:0 11px 6px}#ds{display:grid;gap:2px}#ds:empty{display:none}
 .cl.on{border-radius:10px;border-bottom-color:transparent;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gfill) 45%,transparent)}
 .q{border:1px solid var(--line)}.q.cur{border-color:var(--gfill);box-shadow:inset 0 0 0 1px var(--gfill)}
 .warn{display:flex;gap:9px;border-radius:9px;padding:9px 11px}.warn::before{content:'';flex:none;width:18px;height:18px;margin-top:2px;background:currentColor;-webkit-mask:var(--info) center/contain no-repeat;mask:var(--info) center/contain no-repeat}
 :root{--info:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='8.8'/%3E%3Cpath d='M12 11v5M12 7.8v.1'/%3E%3C/svg%3E")}
-#ask{border:1px solid var(--line);background:color-mix(in srgb,var(--card) 45%,var(--bg))}
+:is(#ask,#gl){border:1px solid var(--line);background:color-mix(in srgb,var(--card) 45%,var(--bg))}
 /* An open menu is above the player, and scrolls in a low window */
-header:has(:is(#gl,#dm,#kl):not([hidden])){z-index:19}:is(#gl,#kl){max-height:calc(100dvh - 80px);overflow-y:auto}
+header:has(:is(#dm,#kl):not([hidden])){z-index:19}#kl{max-height:calc(100dvh - 80px);overflow-y:auto}
 /* Tooltips come from tips.js. Only the short message after an export is still drawn here */
 [data-tip]:not(.said)::after{display:none!important}.said::after{font-size:13px;color:var(--bg)}
 #dm small{min-height:44px}
@@ -97,7 +97,7 @@ document.addEventListener('keydown',e=>{if(e.key!=='Escape'||!taken||QP.contains
 if(!('inApp' in document.documentElement.dataset))for(const x of document.querySelectorAll('.web'))x.remove();
 (${TIPS})(document);
 /* Escape closes an open menu, also one opened with the mouse from the bar outside, when nothing in it has the focus */
-document.addEventListener('keydown',e=>{const d=!$('dm').hidden;if(e.key!=='Escape'||!d&&$('gl').hidden||e.target.closest?.('#dw,#gp'))return;e.preventDefault();e.stopPropagation();if(d)$('down').onclick({detail:0});else settings(false,true)},true);
+document.addEventListener('keydown',e=>{const d=!$('dm').hidden;if(e.key!=='Escape'||!d&&!$('gl').open||e.target.closest?.('#dw,#gp'))return;e.preventDefault();e.stopPropagation();if(d)$('down').onclick({detail:0});else settings(false,true)},true);
 window.saidwhere={
   /* The sentences of the transcript that the reader corrected, as they read now */
   words:()=>Object.fromEntries(S.filter(s=>s.x!==s.x0).map(s=>[s.id,s.x])),
@@ -144,7 +144,8 @@ export function viewer(template, { logo = '', icon = '' } = {}) {
   /* Settings under the app's own name, so the input screen and the viewer share light and dark */
   sub("'meeting-trace:", "'saidwhere:", 6);
   /* Not everything with a transcript is a meeting, and who speaks in a podcast doesn't attend one */
-  sub('Attendee Order', 'Order of People', 2);
+  sub('Attendee Order', 'Order of People');
+  sub('>Attendees</h3>', '>People</h3>');
   sub('Add Attendee', 'Add Person', 3);
   sub("'Attendees: '", "'People: '");
   sub("n:'與會人員'", "n:'參與者'");
@@ -161,7 +162,8 @@ export function viewer(template, { logo = '', icon = '' } = {}) {
   /* The settings only choose the color: ten of them, shown as they look in the current light or dark */
   sub('  m.innerHTML=Object.entries(N).map(([k,n])=>`<button data-look="${k}" aria-label="${n}"></button>`).join(\'\');\n', "  const ld=$('ld');let G;\n");
   sub('const put=()=>{R.dataset.look=at;', "const put=()=>{R.dataset.look=at;const g=Object.hasOwn(DARK,at)?DARK:LIGHT;if(g!==G){G=g;m.innerHTML=Object.entries(G).map(([k,n])=>`<button data-look=\"${k}\" aria-label=\"${n}\" data-tip=\"${n}\"></button>`).join('')}if(ld)for(const x of ld.children)x.setAttribute('aria-pressed',(x.dataset.ld==='dark')===(G===DARK));");
-  sub('aria-label="Settings" hidden><b>Colors</b>', 'aria-label="Settings" hidden><button id="sv" class="web">AI Services</button><b>Appearance</b><div id="ld" class="sg" role="group" aria-label="Appearance"><button data-ld="light">Light</button><button data-ld="dark">Dark</button></div><b>Colors</b>');
+  sub('<div class="gs">', '<div class="gs"><button id="sv" class="web">AI Services</button>');
+  sub('<h3 id="g1">Appearance</h3>', '<h3 id="g1">Appearance</h3><div id="ld" class="sg" role="group" aria-label="Light or Dark"><button data-ld="light">Light</button><button data-ld="dark">Dark</button></div>');
 
   /* Every heading starts open, so that no flagged point is out of sight */
   sub('open=new Set(OPEN)', 'open=new Set(D.top.map(t=>t.id))');
