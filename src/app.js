@@ -4,7 +4,7 @@ import { splitLines, splitSpot } from './split.js';
 import { STRIP_BARS, heardPieces, slideEdge, stripBars, stripFrom, stripShare, stripTime } from './strip.js';
 import { cardStates } from './cards.js';
 import { addedTape, fileOf, recorder, sameFile, sharesSound, tapeLabel, tapeLine, tapeName, tidyName } from './recorder.js';
-import { comesWith, DAYS, daysOf, expired, isFrom, leaving, lostNow, MOST_DAYS, related, tapesOf, tapeStore, until } from './tape-store.js';
+import { comesWith, DAYS, daysOf, expired, isFrom, leaving, lostNow, MOST_DAYS, newestFirst, related, tapesOf, tapeStore, until } from './tape-store.js';
 import { channels, fileNameOf, fits, fromFeed, fromLookup, linkOf, lookupUrl, matching, pickTranscript, publisherSegments, readUpTo, soundType, tidyText } from './podcast.js';
 
 const $ = id => document.getElementById(id), slot = k => document.querySelector(`[data-slot=${k}]`);

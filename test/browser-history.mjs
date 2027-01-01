@@ -29,6 +29,7 @@ const start = async (data, options = {}) => {
 async function related() {
   const t = await start(five()), { p, row, rel, lit } = t; assert.match(await p.textContent('#h20'), /^Transcripts 5$/); assert.match(await p.textContent('#h14'), /^Recordings 2$/);
   assert.deepEqual(await Promise.all(['m0', 'm1', 'm2', 'm3'].map(rel)), ['EP0', 'EP0', 'Zoom', 'No recording']); assert.equal(await rel('r1'), 'Used by 2 transcripts'); assert.equal(await rel('r2'), 'Used by 1 transcript'); assert.equal(await row('m3').locator('.rel').isDisabled(), true); await t.shot('history');
+  assert.deepEqual(await p.$$eval('#kept li[data-id], #ktapes li[data-id]', L => L.map(l => l.dataset.id)), ['m0', 'm1', 'm2', 'm3', 'm4', 'r1', 'r2'], 'the newest first, on both sides');
   const [a, b] = [await p.locator('#kept').boundingBox(), await p.locator('#ktapes').boundingBox()]; assert.ok(b.x >= a.x + a.width, 'side by side');
   /* The pointer shows what belongs together. A press keeps it, another press ends it */
   await row('m1').hover(); assert.equal(await lit(), 'm0,m1,r1'); await row('m3').hover(); assert.equal(await lit(), ''); await row('r2').locator('.rel').click(); await p.mouse.move(2, 2); assert.equal(await lit(), 'm2,r2'); await t.pause(); await row('r2').locator('.rel').click(); await p.mouse.move(2, 2); assert.equal(await lit(), '');

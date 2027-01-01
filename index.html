@@ -1512,8 +1512,10 @@ function leaving(t, now) {
 }
 /* A recording can be transcribed more than once, and each transcript can be one of its own. off: the transcripts it was taken away from. It is still offered beside them, but doesn't come back by itself */
 const isFrom = (t, id) => !!id && !!t.transcripts?.includes(id), comesWith = (t, id) => isFrom(t, id) && !t.off?.includes(id);
-/* The recording of a transcript is the newest one, with the tracks that were loaded together with it */
-const tapesOf = (tapes, id) => { const t = tapes.findLast(t => comesWith(t, id)); return !t ? [] : t.group ? tapes.filter(x => x.group === t.group && comesWith(x, id)) : [t] };
+/* Every list of recordings has the newest first, as History has its transcripts */
+const newestFirst = tapes => tapes.toSorted((a, b) => b.startedAt - a.startedAt);
+/* The recording of a transcript is the newest one, with the tracks that were loaded together with it, in the order they were loaded. tapes: the newest first */
+const tapesOf = (tapes, id) => { const t = tapes.find(t => comesWith(t, id)); return !t ? [] : t.group ? tapes.filter(x => x.group === t.group && comesWith(x, id)).toReversed() : [t] };
 /* from: [id, what its recording knows it by] of every transcript. recs: the recordings of each transcript, users: the transcripts of each recording */
 function related(from, tapes) {
   const recs = new Map(from.map(([id, made]) => [id, tapesOf(tapes, made)]));
@@ -3298,7 +3300,7 @@ $('rspeed').onclick = () => { speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEED
 for (const e of ['play', 'pause', 'timeupdate', 'seeked', 'loadedmetadata', 'durationchange']) tapeSound.addEventListener(e, paintSound);
 
 /* ---------- Recording on the page ---------- */
-/* mic, tapes and shown are in app.js, because the whole input screen looks at them. tapes: every recording made here that was not discarded. shown: the one that was just finished, until the reader says what to do with it */
+/* mic, tapes and shown are in app.js, because the whole input screen looks at them. tapes: every recording made here that was not discarded, the newest first. shown: the one that was just finished, until the reader says what to do with it */
 const RECORDS = !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder === 'function', SILENT = 5000;
 /* Whether the computer's sound comes along. Phones, Safari and Firefox don't give it */
 const SHARES = RECORDS && sharesSound(navigator.mediaDevices);
@@ -3316,7 +3318,7 @@ function micFocus(id) { const at = document.activeElement; if (!at || at === doc
 if (RECORDS) mic = recorder({ media: navigator.mediaDevices, Recorder: MediaRecorder, now: () => performance.now(), on: heardFrom, keep: (...a) => keepPart(...a) });
 function heardFrom(state, { why = '', tape, stream, screen, alone: offer = false } = {}) {
   unsure(); micWhy = why; offered = offer; if (state === 'requesting') theirs = false; if (stream) listen(stream, screen);
-  if (tape) { tapes = [...tapes, tape]; shown = tape; lengths.set(tape.file, tape.length / 1000); keptAll(tape) }
+  if (tape) { tapes = newestFirst([tape, ...tapes]); shown = tape; lengths.set(tape.file, tape.length / 1000); keptAll(tape) }
   if (state === 'idle' || tape) hushed(); wake(); if (why || tape) unfold('record');
   ready(); micFocus({ requesting: 'rcancel', recording: 'rstop', paused: 'rresume', stopped: 'ruse', idle: offered ? 'rback' : 'record' }[state]);
 }
@@ -3402,7 +3404,7 @@ async function lookUp() {
   noteLost(old.filter(t => !t.partial), 'expired'); inOtherTabs = others;
   for (const t of old) if (await claim(t.id)) { await shelf.drop(t.id).catch(() => { }); letGo(t.id) }
   const now = here.filter(t => !old.includes(t) && !holds.has(t.id) && !gone.has(t.id)), files = new Map(tapes.map(t => [t.id, t.file]));
-  tapes = [...tapes.filter(t => !t.kept || holds.has(t.id)), ...now.map(t => ({ ...t, kept: true, file: files.get(t.id) }))].sort((a, b) => a.startedAt - b.startedAt);
+  tapes = newestFirst([...tapes.filter(t => !t.kept || holds.has(t.id)), ...now.map(t => ({ ...t, kept: true, file: files.get(t.id) }))]);
   /* Not ready(): this runs by itself, and a message that was just given stays */
   if (document.activeElement !== $('days')) $('days').value = keepDays(); longer(); states(); canCut(); either(); paintMic(); if ($('meets').open) listKept(); if (cutScreen) tapesCut(); return others.length > 0;
 }
@@ -3463,7 +3465,7 @@ async function ownFiles() {
 }
 function againAdded(t, f, id, group) {
   const startedAt = Date.now(), more = { startedAt, expiresAt: lastsUntil({ startedAt }), transcripts: [...new Set([...t.transcripts ?? [], ...id ? [id] : []])], off: (t.off ?? []).filter(x => x !== id), group };
-  noted(t.id, { ...more, file: f }); shelf.note(t.id, more).catch(() => { });
+  noted(t.id, { ...more, file: f }); tapes = newestFirst(tapes); shelf.note(t.id, more).catch(() => { });
 }
 async function writeAdded(f, id, group) {
   const made = addedTape(f, { now: Date.now(), length: lengths.get(f) ?? await podLength(f), id: Math.random().toString(36).slice(2, 8) }), t = { ...made, transcripts: id ? [id] : [], expiresAt: lastsUntil(made), ...group && { group } };
@@ -3472,7 +3474,7 @@ async function writeAdded(f, id, group) {
     for (let n = 0; n * ADDED_SLICE < f.size; n++) await shelf.part({ ...t, partial: true }, n, await f.slice(n * ADDED_SLICE, (n + 1) * ADDED_SLICE).arrayBuffer());
     await shelf.note(t.id, { partial: false });
   } catch (e) { await shelf.drop(t.id).catch(() => { }); letGo(t.id); throw e }
-  tapes = [...tapes, { ...t, kept: true, file: f }];
+  tapes = newestFirst([{ ...t, kept: true, file: f }, ...tapes]);
 }
 /* from: what is left of it in a record that had no room for the text */
 const madeFrom = m => m.heard ? sha1(JSON.stringify(m.heard)) : typeof m.from === 'string' ? m.from : textId(m.text);
@@ -4155,7 +4157,7 @@ function syncCut() {
 }
 /* The recordings kept in this browser. The one that the transcript here was made from comes along by itself, once. Without a transcript they can be chosen */
 function tapesCut() {
-  const id = hereId(), own = cutting && !cutSource() && !cutting.file && tapes.findLast(t => comesWith(t, id)), L = cutting || have.recording ? [] : tapes.toReversed();
+  const id = hereId(), own = cutting && !cutSource() && !cutting.file && tapes.find(t => comesWith(t, id)), L = cutting || have.recording ? [] : tapes;
   if (own && cutting.asked !== own.id) { cutting = { ...cutting, asked: own.id }; tapeSoundFor(own) }
   const M = L.length ? heardMeetings() : [], none = !cutting && !have.recording && !L.length;
   $('h21').hidden = $('ctapes').hidden = !L.length; $('chint').hidden = !none || !!BOX.transcript.value.trim(); $('cfirst').classList.toggle('many', !!L.length); $('cfirst').classList.toggle('drop', none);

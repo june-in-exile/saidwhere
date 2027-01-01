@@ -11,8 +11,10 @@ export function leaving(t, now) {
 }
 /* A recording can be transcribed more than once, and each transcript can be one of its own. off: the transcripts it was taken away from. It is still offered beside them, but doesn't come back by itself */
 export const isFrom = (t, id) => !!id && !!t.transcripts?.includes(id), comesWith = (t, id) => isFrom(t, id) && !t.off?.includes(id);
-/* The recording of a transcript is the newest one, with the tracks that were loaded together with it */
-export const tapesOf = (tapes, id) => { const t = tapes.findLast(t => comesWith(t, id)); return !t ? [] : t.group ? tapes.filter(x => x.group === t.group && comesWith(x, id)) : [t] };
+/* Every list of recordings has the newest first, as History has its transcripts */
+export const newestFirst = tapes => tapes.toSorted((a, b) => b.startedAt - a.startedAt);
+/* The recording of a transcript is the newest one, with the tracks that were loaded together with it, in the order they were loaded. tapes: the newest first */
+export const tapesOf = (tapes, id) => { const t = tapes.find(t => comesWith(t, id)); return !t ? [] : t.group ? tapes.filter(x => x.group === t.group && comesWith(x, id)).toReversed() : [t] };
 /* from: [id, what its recording knows it by] of every transcript. recs: the recordings of each transcript, users: the transcripts of each recording */
 export function related(from, tapes) {
   const recs = new Map(from.map(([id, made]) => [id, tapesOf(tapes, made)]));
