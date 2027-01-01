@@ -192,6 +192,8 @@ export function viewer(template, { logo = '', icon = '' } = {}) {
   const b2=$('tx'),q=sel&&(sel.c[qi]||sel.c[0]),e=q&&mw>70&&$('s'+q[0]),y2=e?mid(e,b2)+18:-1,y1=e&&Y(by[q[0]].t,h);$('wire').style.left=b2.offsetLeft+'px';
   $('wire').innerHTML=y2>0&&y2<h?\`<path d="M0 \${y1}C24 \${y1} 20 \${y2} 44 \${y2}" fill="none" stroke="var(--red)" stroke-width="3"/>\`:''}`);
   sub('<section id="tx"', '<svg id="wire" aria-hidden="true"></svg><section id="tx"');
+  /* Pressing the timeline draws it anew, so what was pressed may be gone from it by now */
+  sub('e.target.closest(CTRL)||bar2(e)', 'e.composedPath().some(n=>n.matches?.(CTRL))||bar2(e)');
   /* A name stands above the first sentence of whoever begins to speak */
   sub("const b=back[s.id];\n", "const b=back[s.id],nw=s.w!==pw;pw=s.w;\n"); sub("let pa=null,h='';", "let pa=null,pw=null,h='';"); sub("${b?' c':''}${cur", "${b?' c':''}${nw?' nw':''}${cur");
 

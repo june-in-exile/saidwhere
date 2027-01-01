@@ -12,11 +12,11 @@ h1{font:400 32px/1.2 var(--hand);color:var(--pen)}h1 .tv{padding-block:0}
 @media(min-width:1101px){.hd{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr)}}.mf.tw{align-items:center}
 main{position:relative;background:var(--bg);grid-template-columns:minmax(0,1fr) clamp(48px,6vw,84px) 92px minmax(0,1fr)}
 /* What can be done with the whole list, in words */
-.bar.lb{min-height:54px;justify-content:flex-start;gap:22px;border:0;font:500 17px/1.3 var(--nar)}.bar.lb>*{order:1}.bar.lb>#rs{order:2;margin-left:auto}.bar.lb>#fa{order:3;margin-right:12px}.lb .cnt{font-size:17px}.lb .cnt svg{display:none}#prog>span::after{content:' checked'}
+.bar.lb{min-height:54px;justify-content:flex-start;gap:22px;border:0;font:500 17px/1.3 var(--nar)}.bar.lb>*{order:1}.bar.lb>#rs{order:2;margin-left:auto}.bar.lb>#fa{order:3;margin-right:12px}.lb .cnt{font-size:17px}/* As wide as its longest word, so nothing moves when it is pressed */.lb #fF{min-width:91px;text-align:left}.lb .cnt svg{display:none}#prog>span::after{content:' checked'}
 #fF{min-height:32px;padding:3px 0;border:0;border-radius:3px;background:none;text-decoration:underline;text-underline-offset:5px}#fF[aria-pressed=true]{padding-inline:9px;background:var(--ink);color:var(--bg);text-decoration:none}
 #fa,#fs{width:auto;min-height:32px;padding:3px 0;border:0;border-radius:3px;background:none;font-size:17px;text-decoration:underline;text-underline-offset:5px}:is(#fa,#fs) svg{display:none}#fa::before{content:attr(data-name)}#fs::before{content:'Search'}
 /* Points and headings */
-#list{padding-top:0}.top{top:0;font-family:var(--nar);font-size:21px;line-height:1.25;border-bottom:1px solid var(--line)}.top.big{font-size:29px;letter-spacing:-.01em;border-bottom:2px solid var(--ink)}.top.low{font:600 17px/1.4 var(--read)}
+#list{padding-top:0}/* In one column with those of the points */.top>.rp{right:48px}.top{top:0;font-family:var(--nar);font-size:21px;line-height:1.25;border-bottom:1px solid var(--line)}.top.big{font-size:29px;letter-spacing:-.01em;border-bottom:2px solid var(--ink)}.top.low{font:600 17px/1.4 var(--read)}
 .cl{font-size:17px;line-height:1.5;padding-block:13px}.cl.on{background:var(--soft);border-radius:8px;box-shadow:none}.cl:not(.on):hover{background:color-mix(in srgb,var(--soft) 55%,transparent)}
 .ck{width:24px;height:24px;border:2px solid var(--ink)!important;border-radius:4px;background:none!important}.ck[aria-checked=true]::after{width:20px;height:10px;border:solid var(--pen);border-width:0 0 4px 4px;transform:rotate(-48deg) translate(3px,-3px)}
 time,.t{font-family:var(--nar);font-size:17px;font-weight:700}
@@ -32,7 +32,7 @@ time,.t{font-family:var(--nar);font-size:17px;font-weight:700}
 /* The player: keys at the bottom of the sheet */
 #pb:not(.bare){left:50%;bottom:0;width:min(1392px,calc(100% - 48px));gap:10px;padding:9px 14px 11px;border:0;border-radius:0;background:color-mix(in srgb,var(--deck) var(--pa,100%),transparent);box-shadow:none;font:500 17px/1.3 var(--nar)}#pb.on{border-radius:14px 14px 0 0!important}
 #pb :is(#pp,#sb,#trk,#px,#fl,#rb){min-height:46px;border:0;border-bottom:5px solid #cfc2ab;border-radius:7px;background:#fffaf0!important;color:#2b211c;font:700 17px/1 var(--nar)}#pb[data-look=clay] :is(#sb,#trk,#px,#fl){background:#f6ecd8!important}#pb :is(#pp,#sb,#trk,#px,#fl,#rb):active{transform:translateY(3px);border-bottom-width:2px}
-#pb #pp{width:92px;background:var(--red)!important;color:var(--onred);border-color:color-mix(in srgb,var(--red) 65%,#000)}#pp svg{display:none}#pp::before{content:attr(data-name)}#pb #sb{min-width:58px}#pb #px{width:46px}#sk{accent-color:var(--sun)}#pb.bare :is(#fl,#rb){opacity:1;box-shadow:0 4px 14px #0003}
+#pb #pp{width:92px;background:var(--red)!important;color:var(--onred);border-color:color-mix(in srgb,var(--red) 65%,#000)}#pp svg{display:none}#pp::before{content:attr(data-name)}#pb #sb{min-width:58px}#pb #px{width:46px}#sk{accent-color:var(--sun)}/* As see-through as the settings say */#pb.bare :is(#fl,#rb){opacity:1;background:color-mix(in srgb,#fffaf0 var(--pa,100%),transparent)!important;box-shadow:0 4px 14px #0003}
 body #map{height:calc(100% - 68px)}body:has(#pb.on) #map{height:calc(100% - var(--ph))}#ud{left:44px}
 #lv{margin:0 0 4px;padding:4px 4px 10px}#lq{font:400 17px/1.5 var(--read)}#lf{font-size:16px;color:var(--sun)}
 /* Windows and menus */

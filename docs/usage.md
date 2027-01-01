@@ -4,21 +4,31 @@ The [README](../README.md#how-to-use-it) covers the usual way through. This page
 
 ## The input screen
 
-You need a transcript or a recording. The summary is optional.
+The cassette shows what you have put in, and the keys below it are what you can do next. Each key says what it does, and the red one is the likely next step.
 
-- **The summary** goes on the left: paste it, or choose a Markdown or TXT file. Leave it empty and the AI writes one.
-- **The transcript** goes in the middle: paste it, or choose an SRT, VTT, Markdown, JSON or TXT file, with or without times. It is drawn as a sound wave, higher where more is said.
-- **The recording**, on the right, makes the transcript when you have none ([see below](#starting-from-a-recording)). You can add a file with **Upload**, or by dropping it on the box, [record it here](#recording-on-the-page), or [import a podcast](#importing-a-podcast). While a recording makes the transcript, the transcript box is greyed out. Beside a transcript with times the recording is optional: it plays along in the summary, and **Cut Recording** cuts it. Choose a file then, or **Use** one from [Recordings](#recording-on-the-page), below the buttons. Beside a transcript without times there is nothing a recording could do, so it is greyed out. Clear the transcript, or remove or delete the recording, to switch.
+You need a transcript or a recording. The summary is optional. With an empty cassette the keys are:
 
-**Start a New One**, to the right of **Start Here** (on a phone, under it), empties the boxes. What you have now stays under [History](#history). When it can't be kept, the page says so and asks once more.
+- **Record** makes [a recording here](#recording-on-the-page).
+- **Upload** takes a sound or video file, which makes the transcript ([see below](#starting-from-a-recording)).
+- **Import** gets [a podcast](#importing-a-podcast).
+- **Paste** opens two boxes below the keys. In **Transcript**, paste it or choose an SRT, VTT, Markdown, JSON or TXT file, with or without times. In **Your Summary**, paste one you already have or choose a Markdown or TXT file. Leave it empty and the AI writes one. Pressing **Paste** again closes the boxes while they are empty.
 
-On a phone, each of these is a card that opens when you tap its name, one at a time. A closed card says what is in it, and **Said Where?** and **Open Summary** stay at the bottom of the screen.
+You can also drop a file anywhere on the page.
 
-If you have both, add both here: the transcript, and the recording under Recording. You can also add the recording later in the summary, with **Load Recording** at the bottom right. Either way it is only for playback and cutting, and isn't sent anywhere. It needs a transcript with times. If your transcript doesn't have a time on every line, clear it and add the recording here to get one that does.
+Once something is in the cassette, the keys change:
 
-- **Said Where?** asks the AI and opens the result. **Open Summary** brings it back later without asking again. Pressing **Said Where?** once more makes a new summary in its place, and asks first when you have ticked or changed something in the one you have.
+- **Summarize** asks the AI for a summary with its sources and opens it. With only a recording, it makes the transcript first. Once there is a summary it is called **Summarize Again**: it makes a new one in its place, and asks first when you have ticked or changed something in the one you have.
+- **Check My Summary** opens the box for a summary of your own. When there is one, it asks the AI where each of its points was said, and opens the result.
+- **Open Summary** brings the last summary back without asking the AI again.
+- **Transcribe** makes only the transcript of a recording, without a summary.
+- **Add Recording** puts a recording beside a transcript with times. It plays along in the summary and can be cut. You can also choose **Use** for one under [Recordings](#recording-on-the-page), below the keys, or add it later in the summary, with **Load Recording** at the bottom right. Either way it isn't sent anywhere.
+- **Cut Recording** [cuts it](#cutting-the-recording).
 
-To have another summary and keep the one you have, press **Start a New One**, the plus at the top of an open summary. The AI then writes a new summary of the same transcript, with ticks of its own. When the summary open is one you brought, the AI still writes its own, and yours stays as it was. The one you had stays under [History](#history), with its ticks and edits. The title, the date, the people and the sentences you corrected are the meeting's, so the new summary has them too.
+While a recording makes the transcript, the transcript box is greyed out. Beside a transcript without times there is nothing a recording could do. Clear the transcript and add the recording to get one with times.
+
+**Remove**, on the label of the cassette, takes the recording out. **Start a New One**, beside it, empties the cassette. What you have now stays under [History](#history). When it can't be kept, the page says so and asks once more.
+
+To have another summary and keep the one you have, press **New Summary** at the top of an open summary. The AI then writes a new summary of the same transcript, with ticks of its own. When the summary open is one you brought, the AI still writes its own, and yours stays as it was. The one you had stays under [History](#history), with its ticks and edits. The title, the date, the people and the sentences you corrected are the meeting's, so the new summary has them too.
 
 The title, the date and the people are filled in for you where they are known: from the name of the transcript's file, the date of a recording made here, the podcast, and the speakers. Click them in the summary to change them. Without a title, a recording made here goes by the name you gave it, or by its date and time. The title can also be changed under **History**: double-click it, or press F2.
 
@@ -26,7 +36,7 @@ The last transcript, with its summary, comes back when you open the page again. 
 
 ## Without an API key
 
-On the [hosted copy](https://saidwhere.xyz), **Said Where?** offers two ways when you haven't filled in a service yet:
+On the [hosted copy](https://saidwhere.xyz), **Summarize** and **Check My Summary** offer two ways when you haven't filled in a service yet:
 
 - **API Key**, recommended, opens the settings.
 - **Free Code** is for a code you were given. It works for a limited number of uses a day, and the window shows how many are left with the code you enter. The page remembers the last code you entered. One that is refused stays in the box, so you can correct it, until you close the window.
@@ -43,7 +53,7 @@ What is sent, and what is kept for how long, is under [Privacy](privacy.md).
 
 Click a recording to choose one of the transcripts that use it. **Open Summary** opens that transcript with its summary, or **Open** when it has no summary yet, and **Cut Recording** opens it to cut the recording. This works the same from every screen. On a phone these are under the three dots of the recording, with **Download** and **Rename**.
 
-To know which recording is which, when several have the same name, press the play button beside one. A timeline shows under it, as in the list on the input screen. Only one plays at a time, and it stops when History closes. Whatever else was playing, the summary behind or what you cut, stops for it.
+To know which recording is which, when several have the same name, press **Play** beside one. A timeline shows under it, as in the list on the input screen. Only one plays at a time, and it stops when History closes. Whatever else was playing, the summary behind or what you cut, stops for it.
 
 An open summary has an address of its own, under /summary, so a reload stays there, your browser's Back and Forward work, and you can bookmark it. The address works only in this browser, because the summary is kept nowhere else. Click the logo to go to the home page.
 
@@ -53,9 +63,9 @@ The clock with a date says when you last opened a transcript, and the hourglass 
 
 A transcript with more than one summary lists them under its name, the newest first, each with when it was made. The ticked one opens when you click the transcript. Click another to open that one instead: it then opens with the transcript, until you choose another.
 
-The arrow beside a transcript downloads it as **Plain Text** or **Subtitles**, and the one beside a recording downloads that. On a phone the three dots open all of this, with **Rename** and **Delete**.
+**Download** beside a transcript saves it as **Plain Text** or **Subtitles**, and the one beside a recording saves that. On a phone the three dots open all of this, with **Rename** and **Delete**.
 
-The bin beside a transcript deletes it with all its summaries, ticks, edits and what you cut. Its recording stays, unless you tick that it goes too. If another transcript uses the recording, it always stays. The bin beside a recording deletes only that: the transcripts made from it stay, and can't be played any more. The bin at the top of each list deletes all of it. Every deletion asks first and can't be undone. Your AI services, the colors and pages you have exported stay.
+**Delete** beside a transcript deletes it with all its summaries, ticks, edits and what you cut. Its recording stays, unless you tick that it goes too. If another transcript uses the recording, it always stays. **Delete** beside a recording deletes only that: the transcripts made from it stay, and can't be played any more. The bin at the top of each list deletes all of it. Every deletion asks first and can't be undone. Your AI services, the colors and pages you have exported stay.
 
 In its last days a recording is marked in yellow, with when it expires. Download it if you want to keep it. After that, its transcript says when it expired.
 
@@ -67,7 +77,7 @@ When you opened the page from disk, other HTML files you open from your computer
 
 Click a sentence, or a source under a point, to play the recording from there. If none is loaded, the page asks for it. Once you have closed that window, clicking the text doesn't ask again until you reopen the page, but clicking a time still does. While it plays, hold the mouse down anywhere on the page, except on buttons, menus and the timeline, to play at the fastest speed, the same as holding Space. Letting go returns to the normal speed and doesn't count as a click. Dragging while you hold also returns to the normal speed, and selects words or takes along what you pressed, as usual. On a touch screen a long press selects words instead. Shift ← → goes to the previous or next timestamp, and F searches the transcript. Press ? for all the shortcuts.
 
-While the recording plays, the player shows how loud it is at that moment and the sentence being said, with the words that the open point quotes in color. Pausing brings back the small bar. The player has the colors of the page. In the settings, under **Player**, **Colors**: **Contrast** makes it dark on a light page, and light on a dark one. **Opacity** and **Blur** there apply to it at all times; if text behind it gets in the way, raise the opacity. On an iPhone or iPad, and when your device is set to reduce motion, there is no picture of the sound.
+While the recording plays, the player shows how loud it is at that moment and the sentence being said, with the words that the open point quotes in color. Pausing brings back the small bar. In the settings, under **Player**, **Colors** makes it **Dark** or **Light**. **Opacity** and **Blur** there apply to it at all times: lower the opacity to see the text behind it. On an iPhone or iPad, and when your device is set to reduce motion, there is no picture of the sound.
 
 **Read Aloud**, beside **Load Recording** at the bottom right, starts at the top of what is in view, whenever you like. In the window you can also choose **Read Aloud Instead**: a voice on your device then reads the transcript from that sentence on, and clicking another one goes on from there without asking. It is a voice reading the text, not the recording, so it can't tell you whether the transcript is right. A note points to the button that loads the recording later. Once it is loaded, it plays instead.
 
@@ -75,7 +85,7 @@ A transcript without times can only be read aloud: click a sentence, a source un
 
 ## Cutting the recording
 
-**Cut Recording** is a page of its own, at [/cut](https://saidwhere.xyz/cut), that turns a long recording into a shorter one by its transcript. Upload a recording there and Speech to Text makes the transcript. No summary is made. Or open it from the input screen with **Cut Recording**, beside **Said Where?**. It then goes on with what is there. It needs a recording: one under Recording, or the one kept in this browser that the transcript was made from. A transcript alone has nothing to cut, so the button is grey then. Recordings that are still kept in this browser are listed under **Your Recordings**, those you made and those you added: one that is **Ready to Cut** opens at once, one that **Needs Transcript** is transcribed first. A transcript whose recording is gone is not listed. Without any recording, you can drop one on the page. A transcript you choose under **History** brings its recording along if that is still kept.
+**Cut Recording** is a page of its own, at [/cut](https://saidwhere.xyz/cut), that turns a long recording into a shorter one by its transcript. Upload a recording there and Speech to Text makes the transcript. No summary is made. Or open it from the input screen with the key **Cut Recording**. It then goes on with what is there. It needs a recording: the one in the cassette, or the one kept in this browser that the transcript was made from. A transcript alone has nothing to cut, so the key is not there then. Recordings that are still kept in this browser are listed under **Your Recordings**, those you made and those you added: one that is **Ready to Cut** opens at once, one that **Needs Transcript** is transcribed first. A transcript whose recording is gone is not listed. Without any recording, you can drop one on the page. A transcript you choose under **History** brings its recording along if that is still kept.
 
 Click a sentence to play from there. That never changes anything. Space plays and pauses, wherever you clicked last.
 
@@ -116,7 +126,7 @@ The point goes under the heading of the summary whose sources are nearest to wha
 
 Double-click a sentence of the transcript in the summary to correct it, or tap it twice on a phone. The word you pressed is selected, so you can type over it. Enter or a click elsewhere finishes, and Esc drops what you typed. A recording that plays stops meanwhile, and goes on after Enter or Esc. Leave the sentence empty to get back what was there first. Ctrl+Z (⌘Z on a Mac) undoes a correction, like any other change.
 
-A correction is kept in this browser as you type, and is there again after a reload. The search, reading aloud, **Summarize** and every export use the new words, and a source that quotes the sentence shows them too. The text on the input screen stays as it was, so **Said Where?** and **Cut Recording** still work with that. To use the corrected text there, export the transcript and add it as a new one.
+A correction is kept in this browser as you type, and is there again after a reload. The search, reading aloud, **Summarize** and every export use the new words, and a source that quotes the sentence shows them too. The text on the input screen stays as it was, so **Summarize** and **Cut Recording** still work with that. To use the corrected text there, export the transcript and add it as a new one.
 
 ## Arranging the summary
 
@@ -150,7 +160,7 @@ The recording is still there when you go back (the arrow at the top right): it i
 
 ## Recording on the page
 
-**Record**, in the Recording box, asks whether you are in one room or in an online meeting. Tell everyone that you are recording. In some places the law requires their consent.
+**Record** asks whether you are in one room or in an online meeting. Tell everyone that you are recording. In some places the law requires their consent.
 
 - **In Person** records your microphone, for a talk or a meeting in one room.
 - **Online Meeting** records your microphone and what the computer plays, so the others are in it too.
@@ -164,20 +174,19 @@ If you cancel, or share something without its audio, nothing is recorded. The pa
 
 You can pause, and go to another tab meanwhile: the time in the bar on top leads back. On a phone, keep the screen on, because locking it can stop the recording. If the microphone is taken away, for example by a call, the page pauses or stops and keeps what it has.
 
-After **Stop** you can listen to it in the box: the timeline, 10 seconds back or forward, and the speed, from 0.75× to 2×. It stays there until the summary opens. Then:
+After **Stop** you can listen to it in the window of the cassette: the timeline, 10 seconds back or forward, and the speed, from 0.75× to 2×. It stays there until the summary opens. Then:
 
 - **Transcribe** goes on as with [a recording you add](#starting-from-a-recording). Its date becomes the date of the summary. If you stop it before there is a transcript, **Transcribe** starts it again.
-- **Delete** deletes it, after asking. There is no way to get it back.
+- **Download**, on the label, saves it as a file.
+- **Delete**, beside it, deletes it, after asking. There is no way to get it back.
 
-**Download** saves it as a file.
-
-The recording is written to this browser every second, unencrypted. After a reload or a crash it is listed again, up to the last second or so, and can be used, but not continued. Recordings go after 7 days, and the list shows the date. The gear in the bar on top changes that, from 1 to 30 days. More days count for the recordings you have already, too; fewer count only for new ones. Safari may delete them sooner, when you haven't used the page for 7 days. Double-click the name of a recording, which is its date at first, to give it another, which a download has too. The icons beside it play, use, download and delete it, so you can hear which one it is before you use it. One recording plays at a time, and none while you record. The list stays below the buttons whatever is in the boxes; on a phone it is under **Record**. **Use** puts the recording under Recording, and nothing starts by itself: press **Said Where?** or **Cut Recording** next. Beside a transcript with times it plays along with it, for example with a transcript you corrected and pasted. Once a recording has a transcript, made from it or one it was added beside, it is marked **Has a transcript**. With empty boxes, **Use** then brings its transcript along, instead of making a new one. When it has more than one, for example because you corrected some words, you choose which. If you deleted them all, **Said Where?** transcribes it again. You also find it under **History**, **Recordings**, where it can be renamed as well. Leave the name empty to go back to the date.
+The recording is written to this browser every second, unencrypted. After a reload or a crash it is listed again, up to the last second or so, and can be used, but not continued. Recordings go after 7 days, and the list shows the date. The gear in the bar on top changes that, from 1 to 30 days. More days count for the recordings you have already, too; fewer count only for new ones. Safari may delete them sooner, when you haven't used the page for 7 days. Double-click the name of a recording, which is its date at first, to give it another, which a download has too. **Play** lets you hear which one it is before you use it, and beside it are **Use**, **Download** and **Delete**. One recording plays at a time, and none while you record. The list stays below the keys whatever is in the cassette. **Use** puts the recording into the cassette, and nothing starts by itself: press **Summarize** or **Cut Recording** next. Beside a transcript with times it plays along with it, for example with a transcript you corrected and pasted. Once a recording has a transcript, made from it or one it was added beside, it is marked **Has a transcript**. With an empty cassette, **Use** then brings its transcript along, instead of making a new one. When it has more than one, for example because you corrected some words, you choose which. If you deleted them all, **Summarize** transcribes it again. You also find it under **History**, **Recordings**, where it can be renamed as well. Leave the name empty to go back to the date.
 
 While one tab works on a recording, other tabs don't show it and can't delete it. If the browser runs out of room, the page asks you to stop and download.
 
 When the page was opened from disk, a recording is only in this tab, and a reload loses it. Download it if you want to keep it. The page warns you before you leave.
 
-Until you have stopped and chosen, the other boxes are locked, except the summary.
+Until you have stopped and chosen, only your own summary can be added meanwhile, with **Check My Summary**.
 
 ## Importing a podcast
 
@@ -189,7 +198,7 @@ Many shows don't let web pages read their audio. The page then says so: download
 
 Some shows publish a transcript of their own. **Transcribe the audio** is still what is chosen for you, because its times always match. **Use the show's transcript** costs nothing, but ads are often added to the audio later, and then its times are off. The summary keeps saying so, also after a reload and in an exported page. If that transcript can't be read, or its times can't be right, the audio is transcribed instead.
 
-Importing the same episode again brings its transcript back without paying for it twice. If the audio has another size by then, a note says that the times may be off. To make a new one, clear the transcript and press **Said Where?**.
+Importing the same episode again brings its transcript back without paying for it twice. If the audio has another size by then, a note says that the times may be off. To make a new one, clear the transcript and press **Summarize**.
 
 An exported page includes the audio of the episode. Check that you may share it.
 
@@ -205,4 +214,4 @@ A recording you add is treated like one you make here, whenever and wherever you
 
 ## A summary that already has its sources
 
-A [`claims.json`](format.md) needs no AI service. Add it as the summary, or drop it anywhere on the page, add its transcript and press **Open Summary**. The [`saidwhere:saidwhere` skill](../skills/saidwhere) makes such files too.
+A [`claims.json`](format.md) needs no AI service. Add it with **Paste**, as your summary, or drop it anywhere on the page, add its transcript and press **Open Summary**. The [`saidwhere:saidwhere` skill](../skills/saidwhere) makes such files too.

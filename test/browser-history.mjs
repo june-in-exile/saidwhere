@@ -6,9 +6,10 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { build } from '../build.mjs';
 import { sha1, wavHead } from '../src/core.js';
+import { typing } from './keys.mjs';
 
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT || 'playwright-core'), html = build(), server = createServer((q, r) => { r.setHeader('content-type', 'text/html; charset=utf-8'); r.end(html) });
-await new Promise(r => server.listen(0, '127.0.0.1', r)); const url = `http://127.0.0.1:${server.address().port}/`, browser = await chromium.launch({ channel: 'chrome' }), errors = [];
+await new Promise(r => server.listen(0, '127.0.0.1', r)); const url = `http://127.0.0.1:${server.address().port}/`, browser = typing(await chromium.launch({ channel: 'chrome' })), errors = [];
 const DAY = 864e5, SOUND = [...new Uint8Array(wavHead(16000, 16000, 1)), ...new Uint8Array(32000)], text = n => `[00:01] Ann: This is ${n}.\n[00:09] Bob: Thank you.`, idOf = n => 'text-' + sha1(text(n));
 const NAMES = ['Episode', 'Episode, short version', 'Weekly Sync', 'Hardware Check', 'Guest Interview'];
 /* Five transcripts and two recordings: two share the first, one has the second, two have none. days: how long each recording has left */
@@ -130,7 +131,7 @@ async function hearing() {
 async function exporting(viewport = { width: 1200, height: 800 }) {
   const c = await browser.newContext({ viewport, acceptDownloads: true, permissions: ['clipboard-read', 'clipboard-write'] }), p = await c.newPage(), v = p.frameLocator('#view iframe'), m = v.locator('#dm'); p.setDefaultTimeout(7000); p.on('pageerror', e => errors.push(String(e)));
   const entries = () => m.locator('button:visible').evaluateAll(L => L.map(b => (b.querySelector('b') ?? b).textContent)), file = async b => { const [d] = await Promise.all([p.waitForEvent('download'), b.click()]); return [d.suggestedFilename(), readFileSync(await d.path())] }, item = s => m.locator('button:visible', { hasText: new RegExp('^' + s) });
-  await p.goto(url); { const b = p.locator('[data-slot=transcript] .fold'); if (await b.isVisible() && await b.getAttribute('aria-expanded') !== 'true') await b.click() } await p.fill('#ttext', text('one')); await p.evaluate(x => { const s = document.getElementById('stext'); s.value = x; s.dispatchEvent(new Event('input')) }, JSON.stringify([{ topic: 'T', claims: [{ text: 'This is one', cites: [[1, 'This is one']] }, { text: 'Thanks', cites: [[2, 'Thank you']] }] }])); await p.click('#go'); await v.locator('.cl').first().waitFor();
+  await p.goto(url); await p.fill('#ttext', text('one')); await p.evaluate(x => { const s = document.getElementById('stext'); s.value = x; s.dispatchEvent(new Event('input')) }, JSON.stringify([{ topic: 'T', claims: [{ text: 'This is one', cites: [[1, 'This is one']] }, { text: 'Thanks', cites: [[2, 'Thank you']] }] }])); await p.click('#go'); await v.locator('.cl').first().waitFor();
   await p.click('#out'); assert.deepEqual(await entries(), ['HTML Page', 'Summary', 'Transcript'], 'without a recording there is none to take'); assert.match(await item('HTML Page').innerText(), /summary and transcript/i); await p.keyboard.press('Escape');
   await v.locator('#aud').setInputFiles({ name: 'Talk.wav', mimeType: 'audio/wav', buffer: Buffer.from(SOUND) }); await p.waitForFunction(() => document.querySelector('#view iframe').contentDocument.getElementById('player').duration > 0);
   await p.click('#out'); assert.deepEqual(await entries(), ['HTML Page', 'Summary', 'Transcript', 'Recording']); assert.match(await item('Recording').last().innerText(), /0:01 · 33 kB/); assert.equal(await m.evaluate(e => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight }), true); if (process.env.SHOTS) await p.screenshot({ path: join(process.env.SHOTS, `export-${viewport.width}.png`) });

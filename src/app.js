@@ -41,7 +41,7 @@ paint(); night.addEventListener('change', paint);
 $('ld').onclick = e => { const x = e.target.closest('button'), v = look(), k = LOOKS[0].includes(v) ? 0 : 1; if (!x || (x.dataset.ld === 'dark') === !!k) return; picked = LOOKS[1 - k][LOOKS[k].indexOf(v)]; store.set(LOOK, picked); paint() };
 
 /* The viewer's page with the fonts of this one, see fonts.js */
-const withFonts = () => TEMPLATE.replace('/*FONTS*/', () => $('fonts').textContent);
+const withFonts = () => TEMPLATE.replace('/*FONTS*/', () => $('fonts').textContent.trim());
 function save(text, type, file) { const a = el('a'), u = URL.createObjectURL(new Blob([].concat(text), { type })); a.href = u; a.download = file; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 10000) }
 
 /* ---------- What was given ---------- */

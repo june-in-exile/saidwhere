@@ -22,7 +22,7 @@ When the page is opened from disk, the API keys are kept only until its tab is c
 
 ## AI Summary & Insights
 
-**Said Where?** sends the whole transcript, and your summary if there is one, to this service. **Summarize**, for words you select in the transcript of an open summary, sends only those words, with their times and speakers. The service has to:
+**Summarize** and **Check My Summary** on the home page send the whole transcript, and your summary if there is one, to this service. **Summarize**, for words you select in the transcript of an open summary, sends only those words, with their times and speakers. The service has to:
 
 - take the common request `POST …/v1/chat/completions` with `model`, `messages` and `stream`
 - list its models at `GET …/v1/models`

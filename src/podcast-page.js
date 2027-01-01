@@ -67,7 +67,7 @@ function podTake(f, e, words, missed) {
   if (missed || words) wordless.add(f); record(f);
 }
 const podOpen = () => { pod = POD_NONE; $('pq').value = ''; podStep({}); $('pod').showModal(); $('plink').focus(); $('plink').select() };
-$('import').onclick = () => { alonePress(); $('from').showModal(); $('fpod').focus() };
+$('import').onclick = () => { alonePress(); if (PHONE.matches) podOpen(); else { $('from').showModal(); $('fpod').focus() } };
 $('fpod').onclick = () => { alonePress(); $('from').close(); podOpen() };
 $('pgo').onclick = () => { if (pod.step === 'one') podImport(); else if (pod.step === 'find') podFind() };
 $('plink').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); $('pgo').click() } };

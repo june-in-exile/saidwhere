@@ -10,6 +10,8 @@ export function tips(d) {
   const take = () => { if (at.title) { held = at.title; at.removeAttribute('title') } };
   function show() {
     if (!at?.isConnected || !text() || at.getAttribute('aria-expanded') === 'true' && at.hasAttribute('aria-controls')) return;
+    /* A button that says it already needs no tooltip with the same words */
+    if (at.innerText?.trim() === text()) return;
     /* An open window lies above everything that is not in it */
     const over = at.closest('dialog') || d.body; if (box.parentNode !== over) over.append(box);
     box.textContent = text(); box.hidden = false; last = Date.now();

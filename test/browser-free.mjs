@@ -5,6 +5,7 @@ import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { join } from 'node:path';
 import { file, root } from './cases.mjs';
+import { typing } from './keys.mjs';
 
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT || 'playwright-core');
 const TALK = '[00:01] Ann: Apricots arrive on Monday.\n[00:09] Bob: We need forty crates.', CLAIMS = { conclusion: [{ text: 'Forty crates are needed', cites: [[2, 'forty crates']] }], actions: [], summary: [] };
@@ -31,7 +32,7 @@ const site = createServer((q, r) => {
   });
 });
 await new Promise(f => site.listen(0, '127.0.0.1', f)); const at = `http://127.0.0.1:${site.address().port}`;
-const browser = await chromium.launch({ channel: 'chrome' }), did = m => S.calls.filter(c => c.is === m).length;
+const browser = typing(await chromium.launch({ channel: 'chrome' })), did = m => S.calls.filter(c => c.is === m).length;
 async function fresh(f, { url = `${at}/`, talk = TALK, status = { available: true, left: 5, maxMinutes: 60 } } = {}) {
   Object.assign(S, { calls: [], status, stage: null, next: null, refuse: null, hold: false, slow: 0, late: 0, chats: 0, codes: {}, minutes: {} });
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } }), p = await ctx.newPage(), noise = []; p.setDefaultTimeout(9000); p.on('pageerror', e => noise.push(e.message));

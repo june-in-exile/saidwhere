@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { build } from '../build.mjs';
 import { wavHead } from '../src/core.js';
+import { typing } from './keys.mjs';
 
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT || 'playwright-core'), tmp = mkdtempSync(join(tmpdir(), 'mt-cut-')), RATE = 44100;
 /* Six sentences of two seconds with a short silence between them. Each has a pitch of its own, so the result says which ones are in it */
@@ -28,7 +29,7 @@ const late = (r, sent) => {
 };
 /* The page, and a speech to text service that answers with the same six sentences. As the AI it writes one point on the first sentence, and keeps what it was asked */
 const minds = [], html = build(), server = createServer((q, r) => { if (q.method === 'POST') { const B = []; q.on('data', b => B.push(b)); q.on('end', () => { if (q.url.endsWith('/chat/completions')) { minds.push(JSON.parse(Buffer.concat(B)).messages.map(m => m.content).join('\n')); r.setHeader('content-type', 'application/json'); r.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify([{ topic: 'T', claims: [{ text: 'One is here', cites: [[1, 'One is here']] }] }]) } }] })); return } const sent = Buffer.concat(B), long = sent.includes('ear-short') ? .4 : 2; r.setHeader('content-type', 'application/json'); if (sent.includes('ear-late') || sent.includes('ear-plain')) { r.end(late(r, sent)); return } r.end(JSON.stringify({ segments: WORDS.map((text, i) => ({ start: long * i, end: long * (i + .95), text })) })) }); return } r.setHeader('content-type', 'text/html; charset=utf-8'); r.end(html) }); await new Promise(r => server.listen(0, '127.0.0.1', r));
-const url = `http://127.0.0.1:${server.address().port}/`, browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] }), errors = [];
+const url = `http://127.0.0.1:${server.address().port}/`, browser = typing(await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] })), errors = [];
 /* The page by its own address, as Back, Forward or a link reach it, with whatever is in the boxes. Its button on the input screen needs a recording, and a transcript alone has none */
 const visitCut = q => q.evaluate(() => { history.pushState(null, '', location.protocol === 'file:' ? '#cut' : 'cut'); dispatchEvent(new PopStateEvent('popstate')) });
 const open = async (viewport = { width: 1200, height: 800 }) => {
@@ -94,7 +95,7 @@ async function whole() {
   await p.click('#cplay'); for (const i of [4, 5]) await row(i).locator('.hush').click(); await press(2); assert.equal(await t.p.getAttribute('#cplay', 'aria-label'), 'Pause'); assert.match(await t.said('ctime'), /^0:0[34]/); await p.click('#cplay'); await t.stopped();
 }
 async function sections(viewport, name) {
-  const t = await open(viewport), { p, row, said, ready, press, gone, muted, picked } = t; await p.goto(url); if (viewport.width < 600) { await p.click('[data-slot=transcript] .fold') } await p.fill('#ttext', vtt); await t.toCut(); await p.setInputFiles('#ctwo', rec); await ready();
+  const t = await open(viewport), { p, row, said, ready, press, gone, muted, picked } = t; await p.goto(url); await p.fill('#ttext', vtt); await t.toCut(); await p.setInputFiles('#ctwo', rec); await ready();
   const text = i => row(i).locator('.said'), over = async (a, b) => { const x = await text(a).boundingBox(), y = await text(b).boundingBox(); await p.mouse.move(x.x + 90, x.y + 15); await p.mouse.down(); await p.mouse.move(y.x + 90, y.y + 15, { steps: 6 }) }, order = () => p.$$eval('#clist .words', L => L.map(e => e.lastChild.textContent.split(' ')[0]).join());
   for (const id of ['crange', 'cmove']) assert.equal(await p.locator('#' + id).count(), 0);
   /* Dragging over them selects, in both directions, and plays nothing */
@@ -157,7 +158,7 @@ async function summarized() {
   await p.goto(url); await t.fill(vtt); await p.evaluate(() => { for (const [k, v] of [['title', 'Weekly'], ['when', '2026-12-30']]) document.getElementById(k).value = v });
   assert.equal(await p.isVisible('#csum'), true); assert.equal(await p.isDisabled('#csum'), true, 'not before the recording is read');
   /* The player takes the colors chosen in the summary page's settings, and changes when the viewer changes them */
-  assert.equal(await p.getAttribute('#cbox', 'data-look'), null); await p.evaluate(() => { localStorage.setItem('saidwhere:player', 'contrast'); dispatchEvent(new StorageEvent('storage', { key: 'saidwhere:player' })) }); assert.ok(await p.getAttribute('#cbox', 'data-look'), 'the opposite look');
+  assert.equal(await p.getAttribute('#cbox', 'data-look'), 'ember', 'dark at first'); await p.evaluate(() => { localStorage.setItem('saidwhere:player', 'contrast'); dispatchEvent(new StorageEvent('storage', { key: 'saidwhere:player' })) }); assert.ok(!['ember', null].includes(await p.getAttribute('#cbox', 'data-look')), 'the light look');
   await p.setInputFiles('#ctwo', rec); await ready(); await cut(1); await row(3).locator('.hush').click(); const n = minds.length;
   await p.click('#csum'); await p.waitForSelector('body.opened'); assert.match(await t.at(), /^\/summary#\w+$/);
   const asked = minds.slice(n).join('\n'); assert.equal(minds.length, n + 1); for (const w of ['One', 'Three', 'Five', 'Six']) assert.match(asked, new RegExp(w + ' is here')); for (const w of ['Two', 'Four']) assert.doesNotMatch(asked, new RegExp(w + ' is here'), 'deleted and muted sentences are not heard');
@@ -228,7 +229,7 @@ async function unkept() {
 }
 /* Sentences in another order: dragged, by two presses, and with the keyboard. The sound that is exported has the same order */
 async function moved(viewport, name) {
-  const t = await open(viewport), { p, row, said, ready, press, cut } = t, phone = viewport.width < 600; await p.goto(url); if (phone) await p.click('[data-slot=transcript] .fold'); await p.fill('#ttext', vtt); await t.toCut(); await p.setInputFiles('#ctwo', rec); await ready();
+  const t = await open(viewport), { p, row, said, ready, press, cut } = t, phone = viewport.width < 600; await p.goto(url); await p.fill('#ttext', vtt); await t.toCut(); await p.setInputFiles('#ctwo', rec); await ready();
   const order = () => p.$$eval('#clist .line .words', L => L.map(e => e.lastChild.textContent.split(' ')[0]).join()), grip = i => row(i).locator('.grip'), kept = () => p.evaluate(() => Object.entries(localStorage).filter(([k]) => k.startsWith('saidwhere:edit:')).map(([, v]) => JSON.stringify(JSON.parse(v).order))), box = l => l.boundingBox();
   const drag = async (i, to, after, drops = true) => { const a = await box(grip(i)), b = await box(row(to)); await p.mouse.move(a.x + a.width / 2, a.y + a.height / 2); await p.mouse.down(); await p.mouse.move(a.x + 20, a.y + 30, { steps: 3 }); await p.mouse.move(b.x + 40, b.y + b.height * (after ? .8 : .2), { steps: 4 }); if (drops) await p.mouse.up() };
   assert.equal(await order(), 'One,Two,Three,Four,Five,Six'); await drag(4, 1, false, false); assert.equal(await p.isVisible('#cdrop'), true); await t.shot(name + '-drag'); await p.mouse.up(); assert.equal(await order(), 'One,Five,Two,Three,Four,Six'); assert.equal(await p.isVisible('#cdrop'), false); assert.match(await said('cnote'), /“Five is here.” moved before “Two is here.”/); assert.equal(await p.getAttribute('#cplay', 'aria-label'), 'Play', 'a drag plays and chooses nothing'); assert.equal(await p.isVisible('#cend'), false); await t.shot(name + '-moved'); assert.equal(await t.wide(), false);
@@ -250,7 +251,7 @@ async function moved(viewport, name) {
 }
 /* A finger moves the line and not the list, and near the edge the list goes on by itself */
 async function touched() {
-  const c = await browser.newContext({ viewport: { width: 375, height: 640 }, hasTouch: true, isMobile: true }), p = await c.newPage(); p.setDefaultTimeout(10000); p.on('pageerror', e => errors.push(String(e))); await p.goto(url); await p.click('[data-slot=transcript] .fold');
+  const c = await browser.newContext({ viewport: { width: 375, height: 640 }, hasTouch: true, isMobile: true }), p = await c.newPage(); p.setDefaultTimeout(10000); p.on('pageerror', e => errors.push(String(e))); await p.goto(url);
   await p.fill('#ttext', 'WEBVTT\n\n' + Array.from({ length: 40 }, (_, i) => `00:00:${String(i).padStart(2, '0')}.000 --> 00:00:${String(i + 1).padStart(2, '0')}.000\nLine ${i + 1}.\n`).join('\n')); await visitCut(p); await p.locator('#clist .line').first().waitFor();
   const s = await c.newCDPSession(p), g = await p.locator('#clist .grip').nth(1).boundingBox(), l = await p.locator('#clist').boundingBox(), x = g.x + g.width / 2, to = (type, y) => s.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
   await to('touchStart', g.y + g.height / 2); for (let k = 1; k <= 8; k++) await to('touchMove', g.y + g.height / 2 + (l.y + l.height - 8 - g.y - g.height / 2) * k / 8); await p.waitForFunction(() => document.getElementById('clist').scrollTop > 200); await to('touchEnd'); const at = await p.$$eval('#clist .line .words', L => L.findIndex(e => e.textContent === 'Line 2.')); assert.ok(at > 6, `it is at ${at}`);
@@ -277,9 +278,9 @@ async function reviewed() {
 /* Export and Start a New One are icons in the bar. An export can wait, go on where it was, and be called off */
 async function exporting(viewport, name) {
   const t = await open(viewport), { p, said, ready, cut, note } = t, share = () => p.getAttribute('#cbarx', 'aria-valuenow'), label = () => p.getAttribute('#csave', 'aria-label'); let files = 0; p.on('download', () => files++);
-  await p.goto(url); assert.equal(await p.isVisible('#csave'), false, 'not on the input screen'); if (viewport.width < 600) await p.click('[data-slot=transcript] .fold'); await p.fill('#ttext', vtt); await t.toCut(); assert.equal(await p.isDisabled('#csave'), true); await p.setInputFiles('#ctwo', rec); await ready();
-  const boxes = await p.evaluate(() => ['back', 'csave', 'cnew', 'old', 'gear'].map(id => { const r = document.getElementById(id).getBoundingClientRect(); return [r.left, r.top, r.width] })); assert.ok(boxes.every((b, i) => !i || b[0] > boxes[i - 1][0] && b[1] === boxes[0][1]), 'one row, in this order'); assert.ok(boxes.every(b => b[2] < 50), 'icons'); assert.equal(await t.wide(), false);
-  assert.equal(await p.getAttribute('#cnew', 'aria-label'), 'Start a New One'); assert.deepEqual(await p.locator('#clist .line').first().locator('button').evaluateAll(L => L.map(b => b.className)), ['said', 'snip', 'hush', 'grip'], 'the scissors and the speaker at the end of a line'); assert.equal(await p.isVisible('#cdel'), false, 'the Delete key does it'); assert.equal(await label(), 'Export');
+  await p.goto(url); assert.equal(await p.isVisible('#csave'), false, 'not on the input screen'); await p.fill('#ttext', vtt); await t.toCut(); assert.equal(await p.isDisabled('#csave'), true); await p.setInputFiles('#ctwo', rec); await ready();
+  const boxes = await p.evaluate(() => ['back', 'csave', 'cnew', 'old', 'gear'].map(id => { const r = document.getElementById(id).getBoundingClientRect(); return [r.left, r.top, r.width] })); assert.ok(boxes.every((b, i) => !i || b[0] > boxes[i - 1][0] && b[1] === boxes[0][1]), 'one row, in this order'); assert.ok(boxes.at(-1)[0] + boxes.at(-1)[2] <= viewport.width, 'all of them on the screen'); assert.equal(await t.wide(), false);
+  assert.equal((await p.innerText('#cnew')).trim(), 'New'); assert.deepEqual(await p.locator('#clist .line').first().locator('button').evaluateAll(L => L.map(b => b.className)), ['said', 'snip', 'hush', 'grip'], 'the scissors and the speaker at the end of a line'); assert.equal(await p.isVisible('#cdel'), false, 'the Delete key does it'); assert.equal(await label(), 'Export');
   /* The panel opens and closes like the other menus */
   await p.click('#csave'); assert.equal(await p.getAttribute('#csave', 'aria-expanded'), 'true'); assert.match(await said('cwav'), /WAV.*about \d+ MB/); assert.match(await said('cmp3'), /^MP3Smaller file, about \d+ MB$/); assert.deepEqual(await p.locator('#cforms button').evaluateAll(L => L.map(b => b.id)), ['cmp3', 'cwav']); await t.shot('export-' + name); const r = await p.locator('#cexp').boundingBox(); assert.ok(r.x >= 0 && r.x + r.width <= viewport.width, 'it is on the screen');
   await p.keyboard.press('Delete'); await p.keyboard.press('m'); assert.equal(await p.locator('#clist .line').count(), 6, 'its keys are not for the list'); await p.keyboard.press('Escape'); assert.equal(await p.isVisible('#cexp'), false); assert.equal(await p.evaluate(() => document.activeElement.id), 'csave'); await p.click('#csave'); await p.click('#ctime'); assert.equal(await p.isVisible('#cexp'), false);
@@ -306,7 +307,7 @@ async function exporting(viewport, name) {
 }
 /* Where something was deleted, the join is played alone, and both of its edges are moved in steps that are heard at once */
 async function joined(viewport, name) {
-  const t = await open(viewport), { p, row, said, ready, cut, gone, note } = t, phone = viewport.width < 600; await p.goto(url); if (phone) await p.click('[data-slot=transcript] .fold'); await p.fill('#ttext', vtt); await t.toCut(); assert.equal(await p.locator('#clist .join').count(), 0); await cut(1);
+  const t = await open(viewport), { p, row, said, ready, cut, gone, note } = t, phone = viewport.width < 600; await p.goto(url); await p.fill('#ttext', vtt); await t.toCut(); assert.equal(await p.locator('#clist .join').count(), 0); await cut(1);
   const J = p.locator('#clist .join'), hear = J.locator('.hear'), more = J.locator('.adjust'), step = x => J.getByRole('button', { name: x, exact: true }), value = k => J.locator('output').nth(k).textContent(), time = async () => +(await said('ctime')).slice(2, 4), kept = () => p.evaluate(() => Object.entries(localStorage).filter(([k]) => k.startsWith('saidwhere:edit:')).map(([, v]) => JSON.parse(v).moved ?? null)), begun = () => p.waitForFunction(() => document.getElementById('cplay').getAttribute('aria-label') === 'Pause');
   const early = 'End the part before 0.05 seconds earlier', later = 'End the part before 0.05 seconds later', far = 'End the part before 0.25 seconds later', sooner = 'Begin the part after 0.25 seconds earlier';
   assert.equal(await J.count(), 1); assert.equal(await hear.isDisabled(), true, 'nothing to hear yet'); await p.setInputFiles('#ctwo', rec); await ready();

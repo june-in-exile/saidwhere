@@ -19,5 +19,8 @@
 @media(max-width:900px){#cut,#cut>#cfoot{width:100%}#cut{border-radius:0}}
 @media(max-width:640px){#cut>*,#cbar,#clist{padding-inline:12px}#ctop h2{font-size:25px}#clist .at{width:42px}#cut>#cfoot{bottom:0;width:100%}#cbox{border-radius:0;gap:8px 12px;padding:9px 12px 11px}#clist{padding-bottom:140px;scroll-padding-bottom:140px}
 /* Everything of the bar stays on one line under a summary */.opened #bar{flex-wrap:nowrap;gap:13px}.opened #bar h1{font-size:20px}.opened #bar>button{font-size:16px}.opened #bar:has(#sum:not(:empty)){flex-wrap:wrap}#snew .rest{display:none}}#snew .rest{white-space:pre}
-@media(max-width:640px){body:not(.opened,.cuts) #by{display:block}body:not(.opened,.cuts) #bar{gap:4px 14px}
+@media(max-width:640px){body:not(.opened,.cuts) #by{display:flex;align-items:center}body:not(.opened,.cuts) #bar{gap:4px 14px}/* The clock of a recording needs the room of the credit, and on the narrowest phone that of History, which can’t be opened then */body:has(#live:not([hidden])) :is(#by,#au,#live span){display:none!important}@media(max-width:350px){body:has(#live:not([hidden])) #old{display:none}}
 .cuts #bar{flex-wrap:nowrap;gap:13px}.cuts #bar>button,.cuts #cout>button{font-size:16px}body.cuts:has(#cwork:not([hidden])) #bar h1{position:static;width:auto;overflow:visible;clip-path:none}.cuts #bar h1{font-size:20px}}
+/* Between a phone and a wide window the buttons need the room of the credit, and a warning a line of its own */
+@media(min-width:641px) and (max-width:860px){:is(.opened,.cuts) #au{display:none}.opened #bar{flex-wrap:wrap}.opened #back{margin-left:auto}.opened #sum:not(:empty){order:-1;flex:1 0 100%}}
+@media(max-width:350px){.cuts #bar{gap:8px;padding-inline:10px}.cuts #bar h1{font-size:18px}.cuts #bar>button,.cuts #cout>button{font-size:15px}}
