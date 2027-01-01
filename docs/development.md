@@ -11,6 +11,7 @@ npm test
 - `src/cards.js` has what the closed cards of the input screen say on a phone.
 - `src/recorder.js` records the microphone and the computer's sound, `src/tape-store.js` keeps the recordings in IndexedDB, and `src/record-page.js` is what the page shows of them.
 - `src/podcast.js` reads links, feeds and the transcripts of podcasts, and `src/podcast-page.js` is the window that imports an episode.
+- `src/split.js` splits a sentence in two for Cut Audio, and finds the place in the recording by the times of the words and how loud it is there
 - `src/edit.js` works out which pieces of a recording are left when sentences are deleted, muted or moved, and where the edges of the cuts are, also those moved by hand, and joins them. `src/cut-page.js` is the page for it, Cut Audio. It is `index.html` under another address, `/cut`, or `#cut` when opened from disk. An open summary is `/summary#` and its transcript's id, or `#summary/` and the id from disk.
 - `src/mp3-worker.js` makes the MP3 that Cut Audio exports, in a worker. The encoder is [`vendor/lamejs`](../vendor/lamejs), under the LGPL-3.0 and not the MIT license. The build puts it into `index.html` unchanged, in a block of its own, so anyone can replace it.
 - `src/tips.js` draws the tooltips, the same ones in both.
