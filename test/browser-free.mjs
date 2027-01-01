@@ -51,14 +51,14 @@ const cases = {
     assert.equal(JSON.parse(S.calls.find(c => c.is === 'POST /meeting/transcript').body).numbered, '1|0:01 Ann: Apricots arrive on Monday.\n2|0:09 Bob: We need forty crates.\n');
     await p.waitForTimeout(200); assert.equal(did('DELETE /meeting'), 1, 'the result is deleted there once it is here'); assert.equal(await p.evaluate(() => sessionStorage.getItem('saidwhere:free-job')), null);
   }),
-  'a code can be saved from the settings, on the input screen, in Cut Audio and around a summary': () => fresh(async ({ p, opened, says }) => {
+  'a code can be saved from the settings, on the input screen, in Cut Recording and around a summary': () => fresh(async ({ p, opened, says }) => {
     S.codes = { 'HELLO-1': 3 }; const services = async () => { await p.click('#gear'); await p.click('#svc'); await p.waitForSelector('#free[open]') }, code = () => p.evaluate(() => JSON.parse(localStorage.getItem('saidwhere:free'))?.code);
     await services(); assert.equal(await p.isVisible('#menu'), false); assert.equal(await p.textContent('#fuse'), 'Save'); await p.click('#fuse'); await says('fnote', /^Enter a code first/); await use(p, 'nope'); await says('fnote', /couldn’t be confirmed/); assert.equal(await code(), undefined);
     await use(p); await p.waitForFunction(() => !document.getElementById('free').open); assert.equal(await code(), 'HELLO-1'); assert.equal(did('POST /meetings'), 0, 'nothing is started');
     await services(); assert.equal(await p.inputValue('#fcode'), 'HELLO-1'); await p.click('#fown'); await p.waitForSelector('#set[open]'); await p.click('#unset');
     await p.click('#mind'); await p.waitForSelector('#free[open]'); assert.equal(await p.textContent('#fuse'), 'Continue'); assert.equal(await p.inputValue('#fcode'), 'HELLO-1'); await p.click('#fuse'); await opened();
     await p.click('#gear'); await p.frameLocator('#view iframe').locator('#sv').click(); await p.waitForSelector('#free[open]'); assert.equal(await p.textContent('#fuse'), 'Save'); await p.click('#free .x');
-    await p.click('#back'); await p.fill('#ttext', ''); await p.click('#tocut a'); await services(); await p.click('#free .x');
+    await p.click('#back'); await p.fill('#ttext', ''); await p.evaluate(() => { history.pushState(null, '', 'cut'); dispatchEvent(new PopStateEvent('popstate')) }); await services(); await p.click('#free .x');
   }),
   'settings that are closed while the site is asked open nothing more': () => fresh(async ({ p }) => {
     S.late = 500; await p.click('#gear'); await p.click('#svc'); assert.equal(await p.isVisible('#menu'), true); await p.keyboard.press('Escape'); await p.waitForTimeout(900); assert.equal(await p.locator('dialog[open]').count(), 0);
@@ -99,7 +99,7 @@ const cases = {
     await rec(); await p.waitForSelector('#free[open]'); S.stage = null; const was = S.status; await p.route('**/free/v1/meeting', r => r.fulfill({ json: { stage: 'transcribing', part: 1, parts: 1 } })); await use(p); await says('hnote', /^Transcribing…/); await p.reload(); await says('hnote', /^Transcribing…/); await p.unroute('**/free/v1/meeting'); await opened(); assert.ok(was); assert.equal(did('POST /meetings'), 1); await p.click('#back'); assert.match(await p.inputValue('#ttext'), /forty crates/);
   }, { talk: '' }),
   'a transcript that was made for cutting is not sent to the reader’s AI when the job ends on the input screen': () => fresh(async ({ p, says, own }) => {
-    await own({ url: `${new URL(p.url()).origin}/mine/v1`, key: 'k', model: 'm' }); const asked = []; p.on('request', q => { if (/chat/.test(q.url())) asked.push(q.url()) }); await p.reload(); await p.click('#tocut a'); await p.setInputFiles('#cone', { name: 'talk.wav', mimeType: 'audio/wav', buffer: wav }); await p.waitForSelector('#free[open]'); await p.route('**/free/v1/meeting', r => r.fulfill({ json: { stage: 'transcribing', part: 1, parts: 1 } })); await use(p); await says('hnote', /^Transcribing…/);
+    await own({ url: `${new URL(p.url()).origin}/mine/v1`, key: 'k', model: 'm' }); const asked = []; p.on('request', q => { if (/chat/.test(q.url())) asked.push(q.url()) }); await p.reload(); await p.evaluate(() => { history.pushState(null, '', 'cut'); dispatchEvent(new PopStateEvent('popstate')) }); await p.setInputFiles('#cone', { name: 'talk.wav', mimeType: 'audio/wav', buffer: wav }); await p.waitForSelector('#free[open]'); await p.route('**/free/v1/meeting', r => r.fulfill({ json: { stage: 'transcribing', part: 1, parts: 1 } })); await use(p); await says('hnote', /^Transcribing…/);
     await p.goto(new URL('/', p.url()).href); await says('hnote', /^Transcribing…/); await p.unroute('**/free/v1/meeting'); await p.waitForFunction(() => /forty crates/.test(document.getElementById('ttext').value) && !document.querySelector('dialog[open]')); await p.waitForTimeout(400); assert.deepEqual(asked, []); assert.equal(await p.isVisible('#edits'), true);
   }, { talk: '' }),
   'a reload while a recording made here is worked on has it again to listen to': () => fresh(async ({ p, opened, says }) => {

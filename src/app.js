@@ -46,7 +46,7 @@ function save(text, type, file) { const a = el('a'), u = URL.createObjectURL(new
 /* ---------- What was given ---------- */
 /* transcript: {name, J, id}; claims: the answer's JSON; recording: the File that the transcript is made from. null when there is none, or it can't be read */
 const have = { transcript: null, claims: null, recording: null }, BOX = { transcript: $('ttext'), summary: $('stext') };
-/* late: a recording that came while there was a transcript already. crowd: several came at once. played: what was loaded in the summary, to have it there again after Back */
+/* late: a recording that came while there was a transcript it can't go beside (one without times, or made by the recording in the box). crowd: several came at once. played: what plays along, loaded in the summary or added beside the transcript (pair), to have it there again after Back */
 /* Recording here, see record-page.js. From when the microphone is asked for until the reader has said what to do with the recording, nothing else may take its place */
 let mic = { state: 'idle', time: () => 0, start() { }, stop() { }, check() { } }, tapes = [], shown = null, painted = false;
 const busy = () => mic.state !== 'idle' || !!shown, FINISH = 'Finish the recording first';
@@ -70,15 +70,20 @@ function unfold(k) {
   unfolded = k; for (const c of CARDS) { slot(c).classList.toggle('open', c === k); slot(c).querySelector('.fold').setAttribute('aria-expanded', c === k) }
 }
 function states() {
-  const kind = id => ['bad', 'warn'].find(c => $(id).classList.contains(c)), S = cardStates({ text: BOX.transcript.value, read: !!have.transcript, summary: BOX.summary.value, given: given && !!have.claims, recording: !!episodeHere() || !!have.recording, pod: !!episodeHere(), own: tapes.some(t => t.file === have.recording), runs: mic.state === 'recording' || mic.state === 'paused' ? mic.state : shown ? 'recorded' : !have.recording && tapes.some(t => !t.transcripts?.length) ? 'unsaved' : '', wrong: { transcript: kind('tnote'), summary: kind('mnote') } });
+  const kind = id => ['bad', 'warn'].find(c => $(id).classList.contains(c)), S = cardStates({ text: BOX.transcript.value, read: !!have.transcript, summary: BOX.summary.value, given: given && !!have.claims, recording: !!episodeHere() || !!have.recording || played.length > 0 || ownTapes().length > 0, pod: !!episodeHere(), own: tapes.some(t => t.file === have.recording), runs: mic.state === 'recording' || mic.state === 'paused' ? mic.state : shown ? 'recorded' : !have.recording && tapes.some(t => !t.transcripts?.length) ? 'unsaved' : '', wrong: { transcript: kind('tnote'), summary: kind('mnote') } });
   for (const c of CARDS) slot(c).querySelector('.state').textContent = S[c];
+}
+/* Cutting needs a recording: one in the box, one beside the transcript, or one kept in this browser with it. A transcript alone has nothing to cut. Also once the kept recordings are read (lookUp) */
+function canCut() {
+  const sound = soundToCut(); $('edits').hidden = DEMO; $('edits').disabled = !sound || busy();
+  if (sound) delete $('edits').dataset.tip; else $('edits').dataset.tip = BOX.transcript.value.trim() ? 'Needs a recording' : 'Add a recording first';
 }
 /* The order on the screen is the order in the page, so that the keyboard and a screen reader follow it too */
 function arrange() {
   const phone = PHONE.matches, two = document.querySelector('.two'), row = $('mind').parentElement, at = document.activeElement, on = at?.closest('.two [data-slot]')?.dataset.slot, inside = $('input').contains(at);
   /* First, because what happens on leaving a box needs all of them in their place */
   if (inside) at.blur();
-  two.append(...(phone ? CARDS : ['record', 'podcast', 'summary', 'transcript', 'recording']).map(slot)); if (phone) { $('recs').append($('mic'), $('tapes')); $('pods').append($('import'), $('podhas')) } else { $('choose').after($('import')); $('tape').prepend($('mic')); two.after($('tapes')) } if (phone) two.after(row); else $('tapes').after(row);
+  two.append(...(phone ? CARDS : ['record', 'podcast', 'summary', 'transcript', 'recording']).map(slot)); if (phone) { $('recs').append($('mic'), $('tapes')); $('pods').append($('import'), $('podhas')) } else { $('choose').after($('import')); $('tape').prepend($('mic')); $('tapebox').append($('tapes')) } two.after(row); row.after($('tapebox'));
   if (phone) unfold(on || ''); if (inside) at.focus({ preventScroll: true });
 }
 for (const c of CARDS) slot(c).querySelector('.fold').onclick = () => unfold(unfolded === c ? '' : c);
@@ -188,23 +193,24 @@ function measure() {
   lasts = lengths.get(f) ?? NaN;
 }
 /* Recorded here, not added */
-const recordedHere = f => !!f && tapes.some(t => t.file === f && !t.added), keptFile = f => !!f && tapes.some(t => t.file === f && t.kept);
+const recordedHere = f => !!f && tapes.some(t => t.file === f && !t.added), keptFile = f => !!f && tapes.some(t => t.kept && (t.file === f || sameFile(t, f)));
 /* A recording makes the transcript. Beside one that is there already it isn't needed, and is only named */
-function record(f, several = false) {
+function record(f, several = false, quiet = false) {
   /* Another recording is another meeting, and doesn't get the title and the date of the episode */
   if (f && have.recording && episodes.has(have.recording) && !have.transcript) unimport();
-  if (f && BOX.transcript.value.trim()) { late = several ? 'The recordings' : f.name; ready(); unfold('recording'); return }
-  if (f) { BOX.transcript.blur(); unfold(recordedHere(f) ? 'record' : episodes.has(f) ? 'podcast' : 'recording') } have.recording = f; bound = null; timing = ''; late = ''; crowd = several; played = []; if (f && !tapes.some(t => t.file === f)) keepAdded([welcome(f)]); ready(); if (f) hear();
+  /* Beside a transcript with times it plays along and can be cut (pair). Beside one that the recording in the box made, or one without times, it is only named. Cut Recording reads and keeps it itself (readSound) */
+  if (f && BOX.transcript.value.trim()) { if (!have.recording && have.transcript?.J.timed && !cutScreen) { pair([f]); return } late = several ? 'The recordings' : f.name; ready(); unfold('recording'); return }
+  if (f) { BOX.transcript.blur(); unfold(recordedHere(f) ? 'record' : episodes.has(f) ? 'podcast' : 'recording') } have.recording = f; bound = null; timing = ''; late = ''; crowd = several; played = []; if (f && !tapes.some(t => t.file === f)) keepAdded([welcome(f)]); ready(); if (f && !quiet) hear();
 }
-/* Either the transcript or the recording. The other one is closed, but never while the reader is writing in it */
-function either(t, r, blank) {
-  const rec = slot('recording'), box = BOX.transcript, off = !!r && blank && document.activeElement !== box, shut = !r && !blank, pod = episodeHere(), own = recordedHere(r), hold = busy();
-  rec.classList.toggle('shut', shut); slot('transcript').classList.toggle('shut', off); box.disabled = slot('transcript').querySelector('input[type=file]').disabled = off || hold; $('pickrec').disabled = shut || hold || own || !!r && !blank; $('drop').disabled = !r && !played.length; $('import').disabled = shut || hold || !!r || !!job; $('podhas').hidden = !pod && blank; $('new3').hidden = blank; $('pdrop').hidden = $('psave').hidden = $('psave2').hidden = !pod; $('pname').textContent = pod ? pod.name : 'Start a new one to import an episode'; $('phint').textContent = pod ? `${wordless.has(r) && blank ? NO_WORDS + ' ' : blank && r ? 'No transcript yet. ' : ''}${keptFile(r ?? played[0]) ? '' : 'A reload loses the audio. Download it to keep it'}` : ''; $('new').hidden = blank; $('edits').hidden = DEMO || hold || !t?.J.timed; $('make').hidden = $('make2').hidden = !r || !blank || own || hold; for (const id of ['new', 'new2', 'new3', 'old']) $(id).disabled = hold;
+/* A recording makes the transcript, so beside it the transcript box is closed, but never while the reader is writing in it. Beside a transcript with times a recording is optional (pairs): it plays along and can be cut. One kept with it comes by itself, so it is named too (ownTapes). Beside one without times there is nothing it could do */
+function either(t = have.transcript, r = have.recording, blank = !BOX.transcript.value.trim()) {
+  const rec = slot('recording'), box = BOX.transcript, off = !!r && blank && document.activeElement !== box, pairs = !r && !blank && !!t?.J.timed, shut = !r && !blank && !pairs, pod = episodeHere(), own = recordedHere(r), hold = busy(), mine = pairs ? ownTapes() : [];
+  rec.classList.toggle('shut', shut); slot('transcript').classList.toggle('shut', off); box.disabled = slot('transcript').querySelector('input[type=file]').disabled = off || hold; $('pickrec').disabled = shut || hold || own || !!r && !blank; $('drop').disabled = !r && !played.length && !mine.length; $('import').disabled = shut || pairs || hold || !!r || !!job; $('pair').hidden = !pairs || !!played.length || !!mine.length || hold; $('podhas').hidden = !pod && blank; $('new3').hidden = blank; $('pdrop').hidden = $('psave').hidden = $('psave2').hidden = !pod; $('pname').textContent = pod ? pod.name : 'Start a new one to import an episode'; $('phint').textContent = pod ? `${wordless.has(r) && blank ? NO_WORDS + ' ' : blank && r ? 'No transcript yet. ' : ''}${keptFile(r ?? played[0]) ? '' : 'A reload loses the audio. Download it to keep it'}` : ''; $('new').hidden = blank && !r && !BOX.summary.value.trim(); $('make').hidden = $('make2').hidden = !r || !blank || own || hold; for (const id of ['new', 'new2', 'new3', 'old']) $(id).disabled = hold;
   box.placeholder = off ? `Comes from the recording. To paste one instead, ${own ? 'delete' : 'remove'} the recording` : PASTE;
-  const next = late ? `${late} can be loaded on the next screen` : 'You can load the recording on the next screen';
-  const n = rec.querySelector('.name'); n.classList.toggle('has', !!r);
-  n.textContent = n.title = hold ? FINISH : own ? 'You recorded this here. Delete that recording to add another one' : pod && PHONE.matches ? 'You imported a podcast. Remove it to add another recording' : pod && !r ? pod.name : r ? r.name : !shut ? 'Choose or drop a recording' : t?.J.timed === false ? 'A recording needs a transcript with times' : played.length ? 'The recording is loaded on the next screen' : next;
-  rec.querySelector('.why').textContent = hold || own || pod && PHONE.matches ? '' : pod && !r ? `Plays on the next screen${keptFile(played[0]) ? '' : '. A reload loses it'}` : r ? blank ? crowd ? 'One track makes the transcript. Load all of them on the next screen' : wordless.has(r) ? NO_WORDS : 'No transcript yet' : late ? next : t?.J.timed === false ? 'The transcript has no times. Clear it to redo it' : 'The transcript was made from it' : shut ? 'Start a new one to add a recording' : 'Speech to Text makes the transcript';
+  const next = `${late} can be loaded on the summary screen`, along = played.length > 1 ? `${played.length} tracks` : played[0]?.name ?? '', kept = mine.length > 1 ? `${mine.length} tracks` : mine[0] ? tapeName(mine[0]) : '';
+  const n = rec.querySelector('.name'); n.classList.toggle('has', !!r || pairs && !!(along || kept));
+  n.textContent = n.title = hold ? FINISH : own ? 'You recorded this here. Delete that recording to add another one' : pod && PHONE.matches ? 'You imported a podcast. Remove it to add another recording' : pod && !r ? pod.name : r ? r.name : pairs ? along || kept || 'Optional: to play along or to cut' : !shut ? 'Choose or drop a recording' : late && t?.J.timed !== false ? next : 'A recording needs a transcript with times';
+  rec.querySelector('.why').textContent = hold || own || pod && PHONE.matches ? '' : pod && !r ? `Plays on the next screen${keptFile(played[0]) ? '' : '. A reload loses it'}` : r ? blank ? crowd ? 'One track makes the transcript. Load all of them on the next screen' : wordless.has(r) ? NO_WORDS : 'No transcript yet' : late ? next : t?.J.timed === false ? 'The transcript has no times. Clear it to redo it' : 'The transcript was made from it' : pairs ? along ? `Plays along with the transcript${keptFile(played[0]) ? '' : '. A reload loses it'}` : kept ? 'Kept with the transcript. It plays along' : tapes.length ? `Choose a file, or use one ${PHONE.matches ? 'under Record' : 'from Recordings below'}` : 'Choose or drop a recording' : shut ? '' : 'Speech to Text makes the transcript';
 }
 const PASTE = BOX.transcript.placeholder;
 function ready() {
@@ -215,9 +221,9 @@ function ready() {
   const fits = !!c && about() === asked, next = !!t && fits; $('go').classList.toggle('main', next); $('mind').classList.toggle('main', !next);
   const blank = !BOX.transcript.value.trim(), first = blank && !!r; $('mind').disabled = !t && !first || busy();
   if (t || first) delete $('mind').dataset.tip; else $('mind').dataset.tip = blank ? 'Add a transcript or a recording first' : 'The transcript can’t be read yet';
-  either(t, r, blank);
+  canCut(); either(t, r, blank);
   if (cutScreen) syncCut();
-  else tell('anote', busy() ? FINISH : fault || (fits && (!first || given) ? size + (t ? ' Ready to open.' : first ? ' The recording makes the transcript.' : ' Now add a transcript or a recording.') : first ? `Makes the transcript first, then ${sum ? 'checks your' : 'writes the'} summary.` : sum ? 'Finds where each point of your summary was said.' : 'AI writes a summary and finds where each point was said.'), !!fault && !busy());
+  else tell('anote', busy() ? FINISH : fault || (fits && (!first || given) ? size + (t ? ' Ready to open.' : first ? ' The recording makes the transcript.' : ' Now add a transcript or a recording.') : first ? `Makes the transcript first, then ${sum ? 'checks your' : 'writes the'} summary.` : ''), !!fault && !busy());
   /* A summary with sources isn't shown in the box, so the line below it says that it is there */
   /* Only over an empty line or its own: a message about a file that was just added stays */
   const m = $('mnote'), held = given && !!c && !sum;
@@ -249,6 +255,7 @@ async function load(k, f) {
   if (k === 'transcript') { heard = null; origin = f.name } BOX[k].value = text; BOX[k].scrollTop = 0; BOX[k].oninput();
 }
 for (const k of ['transcript', 'summary']) slot(k).querySelector('input[type=file]').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) load(k, f) };
+$('pair').onclick = () => $('pickrec').click();
 $('pickrec').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f && (isMedia(f) || !f.type)) record(f) };
 $('drop').onclick = $('pdrop').onclick = () => { takenAway(); const pod = !!episodeHere(); if (!have.recording) { played = []; ready(); $('mind').focus(); return } if (!have.transcript) unimport(); record(null); if (pod && PHONE.matches) { $('import').focus(); return } unfold('transcript'); BOX.transcript.focus() };
 
@@ -292,7 +299,7 @@ addEventListener('drop', async e => {
   const L = (await Promise.all(l.map(async f => [await sort(f), f]))).sort((a, b) => b[1].size - a[1].size); assign(L);
   /* The recording last: beside a transcript it has to wait for the summary */
   for (const k of ['transcript', 'summary', 'claims']) for (const [to, f] of L) if (to === k) await load(k, f);
-  const rec = L.filter(([k]) => k === 'recording').map(([, f]) => f); if (rec.length) record(rec[0], rec.length > 1);
+  const rec = L.filter(([k]) => k === 'recording').map(([, f]) => f); if (rec.length > 1 && !have.recording && have.transcript?.J.timed && BOX.transcript.value.trim() && !cutScreen) pair(rec); else if (rec.length) record(rec[0], rec.length > 1);
   const extra = L.find(([k]) => k === 'extra'); if (extra) tell('tnote', `Only one transcript fits. Left out: ${extra[1].name}`, 'warn');
   if (L[0]?.[0] === 'ask') tell('mnote', `Drop it on Transcript or on Summary: ${L[0][1].name}`, true);
 });
