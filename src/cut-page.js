@@ -4,13 +4,21 @@
 const CUT_RATES = [48000, 44100, 32000, 24000], CUT_ROOM = 1.6e9, CUT_CHUNK = 10, CUT_BARS = 160, CUT_PEAKS = 4000;
 /* Undo is a button where there is no keyboard, and a key everywhere else */
 const CUT_MOD = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl', undoName = () => matchMedia('(pointer:coarse)').matches ? 'Undo' : `${CUT_MOD} Z`;
-/* The player looks as the summary page's settings say: the page's colors or the opposite look in the same hue, and how see-through and blurred it is */
-const PLAYER = 'saidwhere:player', SEE = [['saidwhere:opacity', '--pa', '%', 100], ['saidwhere:blur', '--pf', 'px', 20]];
+/* The player looks as the settings say, here or on the summary page, which keep the same values: the page's colors or the opposite look in the same hue, and how see-through and blurred it is */
+const PLAYER = 'saidwhere:player', SEE = [['saidwhere:opacity', '--pa', '%', 'coi', 'cov'], ['saidwhere:blur', '--pf', 'px', 'cbi', 'cbv']];
+/* What could not be kept counts until the page is closed */
+let unkeptSets = {};
+const playerSet = key => unkeptSets[key] ?? store.get(key), withoutSet = key => Object.fromEntries(Object.entries(unkeptSets).filter(([k]) => k !== key));
+function setPlayer(key, v) { unkeptSets = store.set(key, v) ? withoutSet(key) : { ...unkeptSets, [key]: v }; toneCut(); speedCut() }
 function toneCut() {
-  const v = look(), k = LOOKS[0].includes(v) ? 0 : 1, b = $('cbox'); if (store.get(PLAYER) === 'contrast') b.dataset.look = LOOKS[1 - k][LOOKS[k].indexOf(v)]; else delete b.dataset.look;
-  for (const [key, name, unit, most] of SEE) { const s = store.get(key); if (s !== null && s !== '' && +s >= 0 && +s <= most) b.style.setProperty(name, s + unit); else b.style.removeProperty(name) }
+  const v = look(), k = LOOKS[0].includes(v) ? 0 : 1, b = $('cbox'), other = playerSet(PLAYER) === 'contrast'; if (other) b.dataset.look = LOOKS[1 - k][LOOKS[k].indexOf(v)]; else delete b.dataset.look;
+  for (const x of $('cpc').children) x.setAttribute('aria-pressed', (x.dataset.pc === 'contrast') === other);
+  for (const [key, name, unit, slider, says] of SEE) {
+    const s = playerSet(key), n = $(slider), set = s !== null && s !== '' && +s >= +n.min && +s <= +n.max; n.value = set ? s : n.defaultValue; $(says).textContent = n.value + unit;
+    if (set) b.style.setProperty(name, s + unit); else b.style.removeProperty(name);
+  }
 }
-toneCut(); new MutationObserver(toneCut).observe(document.documentElement, { attributes: true, attributeFilter: ['data-look'] }); addEventListener('storage', e => { if (e.key === PLAYER || SEE.some(([key]) => key === e.key)) toneCut() });
+toneCut(); new MutationObserver(toneCut).observe(document.documentElement, { attributes: true, attributeFilter: ['data-look'] }); addEventListener('storage', e => { if (e.key === null || [PLAYER, FASTEST, ...SEE.map(([key]) => key)].includes(e.key)) { unkeptSets = e.key === null ? {} : withoutSet(e.key); toneCut(); speedCut() } });
 /* The glyphs of the player on the summary page */
 const CUT_PLAY = $('cplay').innerHTML, CUT_PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 5.5v13M16.5 5.5v13" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>';
 let cutting = null, cutTurn = 0, playing = null, saving = null, wakeExport = null, cutNow = null, cutRisky = false;
@@ -31,7 +39,7 @@ function openCut() {
 /* Is there a recording to cut: the one in the box, the sound of a podcast, or the recording kept in this browser that the transcript was made from (it comes along, tapesCut). Also asked before this file has run, so it reads only what app.js has set up */
 function soundToCut() { return !!have.recording || played.length === 1 || tapes.length > 0 && tapesOf(tapes, hereId()).length > 0 }
 function leaveCut() { dropCut(); cutScreen = false; showCut(); address(); ready(); if ($('edits').offsetHeight && !$('edits').disabled) $('edits').focus({ preventScroll: true }) }
-function showCut() { document.body.classList.toggle('cuts', cutScreen); $('input').hidden = cutScreen; $('cut').hidden = !cutScreen; $('ckb').hidden = $('caround').hidden = !cutScreen; cutKeys(false) }
+function showCut() { document.body.classList.toggle('cuts', cutScreen); $('input').hidden = cutScreen; $('cut').hidden = !cutScreen; $('ckb').hidden = $('cplayer').hidden = $('caround').hidden = !cutScreen; cutKeys(false) }
 function dropCut() { endFix(true, false); dragEnd(false); cutTurn++; if (saving) endExport(); stopCut(); cutting = cutNow = null; joinRows.clear(); $('clist').replaceChildren(); $('cwave').replaceChildren() }
 /* What is kept of the cuts. Corrected words are those of the summary when there is one */
 function keptCut(name, base, shared) {
@@ -487,7 +495,13 @@ addEventListener('storage', e => {
 /* ---------- Listening: the same pieces and fades that are exported ---------- */
 /* join: the one that is played, when it is only that */
 function playCut(from, to = Infinity, join = undefined) {
-  stopCut(); const p = cutNow; if (!p?.frames || saving) return; const all = p.frames / p.rate, end = Math.min(to, all), start = from >= all - .05 ? 0 : from, x = new AudioContext(), begin = x.currentTime + .08, fade = p.fade / p.rate;
+  stopCut(); const p = cutNow; if (!p?.frames || saving) return; const all = p.frames / p.rate, end = Math.min(to, all), start = from >= all - .05 ? 0 : from, speed = cutSpeed(), { x, begin, more } = (speed === 1 ? soundPieces : soundStretched)(p, start, end, speed);
+  const me = playing = { x, to, join, speed, now: () => start + Math.max(0, x.currentTime - begin) * speed }; x.resume?.().catch(() => { });
+  const follow = () => { if (playing !== me) return; more?.(); const t = me.now(); if (t >= end) { cutting = { ...cutting, spot: end >= all ? 0 : end }; stopCut(); return } cutting = { ...cutting, spot: t }; paintCut(); me.timer = setTimeout(follow, 60) }; follow();
+}
+/* At the speed of the recording its own pieces are played. Both give x: what plays, and begin: its time when the sound starts */
+function soundPieces(p, start, end) {
+  const x = new AudioContext(), begin = x.currentTime + .08, fade = p.fade / p.rate;
   p.parts.forEach((k, i) => {
     const at = k.at / p.rate, long = (k.to - k.from) / p.rate, skip = Math.max(0, start - at), stop = Math.min(long, end - at); if (skip >= stop) return;
     const s = x.createBufferSource(), g = x.createGain(), when = begin + at + skip - start; s.buffer = cutting.sound.a; s.connect(g).connect(x.destination);
@@ -495,9 +509,38 @@ function playCut(from, to = Infinity, join = undefined) {
     if (i < p.parts.length - 1 && stop > long - fade) { const down = begin + at + long - fade - start; if (down > when) g.gain.setValueAtTime(1, down); g.gain.linearRampToValueAtTime(0, down + fade) }
     s.start(when, k.from / p.rate + skip, stop - skip);
   });
-  const me = playing = { x, to, join }; x.resume?.().catch(() => { });
-  const follow = () => { if (playing !== me) return; const t = start + Math.max(0, x.currentTime - begin); if (t >= end) { cutting = { ...cutting, spot: end >= all ? 0 : end }; stopCut(); return } cutting = { ...cutting, spot: t }; paintCut(); me.timer = setTimeout(follow, 60) }; follow();
+  return { x, begin };
 }
+/* At any other speed the samples of the result are made longer or shorter (stretch.js), a second at a time and AHEAD seconds before they are heard: in a tab that is not in front, timers run once a second. more: makes the next part when it is time. The parts have the rate of the output, or there would be a tick between them */
+const AHEAD = 3;
+function soundStretched(p, start, end, speed) {
+  const { C } = cutting.sound, { rate } = p, x = new AudioContext({ sampleRate: rate }), parts = stretched((a, b) => render(C, p, a, b), { channels: C.length, rate, speed, from: Math.round(start * rate), to: Math.round(end * rate) });
+  let begin = null, made = 0, done = false;
+  const more = () => {
+    if (done || begin !== null && begin + made / rate - x.currentTime > AHEAD) return; const k = parts.next(); if (k.done) { done = true; return } if (!k.value[0].length) return;
+    begin ??= Math.ceil((x.currentTime + .08) * rate) / rate; const b = x.createBuffer(C.length, k.value[0].length, rate), s = x.createBufferSource(); k.value.forEach((c, i) => b.copyToChannel(c, i)); s.buffer = b; s.connect(x.destination); s.start(begin + made / rate); made += b.length;
+  };
+  more(); return { x, begin: begin ?? 0, more };
+}
+/* The speed: cutRate is the one of the menu. While Space is held (cutFast) it is the fastest one, a setting, which is also the top of the menu */
+const FASTEST = 'saidwhere:fastest', CUT_SPEEDS = [.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3, 3.5, 4];
+let cutRate = 1, cutFast = false;
+const cutPeak = () => { const n = +playerSet(FASTEST); return [2, 3, 4].includes(n) ? n : 2 }, cutSpeed = () => cutFast ? cutPeak() : cutRate;
+/* Shows the speed, and what plays goes on at it. So close to the end it just ends */
+function speedCut() {
+  const peak = cutPeak(); cutRate = Math.min(cutRate, peak); const now = cutSpeed(); $('csb').textContent = now + '×'; $('csb').setAttribute('aria-label', `Speed ${now}×`); $('cpk').textContent = peak + '×';
+  for (const b of $('cmx').children) b.setAttribute('aria-pressed', +b.dataset.mx === peak);
+  $('csm').replaceChildren(...CUT_SPEEDS.filter(r => r <= peak).map(r => { const b = el('button', r + '×'); b.dataset.r = r; b.setAttribute('aria-pressed', r === cutRate); return b }));
+  if (!playing || playing.speed === now) return; const t = playing.now(), { to, join } = playing; if (t < Math.min(to, cutNow.frames / cutNow.rate) - .05) playCut(t, to, join);
+}
+const speedMenu = on => { $('csm').hidden = !on; $('csb').setAttribute('aria-expanded', on) };
+$('csb').onclick = () => speedMenu($('csm').hidden);
+$('csm').onclick = e => { const b = e.target.closest('button'); if (!b) return; cutRate = +b.dataset.r; speedCut(); speedMenu(false); $('csb').focus() };
+$('csp').onkeydown = e => {
+  if ($('csm').hidden) return; const by = { ArrowDown: 1, ArrowUp: -1 }[e.key], L = [...$('csm').children], at = L.indexOf(document.activeElement);
+  if (e.key === 'Escape') { speedMenu(false); $('csb').focus() } else if (by) L[at < 0 ? by > 0 ? 0 : L.length - 1 : at + by]?.focus(); else return; e.preventDefault(); e.stopPropagation();
+};
+addEventListener('pointerdown', e => { if (!e.target.closest?.('#csp')) speedMenu(false) });
 function stopCut() { const was = playing; playing = null; if (was) { clearTimeout(was.timer); was.x.close().catch(() => { }) } paintCut() }
 const cutShort = s => s.length > 40 ? s.slice(0, 39).trimEnd() + '…' : s;
 
@@ -569,6 +612,10 @@ $('cwave').onclick = e => { if (!cutNow) return; const r = $('cwave').getBoundin
 $('cnew').onclick = () => { if (freshCut()) $('cone').focus() }; $('cnew').onblur = $('csum').onblur = () => { if (cutRisky) { cutRisky = false; tell('cnote', '') } }; $('csum').onclick = summarizeCut; $('cmake').onclick = () => hear();
 for (const id of ['cone', 'ctwo']) $(id).onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f && (isMedia(f) || !f.type)) takeCut(f) };
 /* ---------- The settings ---------- */
+$('cpc').onclick = e => { const x = e.target.closest('button'); if (x) setPlayer(PLAYER, x.dataset.pc) };
+$('cmx').onclick = e => { const x = e.target.closest('button'); if (x) setPlayer(FASTEST, x.dataset.mx) };
+for (const id of ['cpc', 'cmx']) $(id).onkeydown = e => { const way = { ArrowRight: 'nextElementSibling', ArrowLeft: 'previousElementSibling' }[e.key]; if (way) { e.preventDefault(); e.target[way]?.focus() } };
+for (const [key, , , slider] of SEE) $(slider).oninput = e => setPlayer(key, e.target.value);
 for (const [id, key, ends] of [['cbefore', CUT_BEFORE], ['cafter', CUT_AFTER, true]]) {
   const n = $(id), now = ends ? afterMuted() : beforeMuted(); n.append(...Array.from({ length: CUT_MOST }, (_, k) => new Option(k + 1, k + 1)), ...ends ? [new Option('To the end', 'end')] : []);
   n.value = now === Infinity ? 'end' : now; n.onchange = () => store.set(key, n.value);
@@ -580,8 +627,9 @@ const cutKeys = on => { const m = $('ckeys'); if (on) menu(false); if (on && !m.
 $('ckeys').addEventListener('close', () => $('ckb').setAttribute('aria-expanded', false)); besides($('ckeys'), () => cutKeys(false));
 {
   const mac = /Mac|iPhone|iPad/.test(navigator.platform), mod = CUT_MOD, K = s => s.split(' ').map(k => `<kbd>${k}</kbd>`).join(' ');
-  $('ckl').innerHTML = [['Space', 'Play or pause'], ['↑ ↓', 'Previous or next sentence'], ['Shift ↑ ↓', 'Select more. Shift and a click, or dragging over them, does the same'], ['Shift Space', 'Play from what is selected'], ['Enter', 'Correct the words of this sentence. A double click does the same'], ['M', 'Mute what is selected, or unmute it'], ['S', 'Split this sentence in two: ← → choose the place, and Enter splits. A click there does too. With several selected, S joins them into one line'], ['Delete', 'Delete what is selected'], ['J', 'Play the join where something was deleted'], [(mac ? '⌥' : 'Alt') + ' ↑ ↓', 'Move what is selected. Dragging it does the same, and onto the middle of the line beside it joins them'], [mod + ' Z', 'Undo'], [mod + ' Shift Z', 'Redo'], ['Esc', 'Deselect, or stop moving'], ['Shift ?', 'Show or hide this list']].map(([k, x]) => `<span>${K(k)}</span><span>${x}</span>`).join('');
+  $('ckl').innerHTML = [['Space', 'Play or pause'], ['Space', 'Play at the fastest speed (<span id="cpk"></span>)', 'hold'], ['↑ ↓', 'Previous or next sentence'], ['Shift ↑ ↓', 'Select more. Shift and a click, or dragging over them, does the same'], ['Shift Space', 'Play from what is selected'], ['Enter', 'Correct the words of this sentence. A double click does the same'], ['M', 'Mute what is selected, or unmute it'], ['S', 'Split this sentence in two: ← → choose the place, and Enter splits. A click there does too. With several selected, S joins them into one line'], ['Delete', 'Delete what is selected'], ['J', 'Play the join where something was deleted'], [(mac ? '⌥' : 'Alt') + ' ↑ ↓', 'Move what is selected. Dragging it does the same, and onto the middle of the line beside it joins them'], [mod + ' Z', 'Undo'], [mod + ' Shift Z', 'Redo'], ['Esc', 'Deselect, or stop moving'], ['Shift ?', 'Show or hide this list']].map(([k, x, how]) => `<span>${K(k)}${how ? ` <small>${how}</small>` : ''}</span><span>${x}</span>`).join('');
 }
+speedCut();
 $('ckb').onclick = () => cutKeys(true);
 addEventListener('keydown', e => {
   if (!cutScreen || document.querySelector('dialog[open]:not(#ckeys)')) return;
@@ -590,11 +638,16 @@ addEventListener('keydown', e => {
 /* Whether a key is for the list and the sound, and not for a field, a menu or a window */
 const cutKey = e => cutScreen && !!cutting && $('cexp').hidden && !document.querySelector('dialog[open]') && !e.target.closest?.('input,textarea,select');
 /* Space plays and pauses wherever the focus is. A sentence that was pressed keeps it, and as a button it would take Space as another press and start over. Enter still presses it. The browser presses a button when Space is let go, so that is stopped too. Who goes to another button with Tab wants to press that one */
-let spaced = false, tabbed = false;
+/* As in the summary: what stands still plays at once, and what plays pauses when Space is let go, unless it was held for HELD ms. Then it was fast for as long, and plays on */
+const HELD = 300;
+let spaced = null, tabbed = false;
+const boostCut = on => { if (cutFast !== on) { cutFast = on; speedCut() } };
+function spaceUp(pauses) { const { timer, was } = spaced, fast = cutFast; clearTimeout(timer); spaced = null; boostCut(false); if (pauses && was && !fast && playing) stopCut() }
 addEventListener('keydown', e => { if (e.key === 'Tab') tabbed = true }, true); addEventListener('pointerdown', () => { tabbed = false }, true);
 addEventListener('keydown', e => {
   if (e.key !== ' ' || e.metaKey || e.ctrlKey || e.altKey || $('cplay').disabled || !cutKey(e) || tabbed && e.target.closest?.('button,a') && !e.target.closest('.said,#cplay')) return;
-  e.preventDefault(); spaced = true; if (e.repeat) return; const own = cutting.rows.indexOf(e.target.closest?.('#clist .line')), i = e.shiftKey ? selRows()[0] ?? own : -1; if (i >= 0) playLine(i); else $('cplay').click();
+  e.preventDefault(); if (e.repeat || spaced) return; const own = cutting.rows.indexOf(e.target.closest?.('#clist .line')), i = e.shiftKey ? selRows()[0] ?? own : -1, was = i < 0 && !!playing;
+  if (i >= 0) playLine(i); else if (!was) $('cplay').click(); spaced = { was, timer: setTimeout(() => { if (playing) boostCut(true) }, HELD) };
 });
 /* Also where the keyboard writes another script: then only the place of the key says which letter it is */
 const letter = (e, x) => !e.shiftKey && (e.key.toLowerCase() === x || e.code === 'Key' + x.toUpperCase() && e.key > '\x7f');
@@ -613,7 +666,9 @@ addEventListener('keydown', e => {
   else if (letter(e, 's')) { e.preventDefault(); splitPress(takeIn(i)) }
   else if (letter(e, 'm')) { e.preventDefault(); muteLines(takeIn(i)) }
 });
-addEventListener('keyup', e => { if (e.key === ' ' && spaced) { spaced = false; e.preventDefault() } });
+addEventListener('keyup', e => { if (e.key === ' ' && spaced) { e.preventDefault(); spaceUp(true) } });
+/* Let go in another window, it is never heard here */
+addEventListener('blur', () => { if (spaced) spaceUp(false) });
 addEventListener('keydown', e => {
   if (!cutScreen || !cutting || fixing || document.querySelector('dialog[open]')) return; const z = (e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase();
   if (z === 'z' || z === 'y') { e.preventDefault(); stepCut((e.shiftKey || z === 'y' ? redo : undo)(cutting.edits)) } else if (e.key === 'Escape' && !$('cexp').hidden) { $('csave').focus(); exportMenu(false) } else if (e.key === 'Escape' && drag?.on) dragEnd(false); else if (e.key === 'Escape' && !e.defaultPrevented) { if (cutting.parting) endParting(); else if (cutting.place) { cutting = { ...cutting, place: null }; tell('cnote', ''); drawCut() } else if (cutting.tuned !== null) tuneJoin(null); else if (cutting.sel) { cutting = { ...cutting, sel: null }; markSel(); sayCut() } }

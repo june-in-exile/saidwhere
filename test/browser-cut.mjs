@@ -198,6 +198,69 @@ async function summarized() {
   assert.match(await p.textContent('#input'), /talk-cut\.mp3/); assert.equal(await p.inputValue('#title'), 'Weekly'); assert.equal(await p.inputValue('#when'), '2026-12-30');
   await p.click('#old'); assert.equal(await p.locator('#kept li').count(), 2, 'the meeting it came from is kept');
 }
+/* The settings of this page change its player, and the summary page's player with it, as both read the same values */
+async function player() {
+  const t = await open(), { p, ready } = t, css = () => p.$eval('#cbox', b => [b.dataset.look ?? '', b.style.getPropertyValue('--pa'), b.style.getPropertyValue('--pf'), getComputedStyle(b).backdropFilter].join()), on = () => p.$$eval('#cpc button', L => L.filter(b => b.getAttribute('aria-pressed') === 'true').map(b => b.textContent).join()), shown = () => p.$$eval('#cplayer output', L => L.map(o => o.textContent).join());
+  const kept = () => p.evaluate(() => ['player', 'opacity', 'blur'].map(k => localStorage.getItem('saidwhere:' + k)).join());
+  await p.goto(url); await p.click('#gear'); assert.equal(await p.isVisible('#cplayer'), false, 'the input screen has no player'); await p.keyboard.press('Escape');
+  await t.fill(vtt); await p.setInputFiles('#ctwo', rec); await ready(); await p.click('#gear'); assert.equal(await p.isVisible('#cplayer'), true); assert.equal(await on(), 'Match'); assert.equal(await shown(), '30%,3px', 'what the player looks like when nothing was set'); assert.equal(await kept(), ',,');
+  await p.click('#cpc [data-pc=contrast]'); await p.fill('#coi', '80'); await p.fill('#cbi', '9'); assert.equal(await on(), 'Contrast'); assert.equal(await shown(), '80%,9px'); assert.match(await css(), /^\w+,80%,9px,blur\(9px\)$/); assert.equal(await kept(), 'contrast,80,9'); await t.shot('cut-player'); assert.ok(await p.$eval('#menu .mbody', e => e.scrollHeight <= e.clientHeight), 'all of the settings are in sight, none is cut off');
+  /* Light and dark change places, and the player stays the opposite */
+  const was = await p.getAttribute('#cbox', 'data-look'); await p.click('#ld [aria-pressed=false]'); await p.waitForFunction(x => document.getElementById('cbox').dataset.look !== x, was); await p.click('#ld [aria-pressed=false]');
+  /* The arrows go between the two, as in the summary page's settings, and choose nothing yet */
+  await p.focus('#cpc [data-pc=contrast]'); await p.keyboard.press('ArrowLeft'); assert.equal(await p.evaluate(() => document.activeElement.dataset.pc), 'same'); assert.equal(await on(), 'Contrast');
+  /* Kept over a reload, and changed from another tab */
+  await p.reload(); await p.waitForTimeout(800); assert.equal(await shown(), '80%,9px'); assert.equal(await on(), 'Contrast'); assert.match(await css(), /,80%,9px,/);
+  await p.evaluate(() => { localStorage.setItem('saidwhere:blur', '12'); dispatchEvent(new StorageEvent('storage', { key: 'saidwhere:blur' })) }); assert.equal(await shown(), '80%,12px');
+  /* Something that is not a value of the slider is as good as nothing */
+  await p.evaluate(() => { localStorage.setItem('saidwhere:blur', '99'); dispatchEvent(new StorageEvent('storage', { key: 'saidwhere:blur' })) }); assert.equal(await shown(), '80%,3px');
+  await p.click('#gear'); await p.click('#cpc [data-pc=same]'); assert.match(await css(), /^,80%/); assert.equal(await kept(), 'same,80,99');
+  await p.setViewportSize({ width: 375, height: 740 }); assert.equal(await p.$eval('#menu .mbody', e => e.scrollWidth > e.clientWidth), false); await p.locator('#cplayer').scrollIntoViewIfNeeded(); await t.shot('cut-player-phone');
+}
+/* The speed: a menu beside the player, and Space held for the fastest one, as in the summary. What is played is kept in heard: [when, seconds, how loud] */
+async function speeds() {
+  const t = await open(), { p, ready, said, press } = t, rate = () => p.textContent('#csb'), on = () => p.getAttribute('#cplay', 'aria-label'), time = async () => { const [m, x] = (await said('ctime')).split(' ')[0].split(':'); return 60 * m + +x };
+  await p.addInitScript(() => { window.heard = []; const was = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function (when, from = 0, long = this.buffer.duration) { heard.push([when, long, Math.max(...this.buffer.getChannelData(0).subarray(0, 44100))]); return was.call(this, when, from, long) } });
+  await p.goto(url); await t.fill(vtt); assert.equal(await p.isVisible('#csb'), false, 'not before there is something to play'); await p.setInputFiles('#ctwo', rec); await ready(); assert.equal(await rate(), '1×');
+  await p.click('#csb'); assert.deepEqual(await p.$$eval('#csm button', L => L.map(b => b.textContent)), ['0.75×', '1×', '1.25×', '1.5×', '1.75×', '2×']); await t.shot('cut-speeds'); const box = await p.locator('#csm').boundingBox(); assert.ok(box.y >= 0 && box.y + box.height <= (await p.locator('#csb').boundingBox()).y, 'above the player');
+  await p.keyboard.press('Escape'); assert.equal(await p.isVisible('#csm'), false); await p.click('#csb'); await p.mouse.click(600, 550); assert.equal(await p.isVisible('#csm'), false, 'a click elsewhere closes it'); assert.equal(await on(), 'Play', 'and plays nothing');
+  /* Twice as fast takes half as long, and all of it is heard */
+  await p.click('#csb'); await p.click('#csm [data-r="2"]'); assert.equal(await rate(), '2×'); assert.equal(await p.isVisible('#csm'), false); await p.evaluate(() => { heard.length = 0 }); let was = Date.now(); await press(0); await t.playing(0); await t.stopped(); const took = (Date.now() - was) / 1000; assert.ok(took > 5.5 && took < 8, `${took} s`);
+  const H = await p.evaluate(() => heard); assert.ok(Math.abs(H.reduce((n, x) => n + x[1], 0) - 6) < .1, JSON.stringify(H)); H.slice(1).forEach((x, i) => assert.ok(Math.abs(x[0] - H[i][0] - H[i][1]) < .001, 'one right after the other')); assert.ok(H.every(x => x[2] > .2), 'none is silent');
+  /* Another speed while it plays goes on from there */
+  await press(2); await t.playing(2); await p.click('#csb'); await p.click('#csm [data-r="1"]'); assert.equal(await on(), 'Pause'); assert.ok([4, 5, 6].includes(await time())); await p.keyboard.press('Space'); await t.stopped();
+  /* Held, Space plays at the fastest speed of the settings. Let go, it plays on at the one before */
+  await p.click('#gear'); assert.equal(await p.getAttribute('#cmx [data-mx="2"]', 'aria-pressed'), 'true'); await p.click('#cmx [data-mx="4"]'); assert.equal(await p.evaluate(() => localStorage.getItem('saidwhere:fastest')), '4'); await p.keyboard.press('Escape'); await press(0); await t.playing(0);
+  await p.keyboard.down('Space'); for (let i = 0; i < 4; i++) { await p.waitForTimeout(100); await p.keyboard.down('Space') } assert.equal(await rate(), '4×'); assert.equal(await on(), 'Pause'); await p.waitForTimeout(1000); await t.shot('cut-held'); await p.keyboard.up('Space'); assert.equal(await rate(), '1×'); assert.equal(await on(), 'Pause', 'it plays on'); assert.ok(await time() >= 4, await said('ctime'));
+  /* A short press pauses. From a pause, holding starts it at once */
+  await p.keyboard.press('Space'); await t.stopped(); await press(0); await p.keyboard.press('Space'); await t.stopped(); await p.keyboard.down('Space'); assert.equal(await on(), 'Pause'); await p.waitForTimeout(600); assert.equal(await rate(), '4×');
+  /* The window may never hear that it was let go */
+  await p.evaluate(() => dispatchEvent(new Event('blur'))); assert.equal(await rate(), '1×'); assert.equal(await on(), 'Pause'); await p.keyboard.up('Space'); assert.equal(await on(), 'Pause'); await p.keyboard.press('Space'); await t.stopped();
+  /* With Shift it plays from the selected line, also while another one plays, and letting go never pauses */
+  await press(3); await t.playing(3); await p.keyboard.down('Shift'); await p.keyboard.down('Space'); await p.waitForTimeout(500); assert.equal(await rate(), '4×'); await p.keyboard.up('Space'); assert.equal(await rate(), '1×'); assert.equal(await on(), 'Pause'); await p.keyboard.press('Space'); assert.equal(await on(), 'Pause'); await p.keyboard.up('Shift'); await p.keyboard.press('Space'); await t.stopped();
+  /* A lower fastest speed takes a faster one along */
+  await p.click('#csb'); await p.click('#csm [data-r="3.5"]'); await p.click('#gear'); await p.click('#cmx [data-mx="2"]'); await p.keyboard.press('Escape'); assert.equal(await rate(), '2×');
+  await p.click('#gear'); await p.click('#ckb'); assert.match(await said('ckeys'), /hold\s*Play at the fastest speed \(2×\)/); await p.keyboard.press('Escape');
+  await p.setViewportSize({ width: 375, height: 740 }); assert.equal(await t.wide(), false); await p.click('#csb'); const small = await p.locator('#csm').boundingBox(); assert.ok(small.x >= 0 && small.x + small.width <= 375 && small.y >= 0); await t.shot('cut-speeds-phone');
+}
+/* The player has the same settings here and in the summary. In two tabs, what is set in one is at once so in the other */
+async function synced() {
+  const t = await open(), { p, ready } = t;
+  await p.context().addInitScript(u => { for (const [k, m] of [['saidwhere:service', 'ear'], ['saidwhere:ai', 'mind']]) localStorage.setItem(k, JSON.stringify({ url: u + 'v1', key: 'x', model: m })) }, url);
+  const q = await p.context().newPage(); q.setDefaultTimeout(10000); await q.goto(url); await q.fill('#ttext', vtt); await visitCut(q); await q.setInputFiles('#ctwo', rec); await q.waitForFunction(() => !document.getElementById('csave').disabled); await q.click('#csum'); await q.waitForSelector('body.opened'); const v = q.frameLocator('#view iframe'); await v.locator('.cl').first().waitFor();
+  await p.goto(url); await t.fill(vtt); await p.setInputFiles('#ctwo', rec); await ready();
+  const here = () => p.evaluate(() => { const b = document.getElementById('cbox').style; return [document.querySelector('#cmx [aria-pressed=true]').textContent, document.querySelector('#cpc [aria-pressed=true]').textContent, document.getElementById('cov').textContent, document.getElementById('cbv').textContent, b.getPropertyValue('--pa') || '30%', b.getPropertyValue('--pf') || '3px', 'look' in document.getElementById('cbox').dataset].join() });
+  const there = () => v.locator('#pb').evaluate(b => [document.querySelector('#mx [aria-pressed=true]').textContent, document.querySelector('#pc [aria-pressed=true]').textContent, document.getElementById('ov').textContent, document.getElementById('bv').textContent, b.style.getPropertyValue('--pa'), b.style.getPropertyValue('--pf'), 'look' in b.dataset].join());
+  const both = async x => { for (let i = 0; i < 40 && (await here() !== x || await there() !== x); i++) await p.waitForTimeout(50); assert.deepEqual([await here(), await there()], [x, x]) };
+  await both('2×,Match,30%,3px,30%,3px,false');
+  await p.click('#gear'); await p.click('#cmx [data-mx="3"]'); await p.click('#cpc [data-pc=contrast]'); await p.fill('#coi', '80'); await p.fill('#cbi', '9'); await both('3×,Contrast,80%,9px,80%,9px,true');
+  await q.click('#gear'); await v.locator('#mx [data-mx="4"]').click(); await v.locator('#pc [data-pc=same]').click(); await v.locator('#oi').fill('55'); await v.locator('#bi').fill('0'); await both('4×,Match,55%,0px,55%,0px,false');
+}
+/* A browser that keeps nothing still does what the settings say, until the page is closed */
+async function unstored() {
+  const t = await open(), { p, ready } = t; await p.goto(url); await t.fill(vtt); await p.setInputFiles('#ctwo', rec); await ready(); await p.evaluate(() => { Storage.prototype.setItem = () => { throw new Error('full') } });
+  await p.click('#gear'); await p.click('#cpc [data-pc=contrast]'); await p.fill('#coi', '80'); await p.click('#cmx [data-mx="3"]'); assert.deepEqual(await p.evaluate(() => [document.querySelector('#cpc [aria-pressed=true]').textContent, document.getElementById('cov').textContent, document.getElementById('cbox').style.getPropertyValue('--pa'), 'look' in document.getElementById('cbox').dataset, document.querySelector('#cmx [aria-pressed=true]').textContent]), ['Contrast', '80%', '80%', true, '3×']);
+}
 /* An added recording is kept like one that was made here, so nothing has to be chosen again after a reload */
 async function uploaded() {
   const t = await open(), { p, ready, cut, gone } = t, asked = [], bytes = readFileSync(rec), up = { name: 'Weekly talk.wav', mimeType: 'audio/wav', buffer: bytes }; p.on('request', q => { if (q.method() === 'POST') asked.push(1) });
@@ -482,7 +545,7 @@ async function hour() {
   was = Date.now(); p.setDefaultTimeout(400000); const [e] = await Promise.all([p.waitForEvent('download'), p.click('#csave').then(() => p.click('#cmp3'))]), bytes = statSync(await e.path()).size, stall = await p.evaluate(() => window.stall); console.log('exported as MP3 in', took(), Math.round(bytes / 1e6), 'MB, longest stall', Math.round(stall), 'ms'); assert.ok(Math.abs(bytes / 16000 - 3510) < 12, String(bytes)); assert.ok(stall < 500, `${stall} ms`);
 }
 try {
-  const flows = process.env.LONG ? { hour } : { cutting, keys, whole, skipped, wording, tabs, 'merging on a wide screen': () => merging({ width: 1200, height: 800 }, 'wide'), 'merging on a phone': () => merging({ width: 375, height: 740 }, 'phone'), offered, grey, twice, 'on a wide screen': () => sections({ width: 1200, height: 800 }, 'wide'), 'on a phone': () => sections({ width: 375, height: 740 }, 'phone'), direct, borders, summarized, recorded, uploaded, listed, later, unkept, reviewed, disk, touched, 'exporting on a wide screen': () => exporting({ width: 1200, height: 800 }, 'wide'), 'exporting on a phone': () => exporting({ width: 375, height: 740 }, 'phone'), 'joining on a wide screen': () => joined({ width: 1200, height: 800 }, 'wide'), 'joining on a phone': () => joined({ width: 375, height: 740 }, 'phone'), 'splitting on a wide screen': () => parted({ width: 1200, height: 800 }, 'wide'), 'splitting on a phone': () => parted({ width: 375, height: 740 }, 'phone'), 'moving on a wide screen': () => moved({ width: 1100, height: 800 }, 'move'), 'moving on a phone': () => moved({ width: 375, height: 780 }, 'move-phone') };
+  const flows = process.env.LONG ? { hour } : { cutting, keys, whole, skipped, wording, tabs, 'merging on a wide screen': () => merging({ width: 1200, height: 800 }, 'wide'), 'merging on a phone': () => merging({ width: 375, height: 740 }, 'phone'), offered, grey, twice, 'on a wide screen': () => sections({ width: 1200, height: 800 }, 'wide'), 'on a phone': () => sections({ width: 375, height: 740 }, 'phone'), direct, borders, player, speeds, synced, unstored, summarized, recorded, uploaded, listed, later, unkept, reviewed, disk, touched, 'exporting on a wide screen': () => exporting({ width: 1200, height: 800 }, 'wide'), 'exporting on a phone': () => exporting({ width: 375, height: 740 }, 'phone'), 'joining on a wide screen': () => joined({ width: 1200, height: 800 }, 'wide'), 'joining on a phone': () => joined({ width: 375, height: 740 }, 'phone'), 'splitting on a wide screen': () => parted({ width: 1200, height: 800 }, 'wide'), 'splitting on a phone': () => parted({ width: 375, height: 740 }, 'phone'), 'moving on a wide screen': () => moved({ width: 1100, height: 800 }, 'move'), 'moving on a phone': () => moved({ width: 375, height: 780 }, 'move-phone') };
   if (process.env.ONLY) for (const k of Object.keys(flows)) if (!process.env.ONLY.split(',').some(x => k.includes(x))) delete flows[k];
   /* One after the other: some hold a finger down or press Pause in time, which fails on a busy computer when another one works in the same Chrome */
   const bad = []; for (const [k, f] of Object.entries(flows)) await f().catch(e => bad.push(`${k}: ${e.stack}`));
