@@ -43,7 +43,7 @@
   </div>
   <div class="mfoot"><button id="ckb" aria-controls="ckeys" aria-expanded="false" hidden>Keyboard Shortcuts<kbd>?</kbd></button><a id="intro" href="https://saidwhere.xyz/intro" target="_blank" rel="noopener" title="Opens the website in a new tab">What is SaidWhere? ↗</a></div>
 </dialog>
-<!-- The shortcuts of Cut Audio, filled in by cut-page.js -->
+<!-- The shortcuts of Cut Recording, filled in by cut-page.js -->
 <div id="ckeys" role="group" aria-label="Keyboard Shortcuts" hidden></div>
 <div id="input">
   <main>
@@ -58,8 +58,7 @@
     <div id="wave" aria-hidden="true"></div>
     <p id="ends" aria-hidden="true"><span></span><span></span></p>
     <!-- The start of what the reader puts in, right above the boxes it is about -->
-    <div id="intake"><h2 id="h9">Start Here</h2><p id="need">Add a transcript or a recording. The summary can be left out.</p><!-- A new feature. The badge goes once the reader has opened it -->
-      <p id="tocut"><a href="cut"><b class="new">New</b><span><strong>Cut Audio</strong><span class="how">: shorten a recording by its transcript</span></span><span class="go-on" aria-hidden="true">→</span></a></p></div>
+    <div id="intake"><h2 id="h9">Start Here</h2><p id="need">Add a transcript or a recording. The summary can be left out.</p><!-- Empties every box. What was there stays under History --><button id="new" hidden>Start a New One</button></div>
     <!-- In the order of the screen with the result: the summary left, what it is checked against right. On a phone each is a card that opens from its name, in another order (arrange in app.js) -->
     <div class="two">
       <!-- Recording has a card of its own on a phone. On a wide screen what is in it (#mic) stands in the box of the recording, see arrange in app.js -->
@@ -96,13 +95,14 @@
           </div>
           <label id="choose"><svg class="i" aria-hidden="true"><use href="#i-wave"/></svg><span class="plain">Upload</span><span class="slim">Choose File</span><input type="file" id="pickrec" accept="audio/*,video/*" aria-label="Choose the recording"></label>
           <button id="import"><svg class="i" aria-hidden="true"><use href="#i-pod"/></svg><span class="plain">Import</span><span class="slim">Podcast</span></button>
-          <span class="name" role="status"></span><span class="why"></span><span class="acts"><button id="drop" disabled>Remove</button><button id="psave" hidden>Download</button><button id="make" hidden>Transcribe</button><button id="edits" hidden>Cut Audio</button><button id="new" hidden>Start a New One</button></span></div>
+          <span class="name" role="status"></span><span class="why"></span><span class="acts"><button id="pair" hidden>Choose File</button><button id="drop" disabled>Remove</button><button id="psave" hidden>Download</button><button id="make" hidden>Transcribe</button></span></div>
       </section>
     </div>
-    <!-- Recordings made here that are not in the box: nothing recorded goes away unless the reader discards it -->
-    <ul id="tapes" aria-label="Recordings" hidden></ul>
     <!-- The note says what the button will do, and afterwards what came of it -->
-    <div class="go"><button id="mind" class="main" disabled>Said Where?</button><p class="note" id="anote" role="status"></p><button id="go" disabled>Open Summary</button></div>
+    <!-- Cut Recording beside it: the same boxes, cut instead of summarized. It needs a recording -->
+    <div class="go"><button id="mind" class="main" disabled>Said Where?</button><button id="edits" disabled>Cut Recording</button><p class="note" id="anote" role="status"></p><button id="go" disabled>Open Summary</button></div>
+    <!-- Recordings kept in this browser that are not in the box: nothing recorded goes away unless the reader discards it. Below the buttons, so a long list moves none of them. On a phone the list is in the card Record (arrange in app.js) -->
+    <section class="panel" id="tapebox" aria-labelledby="h29" hidden><div class="head"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-wave"/></svg></span><h2 id="h29">Recordings</h2><p>kept in this browser</p></div><ul id="tapes" aria-label="Recordings" hidden></ul></section>
     <!-- Last on the screen, so opening it moves nothing else -->
     <!-- What the recording, the podcast or an earlier visit says about the meeting. The reader changes it in the summary -->
     <input type="hidden" id="title"><input type="hidden" id="when"><input type="hidden" id="people">
@@ -110,7 +110,7 @@
 </div>
 <!-- Cutting a recording by its transcript, under /cut (cut-page.js) -->
 <div id="cut" hidden>
-  <div id="ctop"><div><h2>Cut Audio</h2><p>Delete, mute or move lines of the transcript, and the recording follows</p></div></div>
+  <div id="ctop"><div><h2>Cut Recording</h2><p>Delete, mute or move lines of the transcript, and the recording follows</p></div></div>
   <section id="cfirst" class="panel" aria-label="The recording">
     <span class="tile"><svg class="i" aria-hidden="true"><use href="#i-wave"/></svg></span><p id="cfile"></p><p id="cwhy"></p>
     <div class="row"><label class="file">Choose Recording<input type="file" id="cone" accept="audio/*,video/*" aria-label="Choose the recording to cut"></label><button id="cmake" class="main" hidden>Transcribe</button></div>
@@ -234,7 +234,7 @@
   <!-- The well-known services, or the models of one, below the box they are for -->
   <div id="models" role="listbox" aria-label="Models" hidden></div>
 </dialog>
-<!-- The MP3 encoder of Cut Audio, as text: it runs only in a worker that cut-page.js starts -->
+<!-- The MP3 encoder of Cut Recording, as text: it runs only in a worker that cut-page.js starts -->
 <script type="text/plain" id="mp3code">{{MP3}}</script>
 <script>{{SCRIPT}}</script>
 {{TOUR}}</body></html>

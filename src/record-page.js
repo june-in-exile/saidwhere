@@ -105,7 +105,7 @@ async function lookUp() {
   const now = here.filter(t => !old.includes(t) && !holds.has(t.id) && !gone.has(t.id)), files = new Map(tapes.map(t => [t.id, t.file]));
   tapes = [...tapes.filter(t => !t.kept || holds.has(t.id)), ...now.map(t => ({ ...t, kept: true, file: files.get(t.id) }))].sort((a, b) => a.startedAt - b.startedAt);
   /* Not ready(): this runs by itself, and a message that was just given stays */
-  if (document.activeElement !== $('days')) $('days').value = keepDays(); longer(); states(); paintMic(); if ($('meets').open) listKept(); if (cutScreen) tapesCut(); return others.length > 0;
+  if (document.activeElement !== $('days')) $('days').value = keepDays(); longer(); states(); canCut(); either(); paintMic(); if ($('meets').open) listKept(); if (cutScreen) tapesCut(); return others.length > 0;
 }
 /* The file of a recording, null when it is gone */
 async function fileFor(t) {
@@ -201,26 +201,26 @@ async function dropAll() {
 /* After a reload, the recording a job was started for is there again to listen to */
 async function bringBack(name) { await lookUp(); const t = tapes.find(t => t.name === name); if (!t || have.recording || !await claim(t.id)) return; const f = await fileFor(t); if (f) { have.recording = f; ready() } }
 
-/* Those that are not in the box above: every one as long as there is nothing to start from yet. After that what has no transcript yet, and the one that the transcript here was made from */
+/* Every one that is not in the box above, whatever is there: a transcript pasted by hand can still have a recording beside it (pair) */
 let listed = '', listedKept = '';
 const noStart = () => !have.recording && !BOX.transcript.value.trim();
-const aside = () => tapes.filter(t => t !== shown && t.file !== (have.recording ?? 0) && (!t.transcripts?.length || noStart() || isFrom(t, hereId()) && !have.recording && !!have.transcript?.J.timed && !played.some(f => f === t.file || sameFile(t, f))))
+const aside = () => tapes.filter(t => t !== shown && t.file !== (have.recording ?? 0) && !played.some(f => f === t.file || sameFile(t, f)))
   .sort((a, b) => !!a.transcripts?.length - !!b.transcripts?.length);
-const blocked = () => busy() || !noStart(), asideKey = () => JSON.stringify([aside().map(t => [t.id, t.transcripts, t.kept, t.title, t.expiresAt]), blocked()]);
+/* Nothing can be put in while the microphone is on, beside the recording that made the transcript here, or beside a transcript without times (stuck). Use in the list also waits while a recording that just ended is still to be decided on (busy) */
+const stuck = () => live() || !!BOX.transcript.value.trim() && (!!have.recording || !have.transcript?.J.timed), blocked = () => busy() || stuck(), asideKey = () => JSON.stringify([aside().map(t => [t.id, t.transcripts, t.kept, t.title, t.expiresAt]), blocked()]);
 function listTapes() {
   const L = aside(), key = asideKey(); if (naming || key === listed) return; listed = key;
-  $('tapes').hidden = !L.length; $('tapes').replaceChildren(...L.map(asideRow)); paintSound();
+  $('tapes').hidden = $('tapebox').hidden = !L.length; $('tapes').replaceChildren(...L.map(asideRow)); paintSound();
 }
-/* again: the transcript here was made from it, so it is only there to listen to */
-function asideRow({ id, transcripts }) {
-  const again = !!transcripts?.length && !noStart(), [use, get, rid] = ['use', 'get', 'rid'].map(c => el('button', undefined, c)), row = () => tapes.find(t => t.id === id), press = f => () => { const t = row(); if (t) f(t) };
+/* Use puts it under Recording, and nothing starts by itself: then Said Where? or Cut Recording */
+function asideRow({ id }) {
+  const [use, get, rid] = ['use', 'get', 'rid'].map(c => el('button', undefined, c)), row = () => tapes.find(t => t.id === id), press = f => () => { const t = row(); if (t) f(t) };
   const draw = (t, writes) => {
-    const name = `the recording ${tapeLabel(t)}`, verb = again ? 'Use for Playback' : 'Use'; glyph(use, again ? 'play' : 'use', verb, `${verb}: ${name}`); glyph(get, 'get', 'Download', `Download ${name}`); glyph(rid, 'bin', 'Delete', `Delete ${name}`);
-    return [again ? 'Recording' : t.transcripts?.length ? 'Transcribed' : t.added ? 'No transcript yet' : 'Unsaved recording', (writes || t.title) && tapeLine(t), keptFor(t)];
+    const name = `the recording ${tapeLabel(t)}`; glyph(use, 'use', 'Use', `Use: ${name}`); glyph(get, 'get', 'Download', `Download ${name}`); glyph(rid, 'bin', 'Delete', `Delete ${name}`);
+    return [t.transcripts?.length ? 'Transcribed' : t.added ? 'No transcript yet' : 'Unsaved recording', (writes || t.title) && tapeLine(t), keptFor(t)];
   };
-  /* What has a transcript is listened to beside it, with the button that is there already */
-  const hear = again ? [] : [el('button', undefined, 'hear')]; for (const b of hear) b.onclick = press(playPause);
-  use.disabled = !again && blocked(); use.onclick = press(again ? playTape : useTape); get.onclick = press(saveTape); rid.onclick = press(t => discard(t, () => rowOf('tapes', id)?.querySelector('.rid')));
+  const hear = [el('button', undefined, 'hear')]; for (const b of hear) b.onclick = press(playPause);
+  use.disabled = blocked(); use.onclick = press(useTape); get.onclick = press(saveTape); rid.onclick = press(t => discard(t, () => rowOf('tapes', id)?.querySelector('.rid')));
   return tapeRow(id, 'tapes', draw, [...hear, use, get, rid, ...hear.map(() => timeline(id))]);
 }
 /* A recording in either list: its name, which a double click changes, what is known of it, and its buttons. draw: labels the buttons and gives the parts of the second line */
@@ -274,7 +274,7 @@ const unsetWhen = t => { if (t && !have.transcript && $('when').value === whenOf
 /* The meetings that were made from it and can be opened, the one that was opened last first */
 const madeOf = t => meetings().filter(([, m]) => typeof m.text === 'string' && m.text.trim() && isFrom(t, madeFrom(m)));
 /* Its recording was chosen, so it comes along even if it was taken away before */
-function openMade(t, id) { const m = madeOf(t).find(([i]) => i === id)?.[1]; if (!m || blocked()) return; tapeSound.pause(); setOff(t, madeFrom(m), false); change(m) }
+function openMade(t, id) { const m = madeOf(t).find(([i]) => i === id)?.[1]; if (!m || blocked()) return; tapeSound.pause(); setOff(t, madeFrom(m), false); change(m, false, false, true); playTape(t) }
 /* More than one was made from it, so the reader says which */
 function chooseMade(t, L) {
   if ($('made').open) return;
@@ -290,13 +290,17 @@ function openedMade(t) {
   if (!risky && !stash()) { risky = true; tell('anote', loss(), 'warn') } else if (L.length > 1) chooseMade(t, L); else openMade(t, L[0][0]);
   return true;
 }
-async function useTape(t) {
-  if (!live() && noStart() && openedMade(t)) return;
+/* start: Transcribe under a recording that just ended, which goes on at once. Use in the list doesn't */
+async function useTape(t, start = false) {
+  if (stuck() || noStart() && openedMade(t)) return;
   if (t.kept && !await claim(t.id)) { failed(TAKEN); return }
   const f = await fileFor(t); if (!f) { failed(LOST); return }
-  if (live() || have.recording || BOX.transcript.value.trim()) return;
-  tapeSound.pause(); shown = null; micWhy = ''; if (!$('when').value) setWhen(whenOf(t)); record(f);
+  if (stuck()) return; tapeSound.pause(); shown = null; micWhy = '';
+  if (BOX.transcript.value.trim()) { pair([f], t); return }
+  if (!$('when').value) setWhen(whenOf(t)); record(f, false, !start);
 }
+/* A recording beside a transcript with times: it plays along in the summary and Cut Recording cuts it. It is kept with the transcript, unless its length says it is of another meeting (addedThere). t: it is kept already. Found again by its file, as t may have been noted since */
+function pair(files, t = null) { playWith(files.map(welcome)); late = ''; if (t) tapeFor(files[0], hereId()); else addedThere(files); ready(); unfold('recording') }
 async function playTape(t) { if (t.kept && !await claim(t.id)) { failed(TAKEN); return } const f = await fileFor(t); if (!f) { failed(LOST); return } if (isFrom(t, hereId())) { setOff(t, hereId(), false); playWith([f]); ready(); $('mind').focus() } }
 const dropTape = t => dropTapes([t]);
 function dropTapes(L) { noteLost(L, 'deleted'); for (const t of L) dropOne(t) }
@@ -313,7 +317,7 @@ for (const [id, computer] of [['kroom', false], ['kcall', true]]) $(id).onclick 
 $('rback').onclick = () => begin(true); $('ralone').onclick = () => begin(false); $('rcancel').onclick = () => mic.stop();
 /* Another button comes to the place of each of these. After Stop it can be Delete */
 for (const [id, f] of [['rstop', 'stop'], ['rpause', 'pause'], ['rresume', 'resume']]) $(id).onclick = () => { alonePress(); mic[f]() };
-$('ruse').onclick = () => { alonePress(); if (shown) useTape(shown); else hear() }; $('rsave').onclick = () => saveTape(shown ?? usedTape()); $('rdiscard').onclick = () => discard(shown ?? usedTape(), () => $('rdiscard'));
+$('ruse').onclick = () => { alonePress(); if (shown) useTape(shown, true); else hear() }; $('rsave').onclick = () => saveTape(shown ?? usedTape()); $('rdiscard').onclick = () => discard(shown ?? usedTape(), () => $('rdiscard'));
 $('live').onclick = () => { unfold('record'); $('mic').scrollIntoView({ block: 'center' }); $(mic.state === 'paused' ? 'rresume' : 'rstop').focus({ preventScroll: true }) };
 $('demo').addEventListener('click', e => { if (busy()) { e.preventDefault(); e.stopImmediatePropagation(); tell('anote', FINISH, 'warn') } }, true);
 addEventListener('beforeunload', e => { if (runs() || tapes.some(unsafe)) e.preventDefault() });
