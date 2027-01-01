@@ -115,6 +115,17 @@ async function openingOnPhone() {
   assert.deepEqual(await p.locator('#hacts button').evaluateAll(L => L.map(b => b.innerText.replace(/\s+/g, ' ').trim())), ['Open Episode', 'Cut Recording Episode', 'Open Episode, short version', 'Cut Recording Episode, short version', 'Download 33 kB', 'Rename', 'Delete', 'Cancel']); await t.shot('history-phone-recording');
   await p.locator('#hacts button', { hasText: 'Cut Recording' }).nth(1).tap(); await p.waitForFunction(() => document.body.classList.contains('cuts')); assert.equal(await p.inputValue('#ttext'), text('Episode, short version'));
 }
+/* Each recording can be heard, to know which one it is: one at a time, and it stops when History closes */
+async function hearing() {
+  const t = await start(five()), { p, row } = t, line = id => row(id).locator('.along'), hear = id => row(id).locator('.hear'), sound = () => p.evaluate(() => { const a = document.getElementById('rplay'); return { on: !a.paused, has: !!a.getAttribute('src') } });
+  const plays = () => p.waitForFunction(() => { const a = document.getElementById('rplay'); return !a.paused || a.ended });
+  assert.match(await hear('r1').getAttribute('aria-label'), /^Play the recording /); assert.equal(await line('r1').isVisible(), false);
+  await hear('r1').click(); await plays(); assert.equal(await line('r1').isVisible(), true); assert.equal(await line('r2').isVisible(), false); await t.shot('history-hear');
+  /* The timeline stands between what the row says and the line to its transcripts */
+  assert.deepEqual(await row('r1').locator('.mid').evaluate(m => [...m.children].map(c => c.className)), ['in', 'along', 'rel']);
+  await hear('r2').click(); await line('r2').waitFor(); await plays(); assert.equal(await line('r1').isVisible(), false);
+  await p.click('#meets .x'); await p.waitForFunction(() => { const a = document.getElementById('rplay'); return a.paused && !a.getAttribute('src') }); assert.deepEqual(await sound(), { on: false, has: false });
+}
 /* The export menu starts with what can be taken along: the page, the summary, the transcript and the recording */
 async function exporting(viewport = { width: 1200, height: 800 }) {
   const c = await browser.newContext({ viewport, acceptDownloads: true, permissions: ['clipboard-read', 'clipboard-write'] }), p = await c.newPage(), v = p.frameLocator('#view iframe'), m = v.locator('#dm'); p.setDefaultTimeout(7000); p.on('pageerror', e => errors.push(String(e)));
@@ -139,7 +150,7 @@ async function exporting(viewport = { width: 1200, height: 800 }) {
 }
 async function soonOnPhone() { const t = await start(five([1, 5.5]), { viewport: { width: 390, height: 740 }, isMobile: true, hasTouch: true }); assert.equal(await t.p.locator('#htabr').evaluate(b => b.classList.contains('soon')), true); assert.equal(await t.p.getAttribute('#htabr', 'aria-label'), 'Recordings 2, 1 expires soon'); await t.shot('history-phone-soon') }
 try {
-  const flows = { related, dates, deleting, meanwhile, recordings, all, expiring, downloads, 'phone 320': () => phone(320), 'phone 390': () => phone(390), soonOnPhone, opening, 'opening on a phone': openingOnPhone, exporting: () => exporting(), 'exporting on a phone': () => exporting({ width: 390, height: 740 }) }, picked = process.env.ONLY?.split(','), names = Object.keys(flows).filter(n => !picked || picked.includes(n)), bad = [];
+  const flows = { related, dates, deleting, meanwhile, recordings, all, expiring, downloads, 'phone 320': () => phone(320), 'phone 390': () => phone(390), soonOnPhone, opening, 'opening on a phone': openingOnPhone, hearing, exporting: () => exporting(), 'exporting on a phone': () => exporting({ width: 390, height: 740 }) }, picked = process.env.ONLY?.split(','), names = Object.keys(flows).filter(n => !picked || picked.includes(n)), bad = [];
   for (const n of names) await flows[n]().then(() => console.log('ok', n), e => bad.push(`${n}: ${e.stack}`)); assert.deepEqual(errors, []); assert.deepEqual(bad, [], bad.join('\n\n'));
 } finally { browser.close(); server.close() }
 process.exit(0);
