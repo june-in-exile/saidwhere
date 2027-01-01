@@ -52,7 +52,7 @@ button:disabled{opacity:.45;cursor:default}
 @media(prefers-reduced-motion:reduce){#wave i{transition:none}}
 /* The summary, and then either a transcript or a recording, with an "or" on the gap between the two. The summary has a row of its own when three don't fit */
 .two{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-#rec{position:relative}#rec::before{content:'or';position:absolute;z-index:1;left:-23px;top:50%;translate:0 -50%;box-sizing:border-box;width:28px;height:28px;border:1px solid var(--line);border-radius:50%;background:var(--bg);color:var(--mut);font-size:13px;line-height:25px;text-align:center}
+#rec{position:relative}#rec::before{content:'or';position:absolute;z-index:1;left:-27px;top:50%;translate:0 -50%;box-sizing:border-box;width:36px;height:36px;border:2px solid var(--g);border-radius:50%;background:var(--card);color:var(--ink);font-size:14px;font-weight:700;line-height:30px;text-align:center}
 #tape{position:relative;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:12px 15px;border:1px dashed var(--line);border-radius:8px;background:var(--field);text-align:center;font-size:15px;line-height:21px}
 #tape .name{overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}#tape .name.has{font-weight:600}#tape .why{color:var(--mut);font-size:14px}#tape .acts{position:absolute;bottom:8px;display:flex;gap:4px}#tape[data-mode=shut]:has(.acts>:not([hidden]):not(:disabled)){padding-bottom:52px}#new{color:var(--g)}
 /* Start a New One empties every box, so it stands with Start Here, on the right */#intake{position:relative}#intake #new{position:absolute;right:0;top:4px;min-height:40px;display:inline-flex;align-items:center;gap:6px}#intake #new .i{width:16px;height:16px}
@@ -94,7 +94,7 @@ textarea::placeholder,.fields input::placeholder{color:var(--mut);opacity:1}
 /* What is not the next thing to do is only text, until the pointer is on it */
 #input .file,#input .acts:not(:has(#make:not([hidden]))) button{background:none;border-color:transparent;font-weight:600}#input .file:hover:not(:disabled),#input .acts:not(:has(#make:not([hidden]))) button:hover:not(:disabled){background:var(--soft)}
 /* An icon on a wide screen. On a phone the button has a row of its own, with room for its name */
-@media(min-width:641px){#input .file{width:36px;padding:0;margin-right:-9px}.file .i{width:19px;height:19px}}
+@media(min-width:641px){#input .file{width:36px;padding:0;background:var(--field);border-color:var(--line)}#input .file:hover:not(:disabled){background:var(--field);border-color:var(--g)}.file .i{width:19px;height:19px}}
 #drop:disabled{display:none}
 .fold{display:none}
 .note{margin-top:8px;font-size:14px;line-height:20px;height:40px;color:var(--mut);overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
@@ -153,7 +153,8 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
 #toset{border-color:transparent;background:none;font-weight:600}#toset:hover{background:var(--soft)}
 #toset{margin:0 auto 0 -6px}#ask.free #toset{display:none}
 #free .panel button{min-height:42px;font-size:15px;font-weight:600}#free .code{display:flex;gap:10px;align-items:center}#fnow:empty{display:none}#fcode::placeholder{color:var(--mut);opacity:1}#free .code input{flex:1;min-width:0;height:42px;padding:0 11px;font-size:16px;color:var(--ink);background:var(--field);border:1px solid color-mix(in srgb,var(--mut) 85%,var(--card));border-radius:8px}
-#ask.busy :is(#start,#toset){opacity:.45;pointer-events:none}
+#alt{display:flex;align-items:center;gap:12px}#alt p{flex:1;font-size:14px;line-height:19px;color:var(--mut)}#alt b{display:block;font-size:15px;line-height:21px;color:var(--ink)}#alt button{flex:none;min-height:42px;font-size:15px;font-weight:600}
+#ask.busy :is(#start,#toset,#alt){opacity:.45;pointer-events:none}
 /* Runs along while nobody can tell how far it is, fills when the answer shows it, and stands still when nothing comes back */
 #done{height:6px;margin-top:12px;border-radius:3px;background:var(--line);overflow:hidden}#done i{display:block;height:100%;width:0;border-radius:3px;background:var(--g);transition:width .6s}#ask:not(.busy) #done{display:none}
 #done:not([aria-valuenow]) i{width:30%;transition:none;animation:along 1.6s ease-in-out infinite alternate}@keyframes along{to{transform:translateX(233%)}}

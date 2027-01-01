@@ -137,6 +137,8 @@
   <div class="body">
     <div class="pick ear panel"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-wave"/></svg></span><p id="which"></p></div>
     <div class="info"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><p class="note" id="hnote" role="status"></p></div>
+    <!-- Beside Start, for a recording that came into empty boxes: it may be there only to be cut -->
+    <div id="alt" class="panel" hidden><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-snip"/></svg></span><p id="altd"><b>Only want it shorter?</b>Makes the transcript, then opens it to cut. No summary.</p><button id="tocut" aria-describedby="altd">Cut Recording</button></div>
     <div id="done" role="progressbar" aria-label="Progress"><i></i></div>
   </div>
   <footer class="go"><button id="toset">Settings</button><button id="stop">Cancel</button><button id="start" class="main">Start</button></footer>

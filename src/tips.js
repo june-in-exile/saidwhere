@@ -4,7 +4,7 @@ export function tips(d) {
   const w = d.defaultView, box = d.createElement('div'); box.id = 'tip'; box.setAttribute('aria-hidden', 'true'); box.hidden = true;
   box.style.cssText = 'position:fixed;z-index:99;left:0;top:0;width:max-content;max-width:min(320px,calc(100vw - 16px));box-sizing:border-box;background:var(--ink);color:var(--bg);font-size:13px;font-weight:500;line-height:1.4;border-radius:6px;padding:5px 10px;pointer-events:none;overflow-wrap:anywhere';
   d.body.append(box);
-  let at = null, held = null, x = 0, y = 0, timer = 0, last = 0;
+  let at = null, held = null, tapped = false, x = 0, y = 0, timer = 0, last = 0;
   const text = () => held ?? at.dataset.tip ?? '';
   /* While the pointer is on it the element has no title, or the browser would show its own as well */
   const take = () => { if (at.title) { held = at.title; at.removeAttribute('title') } };
@@ -19,14 +19,21 @@ export function tips(d) {
   }
   const look = new w.MutationObserver(() => { take(); if (!box.hidden) { box.hidden = true; show() } });
   function hide() { clearTimeout(timer); if (!box.hidden) last = Date.now(); box.hidden = true }
-  function leave() { hide(); look.disconnect(); if (at && held !== null && !at.title) at.title = held; at = held = null }
+  function leave() { hide(); look.disconnect(); if (at && held !== null && !at.title) at.title = held; at = held = null; tapped = false }
   function enter(n, wait) { leave(); at = n; take(); look.observe(at, { attributes: true, attributeFilter: ['title', 'data-tip'] }); timer = setTimeout(show, Date.now() - last < 300 ? 0 : wait) }
   const find = n => { for (; n && n.nodeType === 1; n = n.parentElement) if (n === at || n.title || n.dataset?.tip) return n; return null };
   d.addEventListener('pointermove', e => { x = e.clientX; y = e.clientY }, true);
   d.addEventListener('pointerover', e => { if (e.pointerType === 'touch') return; x = e.clientX; y = e.clientY; const n = find(e.target); if (n === at) return; if (n) enter(n, 400); else leave() }, true);
-  d.addEventListener('pointerout', e => { if (!e.relatedTarget) leave() }, true);
+  d.addEventListener('pointerout', e => { if (!e.relatedTarget && e.pointerType !== 'touch') leave() }, true);
+  /* A finger can't hover, so a tap on a grey button says why it is grey, for a moment. A disabled button gives no click, but it does give touches */
+  let from = null; d.addEventListener('touchstart', e => { const t = e.touches[0]; from = e.touches.length === 1 ? [t.clientX, t.clientY] : null }, { capture: true, passive: true });
+  d.addEventListener('touchend', e => {
+    const t = e.changedTouches[0], n = find(e.target); if (!from || Math.hypot(t.clientX - from[0], t.clientY - from[1]) > 10 || !n?.disabled) return;
+    leave(); x = y = 0; at = n; take(); show(); tapped = true; timer = setTimeout(leave, 3000);
+  }, true);
   /* From the keyboard too, on what is only an icon */
   d.addEventListener('focusin', e => { const n = e.target; if (n.dataset?.tip && n.matches(':focus-visible')) { x = y = 0; enter(n, 0) } });
-  d.addEventListener('focusout', leave);
+  /* The same tap takes the focus out of a box, and that is no reason to go */
+  d.addEventListener('focusout', () => { if (!tapped) leave() });
   for (const k of ['pointerdown', 'keydown', 'scroll', 'wheel']) d.addEventListener(k, hide, { capture: true, passive: true });
 }
