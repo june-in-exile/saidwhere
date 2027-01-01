@@ -571,7 +571,9 @@ $('aud').onchange=$('aud2').onchange=e=>{const f=e.target.files[0];if(!f)return;
 $('ask').onclose=()=>{want=null;no=true};$('ask').querySelector('.x').onclick=()=>$('ask').close();/* A click beside the window closes it too */$('ask').onclick=e=>{const r=$('ask').getBoundingClientRect();if(e.target===$('ask')&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))$('ask').close()};$('nr').onclick=()=>{$('ask').close();hush2(true);point(true)};/* Always there while there is no recording, for whoever closed the window. It starts at the top of what is in view */$('rb').onclick=()=>{tab(1);const b=$('tx'),e=[...$('seg').querySelectorAll('.s')].find(e=>mid(e,b)>=lid());aloud=true;hush2(false);need(e?by[e.dataset.s]:null)};$('ra').onclick=()=>{const s=want;aloud=true;$('ask').close();hush2(false);need(s);if(rk)point(true)};
 addEventListener('keydown',e=>{if($('ask').open)e.stopImmediatePropagation()},true);
 /* peak: the fastest speed, a setting: what holding Space gives, and the top of the speed menu */
-const PK='meeting-trace:fastest';let rate=1,peak=2,face=()=>{};try{const v=+localStorage.getItem(PK);if([2,3,4].includes(v))peak=v}catch(e){}
+const PK='meeting-trace:fastest';let rate=1,peak=2,face=()=>{};const fastest=()=>{try{const v=+localStorage.getItem(PK);peak=[2,3,4].includes(v)?v:2}catch(e){}};fastest();
+/* The settings of the player are the same in every tab: what another one changes is changed here too. No key: all of them were cleared */
+function elsewhere(k,f){addEventListener('storage',e=>{if(e.key===k||e.key===null)f()})}
 /* The box while the recording plays. bit: the part of a long sentence that is being said, going by how much of its time has passed, because only two lines fit. cuts: where the parts begin, by the real width of the letters. A part ends after a space or a mark, or anywhere when there is none for too long. room: two lines, less the … at both ends and what the first line loses when a long word goes to the second */
 let on4=false,lq='',cutOf='',cutAt=[0];const BREAK=/[\s,.;:!?…，。、；：！？]/,WIDE=/[\u1100-\u11ff\u2e80-\ua4cf\uac00-\ud7ff\uf900-\ufaff\uff00-\uffef]/,pen=document.createElement('canvas').getContext('2d'),wide=new Map();
 function cuts(s){const q=$('lq'),W=q.clientWidth,key=s.id+'|'+W+'|'+s.x;if(key===cutOf||!W)return cutAt;cutOf=key;cutAt=[0];const f=getComputedStyle(q);pen.font=`650 ${f.fontSize} ${f.fontFamily}`;const px=c=>{const k=f.fontSize+c;if(!wide.has(k))wide.set(k,pen.measureText(c).width);return wide.get(k)};
@@ -631,9 +633,9 @@ new ResizeObserver(()=>{document.body.style.setProperty('--ph',$('pb').offsetHei
   /* Opacity and blur of the floating bar */
   for(const[i,o,k,v,u]of[['oi','ov','meeting-trace:opacity','--pa','%'],['bi','bv','meeting-trace:blur','--pf','px']]){
     const n=$(i),put=()=>{$(o).textContent=n.value+u;$('pb').style.setProperty(v,n.value+u)};
-    try{const s=localStorage.getItem(k);if(s!==null&&s!==''&&+s>=+n.min&&+s<=+n.max)n.value=s}catch(e){}
-    put();n.oninput=()=>{put();try{localStorage.setItem(k,n.value)}catch(e){}}}
-  $('mx').onclick=e=>{const b=e.target.closest('button');if(!b)return;peak=+b.dataset.mx;try{localStorage.setItem(PK,peak)}catch(e){}top()};queueMicrotask(top);
+    const got=()=>{try{const s=localStorage.getItem(k);n.value=s!==null&&s!==''&&+s>=+n.min&&+s<=+n.max?s:n.defaultValue}catch(e){}put()};
+    got();elsewhere(k,got);n.oninput=()=>{put();try{localStorage.setItem(k,n.value)}catch(e){}}}
+  $('mx').onclick=e=>{const b=e.target.closest('button');if(!b)return;peak=+b.dataset.mx;try{localStorage.setItem(PK,peak)}catch(e){}top()};queueMicrotask(top);elsewhere(PK,()=>{fastest();top();if(fast){p.playbackRate=peak;label(peak);refast()}});
   $('sb').onclick=()=>menu(sm.hidden);sm.onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;rate=+b.dataset.r;p.playbackRate=rate;speeds();refast();menu(false);$('sb').focus()};
   document.addEventListener('click',e=>{if(!e.target.closest('#sp'))menu(false)});$('sp').onkeydown=e=>{if(e.key==='Escape'){menu(false);$('sb').focus()}}}
 /* Shortcut list: opened from the settings or with ?. The other shortcuts keep working while it is open; click elsewhere or press Esc to close */
@@ -797,7 +799,7 @@ document.addEventListener('pointerdown',e=>{if(!$('gp').contains(e.target))setti
   /* Circles only: the theme's background around its two accent colors. Light and dark themes come in the same ten hues, in the same order; the names are for screen readers */
   m.innerHTML=Object.entries(N).map(([k,n])=>`<button data-look="${k}" aria-label="${n}"></button>`).join('');
   /* The player can have the opposite look: dark on a light page, light on a dark one, in the same hue. It is then solid, so its opacity and blur have nothing to do */
-  const CK='meeting-trace:player',P=$('pc');let pc='same';try{if(localStorage.getItem(CK)==='contrast')pc='contrast'}catch(e){}
+  const CK='meeting-trace:player',P=$('pc');let pc='same';const kept=()=>{try{pc=localStorage.getItem(CK)==='contrast'?'contrast':'same'}catch(e){}};kept();elsewhere(CK,()=>{kept();tone()});
   const tone=()=>{const a=Object.keys(LIGHT),b=Object.keys(DARK),c=pc==='contrast';if(c)$('pb').dataset.look=a.includes(at)?b[a.indexOf(at)]:a[b.indexOf(at)];else delete $('pb').dataset.look;for(const x of P.children)x.setAttribute('aria-pressed',x.dataset.pc===pc)};
   P.onclick=e=>{const x=e.target.closest('button');if(!x)return;pc=x.dataset.pc;tone();try{localStorage.setItem(CK,pc)}catch(e){}};
   const put=()=>{R.dataset.look=at;tone();for(const x of m.querySelectorAll('button'))x.setAttribute('aria-pressed',x.dataset.look===at)};put();
