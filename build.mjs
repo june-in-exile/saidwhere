@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { Script } from 'node:vm';
 import { CREDIT, creditCss, DARK, LIGHT, LOOKS, NAME } from './src/brand.js';
 import { promptBody } from './src/core.js';
+import { FAMILIES, FONTS_MARK, fontFaces } from './src/fonts.js';
 import { foot, services, SETTINGS_CSS } from './src/settings.js';
 import { viewer } from './src/viewer.js';
 
@@ -22,13 +23,14 @@ const LAMEJS = `/* lamejs 1.2.7, a port of the LAME MP3 encoder (https://lame.so
    The text of the license, and how to put another version of it here: https://github.com/june-in-exile/saidwhere/tree/main/vendor/lamejs */`;
 
 /* The viewer as the page uses and saves it */
-export const adapted = () => viewer(read('template/template.html'), { logo: LOGO, icon: ICON });
+const marked = () => viewer(read('template/template.html'), { logo: LOGO, icon: ICON });
+export const adapted = () => marked().replace(FONTS_MARK, fontFaces);
 
 /* The same viewer as the skill's page template. Its build.py fills in the title and the data */
 export const forSkill = () => adapted().replace('<!DOCTYPE html>\n', '<!DOCTYPE html>\n<!-- Generated from the SaidWhere viewer. Changes made here are lost: make them in src/ or template/ and run "npm run build" -->\n');
 
 export function build() {
-  const template = adapted();
+  const template = marked();
   /* The input screen takes its colors from the template, so the two always match */
   const looks = template.match(/^(?::root,)?\[data-look=\w+\]\{[^}]*\}$/gm);
   const [light, dark] = ['LIGHT', 'DARK'].map(k => Object.fromEntries([...(template.match(new RegExp(`${k}=\\{([^}]*)\\}`))?.[1] ?? '').matchAll(/(\w+):'([^']+)'/g)].map(m => m.slice(1))));
@@ -59,7 +61,7 @@ export function build() {
   /* The bar's buttons have the icons of the viewer's own */
   const glyph = id => template.match(new RegExp(`<button id="${id}"[^>]*>(<svg.*?</svg>)`))[1];
   new Script(script); // stops at a name that is there twice, which would leave the page dead
-  const parts = { TOUR: read('src/tour.html').trim(), NAME, ICON, LOGO, CREDIT, EXPORT: glyph('down'), GEAR: glyph('gb'), SERVICES: services('svc'), FOOT: foot({ id: 'ckb', list: 'ckeys', hidden: true }), CSS: [...looks, ...circles].join('\n') + '\n' + creditCss(1000) + '\n' + read('src/app.css') + SETTINGS_CSS, MP3: mp3, SCRIPT: script };
+  const parts = { TOUR: read('src/tour.html').trim(), NAME, ICON, LOGO, CREDIT, EXPORT: glyph('down'), GEAR: glyph('gb'), SERVICES: services('svc'), FOOT: foot({ id: 'ckb', list: 'ckeys', hidden: true }), FONTS: fontFaces(), CSS: FAMILIES + '\n' + [...looks, ...circles].join('\n') + '\n' + creditCss(1000) + '\n' + read('src/app.css') + SETTINGS_CSS, MP3: mp3, SCRIPT: script };
   return read('src/app.html').replace(/\{\{(\w+)\}\}/g, (_, k) => parts[k]);
 }
 

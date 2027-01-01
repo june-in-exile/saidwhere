@@ -41,6 +41,8 @@ paint(); night.addEventListener('change', paint);
 /* Light and dark looks come in pairs: switching keeps the color */
 $('ld').onclick = e => { const x = e.target.closest('button'), v = look(), k = LOOKS[0].includes(v) ? 0 : 1; if (!x || (x.dataset.ld === 'dark') === !!k) return; picked = LOOKS[1 - k][LOOKS[k].indexOf(v)]; store.set(LOOK, picked); paint() };
 
+/* The viewer's page with the fonts of this one, see fonts.js */
+const withFonts = () => TEMPLATE.replace('/*FONTS*/', () => $('fonts').textContent);
 function save(text, type, file) { const a = el('a'), u = URL.createObjectURL(new Blob([].concat(text), { type })); a.href = u; a.download = file; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 10000) }
 
 /* ---------- What was given ---------- */
@@ -718,7 +720,7 @@ function open(again) {
   };
   /* The saved file has the logo in its own header. Here the bar has it */
   /* The demo's recording is a file beside the page that streams as it plays, so the screen is there before any of it has loaded */
-  let doc = page(TEMPLATE, data).replace('<html ', '<html data-in-app ').replace('<head>', '<head>' + ALONE);
+  let doc = page(withFonts(), data).replace('<html ', '<html data-in-app ').replace('<head>', '<head>' + ALONE);
   if (streams && res.data.timed) { const i = doc.lastIndexOf('</body>'); doc = doc.slice(0, i) + streams + doc.slice(i) }
   f.bin = bin; f.srcdoc = doc; $('view').replaceChildren(f);
 }
@@ -782,7 +784,7 @@ async function saveHTML(only) {
   const { title, top, ticks } = hook.snap(only), words = hook.words(), key = `${data.key}-${sha1(JSON.stringify([title, top, ticks, ...Object.entries(words)])).slice(0, 8)}`, off = hook.offs?.() || [];
   /* A recording that streams from the site, as the demo's does, stays out: it is large, and the viewer may not fetch it */
   const R = (hook.recs || []).some(r => r.url) ? [] : hook.recs || [];
-  let h = page(TEMPLATE, { ...data, title, top, seg: data.seg.map(s => words[s[0]] === undefined ? s : s.map((x, i) => i === 4 ? words[s[0]] : x)), key, now: [{ top, v: 3 }, ticks] });
+  let h = page(withFonts(), { ...data, title, top, seg: data.seg.map(s => words[s[0]] === undefined ? s : s.map((x, i) => i === 4 ? words[s[0]] : x)), key, now: [{ top, v: 3 }, ticks] });
   const B = await Promise.all(R.map(async r => base64(new Uint8Array(await r.arrayBuffer()))));
   if (R.length && data.timed) { const at = h.lastIndexOf('</body>'), attr = v => String(v).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`), parts = [h.slice(0, at)];
     R.forEach((r, i) => parts.push(`<script type="application/octet-stream" class="rec" data-name="${attr(r.name || 'recording')}" data-type="${attr(r.type)}" data-off="${+off[i] || 0}">`, ...B[i], '<\/script>'));

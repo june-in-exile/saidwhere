@@ -1,6 +1,7 @@
 /* What the build changes in the viewer's base, template/template.html. The result is both the summary screen here and, in skills/saidwhere/assets/template.html, the page of the skill.
    A quote that isn't in the transcript is one more reason for the viewer's own flag, see trace() in core.js. There is no second mark for it */
 import { CREDIT, creditCss, NAME, all, brand, part } from './brand.js';
+import { FAMILIES, FONTS_MARK } from './fonts.js';
 import { foot, services, SETTINGS_CSS } from './settings.js';
 import { tips } from './tips.js';
 
@@ -153,10 +154,10 @@ export function viewer(template, { logo = '', icon = '' } = {}) {
   sub('Click to set the meeting time', 'Click to set the time');
   sub('aria-label="Meeting timeline.', 'aria-label="Timeline.');
   sub("(f==='md'?'minutes':'meeting')", "(f==='md'?'summary':'transcript')");
-  sub('</style></head>', CSS + creditCss(1359) + '\n</style></head>');
+  sub('</style></head>', FAMILIES + CSS + creditCss(1359) + '\n</style></head>');
 
   /* The tab icon, and a small logo with the name beside the header's buttons, where it takes no row of its own. The page around the viewer has both already */
-  sub('<title>__TITLE__</title>', `<title>__TITLE__</title>\n${icon}`);
+  sub('<title>__TITLE__</title>', `<title>__TITLE__</title>\n${icon}\n<style>\n${FONTS_MARK}\n</style>`);
   sub('<div class="tools">', `<div class="tools"><span id="sw">${logo}<span>${NAME}</span>${CREDIT}</span>`);
   /* The bar's light/dark button and the colors in the settings are one choice */
   sub("x.setAttribute('aria-pressed',x.dataset.look===at)};put();", "x.setAttribute('aria-pressed',x.dataset.look===at);window.saidwhere.looked?.(at)};put();window.saidwhere.look=k=>{if(k!==at&&Object.hasOwn(N,k)){at=k;put()}};if(ld){ld.onclick=e=>{const x=e.target.closest('button');if(!x||x.getAttribute('aria-pressed')==='true')return;const a=Object.keys(LIGHT),b=Object.keys(DARK);at=a.includes(at)?b[a.indexOf(at)]:a[b.indexOf(at)];put();try{localStorage.setItem(LK,at)}catch(e){}};ld.onkeydown=$('so').onkeydown}");
