@@ -5,12 +5,14 @@ import { readSplits, refitSplits, splitsWith, wordsOf } from './split.js';
 
 /* How long one piece fades into the next, in seconds */
 export const FADE = .02;
-/* gone: the numbers of the sentences that are deleted, in order. mute: those that are silent and keep their time. order: all of them in the order they are heard in, null while it is that of the recording. moved: the edges of cuts that were moved by hand (see Edges). splits: where sentences were split in two (split.js); all the numbers here are those after the splits. past and next: what all five were, for undo and redo */
+/* gone: the numbers of the sentences that are deleted, in order. mute: those that are skipped like deleted ones, but stay in the list. order: all of them in the order they are heard in, null while it is that of the recording. moved: the edges of cuts that were moved by hand (see Edges). splits: where sentences were split in two (split.js); all the numbers here are those after the splits. past and next: what all five were, for undo and redo */
 export const NO_EDITS = Object.freeze({ gone: [], mute: [], order: null, moved: [], splits: [], past: [], next: [] });
 const sameList = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 const nowOf = e => ({ gone: e.gone, mute: e.mute ?? [], order: e.order ?? null, moved: e.moved ?? [], splits: e.splits ?? [] });
+/* What is not heard, deleted or muted: this is what the pieces are made without */
+export const leftOut = ({ gone, mute = [] }) => mute.length ? [...new Set([...gone, ...mute])].sort((a, b) => a - b) : gone;
 /* An edge that no longer meets a cut goes with the change, and Undo brings it back */
-export const stepTo = (e, more) => { const to = { ...nowOf(e), ...more }; return { ...to, moved: edgesAt(to.moved, to.gone, to.order), past: [...e.past, nowOf(e)], next: [] } };
+export const stepTo = (e, more) => { const to = { ...nowOf(e), ...more }; return { ...to, moved: edgesAt(to.moved, to.gone, to.order, to.mute), past: [...e.past, nowOf(e)], next: [] } };
 /* which: the list they go on or come off, gone or mute */
 export function switchLines(e, lines, on, which = 'gone') {
   const was = e[which] ?? [], L = new Set(lines), rest = was.filter(i => !L.has(i)), now = on ? [...rest, ...L].sort((a, b) => a - b) : rest;
@@ -39,7 +41,7 @@ export function splitLine(e, S, i, chars) {
   const splits = splitsWith(S, e.splits ?? [], i, chars); if (!splits) return e; const up = n => n > i ? n + 1 : n, both = L => L.flatMap(n => n === i ? [i, i + 1] : [up(n)]), { gone, mute, order, moved } = nowOf(e);
   return stepTo(e, { splits, gone: both(gone), mute: both(mute), order: order && both(order), moved: moved.map(m => ({ ...m, line: m.line === i && m.side === 'end' ? i + 1 : up(m.line) })) });
 }
-/* ids: parts of one sentence that follow on each other. They are one again, silent only when all of them were */
+/* ids: parts of one sentence that follow on each other. They are one again, muted only when all of them were */
 export function joinHalves(e, ids) {
   const [a, b] = [ids[0], ids.at(-1)], L = new Set(ids), { gone, mute, order, moved, splits } = nowOf(e), down = n => n > b ? n - (b - a) : n, one = L => L.filter(n => n <= a || n > b).map(down), quiet = ids.every(i => mute.includes(i));
   return stepTo(e, { splits: splits.filter((x, k) => x.line + k + 1 <= a || x.line + k + 1 > b), gone: one(gone), mute: one(mute.filter(n => quiet || !L.has(n))), order: order && inOrder(one(order)), moved: moved.filter(m => !L.has(m.line) || m.line === (m.side === 'start' ? a : b)).map(m => ({ ...m, line: L.has(m.line) ? a : down(m.line) })) });
@@ -47,23 +49,26 @@ export function joinHalves(e, ids) {
 /* ---------- Edges ---------- */
 /* Where a sentence begins or ends beside a cut, when the reader moved it: {line, side: 'start' or 'end', at: seconds in the recording}. It belongs to the sentence that stays, so it is still right when the cut gets longer at its other end, and when the sentence goes elsewhere. line is -1 for what comes before the first sentence, and the number of sentences for what comes after the last. at is a time and not a distance, so it stays when the automatic place gets better */
 const byLine = (a, b) => a.line - b.line || (a.side === b.side ? 0 : a.side === 'start' ? -1 : 1), isEdge = (a, b) => a.line === b.line && a.side === b.side;
-/* Those that meet a cut: what is heard beside them is not what the recording has there */
-export function edgesAt(moved, gone, order) {
+/* Those that meet a cut: what is heard beside them is not what the recording has there. One that only waits for its muted sentence to be heard again stays too */
+export function edgesAt(moved, gone, order, mute = []) {
+  if (!mute.length) return meeting(moved, gone, order); const L = new Set([...meeting(moved, gone, order), ...meeting(moved, leftOut({ gone, mute }), order)]); return moved.filter(m => L.has(m));
+}
+function meeting(moved, gone, order) {
   if (!moved.length) return moved; const out = new Set(gone), step = m => m.side === 'end' ? 1 : -1; if (!order) return moved.filter(m => !out.has(m.line) && out.has(m.line + step(m)));
   const view = [-1, ...order.filter(i => !out.has(i)), order.length], P = new Map(view.map((i, k) => [i, k])); return moved.filter(m => { const next = P.has(m.line) ? view[P.get(m.line) + step(m)] : undefined; return next !== undefined && next !== m.line + step(m) });
 }
 /* L: edges with their new place, null for the automatic one */
 export function moveEdges(e, L) {
-  const was = e.moved ?? [], to = edgesAt([...was.filter(m => !L.some(x => isEdge(x, m))), ...L.filter(x => x.at !== null).map(({ line, side, at }) => ({ line, side, at }))].sort(byLine), e.gone, e.order ?? null);
+  const was = e.moved ?? [], to = edgesAt([...was.filter(m => !L.some(x => isEdge(x, m))), ...L.filter(x => x.at !== null).map(({ line, side, at }) => ({ line, side, at }))].sort(byLine), e.gone, e.order ?? null, e.mute);
   return to.length === was.length && to.every((m, i) => isEdge(m, was[i]) && m.at === was[i].at) ? e : stepTo(e, { moved: to });
 }
 /* An edge of joinsOf, by seconds later, as far as it goes. null when it can't go that way */
 export function stepEdge({ line, side, at, min, max }, by) {
   const fit = x => Math.max(min, Math.min(max, x)), to = fit(Math.round(fit(at + by) * 1000) / 1000); return max > min && (to - at) * Math.sign(by) > 5e-4 ? { line, side, at: to } : null;
 }
-function readEdges(L, count, gone, order) {
+function readEdges(L, count, gone, order, mute) {
   const good = (Array.isArray(L) ? L : []).filter(m => Number.isInteger(m?.line) && m.line >= -1 && m.line <= count && ['start', 'end'].includes(m.side) && Number.isFinite(m.at) && m.at >= 0).map(({ line, side, at }) => ({ line, side, at }));
-  return edgesAt(good.filter((m, i) => !good.slice(i + 1).some(x => isEdge(x, m))).sort(byLine), gone, order);
+  return edgesAt(good.filter((m, i) => !good.slice(i + 1).some(x => isEdge(x, m))).sort(byLine), gone, order, mute);
 }
 /* Neighbours belong to one cut: [first, last] */
 export const cutRuns = gone => gone.reduce((L, i) => L.length && L.at(-1)[1] === i - 1 ? [...L.slice(0, -1), [L.at(-1)[0], i]] : [...L, [i, i]], []);
@@ -84,7 +89,7 @@ const sameWords = (marks, S) => { const now = editMarks(S); return now.filter((m
 export function saneEdits(x, S) {
   const read = x?.splits === undefined ? [] : readSplits(x.splits, S.length), splits = read && refitSplits(S, read); if (!splits || Array.isArray(x?.marks) && !sameWords(x.marks, S)) return { gone: [], seconds: 0 }; const count = S.length + splits.length;
   const [gone, mute] = [x?.gone, x?.mute].map(L => Array.isArray(L) ? [...new Set(L.filter(i => Number.isInteger(i) && i >= 0 && i < count))].sort((a, b) => a - b) : []);
-  const order = readOrder(x?.order, count), moved = readEdges(x?.moved, count, gone, order); return { gone, seconds: Number.isFinite(x?.seconds) && x.seconds > 0 ? x.seconds : 0, ...mute.length && { mute }, ...order && { order }, ...moved.length && { moved }, ...splits.length && { splits } };
+  const order = readOrder(x?.order, count), moved = readEdges(x?.moved, count, gone, order, mute); return { gone, seconds: Number.isFinite(x?.seconds) && x.seconds > 0 ? x.seconds : 0, ...mute.length && { mute }, ...order && { order }, ...moved.length && { moved }, ...splits.length && { splits } };
 }
 
 const STEP_AT = .005;
@@ -162,39 +167,29 @@ export function joinsOf(S, gone, length, loud, order = null, moved = []) {
   return [...first?.first > 0 && first.first < n ? [{ line: first.first, part: 0, before: null, after: edge(first, 'start') }] : [], ...J, ...last && last.last >= 0 && last.last < n - 1 ? [{ line: n, part: partAt(L.length), before: edge(last, 'end'), after: null }] : []];
 }
 
-/* What is silent, in seconds of the recording. It begins and ends where a cut would, and beside a cut with an edge that was moved, there. of: in another order, the sentence, for then the piece beside it can have some of the same sound and is not silent */
-export function silentIn(S, gone, mute, length, loud, order = null, moved = []) {
-  const out = new Set(gone), L = mute.filter(i => !out.has(i)); if (!L.length) return [];
-  const B = order && bordersOf(S, gone, length, loud), runs = B ? L.map(i => [i, i]) : cutRuns(L), P = moved.length ? layout(S, gone, length, loud, order, moved) : [];
-  return runs.map(([a, b]) => { const [start, end] = B ? B.get(a) : stretch(S, [a, b], length, loud); const own = (line, side, next) => out.has(next) || moved.some(m => isEdge(m, { line, side }));
-    return { start: own(a, 'start', a - 1) ? P.find(p => p.first === a)?.start ?? start : start, end: own(b, 'end', b + 1) ? P.find(p => p.last === b)?.end ?? end : end, ...B && { of: a } } });
-}
-/* Where every piece lies in the recording (from, to) and in the result (at), in samples. silent: the same places of the recording that make no sound, part: only in that part. Those that nearly touch are one, or a click would be heard between them. Listening and exporting both go by this */
-export function plan(P, rate, M = []) {
+/* Where every piece lies in the recording (from, to) and in the result (at), in samples. Listening and exporting both go by this */
+export function plan(P, rate) {
   const fade = Math.round(FADE * rate);
   const parts = P.reduce((L, p) => { const from = Math.round(p.start * rate), to = Math.round(p.end * rate), z = L.at(-1); return [...L, { from, to, at: z ? z.at + z.to - z.from - fade : 0, ...p.of && { of: p.of }, ...p.first !== undefined && { first: p.first } }] }, []), z = parts.at(-1);
-  const partOfLine = i => parts.findIndex(k => k.of && k.of[0] <= i && i <= k.of[1]);
-  const silent = M.map(m => ({ from: Math.round(m.start * rate), to: Math.round(m.end * rate), ...m.of !== undefined && { part: partOfLine(m.of) } })).sort((a, b) => (a.part ?? 0) - (b.part ?? 0) || a.from - b.from).reduce((L, m) => { const z = L.at(-1); return z && z.part === m.part && m.from - z.to <= 2 * fade ? [...L.slice(0, -1), { ...z, to: Math.max(z.to, m.to) }] : [...L, m] }, []);
-  return { parts, rate, fade, silent, frames: z ? z.at + z.to - z.from : 0 };
+  return { parts, rate, fade, frames: z ? z.at + z.to - z.from : 0 };
 }
-/* How loud the recording is played at sample x, 0 to 1: it fades out before what is silent, and in after it */
-const levelIn = (m, x, fade) => Math.min(1, Math.max(0, m.from - x, x - m.to) / fade);
-/* What is silent in part j, all of it without one */
-const silentPart = (p, j) => p.silent.filter(m => j === undefined || m.part === undefined || m.part === j);
-export const levelAt = (p, x, j) => silentPart(p, j).reduce((v, m) => Math.min(v, levelIn(m, x, p.fade)), 1);
-/* The same as corners, [sample, level], with straight lines between them */
-export const levelTurns = (p, j) => silentPart(p, j).flatMap(m => [[m.from - p.fade, 1], [m.from, 0], [m.to, 0], [m.to + p.fade, 1]]);
 /* A place that was cut out counts as where the next piece of the recording begins */
 export function destOf(p, t) { const s = t * p.rate, x = p.parts.find(k => s >= k.from && s < k.to) ?? p.parts.reduce((z, k) => k.from > s && !(z?.from <= k.from) ? k : z, undefined); return (x ? x.at + Math.max(0, s - x.from) : p.frames) / p.rate }
 export function sourceOf(p, t) { const s = t * p.rate, x = p.parts.findLast(k => s >= k.at) ?? p.parts[0]; return x ? Math.min(x.to, x.from + s - x.at) / p.rate : 0 }
+/* Where time t of one result is in the next one, where had and out are not heard: in a sentence that is gone now, where the next one that is heard begins. view: all sentences in their order */
+export function spotAfter(was, had, now, out, S, view, t) {
+  const end = now.frames / now.rate; if (t === Infinity) return t; if (t >= was.frames / was.rate) return end;
+  const off = new Set(out), i = lineAt(was, S, had, t); if (!off.has(i)) return destOf(now, sourceOf(was, t));
+  const next = view.slice(view.indexOf(i) + 1).find(k => !off.has(k)); return next === undefined ? end : destLine(now, S, next);
+}
 /* Where a sentence begins and ends in the result. Its time can be a little before the piece it is in begins, and beside it there may be another sentence now */
 const partOf = (p, i) => p.parts.find(k => k.of && k.of[0] <= i && i <= k.of[1]);
 const destIn = (p, i, t) => { const k = partOf(p, i); return k ? (k.at + Math.max(0, Math.min(k.to - k.from, t * p.rate - k.from))) / p.rate : destOf(p, t) };
 export const destLine = (p, S, i) => destIn(p, i, S[i].start), destEnd = (p, S, i) => destIn(p, i, S[i].end);
-/* What is played for a sentence that is muted: [first, last] sentence, from so many before the silence to so many after it, last null for the end of the sound. Only what is heard counts, and when there are fewer, it is as many as there are. view: the sentences that are not deleted, in their order */
+/* What is played for a sentence that is muted: [first, last] sentence, from so many before it to so many after it, last null for the end of the sound. Only what is heard counts, and when there are fewer, it is as many as there are. Both are undefined when nothing is heard at all. view: the sentences that are not deleted, in their order */
 export function aroundMuted(view, mute, i, before, after) {
   const quiet = new Set(mute), at = view.indexOf(i); let a = at, b = at; while (quiet.has(view[a - 1])) a--; while (quiet.has(view[b + 1])) b++;
-  const heard = L => L.filter(k => !quiet.has(k)), was = heard(view.slice(0, a)), next = heard(view.slice(b + 1)); return [was.at(-before) ?? was[0] ?? view[a], after === Infinity ? null : next[after - 1] ?? next.at(-1) ?? view[b]];
+  const heard = L => L.filter(k => !quiet.has(k)), was = heard(view.slice(0, a)), next = heard(view.slice(b + 1)); return [was.at(-before) ?? was[0] ?? next[0], after === Infinity ? null : next[after - 1] ?? next.at(-1) ?? was.at(-1)];
 }
 /* The sentence that is heard at a place in the result, -1 for none */
 export function lineAt(p, S, gone, t) {
@@ -207,10 +202,10 @@ export const joints = p => p.parts.slice(1).map(k => (k.at + p.fade / 2) / p.rat
 export function render(C, p, from, to) {
   const n = C.length, sum = new Float32Array((to - from) * n);
   p.parts.forEach((k, j) => {
-    const long = k.to - k.from, a = Math.max(from, k.at), b = Math.min(to, k.at + long), first = j === 0, last = j === p.parts.length - 1, M = silentPart(p, j); let m = M.findIndex(s => s.to + p.fade > k.from + a - k.at); if (m < 0) m = M.length;
+    const long = k.to - k.from, a = Math.max(from, k.at), b = Math.min(to, k.at + long), first = j === 0, last = j === p.parts.length - 1;
     for (let i = a; i < b; i++) {
-      const x = i - k.at, at = k.from + x; while (m < M.length && at >= M[m].to + p.fade) m++; const level = m < M.length ? levelIn(M[m], at, p.fade) : 1, up = first ? 1 : Math.min(1, (x + 1) / (p.fade + 1)), down = last ? 1 : Math.min(1, (long - x) / (p.fade + 1));
-      for (let c = 0; c < n; c++) sum[(i - from) * n + c] += (C[c][at] ?? 0) * up * down * level;
+      const x = i - k.at, at = k.from + x, up = first ? 1 : Math.min(1, (x + 1) / (p.fade + 1)), down = last ? 1 : Math.min(1, (long - x) / (p.fade + 1));
+      for (let c = 0; c < n; c++) sum[(i - from) * n + c] += (C[c][at] ?? 0) * up * down;
     }
   });
   return Int16Array.from(sum, v => Math.max(-1, Math.min(1, v)) * 32767);
