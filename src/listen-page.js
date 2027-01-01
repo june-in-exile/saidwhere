@@ -3,8 +3,8 @@
 const tapeSound = $('rplay'), SPEEDS = [1, 1.5, 2, .75], SKIP = 10, STEP = 5, leftAt = new Map();
 let playerHas = '', loadTurn = 0, speed = 1;
 const boxTape = () => shown ?? usedTape();
-/* Not while the microphone is on, which would record it again, nor behind a summary. In the list only what has a Play button there, see asideRow */
-const canHear = id => !live() && !document.body.classList.contains('opened') && (boxTape()?.id === id || aside().some(t => t.id === id && (!t.transcripts?.length || noStart())));
+/* Not while the microphone is on, which would record it again, nor behind a summary. In the list only what has a Play button there, see asideRow. While History is open every recording in it, on every screen */
+const canHear = id => !live() && ($('meets').open ? tapes.some(t => t.id === id) : !document.body.classList.contains('opened') && (boxTape()?.id === id || aside().some(t => t.id === id && (!t.transcripts?.length || noStart()))));
 const longOf = t => playerHas === t.id && tapeSound.duration > 0 && Number.isFinite(tapeSound.duration) ? tapeSound.duration : (t.length || 0) / 1000;
 const spotOf = t => playerHas === t.id && tapeSound.readyState ? tapeSound.currentTime : leftAt.get(t.id) ?? 0;
 
@@ -50,7 +50,7 @@ function paintPlay(b, t) {
 }
 function paintSound() {
   const own = boxTape(); if (own) { $('rbox').querySelector('.along').dataset.id = own.id; paintPlay($('rhear'), own) }
-  for (const li of $('tapes').children) { const t = tapes.find(t => t.id === li.dataset.id), b = li.querySelector('.hear'); if (!t || !b) continue; paintPlay(b, t); b.disabled = live(); li.querySelector('.along').hidden = playerHas !== t.id }
+  for (const li of [...$('tapes').children, ...$('ktapes').children]) { const t = tapes.find(t => t.id === li.dataset.id), b = li.querySelector('.hear'); if (!t || !b) continue; paintPlay(b, t); b.disabled = live(); li.querySelector('.along').hidden = playerHas !== t.id }
   for (const line of document.querySelectorAll('.along:not([hidden])')) paintLine(line);
 }
 /* After every change on the page: what can't be heard any more stops */

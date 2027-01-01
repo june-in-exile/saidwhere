@@ -214,6 +214,7 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
 .when{position:relative;z-index:1;white-space:nowrap}.when .i{width:14px;height:14px;margin-right:4px;vertical-align:-2px}#kept .when{cursor:pointer}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#habout{margin:-8px 0 0;padding:0 12px 10px;color:var(--mut);font-size:13px;line-height:18px}#habout:empty{display:none}
 .soon{display:inline-block;flex:none;padding:0 7px;border-radius:99px;background:light-dark(#ffe9a8,#4a3a00);color:light-dark(#6b4a00,#ffd65c);font-size:12px;line-height:18px;font-style:normal;font-weight:650}small .soon{margin-left:6px}.soon[hidden]{display:none}#htabr.soon{display:block;background:none;color:inherit;font-size:inherit}
 #hget{position:fixed;z-index:3;width:230px;padding:6px;display:grid;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px #0005}#hget[hidden]{display:none}#hget button{display:block;height:auto;min-height:44px;padding:7px 10px;border-color:transparent;background:none;text-align:left}#hget button:hover{background:var(--soft)}#hget :is(b,small){display:block;line-height:19px}#hget small{font-size:13px;font-weight:400;color:var(--mut)}
+#meets .along{padding:0 10px 4px}#meets .along[hidden]{display:none}
 /* What a recording opens: a line for each transcript, with its two buttons */
 #hget.uses{width:min(400px,calc(100vw - 16px))}#hget>p{margin:2px 10px 4px;font-size:13px;line-height:19px;color:var(--mut)}#hget .trow{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 10px}#hget .trow+.trow{border-top:1px solid var(--line)}#hget .trow span{flex:1;min-width:0}#hget .trow b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#hget .trow button,#hget .trow button:hover{flex:none;display:inline-flex;min-height:36px;padding:5px 11px;border-color:var(--line);background:var(--field);text-align:center}#hget .trow button:hover{border-color:var(--g)}
 #alsol{display:flex;gap:10px;align-items:flex-start;margin-top:6px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font-size:15px;line-height:22px;cursor:pointer}#alsol[hidden]{display:none}#alsol input{flex:none;width:18px;height:18px;margin:2px 0;accent-color:var(--gfill)}#alsol span{min-width:0;overflow-wrap:anywhere}#stay{margin:12px 16px 0}#meets>.info{margin-top:12px}dialog #knote{height:auto;min-height:20px;max-height:80px}
@@ -3011,8 +3012,8 @@ if (DEMO) {
 const tapeSound = $('rplay'), SPEEDS = [1, 1.5, 2, .75], SKIP = 10, STEP = 5, leftAt = new Map();
 let playerHas = '', loadTurn = 0, speed = 1;
 const boxTape = () => shown ?? usedTape();
-/* Not while the microphone is on, which would record it again, nor behind a summary. In the list only what has a Play button there, see asideRow */
-const canHear = id => !live() && !document.body.classList.contains('opened') && (boxTape()?.id === id || aside().some(t => t.id === id && (!t.transcripts?.length || noStart())));
+/* Not while the microphone is on, which would record it again, nor behind a summary. In the list only what has a Play button there, see asideRow. While History is open every recording in it, on every screen */
+const canHear = id => !live() && ($('meets').open ? tapes.some(t => t.id === id) : !document.body.classList.contains('opened') && (boxTape()?.id === id || aside().some(t => t.id === id && (!t.transcripts?.length || noStart()))));
 const longOf = t => playerHas === t.id && tapeSound.duration > 0 && Number.isFinite(tapeSound.duration) ? tapeSound.duration : (t.length || 0) / 1000;
 const spotOf = t => playerHas === t.id && tapeSound.readyState ? tapeSound.currentTime : leftAt.get(t.id) ?? 0;
 
@@ -3058,7 +3059,7 @@ function paintPlay(b, t) {
 }
 function paintSound() {
   const own = boxTape(); if (own) { $('rbox').querySelector('.along').dataset.id = own.id; paintPlay($('rhear'), own) }
-  for (const li of $('tapes').children) { const t = tapes.find(t => t.id === li.dataset.id), b = li.querySelector('.hear'); if (!t || !b) continue; paintPlay(b, t); b.disabled = live(); li.querySelector('.along').hidden = playerHas !== t.id }
+  for (const li of [...$('tapes').children, ...$('ktapes').children]) { const t = tapes.find(t => t.id === li.dataset.id), b = li.querySelector('.hear'); if (!t || !b) continue; paintPlay(b, t); b.disabled = live(); li.querySelector('.along').hidden = playerHas !== t.id }
   for (const line of document.querySelectorAll('.along:not([hidden])')) paintLine(line);
 }
 /* After every change on the page: what can't be heard any more stops */
@@ -3313,10 +3314,12 @@ function listKept() {
   if (!$('meets').open) return; const L = tapes, key = keptKey();
   /* Built anew only when it is another list, so the focus stays where it is, and never while a name is written */
   if (!naming && key !== listedKept) { listedKept = key; $('ktapes').replaceChildren(...L.map(keptRow), ...L.length ? [] : [el('li', 'No recordings yet.', 'none')]) }
-  relate();
+  relate(); paintSound();
 }
+/* Each can be heard, to know which one it is: the same Play button and timeline as in the list above, see hearHere */
 function keptRow({ id }) {
-  const [get, rid, more] = rowButtons(), row = () => tapes.find(t => t.id === id);
+  const [get, rid, more] = rowButtons(), hear = el('button', undefined, 'hear'), row = () => tapes.find(t => t.id === id);
+  hear.onclick = () => { const t = row(); if (t) hearHere(t) };
   const draw = (t, writes) => {
     glyph(get, 'get', 'Download', `Download the recording ${tapeLabel(t)}`); glyph(rid, 'bin', 'Delete', `Delete the recording ${tapeLabel(t)}`); glyph(more, 'dots', 'More', `More actions for the recording ${tapeLabel(t)}`);
     return [(writes || t.title) && tapeLine(t), tapeSize(t), keptFor(t)];
@@ -3324,7 +3327,7 @@ function keptRow({ id }) {
   get.onclick = () => { const t = row(); if (t) saveTape(t) };
   more.onclick = () => { const t = row(); if (t) tapeActs(more.closest('li'), t) };
   rid.onclick = () => { const t = row(); if (t) sureTape(t, 'Delete', ridOf('ktapes', id), () => { const n = [...$('ktapes').children].indexOf(rowOf('ktapes', id)); dropTape(t); listMeetings(); nextRid('ktapes', Math.max(n, 0)) }) };
-  return tapeRow(id, 'ktapes', draw, [get, rid, more], () => useMenu(id));
+  const li = tapeRow(id, 'ktapes', draw, [hear, get, rid, more], () => useMenu(id)), mid = li.querySelector('.mid'); mid.insertBefore(timeline(id), mid.lastChild); return li;
 }
 /* Without a name it is called by its date again. list: where it was written. That row changes by itself, so its list isn't built anew and the focus stays */
 function nameTape(id, value, list) {
@@ -3509,6 +3512,13 @@ $('meets').addEventListener('keydown', e => {
   if (['ArrowDown', 'ArrowUp'].includes(e.key)) { e.preventDefault(); const L = [...$('hget').querySelectorAll('button')], i = L.indexOf(document.activeElement); L[(i + (e.key === 'ArrowDown' ? 1 : -1) + L.length) % L.length].focus() }
 });
 $('hget').addEventListener('focusout', e => { if (e.relatedTarget && !$('hget').contains(e.relatedTarget) && e.relatedTarget !== getting) closeGet() });
+
+/* ---------- Hearing a recording, to know which one it is ---------- */
+/* What plays in History stops when it closes. Whatever else plays stops for it: the summary behind, or the cut */
+let heardHere = false;
+function hush() { if (playing) stopCut(); for (const f of document.querySelectorAll('iframe')) try { for (const a of f.contentDocument?.querySelectorAll('audio') ?? []) a.pause() } catch (e) { } }
+function hearHere(t) { if (playerHas !== t.id || tapeSound.paused) hush(); heardHere = true; playPause(t) }
+$('meets').addEventListener('close', () => { if (heardHere && playerHas) putAway(); heardHere = false; settleSound() });
 
 /* ---------- On a phone: everything in words ---------- */
 /* acts: [what it says, a detail, what it does] */

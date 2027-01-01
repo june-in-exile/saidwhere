@@ -112,6 +112,13 @@ $('meets').addEventListener('keydown', e => {
 });
 $('hget').addEventListener('focusout', e => { if (e.relatedTarget && !$('hget').contains(e.relatedTarget) && e.relatedTarget !== getting) closeGet() });
 
+/* ---------- Hearing a recording, to know which one it is ---------- */
+/* What plays in History stops when it closes. Whatever else plays stops for it: the summary behind, or the cut */
+let heardHere = false;
+function hush() { if (playing) stopCut(); for (const f of document.querySelectorAll('iframe')) try { for (const a of f.contentDocument?.querySelectorAll('audio') ?? []) a.pause() } catch (e) { } }
+function hearHere(t) { if (playerHas !== t.id || tapeSound.paused) hush(); heardHere = true; playPause(t) }
+$('meets').addEventListener('close', () => { if (heardHere && playerHas) putAway(); heardHere = false; settleSound() });
+
 /* ---------- On a phone: everything in words ---------- */
 /* acts: [what it says, a detail, what it does] */
 function openActs(li, title, acts) {
