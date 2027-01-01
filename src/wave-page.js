@@ -8,10 +8,12 @@ function waveRow({ change, slide, press, split, grow }) {
   /* drag: {id: of the pointer, hold: the handle it has, null when it selects, x: where it was pressed, to: where it is now, by: how far beside the handle that was, in seconds, on: it has gone far enough}. held: {key, at}, where an arrow key has taken a handle. draft: what it would be if it were let go now, {trims, edge, at} */
   let now = null, drag = null, held = null, draft = null, turn = 0;
   const shareOf = x => { const r = box.getBoundingClientRect(); return (x - r.left) / r.width }, timeAt = share => now.row[0] + Math.max(0, Math.min(1, share)) * (now.row[1] - now.row[0]), placeOf = t => (t - now.row[0]) / (now.row[1] - now.row[0]), heard = t => now.whole.some(([a, b]) => t >= a && t <= b);
+  /* What lies between the two ends of the sentence. Beside it the row also shows what was deleted, and a cut in there is not its own */
+  const own = () => [now.edges.start?.at ?? now.span[0], now.edges.end?.at ?? now.span[1]], mine = ([a, b]) => { const [from, to] = own(); return now.whole.some(([x, y]) => a < Math.min(y, to) && b > Math.max(x, from)) };
   const inRow = t => Math.max(now.row[0], Math.min(now.row[1], t)), swap = (n, x) => now.trims.map((y, k) => k === n ? x : y);
   /* The handles: where each is, and what there is when it goes to a time. At the two ends of the sentence it can only be made shorter, unless what is beside it was deleted */
   function holds() {
-    const { row: [from, to], span, trims, edges } = now, L = trims.flatMap(([a, b], n) => !now.whole.some(([x, y]) => a < y && b > x) ? [] : [
+    const { row: [from, to], span, trims, edges } = now, L = trims.flatMap(([a, b], n) => !mine([a, b]) ? [] : [
       { key: `a${n}`, n, at: a, name: 'Cut begins', go: t => { const at = Math.max(trims[n - 1]?.[1] ?? 0, Math.min(b, t)); return { at, trims: swap(n, [at, b]) } } },
       { key: `b${n}`, n, at: b, name: 'Cut ends', go: t => { const at = Math.min(trims[n + 1]?.[0] ?? Infinity, Math.max(a, t)); return { at, trims: swap(n, [a, at]) } } }]);
     const edge = (side, name) => { const e = edges[side]; return { key: side, at: e.at, name, go: t => ({ at: slideEdge(e, t), trims, edge: e }) } }, free = t => heard(t) && !trims.some(([a, b]) => t >= a - .001 && t <= b + .001);
@@ -25,15 +27,18 @@ function waveRow({ change, slide, press, split, grow }) {
     const key = drag?.hold?.key ?? held?.key; for (const h of over.querySelectorAll('.hold')) if (h.dataset.key === key && draft) { h.style.left = placeOf(draft.at) * 100 + '%'; h.setAttribute('aria-valuenow', draft.at.toFixed(2)); h.setAttribute('aria-valuetext', spoken(draft.at)) }
   };
   const spoken = t => `${clock(Math.floor(t))}, ${(t % 1).toFixed(2).slice(1)}`, wide = (e, a, b) => Object.assign(e.style, { left: placeOf(a) * 100 + '%', width: (placeOf(b) - placeOf(a)) * 100 + '%' });
-  /* What lies over the bars: the pauses, the handles, and a button on everything that was taken out */
+  /* What lies over the bars: the pauses, the handles, a button on everything that was taken out, and one on every piece when there are several. A piece in two rows has it in the one with its middle */
   function layOver() {
     const { row: [from, to], trims, pauses, off } = now, key = over.contains(document.activeElement) ? document.activeElement.dataset.key ?? '' : null, seen = ([a, b]) => a < to && b > from, cut = ([a, b]) => [Math.max(a, from), Math.min(b, to)];
     const P = pauses.filter(seen).map(p => { const [a, b] = shortened(p), long = (b - a).toFixed(1), e = el('button', undefined, 'pause'), part = cut(p), most = (part[1] - part[0]) / (p[1] - p[0]); /* In two rows, the larger part says it */ if (most > .5 || most === .5 && p[0] >= from) e.append(el('span', `−${long} s`)); e.setAttribute('aria-label', `Shorten the pause at ${clock(Math.floor(p[0]))} by ${long} seconds`); e.disabled = off; /* With a pointer, the row sees to it */ e.onclick = x => { if (!x.detail) change([...now.trims, [a, b]]) }; wide(e, ...cut(p)); return e });
     const H = off ? [] : holds().map(h => { const e = el('span', undefined, 'hold'); e.dataset.key = h.key; e.tabIndex = 0; e.style.left = placeOf(h.at) * 100 + '%'; for (const [k, v] of [['role', 'slider'], ['aria-label', h.name], ['aria-valuemin', from.toFixed(2)], ['aria-valuemax', to.toFixed(2)], ['aria-valuenow', h.at.toFixed(2)], ['aria-valuetext', spoken(h.at)]]) e.setAttribute(k, v); return e });
-    const B = off ? [] : trims.flatMap((t, n) => { if (!seen(t) || !now.whole.some(([x, y]) => t[0] < y && t[1] > x)) return []; const [a, b] = cut(t), e = el('button', undefined, 'back'); e.innerHTML = '<svg class="i" aria-hidden="true"><use href="#i-x"/></svg>'; const only = t[0] === t[1]; e.dataset.tip = only ? 'Join' : 'Bring Back'; e.setAttribute('aria-label', only ? `Join the pieces at ${clock(Math.floor(t[0]))}` : `Bring back the ${(t[1] - t[0]).toFixed(1)} seconds at ${clock(Math.floor(t[0]))}`); e.style.left = placeOf((a + b) / 2) * 100 + '%'; e.onclick = () => change(now.trims.filter((_, k) => k !== n)); return [e] });
-    over.replaceChildren(...P, ...H, ...B); if (key !== null) ([...over.children].find(e => key && e.dataset.key === key) ?? box).focus({ preventScroll: true });
+    const B = off ? [] : trims.flatMap((t, n) => { if (!seen(t) || !mine(t)) return []; const [a, b] = cut(t), e = el('button', undefined, 'back'), only = t[0] === t[1]; e.innerHTML = `<svg class="i" aria-hidden="true"><use href="#i-${only ? 'join' : 'undo'}"/></svg>`; e.dataset.tip = only ? 'Join' : 'Bring Back'; e.setAttribute('aria-label', only ? `Join the pieces at ${clock(Math.floor(t[0]))}` : `Bring back the ${(t[1] - t[0]).toFixed(1)} seconds at ${clock(Math.floor(t[0]))}`); e.style.left = placeOf((a + b) / 2) * 100 + '%'; e.onclick = () => change(now.trims.filter((_, k) => k !== n)); return [e] });
+    const all = off ? [] : piecesIn(now.whole, trims, own()), Z = (all.length > 1 ? all : []).filter(([a, b]) => (a + b) / 2 >= from && (a + b) / 2 < to).map(x => { const [a, b] = x, e = el('div', undefined, 'piece'), z = el('button', undefined, 'zap'); e.dataset.from = a; e.dataset.to = b; z.innerHTML = '<svg class="i" aria-hidden="true"><use href="#i-x"/></svg>'; z.dataset.tip = 'Remove'; z.setAttribute('aria-label', `Remove the ${(b - a).toFixed(1)} seconds at ${clock(Math.floor(a))}`); z.onclick = () => change([...now.trims, x]); e.append(z); wide(e, ...cut(x)); return e });
+    over.replaceChildren(...P, ...H, ...B, ...Z); if (key !== null) ([...over.children].find(e => key && e.dataset.key === key) ?? box).focus({ preventScroll: true });
   }
-  const end = () => { drag = held = draft = null; cancelAnimationFrame(turn) };
+  const end = () => { drag = held = draft = null; box.classList.remove('moving'); cancelAnimationFrame(turn) };
+  /* The button of a narrow piece shows while that is pointed at, or the button itself */
+  const point = e => { if (!now || e.target.closest('.piece')) return; const t = timeAt(shareOf(e.clientX)); for (const x of over.querySelectorAll('.piece')) x.classList.toggle('near', t >= +x.dataset.from && t < +x.dataset.to) }; for (const type of ['pointermove', 'pointerdown']) box.addEventListener(type, point); box.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') for (const x of over.querySelectorAll('.near')) x.classList.remove('near') });
   const see = next => { now = { ...now, ...next }; L.forEach((i, k) => { i.style.height = (now.top ? now.bars[k] / now.top * 100 : 0) + '%' }); if (!drag && !held) layOver(); else if (drag?.on) follow(); paint() };
   const draw = next => { end(); box.setAttribute('aria-disabled', next.off); see(next) };
   const keep = ({ trims, edge, at }, side) => { if (edge) slide(side, at); else change(clipTrims(trims, now.trims, now.whole)) };
@@ -46,16 +51,16 @@ function waveRow({ change, slide, press, split, grow }) {
   };
   const back = () => { end(); paint(); layOver() };
   box.addEventListener('pointerdown', e => {
-    if (e.button || !e.isPrimary || !now || now.off || e.target.closest('.back')) return; end(); box.setPointerCapture(e.pointerId); box.focus({ preventScroll: true });
+    if (e.button || !e.isPrimary || !now || now.off || e.target.closest('.back,.zap')) return; end(); box.setPointerCapture(e.pointerId); box.focus({ preventScroll: true });
     const width = box.clientWidth, x = shareOf(e.clientX) * width, far = h => Math.abs(placeOf(h.at) * width - x), hold = holds().filter(h => far(h) <= (e.pointerType === 'touch' ? WAVE_TOUCH : WAVE_GRAB)).sort((a, b) => far(a) - far(b))[0] ?? null, from = timeAt(shareOf(e.clientX));
     drag = { id: e.pointerId, hold, x: e.clientX, to: e.clientX, from, by: hold ? from - hold.at : 0, on: false }; if (hold && now.edges[hold.key]) turn = requestAnimationFrame(pull(performance.now()));
   });
-  box.addEventListener('pointermove', e => { if (drag?.id !== e.pointerId) return; const by = e.clientX - drag.x, on = drag.on || Math.abs(by) >= STRIP_DRAG; drag = { ...drag, to: e.clientX, on, hold: on && !drag.on ? sideOf(drag.hold, by) : drag.hold }; if (drag.on) follow() });
+  box.addEventListener('pointermove', e => { if (drag?.id !== e.pointerId) return; const by = e.clientX - drag.x, on = drag.on || Math.abs(by) >= STRIP_DRAG; drag = { ...drag, to: e.clientX, on, hold: on && !drag.on ? sideOf(drag.hold, by) : drag.hold }; if (drag.on) { box.classList.add('moving'); follow() } });
   box.addEventListener('pointerup', e => {
     if (drag?.id !== e.pointerId) return; const { hold, on, from } = drag, to = draft; back(); if (on) { keep(to, hold?.key); return } if (hold) return;
     const p = now.pauses.find(([a, b]) => from >= a && from <= b); if (p) change([...now.trims, shortened(p)]); else press(from);
   });
-  box.addEventListener('dblclick', e => { if (now && !now.off && !e.target.closest('.back,.hold')) split(timeAt(shareOf(e.clientX))) });
+  box.addEventListener('dblclick', e => { if (now && !now.off && !e.target.closest('.back,.hold,.zap')) split(timeAt(shareOf(e.clientX))) });
   /* A finger that goes up or down scrolls, and then the browser takes it from here */
   for (const type of ['pointercancel', 'lostpointercapture']) box.addEventListener(type, e => { if (drag?.id === e.pointerId) back() });
   /* These keys are for the handles. Delete must not get to the list, where it would take the whole sentence */
