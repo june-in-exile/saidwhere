@@ -61,8 +61,8 @@ const put = (p, id, v) => /model$/.test(id) ? p.evaluate(([id, v]) => { document
 const helpers = p => ({
   /* The export menu asks first what to export */
   exporting: async (k = 'summary') => { await p.click('#out'); await p.frameLocator('#view iframe').locator(`#dm [data-to=${k}]`).click() },
-  /* On a phone the box is in a card that may be closed */
-  card: async k => { const b = p.locator(`[data-slot=${k}] .fold`); if (await b.isVisible() && await b.getAttribute('aria-expanded') !== 'true') await b.click() },
+  /* On a phone the box is in a card that may be closed. After another width the page puts the cards in order, which closes them. Before that, a card may still say it is open */
+  card: async k => { await p.waitForFunction(w => !!document.querySelector('#recs #mic') === w < 641, p.viewportSize().width); const b = p.locator(`[data-slot=${k}] .fold`); if (await b.isVisible() && await b.getAttribute('aria-expanded') !== 'true') await b.click() },
   v: p.frameLocator('#view iframe'), off: id => p.isDisabled(id), pick: (k, f) => p.setInputFiles(k === 'recording' ? '#pickrec' : `[data-slot=${k}] input[type=file]`, f),
   /* A summary that has its sources already has no box. Dropping it anywhere is enough */
   dropped: (name, x) => p.evaluate(([name, x]) => { const d = new DataTransfer(); d.items.add(new File([x], name)); document.body.dispatchEvent(new DragEvent('drop', { dataTransfer: d, bubbles: true, cancelable: true })) }, [name, x]),
