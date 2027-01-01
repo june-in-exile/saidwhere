@@ -127,7 +127,7 @@ function textId(text) {
 const hereId = () => nameFor(heardFor()) || (have.transcript?.J.timed ? textId(BOX.transcript.value) : '');
 function setOff(t, id, on) { if (!t || !id || !isFrom(t, id) || comesWith(t, id) !== on) return; const off = on ? [...t.off ?? [], id] : t.off.filter(x => x !== id); noted(t.id, { off }); if (t.kept) shelf.note(t.id, { off }).catch(() => { }) }
 /* The reader takes the sound away from this meeting */
-function takenAway() { if (have.recording || played.length) noneCome(hereId()) }
+function takenAway() { if (have.recording || played.length || ownTapes().length) noneCome(hereId()) }
 /* No recording comes back with this transcript by itself, also not one from before */
 function noneCome(id) { for (const t of tapes) setOff(t, id, true) }
 /* This recording belongs to that transcript */
@@ -149,12 +149,14 @@ function keepOne(f, id, group) {
     await writeAdded(f, id, group);
   }).catch(() => { unkept.set(f, 'more than this browser has room for') }).then(() => { ready(); if ($('meets').open) listKept(); saidKept(f) });
 }
-/* Loaded on the summary page. New Files, because those of the viewer go with it. One that seems to be from another meeting is kept, but doesn't come back with this one */
+/* Loaded on the summary page, or added beside the transcript (pair). New Files, because those of the viewer go with it. One that seems to be from another meeting is kept, but doesn't come back with this one */
 async function addedThere(files) {
   const id = hereId(), J = have.transcript?.J, L = files.map(f => new File([f], f.name, { type: f.type, lastModified: f.lastModified })).map(welcome); if (!J) return;
   const odd = await Promise.all(L.map(async f => apart(J, await podLength(f)))); await lookUp(); if (odd.includes(false)) noneCome(id); keepAdded(L.filter((f, i) => !odd[i]), id); keepAdded(L.filter((f, i) => odd[i])); await writing;
   const why = L.map(f => unkept.get(f)).find(Boolean); if (why && data && !$('sum').textContent) tally(`This recording is ${why}, so it isn’t kept. Choose it again after a reload.`, 'The recording isn’t kept.');
 }
+/* The kept recordings that come with the transcript in the box by themselves, to the summary screen (ownFiles) and to Cut Recording, so the Recording card names them. None while a recording is in the box or beside the transcript already. tapes first: it is empty while the page loads */
+function ownTapes() { return !tapes.length || have.recording || played.length || !have.transcript?.J.timed ? [] : tapesOf(tapes, hereId()) }
 /* The recording of the transcript in the box, the newest one, with its other tracks. Empty when there is none, or another tab has it */
 async function ownFiles() {
   const id = hereId(); if (!id || !shelf) return []; await lookUp(); if (id !== hereId()) return [];
@@ -204,8 +206,8 @@ async function bringBack(name) { await lookUp(); const t = tapes.find(t => t.nam
 /* Every one that is not in the box above, whatever is there: a transcript pasted by hand can still have a recording beside it (pair) */
 let listed = '', listedKept = '';
 const noStart = () => !have.recording && !BOX.transcript.value.trim();
-const aside = () => tapes.filter(t => t !== shown && t.file !== (have.recording ?? 0) && !played.some(f => f === t.file || sameFile(t, f)))
-  .sort((a, b) => !!a.transcripts?.length - !!b.transcripts?.length);
+const aside = () => { const own = ownTapes(); return tapes.filter(t => t !== shown && t.file !== (have.recording ?? 0) && !own.includes(t) && !played.some(f => f === t.file || sameFile(t, f)))
+  .sort((a, b) => !!a.transcripts?.length - !!b.transcripts?.length) };
 /* Nothing can be put in while the microphone is on, beside the recording that made the transcript here, or beside a transcript without times (stuck). Use in the list also waits while a recording that just ended is still to be decided on (busy) */
 const stuck = () => live() || !!BOX.transcript.value.trim() && (!!have.recording || !have.transcript?.J.timed), blocked = () => busy() || stuck(), asideKey = () => JSON.stringify([aside().map(t => [t.id, t.transcripts, t.kept, t.title, t.expiresAt]), blocked()]);
 function listTapes() {
@@ -217,7 +219,7 @@ function asideRow({ id }) {
   const [use, get, rid] = ['use', 'get', 'rid'].map(c => el('button', undefined, c)), row = () => tapes.find(t => t.id === id), press = f => () => { const t = row(); if (t) f(t) };
   const draw = (t, writes) => {
     const name = `the recording ${tapeLabel(t)}`; glyph(use, 'use', 'Use', `Use: ${name}`); glyph(get, 'get', 'Download', `Download ${name}`); glyph(rid, 'bin', 'Delete', `Delete ${name}`);
-    return [t.transcripts?.length ? 'Transcribed' : t.added ? 'No transcript yet' : 'Unsaved recording', (writes || t.title) && tapeLine(t), keptFor(t)];
+    return [t.transcripts?.length ? 'Has a transcript' : t.added ? 'No transcript yet' : 'Unsaved recording', (writes || t.title) && tapeLine(t), keptFor(t)];
   };
   const hear = [el('button', undefined, 'hear')]; for (const b of hear) b.onclick = press(playPause);
   use.disabled = blocked(); use.onclick = press(useTape); get.onclick = press(saveTape); rid.onclick = press(t => discard(t, () => rowOf('tapes', id)?.querySelector('.rid')));
@@ -276,7 +278,7 @@ const unsetWhen = t => { if (t && !have.transcript && $('when').value === whenOf
 /* The meetings that were made from it and can be opened, the one that was opened last first */
 const madeOf = t => meetings().filter(([, m]) => typeof m.text === 'string' && m.text.trim() && isFrom(t, madeFrom(m)));
 /* Its recording was chosen, so it comes along even if it was taken away before */
-function openMade(t, id) { const m = madeOf(t).find(([i]) => i === id)?.[1]; if (!m || blocked()) return; tapeSound.pause(); setOff(t, madeFrom(m), false); change(m, false, false, true); playTape(t) }
+function openMade(t, id) { const m = madeOf(t).find(([i]) => i === id)?.[1]; if (!m || blocked()) return; tapeSound.pause(); setOff(t, madeFrom(m), false); change(m, false, false, true); playTape(tapes.find(x => x.id === t.id) ?? t) }
 /* More than one was made from it, so the reader says which */
 function chooseMade(t, L) {
   if ($('made').open) return;
@@ -294,15 +296,19 @@ function openedMade(t) {
 }
 /* start: Transcribe under a recording that just ended, which goes on at once. Use in the list doesn't */
 async function useTape(t, start = false) {
-  if (stuck() || noStart() && openedMade(t)) return;
+  if (stuck() || !BOX.transcript.value.trim() && openedMade(t)) return;
   if (t.kept && !await claim(t.id)) { failed(TAKEN); return }
   const f = await fileFor(t); if (!f) { failed(LOST); return }
   if (stuck()) return; tapeSound.pause(); shown = null; micWhy = '';
   if (BOX.transcript.value.trim()) { pair([f], t); return }
   if (!$('when').value) setWhen(whenOf(t)); record(f, false, !start);
 }
-/* A recording beside a transcript with times: it plays along in the summary and Cut Recording cuts it. It is kept with the transcript, unless its length says it is of another meeting (addedThere). t: it is kept already. Found again by its file, as t may have been noted since */
-function pair(files, t = null) { playWith(files.map(welcome)); late = ''; if (t) tapeFor(files[0], hereId()); else addedThere(files); ready(); unfold('recording') }
+/* A recording beside a transcript with times: it plays along in the summary and Cut Recording cuts it. It is kept with the transcript in place of any before it, unless its length says it is of another meeting (addedThere). t: it is kept already. Found again by its file, as t may have been noted since. Removed while a large file is still being kept, it doesn't come back with the transcript */
+function pair(files, t = null) {
+  const id = hereId(); playWith(files.map(welcome)); late = '';
+  if (t) { noneCome(id); tapeFor(files[0], id) } else addedThere(files).then(() => { if (id && id === hereId() && !played.some(f => files.includes(f))) noneCome(id) });
+  ready(); unfold('recording');
+}
 async function playTape(t) { if (t.kept && !await claim(t.id)) { failed(TAKEN); return } const f = await fileFor(t); if (!f) { failed(LOST); return } if (isFrom(t, hereId())) { setOff(t, hereId(), false); playWith([f]); ready(); $('mind').focus() } }
 const dropTape = t => dropTapes([t]);
 function dropTapes(L) { noteLost(L, 'deleted'); for (const t of L) dropOne(t) }

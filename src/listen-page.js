@@ -3,8 +3,8 @@
 const tapeSound = $('rplay'), SPEEDS = [1, 1.5, 2, .75], SKIP = 10, STEP = 5, leftAt = new Map();
 let playerHas = '', loadTurn = 0, speed = 1;
 const boxTape = () => shown ?? usedTape();
-/* Not while the microphone is on, which would record it again, nor behind a summary. In the list only what has a Play button there, see asideRow */
-const canHear = id => !live() && !document.body.classList.contains('opened') && (boxTape()?.id === id || aside().some(t => t.id === id && (!t.transcripts?.length || noStart())));
+/* Not while the microphone is on, which would record it again, nor behind a summary. Every recording in the list has a Play button, see asideRow */
+const canHear = id => !live() && !document.body.classList.contains('opened') && (boxTape()?.id === id || aside().some(t => t.id === id));
 const longOf = t => playerHas === t.id && tapeSound.duration > 0 && Number.isFinite(tapeSound.duration) ? tapeSound.duration : (t.length || 0) / 1000;
 const spotOf = t => playerHas === t.id && tapeSound.readyState ? tapeSound.currentTime : leftAt.get(t.id) ?? 0;
 

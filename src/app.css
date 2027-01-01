@@ -229,8 +229,8 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
   #recs{text-align:center}#recs #tapes{text-align:left}#tape:not([data-mode=idle]) #choose{display:none}#tape[data-mode=idle] :is(.name,.why){display:none}#choose{width:100%;min-height:44px}#tape[data-mode=idle]{height:auto;padding:0;border:0;background:none}
   /* The bar has room for one row */
   #live{padding:0 8px}#live span,#bar:has(#live:not([hidden])) :is(#by,#old){display:none}
-  #tape:has(#new:not([hidden])){padding-bottom:56px}
-  #input .go button{flex:1 1 0;width:auto;padding:0 8px}
+  
+  #input .go button{flex:1 1 0;width:auto;padding:0 8px}/* Three don't fit in words: Cut Recording is its scissors, and still says its name to a screen reader */#input .go #edits{flex:none;width:48px;padding:0}#input .go #edits .i{display:block;width:20px;height:20px}#input .go #edits .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   .fields,dialog .fields{grid-template-columns:minmax(0,1fr)}.panel,dialog .panel{padding:14px}.cap,dialog .go{padding:12px 14px}.body{padding:14px;gap:14px}#meets>.info{margin:0 14px 14px}.head h2{font-size:17px}dialog .note{height:80px;-webkit-line-clamp:4}
   /* Room for Try Again on the narrowest phones */
   dialog .go button{padding-inline:10px}dialog .go .main{flex:1 0 84px}#toset{flex:none}#stop,#unset{width:auto;flex:0 1 104px}

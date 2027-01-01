@@ -100,7 +100,7 @@
     </div>
     <!-- The note says what the button will do, and afterwards what came of it -->
     <!-- Cut Recording beside it: the same boxes, cut instead of summarized. It needs a recording -->
-    <div class="go"><button id="mind" class="main" disabled><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg>Said Where?</button><button id="edits" disabled><svg class="i" aria-hidden="true"><use href="#i-snip"/></svg>Cut Recording</button><p class="note" id="anote" role="status"></p><button id="go" disabled><svg class="i" aria-hidden="true"><use href="#i-doc"/></svg>Open Summary</button></div>
+    <div class="go"><button id="mind" class="main" disabled><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg>Said Where?</button><button id="edits" disabled><svg class="i" aria-hidden="true"><use href="#i-snip"/></svg><span class="lbl">Cut Recording</span></button><p class="note" id="anote" role="status"></p><button id="go" disabled><svg class="i" aria-hidden="true"><use href="#i-doc"/></svg>Open Summary</button></div>
     <!-- Recordings kept in this browser that are not in the box: nothing recorded goes away unless the reader discards it. Below the buttons, so a long list moves none of them. On a phone the list is in the card Record (arrange in app.js) -->
     <section class="panel" id="tapebox" aria-labelledby="h29" hidden><div class="head"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-wave"/></svg></span><h2 id="h29">Recordings</h2><p>kept in this browser</p></div><ul id="tapes" aria-label="Recordings" hidden></ul></section>
     <!-- Last on the screen, so opening it moves nothing else -->

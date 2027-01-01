@@ -30,7 +30,7 @@ function openCut() {
 }
 /* Is there a recording to cut: the one in the box, the sound of a podcast, or the recording kept in this browser that the transcript was made from (it comes along, tapesCut). Also asked before this file has run, so it reads only what app.js has set up */
 function soundToCut() { return !!have.recording || played.length === 1 || tapes.length > 0 && tapesOf(tapes, hereId()).length > 0 }
-function leaveCut() { dropCut(); cutScreen = false; showCut(); address(); ready(); if ($('edits').offsetHeight) $('edits').focus({ preventScroll: true }) }
+function leaveCut() { dropCut(); cutScreen = false; showCut(); address(); ready(); if ($('edits').offsetHeight && !$('edits').disabled) $('edits').focus({ preventScroll: true }) }
 function showCut() { document.body.classList.toggle('cuts', cutScreen); $('input').hidden = cutScreen; $('cut').hidden = !cutScreen; $('ckb').hidden = $('caround').hidden = !cutScreen; cutKeys(false) }
 function dropCut() { dragEnd(false); cutTurn++; if (saving) endExport(); stopCut(); cutting = cutNow = null; joinRows.clear(); $('clist').replaceChildren(); $('cwave').replaceChildren() }
 /* Called whenever something in the boxes has changed (ready in app.js) */
