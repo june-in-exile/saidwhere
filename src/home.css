@@ -16,7 +16,7 @@
 #rec:is([data-mode=live],[data-mode=done],[data-mode=used]) .why{display:none}
 #stripes{flex:1;display:grid;place-items:center;min-height:190px;margin-top:14px;padding:12px;background:linear-gradient(var(--red) 0 33.3%,#f6b62d 33.3% 66.6%,var(--wall) 66.6%)}
 #window{position:relative;width:min(600px,86%);height:168px;border-radius:84px;background:#1b1411;overflow:hidden}
-.pack{position:absolute;top:50%;border-radius:50%;background:#8a5a3a;translate:-50% -50%;transition:width .5s linear,height .5s linear}.pack.l{left:84px;width:calc(134px + var(--l,1)*28px);height:calc(134px + var(--l,1)*28px)}.pack.r{left:calc(100% - 84px);width:calc(134px + var(--r,0)*28px);height:calc(134px + var(--r,0)*28px)}#rec[data-mode=idle] .pack{width:0}
+.pack{position:absolute;top:50%;border-radius:50%;background:#8a5a3a;translate:-50% -50%;transition:width .5s linear,height .5s linear}.pack.l{left:84px;width:calc(134px + var(--l,1)*28px);height:calc(134px + var(--l,1)*28px)}.pack.r{left:calc(100% - 84px);width:calc(134px + var(--r,0)*28px);height:calc(134px + var(--r,0)*28px)}#rec[data-mode=idle] .pack{display:none}
 .reel{position:absolute;top:20px;width:128px;height:128px;border-radius:50%;background:#fffaf0}.reel.l{left:20px}.reel.r{right:20px}.reel svg{display:block;width:100%;height:100%}
 @media(prefers-reduced-motion:no-preference){.spin .reel svg{animation:reel 5s linear infinite}@keyframes reel{to{transform:rotate(-360deg)}}}
 #inside{position:absolute;inset:0 168px;display:flex;flex-direction:column;justify-content:center;gap:4px;padding:0 10px;color:#fffaf0}

@@ -8,7 +8,7 @@ npm test
 ```
 
 - `src/core.js` reads the transcript and the answer and does the checking, `src/app.*` is everything around the viewer.
-- `src/home.css` has the cassette of the home page, `src/app.css` everything else.
+- `src/home.css` has the cassette of the home page, `src/sheets.css` the look of Cut Recording, the windows and History, `src/viewer.css` that of the summary page, `src/app.css` everything else.
 - `src/fonts.js` puts the fonts from `vendor/fonts` into the page.
 - `src/recorder.js` records the microphone and the computer's sound, `src/tape-store.js` keeps the recordings in IndexedDB, and `src/record-page.js` is what the page shows of them.
 - `src/podcast.js` reads links, feeds and the transcripts of podcasts, and `src/podcast-page.js` is the window that imports an episode.

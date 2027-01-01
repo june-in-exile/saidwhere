@@ -4,10 +4,10 @@
 const CUT_RATES = [48000, 44100, 32000, 24000], CUT_ROOM = 1.6e9, CUT_CHUNK = 10, CUT_BARS = 160, CUT_PEAKS = 4000;
 /* Undo is a button where there is no keyboard, and a key everywhere else */
 const CUT_MOD = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl', undoName = () => matchMedia('(pointer:coarse)').matches ? 'Undo' : `${CUT_MOD} Z`;
-/* The player looks as the summary page's settings say: the page's colors or the opposite look in the same hue, and how see-through and blurred it is */
+/* The player looks as the summary page's settings say: dark as the shell of the cassette or light as paper, and how see-through and blurred it is */
 const PLAYER = 'saidwhere:player', SEE = [['saidwhere:opacity', '--pa', '%', 100], ['saidwhere:blur', '--pf', 'px', 20]];
 function toneCut() {
-  const v = look(), k = LOOKS[0].includes(v) ? 0 : 1, b = $('cbox'); if (store.get(PLAYER) === 'contrast') b.dataset.look = LOOKS[1 - k][LOOKS[k].indexOf(v)]; else delete b.dataset.look;
+  const v = look(), i = Math.max(...LOOKS.map(l => l.indexOf(v))), b = $('cbox'); b.dataset.look = LOOKS[store.get(PLAYER) === 'contrast' ? 0 : 1][i];
   for (const [key, name, unit, most] of SEE) { const s = store.get(key); if (s !== null && s !== '' && +s >= 0 && +s <= most) b.style.setProperty(name, s + unit); else b.style.removeProperty(name) }
 }
 toneCut(); new MutationObserver(toneCut).observe(document.documentElement, { attributes: true, attributeFilter: ['data-look'] }); addEventListener('storage', e => { if (e.key === PLAYER || SEE.some(([key]) => key === e.key)) toneCut() });

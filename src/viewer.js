@@ -4,6 +4,10 @@ import { CREDIT, CREDIT_CSS, NAME, all, brand, part } from './brand.js';
 import { FAMILIES, FONTS_MARK } from './fonts.js';
 import { foot, services, SETTINGS_CSS } from './settings.js';
 import { tips } from './tips.js';
+import { readFileSync } from 'node:fs';
+
+/* The cassette look */
+const LOOK = readFileSync(new URL('viewer.css', import.meta.url), 'utf8');
 
 const CSS = `
 .why{grid-column:1/-1;margin:2px 0 0;height:22px;line-height:22px;font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -154,7 +158,7 @@ export function viewer(template, { logo = '', icon = '' } = {}) {
   sub('Click to set the meeting time', 'Click to set the time');
   sub('aria-label="Meeting timeline.', 'aria-label="Timeline.');
   sub("(f==='md'?'minutes':'meeting')", "(f==='md'?'summary':'transcript')");
-  sub('</style></head>', FAMILIES + CSS + CREDIT_CSS + '\n</style></head>');
+  sub('</style></head>', FAMILIES + CSS + CREDIT_CSS + '\n' + LOOK + '\n</style></head>');
 
   /* The tab icon, and a small logo with the name beside the header's buttons, where it takes no row of its own. The page around the viewer has both already */
   sub('<title>__TITLE__</title>', `<title>__TITLE__</title>\n${icon}\n<style>\n${FONTS_MARK}\n</style>`);
@@ -167,6 +171,29 @@ export function viewer(template, { logo = '', icon = '' } = {}) {
   sub('<div class="gs">', `<div class="gs">${services('sv')}`);
   sub('<div class="gf"><button id="kb" aria-controls="kl">Keyboard Shortcuts<kbd>?</kbd></button></div>', foot({ id: 'kb', list: 'kl' }));
   sub('<h3 id="g1">Appearance</h3>', '<h3 id="g1">Appearance</h3><div id="ld" class="sg" role="group" aria-label="Light or Dark"><button data-ld="light">Light</button><button data-ld="dark">Dark</button></div>');
+
+  /* The transcript is on the dark shell of the cassette, in the dark look of the same hue. The player is there too, or on paper, as the settings say. It is solid unless the reader wants to see through it */
+  sub("pc='same';try{", "pc='same';const pair=dark=>{const a=Object.keys(LIGHT),b=Object.keys(DARK),i=Math.max(a.indexOf(at),b.indexOf(at));return(dark?b:a)[i]};try{");
+  sub("const tone=()=>{const a=Object.keys(LIGHT),b=Object.keys(DARK),c=pc==='contrast';if(c)$('pb').dataset.look=a.includes(at)?b[a.indexOf(at)]:a[b.indexOf(at)];else delete $('pb').dataset.look;", "const tone=()=>{$('pb').dataset.look=pair(pc!=='contrast');$('tx').dataset.look=pair(true);");
+  sub('<button data-pc="same">Match</button><button data-pc="contrast">Contrast</button>', '<button data-pc="same">Dark</button><button data-pc="contrast">Light</button>');
+  sub('step="5" value="30"', 'step="5" value="100"');
+  /* Its key says what it does, and so does the button that folds the headings */
+  sub("$('pp').setAttribute('aria-label',l);", "$('pp').setAttribute('aria-label',l);$('pp').dataset.name=p.paused?'Play':'Pause';");
+  sub("b.title=l+' (Space)';b.setAttribute('aria-label',l)", "b.title=l+' (Space)';b.dataset.name=l;b.setAttribute('aria-label',l)");
+  sub("b.dataset.tip=l;b.setAttribute('aria-label',l);", "b.dataset.name=l;b.setAttribute('aria-label',l);");
+  sub("if(b.dataset.tip===l)return;", "if(b.dataset.name===l)return;");
+  sub(' data-tip="Search Transcript"', '');
+  /* The timeline is as wide as a ribbon where there is room, and a thread leads from the source that is open to its sentence */
+  sub('width="16"', 'width="${ax}"', 4);
+  sub("mw=M.clientWidth;if(!h)return;\n", "mw=M.clientWidth,ax=mw>70?42:16;if(!h)return;\n");
+  sub("width=\"${qs&&k===qi?22:18}\" height=\"6\"", "width=\"${mw>70?mw:qs&&k===qi?22:18}\" height=\"6\"");
+  sub('<text x="${mw-2}"', '<text x="${mw-(mw>70?7:2)}"');
+  sub("M.innerHTML=g;\n}", `M.innerHTML=g;
+  const b2=$('tx'),q=sel&&(sel.c[qi]||sel.c[0]),e=q&&mw>70&&$('s'+q[0]),y2=e?mid(e,b2)+18:-1,y1=e&&Y(by[q[0]].t,h);$('wire').style.left=b2.offsetLeft+'px';
+  $('wire').innerHTML=y2>0&&y2<h?\`<path d="M0 \${y1}C24 \${y1} 20 \${y2} 44 \${y2}" fill="none" stroke="var(--red)" stroke-width="3"/>\`:''}`);
+  sub('<section id="tx"', '<svg id="wire" aria-hidden="true"></svg><section id="tx"');
+  /* A name stands above the first sentence of whoever begins to speak */
+  sub("const b=back[s.id];\n", "const b=back[s.id],nw=s.w!==pw;pw=s.w;\n"); sub("let pa=null,h='';", "let pa=null,pw=null,h='';"); sub("${b?' c':''}${cur", "${b?' c':''}${nw?' nw':''}${cur");
 
   /* Every heading starts open, so that no flagged point is out of sight */
   sub('open=new Set(OPEN)', 'open=new Set(D.top.map(t=>t.id))');

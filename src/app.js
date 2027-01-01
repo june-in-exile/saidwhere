@@ -719,7 +719,7 @@ function open(again) {
 function back() {
   /* New Files, because those of the viewer go with it */
   const R = hook?.recs || [], off = hook?.offs?.() || []; if (R.length && !R.some(r => r.url)) played = R.map((r, i) => { const f = Object.assign(new File([r], r.name, { type: r.type, lastModified: r.lastModified }), { off: +off[i] || 0 }); if (episodes.has(r)) { episodes.add(f); sameAs.set(f, sameAs.get(r)) } const t = tapes.find(t => t.file === r || sameFile(t, r)); if (t) noted(t.id, { file: f }); return f }).filter(f => !deleted.has(printOf(f)));
-  unbrief(); $('view').replaceChildren(); data = hook = null; document.body.classList.remove('dim'); for (const k in MENU) { $(k).setAttribute('aria-expanded', false); $(k).classList.remove('said') } $('out').dataset.tip = 'Export'; $('out').innerHTML = ICON; screen(false); address(); ready(); $('go').focus()
+  unbrief(); $('view').replaceChildren(); data = hook = null; document.body.classList.remove('dim'); for (const k in MENU) { $(k).setAttribute('aria-expanded', false); $(k).classList.remove('said') } delete $('out').dataset.tip; screen(false); address(); ready(); $('go').focus()
 }
 $('go').onclick = open; $('back').onclick = () => { if (cutScreen) leaveCut(); else back() };
 
@@ -769,7 +769,7 @@ if (DISK) $('home').href = location.pathname;
 $('home').onclick = e => { if (DEMO || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); if (cutScreen) leaveCut(); if (data) back(); $('home').focus({ preventScroll: true }); scrollTo(0, 0) };
 
 /* ---------- Export and settings: the buttons are in the bar, the menus are the viewer's ---------- */
-const MENU = { out: 'down', gear: 'gb' }, ICON = $('out').innerHTML;
+const MENU = { out: 'down', gear: 'gb' };
 /* The page as it is now. It gets a key of its own, so that what is ticked in the file and what is ticked here stay apart, also when both are opened in one browser */
 /* The tracks that play go along, each in base64 at the end of the page, so whoever opens the file can listen too */
 async function saveHTML(only) {
@@ -789,7 +789,7 @@ function base64(b) { const n = 3 << 14, out = []; for (let i = 0; i < b.length; 
 function mirror(d) {
   for (const k in MENU) $(k).setAttribute('aria-expanded', d.getElementById(MENU[k]).getAttribute('aria-expanded'));
   document.body.classList.toggle('dim', $('gear').getAttribute('aria-expanded') === 'true');
-  const b = d.getElementById('down'), said = b.classList.contains('said'), o = $('out'); o.innerHTML = b.querySelector('svg').outerHTML; o.classList.toggle('said', said); o.dataset.tip = said ? b.dataset.tip : 'Export'; o.setAttribute('aria-label', said ? b.dataset.tip : 'Export');
+  const b = d.getElementById('down'), said = b.classList.contains('said'), o = $('out'); o.classList.toggle('said', said); if (said) o.dataset.tip = b.dataset.tip; else delete o.dataset.tip;
 }
 for (const k in MENU) $(k).onclick = e => { if (!hook) { if (k === 'gear' && !data) menu(!$('menu').open); return } $('view').firstChild.contentWindow.focus(); hook.menu(MENU[k], !e.detail) };
 /* Ctrl+Z pressed while a button of the bar has the focus, such as after Esc closed its menu, is meant for the summary too */

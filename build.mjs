@@ -58,7 +58,7 @@ export function build() {
   if (twice) throw new Error(`There are two functions called ${twice}`);
 
   new Script(script); // stops at a name that is there twice, which would leave the page dead
-  const parts = { TOUR: read('src/tour.html').trim(), NAME, ICON, LOGO, CREDIT, SERVICES: services('svc'), FOOT: foot({ id: 'ckb', list: 'ckeys', hidden: true }), FONTS: fontFaces(), CSS: FAMILIES + '\n' + [...looks, ...circles].join('\n') + '\n' + CREDIT_CSS + '\n' + read('src/app.css') + SETTINGS_CSS + read('src/home.css'), MP3: mp3, SCRIPT: script };
+  const parts = { TOUR: read('src/tour.html').trim(), NAME, ICON, LOGO, CREDIT, SERVICES: services('svc'), FOOT: foot({ id: 'ckb', list: 'ckeys', hidden: true }), FONTS: fontFaces(), CSS: FAMILIES + '\n' + [...looks, ...circles].join('\n') + '\n' + CREDIT_CSS + '\n' + read('src/app.css') + SETTINGS_CSS + read('src/home.css') + read('src/sheets.css'), MP3: mp3, SCRIPT: script };
   return read('src/app.html').replace(/\{\{(\w+)\}\}/g, (_, k) => parts[k]);
 }
 
