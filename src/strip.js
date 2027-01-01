@@ -23,3 +23,8 @@ export function stripBars(C, rate, from) {
     return b > a ? Math.sqrt(sum / (b - a) / C.length) : 0;
   });
 }
+/* All that is heard, [from, to] in seconds each, when the edge is at another place. pieces: the same as it is now. The one that the edge belongs to can be too short to be among them, and then it reaches to the limit on its other side */
+export function heardPieces(pieces, { side, at, min, max }, to) {
+  const end = side === 'end', i = pieces.findIndex(([a, b]) => Math.abs((end ? b : a) - at) < 1e-3), [a, b] = pieces[i] ?? [min, max];
+  return [...pieces.filter((_, k) => k !== i), end ? [a, to] : [to, b]];
+}

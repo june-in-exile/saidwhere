@@ -1,7 +1,7 @@
 import { AnswerError, EDITS, FILE, HEARD, LAST, TO_ANSWER, TO_MODELS, TraceError, apart, asSubtitles, askAgain, carry, checkSegments, clock, cuts, decode, deltas, docName, endpoint, fillPrompt, fitTimes, isClaims, isSegments, keepWords, keysOf, lastStart, letters, numbered, onePoint, outline, page, parseTranscript, passage, readAnswer, reason, renamed, review, reworded, sane, sha1, stranger, transcriptFile, transcriptName, validWhen, wav, wavHead } from './core.js';
 import { NO_EDITS, aroundMuted, destEnd, destLine, destOf, edgesAt, editMarks, editName, fixLines, groupsAt, joinHalves, joinsOf, leftOut, lineAt, mergeLines, moveEdges, moveLines, packOrder, partGroup, piecesOf, plan, redo, saneEdits, sentencesOf, sourceOf, splitLine, spotAfter, stepEdge, stepTo, switchLines, undo, viewOf, withWords } from './edit.js';
 import { splitLines, splitSpot } from './split.js';
-import { STRIP_BARS, slideEdge, stripBars, stripFrom, stripShare, stripTime } from './strip.js';
+import { STRIP_BARS, heardPieces, slideEdge, stripBars, stripFrom, stripShare, stripTime } from './strip.js';
 import { cardStates } from './cards.js';
 import { addedTape, fileOf, recorder, sameFile, sharesSound, tapeLabel, tapeLine, tapeName, tidyName } from './recorder.js';
 import { comesWith, DAYS, daysOf, expired, isFrom, leaving, lostNow, MOST_DAYS, related, tapesOf, tapeStore, until } from './tape-store.js';

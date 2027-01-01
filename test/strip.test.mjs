@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { STRIP_BARS, slideEdge, stripBars, stripFrom, stripShare, stripTime } from '../src/strip.js';
+import { STRIP_BARS, heardPieces, slideEdge, stripBars, stripFrom, stripShare, stripTime } from '../src/strip.js';
 
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`);
 
@@ -30,4 +30,13 @@ test('the bars are as loud as the sound, whichever channel it is in', () => {
   assert.equal(B.length, STRIP_BARS); assert.equal(B[10], 0); assert.ok(B[90] > 0);
   assert.ok(stripBars([quiet], rate, 0).every(x => x === 0), 'silence');
   const all = quiet.map(() => .5), late = stripBars([all], rate, 5); assert.ok(late[10] > 0); assert.equal(late.at(-1), 0, 'past the end');
+});
+
+test('what is kept is all that is heard, with the piece of the edge as long as the edge is dragged', () => {
+  const P = Object.freeze([[0, 4.15], [4.8, 9], [12, 20]]), sorted = L => L.toSorted((a, b) => a[0] - b[0]), end = { side: 'end', at: 4.15, min: 0, max: 4.8 }, start = { side: 'start', at: 4.8, min: 4.15, max: 9 };
+  assert.deepEqual(sorted(heardPieces(P, end, 4.5)), [[0, 4.5], [4.8, 9], [12, 20]]);
+  assert.deepEqual(sorted(heardPieces(P, start, 4.3)), [[0, 4.15], [4.3, 9], [12, 20]]);
+  assert.deepEqual(sorted(heardPieces(P, { ...end, at: 4.15002 }, 3)), [[0, 3], [4.8, 9], [12, 20]], 'pieces are in whole samples');
+  /* A piece that was made so short that it is not heard is not among them */
+  assert.deepEqual(sorted(heardPieces([[4.8, 9]], { side: 'end', at: 1, min: 1, max: 4 }, 2)), [[1, 2], [4.8, 9]]);
 });
