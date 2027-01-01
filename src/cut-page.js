@@ -32,7 +32,7 @@ function openCut() {
 function soundToCut() { return !!have.recording || played.length === 1 || tapes.length > 0 && tapesOf(tapes, hereId()).length > 0 }
 function leaveCut() { dropCut(); cutScreen = false; showCut(); address(); ready(); if ($('edits').offsetHeight && !$('edits').disabled) $('edits').focus({ preventScroll: true }) }
 function showCut() { document.body.classList.toggle('cuts', cutScreen); $('input').hidden = cutScreen; $('cut').hidden = !cutScreen; $('ckb').hidden = $('caround').hidden = !cutScreen; cutKeys(false) }
-function dropCut() { endFix(true, false); dragEnd(false); cutTurn++; if (saving) endExport(); stopCut(); cutting = cutNow = null; joinRows.clear(); $('clist').replaceChildren(); $('cwave').replaceChildren() }
+function dropCut() { endFix(true, false); dragEnd(false); cutTurn++; if (saving) endExport(); stopCut(); cutting = cutNow = stripsSeen = null; joinRows.clear(); $('clist').replaceChildren(); $('cwave').replaceChildren() }
 /* What is kept of the cuts. Corrected words are those of the summary when there is one */
 function keptCut(name, base, shared) {
   const k = kept(EDITS + name), words = shared ? sharedWords(shared, base) : null, was = saneEdits(words ? { ...k, words } : k, base); return { gone: [], mute: [], order: null, moved: [], splits: [], groups: [], words: words ?? [], ...was };
@@ -377,7 +377,7 @@ addEventListener('pagehide', () => endFix(true, false));
 
 /* ---------- Joins: hearing one, and moving its edges ---------- */
 /* A join is named by the sentence after it, and the end by the number of sentences. HEARD_BY: how much is played on each side, in seconds. EDGE_STEPS: the time a sentence got from speech to text can be wrong by up to a second, so there is a large step too */
-const HEARD_BY = 2.5, EDGE_STEPS = [-.25, -.05, .05, .25], joinRows = new Map(), joinOf = n => cutNow?.joins.find(j => j.line === n), joinLine = li => [...joinRows].find(([, x]) => x === li)?.[0] ?? -1;
+const HEARD_BY = 2.5, EDGE_STEPS = [-.05, .05], joinRows = new Map(), joinStrips = new WeakMap(), joinOf = n => cutNow?.joins.find(j => j.line === n), joinLine = li => [...joinRows].find(([, x]) => x === li)?.[0] ?? -1;
 const sameEdges = (a, b) => JSON.stringify(a) === JSON.stringify(b), signed = s => `${s < 0 ? '−' : '+'}${Math.abs(s).toFixed(2)}`;
 /* Those that the list shows: before every sentence that is heard and doesn't follow on the one heard before it, and at the end when the last one is not there. Not where sentences were only muted, for those are still seen there */
 function joinsNow() {
@@ -388,8 +388,8 @@ function joinsNow() {
 const listNow = () => { const L = new Set(joinsNow()), n = cutting.S.length; return [...rowsNow(), n].flatMap(i => [...L.has(i) ? [joinRow(i)] : [], ...i < n ? [cutting.rows[i]] : []]) };
 const EDGES = [['before', 'Part before ends', 'End the part before'], ['after', 'Part after begins', 'Begin the part after']];
 function edgeRow(n, [key, title, verb]) {
-  const div = el('div', undefined, 'edge'), step = by => cutButton(signed(by), 'step', () => nudgeEdge(n, key, by), `${verb} ${Math.abs(by).toFixed(2)} seconds ${by < 0 ? 'earlier' : 'later'}`), [a, b, c, d] = EDGE_STEPS.map(step);
-  div.dataset.key = key; div.setAttribute('role', 'group'); div.setAttribute('aria-label', title); div.append(el('span', title), a, b, el('output'), c, d); return div;
+  const div = el('div', undefined, 'edge'), step = by => cutButton(signed(by), 'step', () => nudgeEdge(n, key, by), `${verb} ${Math.abs(by).toFixed(2)} seconds ${by < 0 ? 'earlier' : 'later'}`), strip = joinStrip({ show: at => { const e = joinOf(n)?.[key]; if (e) div.querySelector('output').textContent = e.moved || at !== e.at ? `${signed(at - e.auto)} s` : 'Automatic' }, slide: at => nudgeEdge(n, key, at - joinOf(n)[key].at, true) });
+  div.dataset.key = key; div.setAttribute('role', 'group'); div.setAttribute('aria-label', title); div.append(el('b', title), el('q'), el('output'), ...EDGE_STEPS.map(step), strip.box); joinStrips.set(div, strip); return div;
 }
 function joinRow(n) {
   if (joinRows.has(n)) return joinRows.get(n); const li = el('li', undefined, 'join'), top = el('div', undefined, 'top'), tune = el('div', undefined, 'tune'), text = cutting.S[n]?.text, at = text ? `, before “${cutShort(text)}”` : ', at the end';
@@ -398,12 +398,19 @@ function joinRow(n) {
 }
 /* Tab goes on from the join that was pressed */
 function atJoin(n) { cutting = { ...cutting, at: nextTo(n) ?? cutting.at }; tabLine() }
+/* What the strips of the open join show, measured again only where one moves along: {n, sound, before, after: {from, bars}} */
+let stripsSeen = null;
+function stripsOf(n, j) {
+  const { sound } = cutting, old = stripsSeen?.n === n && stripsSeen.sound === sound ? stripsSeen : null;
+  const side = key => { if (!j[key]) return null; const was = old?.[key], from = stripFrom(j[key].at, sound.seconds, was?.from ?? null); return was?.from === from ? was : { from, bars: stripBars(sound.C, sound.rate, from) } };
+  stripsSeen = { n, sound, before: side('before'), after: side('after') }; return stripsSeen;
+}
 function drawJoins() {
-  const L = joinsNow(); if (!L.includes(cutting.tuned)) cutting = { ...cutting, tuned: null };
+  const L = joinsNow(); if (!L.includes(cutting.tuned)) cutting = { ...cutting, tuned: null }; if (cutting.tuned === null) stripsSeen = null;
   for (const n of L) {
     const li = joinRow(n), j = joinOf(n), more = li.querySelector('.adjust'), open = cutting.tuned === n && !!j, off = !j || !!saving, is = !!(j?.before?.moved || j?.after?.moved); for (const b of li.querySelectorAll('button')) b.disabled = off;
     more.textContent = is ? 'Adjusted' : 'Adjust'; more.setAttribute('aria-label', more.textContent + more.dataset.at); more.setAttribute('aria-expanded', open); more.classList.toggle('is', is); li.querySelector('.tune').hidden = !open; li.querySelector('.auto').setAttribute('aria-disabled', !is);
-    for (const div of li.querySelectorAll('.edge')) { const e = j?.[div.dataset.key]; div.hidden = !e; if (e) div.querySelector('output').textContent = e.moved ? `${signed(e.at - e.auto)} s` : 'Automatic' }
+    if (open) { const seen = stripsOf(n, j), top = Math.max(...EDGES.flatMap(([key]) => seen[key]?.bars ?? [])); for (const div of li.querySelectorAll('.edge')) { const { key } = div.dataset, edge = j[key]; div.hidden = !edge; if (!edge) continue; div.querySelector('q').textContent = cutting.S[edge.line]?.text ?? ''; joinStrips.get(div).draw({ edge, ...seen[key], top, off }) } }
   }
   sayJoin();
 }
@@ -420,8 +427,9 @@ function playJoin(n) { const j = joinOf(n); if (!j) return; const t = partFrom(j
 function tuneJoin(n) {
   const li = joinRows.get(n ?? cutting.tuned), inside = n === null && li?.querySelector('.tune').contains(document.activeElement); cutting = { ...cutting, tuned: n }; drawJoins(); if (inside) li.querySelector('.adjust').focus(); if (n !== null) li?.scrollIntoView({ block: 'nearest' });
 }
-function nudgeEdge(n, key, by) {
-  const e = joinOf(n)?.[key], to = e && stepEdge(e, by); if (to) changeCut(moveEdges(cutting.edits, [to])); else tell('cnote', 'It can’t go further that way.', 'warn'); playJoin(n);
+/* dragged: where it was let go was seen, so nothing is said when it stayed there */
+function nudgeEdge(n, key, by, dragged = false) {
+  const e = joinOf(n)?.[key], to = e && stepEdge(e, by); if (to) changeCut(moveEdges(cutting.edits, [to])); else if (!dragged) tell('cnote', 'It can’t go further that way.', 'warn'); playJoin(n);
 }
 function resetJoin(n) { const j = joinOf(n), L = [j?.before, j?.after].filter(e => e?.moved).map(e => ({ ...e, at: null })); if (L.length && changeCut(moveEdges(cutting.edits, L))) playJoin(n) }
 /* Undo and redo of a step: that join is shown, and heard as it is now */

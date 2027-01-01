@@ -304,10 +304,12 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
 @media not all and (pointer:coarse){#clist .line :is(.snip,.hush,.grip){transition:opacity .12s}#clist .line:not(:hover,.in,:focus-within) .snip{opacity:0}#clist .line:not(:hover,.in,:focus-within,.muted) .hush,#clist .line:not(:hover,.in,:focus-within) .grip{opacity:.5}}
 /* Where something was deleted: a line with the buttons that play the join and move its edges */
 #clist .join{flex-direction:column;align-items:stretch;gap:0;border-radius:0}#clist .join [hidden]{display:none}#clist .join button{min-height:32px;padding:4px 10px;font-size:13px;font-weight:600}#clist .join .top{display:flex;align-items:center;gap:4px;margin:0}#clist .join .top::before,#clist .join .top::after{content:'';flex:1;height:2px;background:var(--g)}#clist .join .top::before{flex:0 0 28px}#clist .hear{gap:6px;min-width:96px}#clist .hear .i{width:15px;height:15px;fill:currentColor}#clist .join .adjust:not(.is){color:var(--mut)}#clist .join .adjust[aria-expanded=true]{background:var(--soft)}
-.tune{display:grid;justify-items:start;gap:6px;margin:2px 0 8px 32px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:8px}.edge{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:14px}.edge span{width:130px}.edge output{width:78px;text-align:center;font-variant-numeric:tabular-nums}#clist .join .step{min-width:58px;padding:4px 6px;border-color:var(--line);background:var(--field);color:var(--ink);font-variant-numeric:tabular-nums}#clist .join .step:hover:enabled{border-color:var(--g)}#clist .join .auto{margin-left:-10px}#clist .auto[aria-disabled=true]{opacity:.45;cursor:default}#clist.choosing .join{visibility:hidden}
+.tune{display:grid;justify-items:start;gap:6px;margin:2px 0 8px 32px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:8px}.edge{display:flex;flex-wrap:wrap;align-items:center;gap:6px;width:100%;margin-bottom:6px;font-size:14px}.edge b{flex:none;font-weight:600}.edge q{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--mut);quotes:none}.edge output{min-width:78px;text-align:right;font-variant-numeric:tabular-nums}
+/* The sound on one side of a join. What is kept has the color, the dashed line is where the page had put the cut. A finger that goes up or down still scrolls */
+.strip{position:relative;display:flex;align-items:center;gap:1px;flex:1 0 100%;height:72px;border-radius:8px;background:var(--soft);cursor:ew-resize;touch-action:pan-y;-webkit-user-select:none;user-select:none}.strip i{flex:1;min-width:0;min-height:2px;max-height:86%;border-radius:1px;background:var(--mut);opacity:.45;pointer-events:none}.strip .kept{background:var(--g);opacity:1}.strip span{position:absolute;top:0;bottom:0}.strip .mark{border-left:2px dashed var(--mut);margin-left:-1px;pointer-events:none}.strip .hold{width:28px;margin-left:-14px;background:linear-gradient(var(--g),var(--g)) center/3px 100% no-repeat}.strip .hold::after{content:'';position:absolute;left:7px;top:50%;width:14px;height:28px;margin-top:-14px;border-radius:5px;background:var(--g);box-shadow:0 0 0 2px var(--card)}.strip.off{opacity:.5;cursor:default}#clist .join .step{min-width:58px;padding:4px 6px;border-color:var(--line);background:var(--field);color:var(--ink);font-variant-numeric:tabular-nums}#clist .join .step:hover:enabled{border-color:var(--g)}#clist .join .auto{margin-left:-10px}#clist .auto[aria-disabled=true]{opacity:.45;cursor:default}#clist.choosing .join{visibility:hidden}
 /* The player is the floating bar of the summary page: its colors or the opposite ones, and its opacity and blur over the sentences that scroll under it. A note floats above it */#cut>#cfoot{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:18;width:min(760px,calc(100vw - 40px));display:flex;flex-direction:column;align-items:center;gap:8px;padding:0;pointer-events:none}#cfoot>*{pointer-events:auto}#cnote:empty{display:none}#cbox{display:flex;align-items:center;gap:12px;width:100%;padding:7px 14px 7px 9px;border:1px solid var(--line);border-radius:99px;background:color-mix(in srgb,var(--card) var(--pa,30%),transparent);-webkit-backdrop-filter:blur(var(--pf,3px));backdrop-filter:blur(var(--pf,3px));color:var(--ink);box-shadow:0 8px 24px color-mix(in srgb,#343a3e33 var(--pa,30%),transparent);font-size:14px}#clist{padding-bottom:124px;scroll-padding-bottom:124px}#cwork[hidden]~#cfoot>:not(#cnote){display:none}#cwork[hidden]~#cfoot:has(#cnote:empty){display:none}#cwave{flex:1 1 0;min-width:0;height:32px;display:flex;align-items:center;gap:2px;cursor:pointer}#cwave:empty{display:none}#cwave i{flex:1;min-height:3px;border-radius:2px;background:var(--mut)}#cwave .past{background:var(--gfill)}#cwave .none{visibility:hidden}
 #cplay{flex:none;width:40px;min-height:40px;padding:0;display:grid;place-items:center}#cplay svg{width:20px;height:20px}#ctime{flex:none;padding:0 4px;font-variant-numeric:tabular-nums;color:var(--mut);white-space:nowrap}#ctime:empty{display:none}#ctime b{color:var(--ink);font-weight:600}/* Before the recording is chosen, the bar holds only the button to choose it */#cbox:has(#cpick:not([hidden])){justify-content:center}#cbox:has(#cpick:not([hidden])) #cplay{display:none}#cfoot .note{width:auto;max-width:100%;height:auto;margin:0;padding:6px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:0 4px 12px #343a3e1f}#cbar.choosing :is(#cundo,#credo){display:none}
-@media(max-width:640px){#cut>*,#cbar,#clist{padding-inline:12px}#ctop{padding-block:10px}.cuts #by{display:none}/* Five icons need the room of the name. The logo still leads home */body.cuts:has(#cwork:not([hidden])) #bar h1{position:absolute;width:1px;margin:0;padding:0;overflow:hidden;clip-path:inset(50%)}body.cuts:has(#cwork:not([hidden])) #bar #au{display:none}#clist .at{width:40px}#clist .said{gap:6px}#cut>#cfoot{bottom:12px;width:calc(100vw - 24px)}#cbox{flex-wrap:wrap;gap:8px 12px;padding:9px 12px;border-radius:20px}#cwave{flex:1 0 100%;gap:1px}#cpick{flex:1 0 100%;order:-1}#clist{padding-bottom:160px;scroll-padding-bottom:160px}#cbar{flex-wrap:wrap}#cbar.choosing p{flex:1 0 100%}#cbar:not(.choosing){flex-wrap:nowrap}#cend{flex:1}.tune{margin-left:0}.tune,.edge{width:100%;box-sizing:border-box}.edge span{flex:1 0 100%}#clist .join .step{flex:1 1 0;min-width:0}}
+@media(max-width:640px){#cut>*,#cbar,#clist{padding-inline:12px}#ctop{padding-block:10px}.cuts #by{display:none}/* Five icons need the room of the name. The logo still leads home */body.cuts:has(#cwork:not([hidden])) #bar h1{position:absolute;width:1px;margin:0;padding:0;overflow:hidden;clip-path:inset(50%)}body.cuts:has(#cwork:not([hidden])) #bar #au{display:none}#clist .at{width:40px}#clist .said{gap:6px}#cut>#cfoot{bottom:12px;width:calc(100vw - 24px)}#cbox{flex-wrap:wrap;gap:8px 12px;padding:9px 12px;border-radius:20px}#cwave{flex:1 0 100%;gap:1px}#cpick{flex:1 0 100%;order:-1}#clist{padding-bottom:160px;scroll-padding-bottom:160px}#cbar{flex-wrap:wrap}#cbar.choosing p{flex:1 0 100%}#cbar:not(.choosing){flex-wrap:nowrap}#cend{flex:1}.tune{margin-left:0}.tune,.edge{width:100%;box-sizing:border-box}.edge output{flex:1;text-align:left}.edge q{flex:1 0 50%}}
 @media(pointer:coarse){#cut :is(button,.file),#cexp button{min-height:44px}#clist button:not(.said,.grip){min-width:52px}#clist .join button{min-height:44px}}
 /* Four buttons have no room beside the text there, so it gets a line of its own. That is always one line, or the list would jump */
 @media(max-width:640px) and (pointer:coarse){#cbar:not(.choosing){flex-wrap:wrap}#cbar:not(.choosing) p{flex:1 0 100%}#cbar:not(.choosing,:has(~#clist.parting)) p{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#cundo{margin-left:auto}}
@@ -3743,6 +3745,30 @@ $('pstop').onclick = () => $('pod').close(); $('pod').addEventListener('close', 
 /* The file again, because a reload loses it */
 $('psave').onclick = $('psave2').onclick = () => { const f = episodeHere(); if (f) save(f, f.type, f.name) };
 
+/* ---------- The strip of a join ---------- */
+/* One side of a join as a strip of its sound (strip.js), with a handle where it is cut. Nothing is kept here: show(at) writes the number for a place, and slide(at) is called once it is let go there.
+   draw takes {edge, from, bars, top: the loudest bar there is beside it, off: it can't be moved now}, and ends a drag, for then the cut was changed by something else */
+function joinStrip({ show, slide }) {
+  const box = el('div', undefined, 'strip'), L = Array.from({ length: STRIP_BARS }, () => el('i')), mark = el('span', undefined, 'mark'), hold = el('span', undefined, 'hold'); box.append(...L, mark, hold);
+  /* drag: {id: of the pointer, by: how far beside the cut it was taken, as a share of the strip, at} */
+  let now = null, drag = null;
+  const put = (e, share) => { e.hidden = share === null; if (share !== null) e.style.left = share * 100 + '%' };
+  const paint = at => { const { edge, from } = now, x = stripShare(at, from); L.forEach((i, k) => i.classList.toggle('kept', (k + .5) / STRIP_BARS < x === (edge.side === 'end'))); put(hold, x); show(at) };
+  const draw = next => { now = next; drag = null; const { edge, from, bars, top, off } = now; L.forEach((i, k) => { i.style.height = (top ? bars[k] / top * 100 : 0) + '%' }); put(mark, stripShare(edge.auto, from)); box.classList.toggle('off', off); paint(edge.at) };
+  const shareOf = e => { const r = box.getBoundingClientRect(); return (e.clientX - r.left) / r.width };
+  const follow = e => { const at = slideEdge(now.edge, stripTime(Math.max(0, Math.min(1, shareOf(e) - drag.by)), now.from)); drag = { ...drag, at }; paint(at) };
+  const stop = e => { if (drag?.id !== e.pointerId) return; drag = null; paint(now.edge.at) };
+  box.addEventListener('pointerdown', e => {
+    if (e.button || !e.isPrimary || !now || now.off) return; box.setPointerCapture(e.pointerId);
+    drag = { id: e.pointerId, by: e.target === hold ? shareOf(e) - stripShare(now.edge.at, now.from) : 0, at: now.edge.at }; if (e.target !== hold) follow(e);
+  });
+  box.addEventListener('pointermove', e => { if (drag?.id === e.pointerId) follow(e) });
+  box.addEventListener('pointerup', e => { if (drag?.id !== e.pointerId) return; const { at } = drag; drag = null; slide(at) });
+  /* A finger that goes up or down scrolls, and then the browser takes it from here */
+  box.addEventListener('pointercancel', stop); box.addEventListener('lostpointercapture', stop);
+  return { box, draw };
+}
+
 /* ---------- Cut Recording: a page of its own, /cut, that cuts the recording by its transcript ---------- */
 /* It works on the recording and the transcript that are on the input screen, and can also take them in itself. What is cut out is kept in this browser under a name made from the times (editName), the recording is not.
    cutting: null while there is nothing to cut, or {base: the sentences of the transcript, S: the same after the corrections and the splits, which all numbers go by, name, shared: the key of its summary, where corrected words are kept, '' for none, edits, file, tried: the recording that was read last, sound: {a, C, rate, seconds, loud}, seconds: how long the recording was the last time, peaks: how loud it is all along, rows, sel: null, or {from, to}: the sentences that are selected, from the one where that began to the last one, place: null, or the sentences that go where the reader presses next, parting: null, or {line, chars: where it would be split, 0 for the border before it in a merged line}, while the reader chooses that, at: the sentence that Tab goes to, tuned: the join whose edges are shown, null for none, spot: the place in the result in seconds, odd: the recording seems to be another one} */
@@ -3777,7 +3803,7 @@ function openCut() {
 function soundToCut() { return !!have.recording || played.length === 1 || tapes.length > 0 && tapesOf(tapes, hereId()).length > 0 }
 function leaveCut() { dropCut(); cutScreen = false; showCut(); address(); ready(); if ($('edits').offsetHeight && !$('edits').disabled) $('edits').focus({ preventScroll: true }) }
 function showCut() { document.body.classList.toggle('cuts', cutScreen); $('input').hidden = cutScreen; $('cut').hidden = !cutScreen; $('ckb').hidden = $('caround').hidden = !cutScreen; cutKeys(false) }
-function dropCut() { endFix(true, false); dragEnd(false); cutTurn++; if (saving) endExport(); stopCut(); cutting = cutNow = null; joinRows.clear(); $('clist').replaceChildren(); $('cwave').replaceChildren() }
+function dropCut() { endFix(true, false); dragEnd(false); cutTurn++; if (saving) endExport(); stopCut(); cutting = cutNow = stripsSeen = null; joinRows.clear(); $('clist').replaceChildren(); $('cwave').replaceChildren() }
 /* What is kept of the cuts. Corrected words are those of the summary when there is one */
 function keptCut(name, base, shared) {
   const k = kept(EDITS + name), words = shared ? sharedWords(shared, base) : null, was = saneEdits(words ? { ...k, words } : k, base); return { gone: [], mute: [], order: null, moved: [], splits: [], groups: [], words: words ?? [], ...was };
@@ -4122,7 +4148,7 @@ addEventListener('pagehide', () => endFix(true, false));
 
 /* ---------- Joins: hearing one, and moving its edges ---------- */
 /* A join is named by the sentence after it, and the end by the number of sentences. HEARD_BY: how much is played on each side, in seconds. EDGE_STEPS: the time a sentence got from speech to text can be wrong by up to a second, so there is a large step too */
-const HEARD_BY = 2.5, EDGE_STEPS = [-.25, -.05, .05, .25], joinRows = new Map(), joinOf = n => cutNow?.joins.find(j => j.line === n), joinLine = li => [...joinRows].find(([, x]) => x === li)?.[0] ?? -1;
+const HEARD_BY = 2.5, EDGE_STEPS = [-.05, .05], joinRows = new Map(), joinStrips = new WeakMap(), joinOf = n => cutNow?.joins.find(j => j.line === n), joinLine = li => [...joinRows].find(([, x]) => x === li)?.[0] ?? -1;
 const sameEdges = (a, b) => JSON.stringify(a) === JSON.stringify(b), signed = s => `${s < 0 ? '−' : '+'}${Math.abs(s).toFixed(2)}`;
 /* Those that the list shows: before every sentence that is heard and doesn't follow on the one heard before it, and at the end when the last one is not there. Not where sentences were only muted, for those are still seen there */
 function joinsNow() {
@@ -4133,8 +4159,8 @@ function joinsNow() {
 const listNow = () => { const L = new Set(joinsNow()), n = cutting.S.length; return [...rowsNow(), n].flatMap(i => [...L.has(i) ? [joinRow(i)] : [], ...i < n ? [cutting.rows[i]] : []]) };
 const EDGES = [['before', 'Part before ends', 'End the part before'], ['after', 'Part after begins', 'Begin the part after']];
 function edgeRow(n, [key, title, verb]) {
-  const div = el('div', undefined, 'edge'), step = by => cutButton(signed(by), 'step', () => nudgeEdge(n, key, by), `${verb} ${Math.abs(by).toFixed(2)} seconds ${by < 0 ? 'earlier' : 'later'}`), [a, b, c, d] = EDGE_STEPS.map(step);
-  div.dataset.key = key; div.setAttribute('role', 'group'); div.setAttribute('aria-label', title); div.append(el('span', title), a, b, el('output'), c, d); return div;
+  const div = el('div', undefined, 'edge'), step = by => cutButton(signed(by), 'step', () => nudgeEdge(n, key, by), `${verb} ${Math.abs(by).toFixed(2)} seconds ${by < 0 ? 'earlier' : 'later'}`), strip = joinStrip({ show: at => { const e = joinOf(n)?.[key]; if (e) div.querySelector('output').textContent = e.moved || at !== e.at ? `${signed(at - e.auto)} s` : 'Automatic' }, slide: at => nudgeEdge(n, key, at - joinOf(n)[key].at, true) });
+  div.dataset.key = key; div.setAttribute('role', 'group'); div.setAttribute('aria-label', title); div.append(el('b', title), el('q'), el('output'), ...EDGE_STEPS.map(step), strip.box); joinStrips.set(div, strip); return div;
 }
 function joinRow(n) {
   if (joinRows.has(n)) return joinRows.get(n); const li = el('li', undefined, 'join'), top = el('div', undefined, 'top'), tune = el('div', undefined, 'tune'), text = cutting.S[n]?.text, at = text ? `, before “${cutShort(text)}”` : ', at the end';
@@ -4143,12 +4169,19 @@ function joinRow(n) {
 }
 /* Tab goes on from the join that was pressed */
 function atJoin(n) { cutting = { ...cutting, at: nextTo(n) ?? cutting.at }; tabLine() }
+/* What the strips of the open join show, measured again only where one moves along: {n, sound, before, after: {from, bars}} */
+let stripsSeen = null;
+function stripsOf(n, j) {
+  const { sound } = cutting, old = stripsSeen?.n === n && stripsSeen.sound === sound ? stripsSeen : null;
+  const side = key => { if (!j[key]) return null; const was = old?.[key], from = stripFrom(j[key].at, sound.seconds, was?.from ?? null); return was?.from === from ? was : { from, bars: stripBars(sound.C, sound.rate, from) } };
+  stripsSeen = { n, sound, before: side('before'), after: side('after') }; return stripsSeen;
+}
 function drawJoins() {
-  const L = joinsNow(); if (!L.includes(cutting.tuned)) cutting = { ...cutting, tuned: null };
+  const L = joinsNow(); if (!L.includes(cutting.tuned)) cutting = { ...cutting, tuned: null }; if (cutting.tuned === null) stripsSeen = null;
   for (const n of L) {
     const li = joinRow(n), j = joinOf(n), more = li.querySelector('.adjust'), open = cutting.tuned === n && !!j, off = !j || !!saving, is = !!(j?.before?.moved || j?.after?.moved); for (const b of li.querySelectorAll('button')) b.disabled = off;
     more.textContent = is ? 'Adjusted' : 'Adjust'; more.setAttribute('aria-label', more.textContent + more.dataset.at); more.setAttribute('aria-expanded', open); more.classList.toggle('is', is); li.querySelector('.tune').hidden = !open; li.querySelector('.auto').setAttribute('aria-disabled', !is);
-    for (const div of li.querySelectorAll('.edge')) { const e = j?.[div.dataset.key]; div.hidden = !e; if (e) div.querySelector('output').textContent = e.moved ? `${signed(e.at - e.auto)} s` : 'Automatic' }
+    if (open) { const seen = stripsOf(n, j), top = Math.max(...EDGES.flatMap(([key]) => seen[key]?.bars ?? [])); for (const div of li.querySelectorAll('.edge')) { const { key } = div.dataset, edge = j[key]; div.hidden = !edge; if (!edge) continue; div.querySelector('q').textContent = cutting.S[edge.line]?.text ?? ''; joinStrips.get(div).draw({ edge, ...seen[key], top, off }) } }
   }
   sayJoin();
 }
@@ -4165,8 +4198,9 @@ function playJoin(n) { const j = joinOf(n); if (!j) return; const t = partFrom(j
 function tuneJoin(n) {
   const li = joinRows.get(n ?? cutting.tuned), inside = n === null && li?.querySelector('.tune').contains(document.activeElement); cutting = { ...cutting, tuned: n }; drawJoins(); if (inside) li.querySelector('.adjust').focus(); if (n !== null) li?.scrollIntoView({ block: 'nearest' });
 }
-function nudgeEdge(n, key, by) {
-  const e = joinOf(n)?.[key], to = e && stepEdge(e, by); if (to) changeCut(moveEdges(cutting.edits, [to])); else tell('cnote', 'It can’t go further that way.', 'warn'); playJoin(n);
+/* dragged: where it was let go was seen, so nothing is said when it stayed there */
+function nudgeEdge(n, key, by, dragged = false) {
+  const e = joinOf(n)?.[key], to = e && stepEdge(e, by); if (to) changeCut(moveEdges(cutting.edits, [to])); else if (!dragged) tell('cnote', 'It can’t go further that way.', 'warn'); playJoin(n);
 }
 function resetJoin(n) { const j = joinOf(n), L = [j?.before, j?.after].filter(e => e?.moved).map(e => ({ ...e, at: null })); if (L.length && changeCut(moveEdges(cutting.edits, L))) playJoin(n) }
 /* Undo and redo of a step: that join is shown, and heard as it is now */
