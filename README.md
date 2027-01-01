@@ -12,9 +12,9 @@ An AI can sum up a meeting, a podcast or a lecture in a minute, but finding out 
 
 ## What it looks like
 
-A podcast episode becomes a summary, and a click on a quote plays the original recording (20 seconds, with sound):
+A podcast episode becomes a summary, a click on a quote plays the original recording, and the summary is exported as a PDF (with sound):
 
-https://github.com/user-attachments/assets/266af9b8-9f1d-45a1-8253-24d6fd45d072
+https://github.com/user-attachments/assets/91050034-79f0-44a9-8fed-c03c5f9e8141
 
 The summary is on the left, the transcript on the right, and lines lead from each point to its sources. Try it in the [demo](https://saidwhere.xyz/demo), a real three-hour Senate hearing with its recording. It opens without any setup.
 
@@ -22,7 +22,7 @@ The summary is on the left, the transcript on the right, and lines lead from eac
 
 1. **Open [saidwhere.xyz](https://saidwhere.xyz)** and add a recording or a transcript, record a meeting there, also an online one with everyone's voice in it, or import a podcast. If you already have a summary, add it too. Otherwise AI writes one.
 2. **Press Said Where?**, and choose your own [AI service](docs/ai-services.md) with an API key, or a free code if you have one.
-3. **Go through the points.** Click one to see and hear where it was said, correct it if needed, and tick it when it is right. The title, the date and the attendees can be changed there too.
+3. **Go through the points.** Click one to see and hear where it was said, correct it if needed, and tick it when it is right. The title, the date and the attendees can be changed there too. Then export the summary as a PDF or Markdown.
 
 SaidWhere doesn't decide whether a summary is right. It puts the evidence beside each point, and you judge.
 
