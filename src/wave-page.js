@@ -1,9 +1,9 @@
 /* ---------- The sound of a line, to edit it ---------- */
 /* One row of it (trim.js). A drag takes a place out, every end of what is left has a handle, and a press on a marked pause shortens that. A double click splits it there, and both handles are at that place: the one that a drag needs goes along. Nothing is kept here:
-   change(trims) is for what is taken out from now on, slide(side, at) for an edge beside something that was deleted (joinsOf), press(t) for a press on nothing in particular, split(t) for a double click, and grow(side, seconds) for when such an edge is held at the border, so that the row shows more. That answers through see.
+   change(trims) is for what is taken out from now on, slide(side, at) for an edge beside something that was deleted (joinsOf), press(t) for a press on nothing in particular, split(t) for a double click, and grow(side, seconds) for when such an edge is held at the border, so that the row shows more. That answers through see. near() is for when another handle may be pointed at, held or have the focus: touched() says which.
    draw takes {row: [from, to], span: the same for the whole sentence, bars, top: the loudest bar of the line, whole: all that would be heard with nothing taken out, trims, pauses, edges: {start, end}, null where the recording goes on, off: nothing can be changed now}. It ends a drag */
 const WAVE_GRAB = 14, WAVE_TOUCH = 22, WAVE_STEP = .05;
-function waveRow({ change, slide, press, split, grow }) {
+function waveRow({ change, slide, press, split, grow, near }) {
   const box = el('div', undefined, 'strip wave'), L = Array.from({ length: STRIP_BARS }, () => el('i')), over = el('div', undefined, 'over'), head = el('span', undefined, 'head'); box.append(...L, over, head); box.tabIndex = -1; head.hidden = true;
   /* drag: {id: of the pointer, hold: the handle it has, null when it selects, x: where it was pressed, to: where it is now, by: how far beside the handle that was, in seconds, on: it has gone far enough}. held: {key, at}, where an arrow key has taken a handle. draft: what it would be if it were let go now, {trims, edge, at} */
   let now = null, drag = null, held = null, draft = null, turn = 0;
@@ -73,7 +73,10 @@ function waveRow({ change, slide, press, split, grow }) {
   const letGo = () => { if (!held) return; const { key } = held, to = draft; held = draft = null; keep(to, key) }; box.addEventListener('keyup', e => { if (e.key.startsWith('Arrow')) letGo() }); box.addEventListener('focusout', letGo);
   /* Where it plays now, in seconds of the recording, null when it doesn't */
   const at = t => { const on = t !== null && !!now && t >= now.row[0] && t < now.row[1]; head.hidden = !on; if (on) head.style.left = placeOf(t) * 100 + '%' };
-  return { box, draw, see, end, at };
+  /* Last, so that what the others made of it counts. A press leaves the focus on a handle, and only that of the keyboard counts */
+  let pointed = null; const touched = () => !now || now.off ? null : drag ? drag.hold?.key ?? null : held?.key ?? pointed ?? over.querySelector('.hold:focus-visible')?.dataset.key ?? null;
+  for (const type of ['pointerover', 'pointerout', 'pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'lostpointercapture', 'focusin', 'focusout', 'keydown', 'keyup']) box.addEventListener(type, e => { if (type === 'pointerover') pointed = e.target.closest('.hold')?.dataset.key ?? null; else if (type === 'pointerout') pointed = null; near() });
+  return { box, draw, see, end, at, touched };
 }
 
 /* ---------- Its panel under the line ---------- */
@@ -101,12 +104,12 @@ function waveRowsOf(i) {
   const most = WAVE_ROW[+waveNarrow.matches], fits = id => { const own = waveNow.rows.filter(r => r.id === id), { start, end } = waveEdges(id), [a, b] = own[0]?.span ?? [0, 0]; return own.length && own[0].edges === `${!!start},${!!end}` && (!start || start.at >= a + .3 || a <= start.min + .001) && (!end || end.at <= b - .3 || b >= end.max - .001) };
   return rowIds(i).flatMap(id => {
     if (waveNow.rows.length && fits(id)) return waveNow.rows.filter(r => r.id === id); const E = waveEdges(id), span = waveSpan(id, E);
-    return waveRows(span, most).map(row => ({ id, row, span, edges: `${!!E.start},${!!E.end}`, bars: waveBars(row), strip: waveRow({ change: setTrims, slide: (side, at) => slideWave(id, side, at), press: t => playWave(id, t), split: splitWave, grow: (side, by) => growWave(id, side, by) }) }));
+    return waveRows(span, most).map(row => ({ id, row, span, edges: `${!!E.start},${!!E.end}`, bars: waveBars(row), strip: waveRow({ change: setTrims, slide: (side, at) => slideWave(id, side, at), press: t => playWave(id, t), split: splitWave, grow: (side, by) => growWave(id, side, by), near: lightJoin }) }));
   });
 }
 function wavePanel() {
   const li = el('li', undefined, 'sound'), box = el('div', undefined, 'tune'), top = el('div', undefined, 'top'), hear = cutButton(undefined, 'hear', () => { if (playing?.join === 'wave') stopCut(); else playSpan() });
-  top.append(hear, el('output'), cutButton('Split Here', 'part', () => splitWave(sourceOf(cutNow, cutting.spot))), cutButton('Shorten Pauses', 'less', () => { const L = wavePauses(); if (L.length) setTrims([...cutting.edits.trims, ...L.map(shortened)]) }), cutButton('Back to Original', 'auto', calmWave)); box.append(top, el('div', undefined, 'rows'), el('p')); li.append(box); return li;
+  top.append(hear, el('output'), cutButton('Split Here', 'part', () => splitWave(sourceOf(cutNow, cutting.spot))), cutButton('Shorten Pauses', 'less', () => { const L = wavePauses(); if (L.length) setTrims([...cutting.edits.trims, ...L.map(shortened)]) }), cutButton('Back to Original', 'auto', calmWave)); box.append(top, el('div', undefined, 'rows')); li.append(box); return li;
 }
 /* The stretches of its sentences. Two can share a second, and that counts once */
 const waveSpans = (ids = rowIds(cutting.waved)) => tidyTrims(waveNow.rows.filter(r => ids.includes(r.id)).map(r => r.span));
@@ -120,13 +123,16 @@ function waveTurns() {
 }
 const waveLong = trims => waveTurns().reduce((all, { whole, spans }) => all + cutOut(whole, trims).reduce((n, p) => n + spans.reduce((m, [a, b]) => m + Math.max(0, Math.min(b, p.end) - Math.max(a, p.start)), 0), 0), 0);
 function drawWave() {
-  const i = cutting.waved; if (i === null) { waveNow?.rows.forEach(r => r.strip.end()); waveNow = null; return }
+  const i = cutting.waved; if (i === null) { waveNow?.rows.forEach(r => r.strip.end()); waveNow = null; lightJoin(); return }
   if (waveNow?.i !== i) waveNow = { i, li: waveNow?.li ?? wavePanel(), rows: [] }; const rows = waveRowsOf(i), { li } = waveNow, { S, edits: { trims } } = cutting, off = !!saving, box = li.querySelector('.rows');
   if (rows.length !== waveNow.rows.length || rows.some((r, k) => r !== waveNow.rows[k])) { const many = rowIds(i).length > 1; box.replaceChildren(...rows.flatMap((r, k) => [...many && rows[k - 1]?.id !== r.id ? [el('q', S[r.id].text)] : [], r.strip.box])) } waveNow = { ...waveNow, rows };
   const pauses = wavePauses(), top = Math.max(...rows.flatMap(r => r.bars)); for (const r of rows) r.strip.draw({ row: r.row, span: r.span, bars: r.bars, top, whole: waveWhole([r.id]), trims, pauses, edges: waveEdges(r.id), off });
   const was = waveLong([]), long = waveLong(trims), less = was - long > .005; li.querySelector('output').textContent = less ? `${was.toFixed(1)} s → ${long.toFixed(1)} s` : `${was.toFixed(1)} s`;
-  const fewer = li.querySelector('.less'), auto = li.querySelector('.auto'), touch = TOUCH.matches; for (const b of li.querySelectorAll('.top button')) b.disabled = off; fewer.disabled = off || !pauses.length; auto.disabled = off || sameEdges(calmTrims(), trims) && !rows.some(r => Object.values(waveEdges(r.id)).some(e => e?.moved));
-  li.querySelector('p').textContent = `${pauses.length ? `${touch ? 'Tap' : 'Click'} a marked pause to shorten it. ` : ''}Drag over anything to take it out, and drag a handle to make a piece shorter or longer. ${touch ? 'Tap to play from there, tap twice' : 'Click to play from there, double-click'} to split.`;
+  const fewer = li.querySelector('.less'), auto = li.querySelector('.auto'); for (const b of li.querySelectorAll('.top button')) b.disabled = off; fewer.disabled = off || !pauses.length; auto.disabled = off || sameEdges(calmTrims(), trims) && !rows.some(r => Object.values(waveEdges(r.id)).some(e => e?.moved)); lightJoin();
+}
+/* A handle beside a join is the same cut as one in Adjust, so the line of that join lights up with it */
+function lightJoin() {
+  const L = new Set(!cutNow || !waveNow ? [] : waveNow.rows.map(r => waveEdges(r.id)[r.strip.touched()]?.join)); joinRows.forEach((li, n) => li.classList.toggle('lit', L.has(n)));
 }
 /* More of the recording at one end, while an edge is held there */
 function growWave(id, side, by) {
