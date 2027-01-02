@@ -373,7 +373,7 @@ function askWords(line, at) {
 }
 function endParting() { if (!cutting.parting) return; cutting = { ...cutting, parting: null }; tell('cnote', ''); drawSlit(); drawWave(); markSel(); sayCut() }
 /* The pauses in a sentence, for a guess where it is split. None before the recording is there */
-const silences = i => { const { S, sound } = cutting; return sound ? pausesIn(sound.loud, levelOf(sound), S[i].start, S[i].end) : [] };
+const silences = i => { const { S, sound } = cutting; return sound ? hushIn(sound.loud, S[i].start, S[i].end) : [] };
 function splitAt(spot) {
   const { edits, base, S } = cutting, e = !spot ? edits : spot.chars ? splitLine(edits, base, spot.line, spot.chars, silences(spot.line), spot.at === undefined ? null : { S, at: spot.at }) : partGroup(edits, spot.line); if (e === edits) { tell('cnote', 'It can’t be split there.', 'warn'); return }
   const sure = !spot.chars || spot.at !== undefined || !!S[spot.line].words, to = spot.line + !!spot.chars; if (!changeCut(e)) return; /* The second half, so that Delete can be pressed right away */ select(to); focusRow(to); saidDone(sure ? `Split in two. ${undoName()} joins them again.` : 'Split in two, at a guess: this transcript has no times for single words. Listen, and if it is wrong, press Edit Sound and drag the border of the two.');

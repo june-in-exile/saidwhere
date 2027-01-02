@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { allOut, clipTrims, cutOut, pauseLevel, pausesIn, piecesIn, readTrims, shortened, splitTrims, tidyTrims, waveRows, withoutTrims } from '../src/trim.js';
+import { hushIn, allOut, clipTrims, cutOut, pauseLevel, pausesIn, piecesIn, readTrims, shortened, splitTrims, tidyTrims, waveRows, withoutTrims } from '../src/trim.js';
 import { destEnd, destIn, destLine, destOf, joinsOf, lineAt, NO_EDITS, piecesOf, plan, redo, saneEdits, sourceOf, splitLine, switchLines, trimTo, undo } from '../src/edit.js';
 
 const near = (a, b, e = .011) => assert.ok(Math.abs(a - b) <= e, `${a} is not ${b}`), nears = (L, M, e) => { assert.equal(L.length, M.length, JSON.stringify(L)); L.flat().forEach((x, i) => near(x, M.flat()[i], e)) };
@@ -71,4 +71,8 @@ test('a join knows its place behind what was taken out before it', () => {
 });
 test('the least that can be taken out stays taken out wherever it is', () => {
   for (const [a, b] of [[9.103, 9.133], [100013.602, 100013.632], [200010.335, 200010.365]]) { assert.ok(b - a < .03, 'less by the last digits only'); assert.deepEqual(tidyTrims(tidyTrims([[a, b]])), [[a, b]]) } assert.deepEqual(tidyTrims([[9.1, 9.128]]), [[9.1, 9.1]]);
+});
+test('silences for a guess are found by how loud the sentence itself is, and short ones count too', () => {
+  const loud = t => t < 1 ? 1e-3 : t >= 2 && t < 2.15 || t >= 2.5 && t < 2.55 ? 1e-3 : 1, L = hushIn(loud, .4, 3); assert.equal(L.length, 2, JSON.stringify(L)); [[.4, 1], [2, 2.15]].forEach((x, k) => x.forEach((t, n) => assert.ok(Math.abs(L[k][n] - t) < .02, JSON.stringify(L))));
+  assert.deepEqual(hushIn(() => 1, 0, 2), []); assert.deepEqual(hushIn(() => 0, 0, 2), [], 'all the same'); assert.deepEqual(hushIn(loud, 2, 2), []);
 });
