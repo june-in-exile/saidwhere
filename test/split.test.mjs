@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { splitLines, splitSpot, spotNear, readSplits, wordsOf } from '../src/split.js';
-import { NO_EDITS, joinsOf, piecesOf, saneEdits, sentencesOf, joinHalves, borderOf, moveBorder, splitLine, switchLines, undo, redo, editMarks, stepTo } from '../src/edit.js';
-import { withCopies } from '../src/copy.js';
+import { NO_EDITS, copyLines, joinsOf, linesOf, piecesOf, saneEdits, sentencesOf, joinHalves, borderOf, moveBorder, splitLine, switchLines, undo, redo, editMarks, stepTo } from '../src/edit.js';
+import { LANE } from '../src/lane.js';
 import { keepWords, parseTranscript } from '../src/core.js';
 
 const even = () => 1, near = (a, b, e = .011) => assert.ok(Math.abs(a - b) <= e, `${a} is not ${b}`);
@@ -113,11 +113,13 @@ test('the border of two halves can be moved, and neither loses what the other ge
 test('the other borders of a sentence stay when one is moved, also past where they were guessed to be', () => {
   const e = splitLine(cut(e0, 1, 11), S, 2, 5), loud = t => Math.abs(t - 7.5) < .05 ? 1e-9 : 1, L = splitLines(S, e.splits, loud), f = moveBorder(e, L, 2, 7.2), M = splitLines(S, f.splits, loud); assert.ok(L[3].start > 7.4); assert.equal(M[2].start, 7.2); near(M[3].start, L[3].start, .001); assert.ok(readSplits(f.splits, 3)); near(borderOf(L, 2).max, L[3].start - .06, 1e-6);
 });
-test('a copy has the same border as the sentence it is of', () => {
-  const e = cut({ ...e0, copies: [1], order: [0, 1, 3, 2] }, 1, 11), L = withCopies(splitLines(S, e.splits), e.copies); assert.equal(L.length, 6); assert.deepEqual(borderOf(L, 5), borderOf(L, 2)); assert.equal(borderOf(L, 4), null); const M = withCopies(splitLines(S, moveBorder(e, L, 5, 7).splits), e.copies); assert.equal(M[2].start, 7); assert.equal(M[5].start, 7);
+test('a copy has the border of its sentence, and from then on one of its own', () => {
+  const e = cut(e0, 1, 11), L = linesOf(S, e, even, 12), f = copyLines(e, S, L, [1, 2], true), M = linesOf(S, f, even, 12), b = borderOf(M, 5); assert.equal(M.length, 6); assert.equal(borderOf(M, 4), null); near(b.at, LANE + borderOf(L, 2).at, 1e-6); near(b.min, LANE + 4.06, 1e-6); near(b.max, LANE + 7.94, 1e-6);
+  const own = linesOf(S, moveBorder(f, M, 5, LANE + 7), even, 12), was = linesOf(S, moveBorder(f, M, 2, 7), even, 12); assert.deepEqual([own[2].start, own[5].start], [L[2].start, LANE + 7]); assert.deepEqual([was[2].start, was[5].start], [7, M[5].start]);
+  const half = linesOf(S, copyLines(e, S, L, [2], true), even, 12); assert.equal(half[4].cut, true); assert.equal(borderOf(half, 4), null, 'the other half did not come along');
 });
 /* The reader says when. S: the sentences as they are shown, with the recording there */
-const there = (e, i, chars, at, L = S, loud = even) => splitLine(e, L, i, chars, [], { S: withCopies(splitLines(L, e.splits, loud), e.copies), at });
+const there = (e, i, chars, at, L = S, loud = even) => splitLine(e, L, i, chars, [], { S: linesOf(L, { words: [], copies: [], ...e }, loud), at });
 test('split at a time that the reader chose, it is exactly there', () => {
   const loud = t => Math.abs(t - 5) < .05 ? 1e-9 : 1, e = there(e0, 1, 5, 5.2, S, loud), L = splitLines(S, e.splits, loud); assert.deepEqual(L.map(s => [s.start, s.end, s.text]), [[0, 4, 'One two.'], [4, 5.2, 'Keep'], [5.2, 8, 'this, drop that.'], [8, 12, 'Three four.']]); assert.equal(undo(e).splits.length, 0);
   assert.equal(there(e0, 1, 0, 5), e0); assert.equal(there(e0, 1, 20, 5), e0, 'only a full stop would be left'); assert.deepEqual(readSplits(JSON.parse(JSON.stringify(e.splits)), 3), e.splits);
@@ -136,8 +138,10 @@ test('that can be before or after the times of the sentence, where its edges wer
   }
   const R = T.map(s => ({ ...s, start: 3, end: 3, rough: true })); assert.deepEqual(splitLines(R, [], even), R);
 });
-test('a split that is chosen goes for a copy of the sentence too', () => {
-  const e = there({ ...e0, copies: [1], order: [0, 1, 3, 2] }, 3, 5, 5.5), L = withCopies(splitLines(S, e.splits, even), e.copies); assert.equal(L[2].start, 5.5); assert.equal(L[5].start, 5.5);
+test('a split that is chosen is only for that sentence, or that copy of it', () => {
+  const all = e => linesOf(S, { words: [], ...e }, even), c = copyLines(e0, S, S, [1], true), a = there(c, 1, 5, 5.5), b = there(c, 3, 5, LANE + 5.5), at = e => all(e).filter(s => s.cut).map(s => s.start); assert.deepEqual(at(a), [5.5]); assert.deepEqual(at(b), [LANE + 5.5]); assert.deepEqual(at(there(a, 4, 5, LANE + 7)), [5.5, LANE + 7]); assert.equal(all(b)[1].text, S[1].text);
+  /* Right where the lane begins there is nothing before it */
+  const first = there(copyLines(e0, S, S, [0], true), 3, 4, LANE + .02); assert.deepEqual(all(first).slice(3).map(s => s.start), [LANE, LANE + .02]); assert.ok(readSplits(first.splits, 4));
 });
 test('the place in the words that goes with a time', () => {
   const near1 = (text, at, silent = [], w) => spotNear([{ start: 0, end: 6, text, ...w && { words: w } }], [], 0, at, silent); assert.equal(near1('好我 Christine', 2.3), 3); assert.equal(near1('好我 Christine', 1), 1); assert.equal(near1('ab cd ef', 3.9), 6); assert.equal(near1('ab cd', .1), 3); assert.equal(near1('ab', 1), null);
