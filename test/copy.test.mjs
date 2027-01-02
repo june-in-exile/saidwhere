@@ -50,6 +50,11 @@ test('each of the two has its own edges, which can go a little into the sentence
   const f = moveEdges(e, [stepEdge(j.before, -.5)]); assert.deepEqual(times(f), [[0, 3.5], [2, 8]]); const g = moveEdges(f, [stepEdge(j.after, .5)]); assert.deepEqual(times(g), [[0, 3.5], [2.5, 8]]); assert.deepEqual(times(undo(g)), [[0, 3.5], [2, 8]]);
   const cut = switchLines(start, [2], true), [k] = joins(cut), h = copy(moveEdges(cut, [stepEdge(k.before, -.3)]), [1]); assert.deepEqual(times(h).map(x => x[1]).slice(0, 2), [3.7, 3.7], 'a copy sounds like what was copied');
 });
+test('edges that reach past the deleted sentences beside it stay where they are when a copy is made', () => {
+  const L = Array.from({ length: 7 }, (_, i) => ({ start: 2 * i, end: 2 * i + 2, text: `S${i} is here.`, who: '' })), of = e => piecesOf(withCopies(L, e.copies), leftOut(e), 14, even, e.order, e.moved).map(p => [p.start, p.end]), kept = e => of(e).filter(([a, b]) => a === 3 && b === 11).length;
+  const e = frozen(moveEdges(switchLines(start, [1, 2, 4, 5], true), [{ line: 3, side: 'start', at: 3 }, { line: 3, side: 'end', at: 11 }])); assert.equal(kept(e), 1);
+  assert.equal(kept(copyLines(e, 7, [3])), 2, 'the copy and what it is of sound the same as before');
+});
 test('the edge at the end stays the one at the end when a copy is made', () => {
   const L = S.slice(0, 2), e = moveEdges(switchLines(start, [1], true), [{ line: 2, side: 'start', at: 5 }]); assert.equal(e.moved.length, 1); const f = copyLines(e, 2, [0]); assert.deepEqual(f.moved, [{ line: 3, side: 'start', at: 5 }]); assert.equal(withCopies(L, f.copies).length, 3);
 });

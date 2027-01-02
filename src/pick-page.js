@@ -34,6 +34,6 @@ function takeWords() {
 const agreePick = () => { const asked = !!cutting.picked; if (asked) takeWords(); return asked };
 /* What the panel asks */
 function drawAsk(li, off) {
-  const { picked } = cutting; li.querySelector('.ask')?.remove(); li.classList.toggle('asking', !!picked); for (const b of li.querySelectorAll('.take,.drop')) { b.hidden = !picked; b.disabled = off } for (const b of li.querySelectorAll('.part,.less,.auto')) b.hidden = !!picked;
+  const { picked } = cutting; li.querySelector('.ask')?.remove(); li.classList.toggle('asking', !!picked); for (const b of li.querySelectorAll('.take,.drop')) { b.hidden = !picked; b.disabled = off } li.querySelector('.part').hidden = !!picked;
   if (picked) li.querySelector('.top').before(el('p', `Take out “${saidWords(picked.words)}”? ${picked.guess ? 'The place is a guess, because this transcript has no times for single words. Listen, and drag the edges to the words.' : 'Listen first, and drag the edges if they aren’t right.'}`, 'ask'));
 }
