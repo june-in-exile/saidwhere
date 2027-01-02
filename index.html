@@ -1765,9 +1765,13 @@ function splitSpot(text, chars) {
 
 /* The least that words last, in seconds */
 const WORD_LEAST = .06;
-/* From character p to character q, whichever comes first, as whole words: [from, to] in the text, without the marks and spaces at the ends. null when there is no word */
+/* Words of these are written without spaces between them, and the reader may want only a part of what a dictionary takes for one */
+const TIGHT = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
+/* What lies between two places, whichever comes first: [from, to] in the text, without the marks and spaces at the ends. Each is {k: a character, after: whether it is past the middle of that}, for a border between two characters is meant by whichever side of it was pressed, as when text is selected. Chinese and Japanese are taken by the character, and of anything else whole words. null when there is nothing */
 function wordsIn(text, p, q) {
-  const a = Math.min(p, q), b = Math.max(p, q), L = [...new Intl.Segmenter(undefined, { granularity: 'word' }).segment(text)].filter(w => w.isWordLike && w.index <= b && w.index + w.segment.length > a); return L.length ? [L[0].index, L.at(-1).index + L.at(-1).segment.length] : null;
+  const place = x => x.k + !!x.after, one = p.k === q.k, [a, b] = one ? [p.k, p.k + 1] : [place(p), place(q)].sort((x, y) => x - y);
+  const L = [...new Intl.Segmenter(undefined, { granularity: 'word' }).segment(text)].filter(w => w.isWordLike).flatMap(({ index, segment }) => { const from = Math.max(a, index), to = Math.min(b, index + segment.length); return to <= from ? [] : [TIGHT.test(segment) ? [from, to] : [index, index + segment.length]] });
+  return L.length ? [L[0][0], L.at(-1)[1]] : null;
 }
 /* [from, to] in seconds of these words of sentence i as it is after the splits. S: the sentences before them. It goes to where the next word begins, so one of the two pauses beside the words stays. Where the sentence was split is where it ends, whatever its words say. pauses: the silences in the sentence, for a guess without the times of words. null when there is nothing to take out */
 function pickTimes(S, splits, i, [a, b], loud, pauses = []) {
@@ -1833,6 +1837,12 @@ function pauseLevel(loud, seconds) {
 function pausesIn(loud, level, from, to) {
   const n = Math.floor((to - from) / PAUSE_STEP + 1e-6), quiet = Array.from({ length: n }, (_, i) => { const l = inDb(loud(from + (i + .5) * PAUSE_STEP)); return l < level || l < -60 }), at = i => toMs(i >= n ? to : from + i * PAUSE_STEP);
   return quiet.reduce((L, q, i) => !q ? L : i && quiet[i - 1] ? [...L.slice(0, -1), [L.at(-1)[0], at(i + 1)]] : [...L, [at(i), at(i + 1)]], []).filter(([a, b]) => b - a >= PAUSE_LEAST);
+}
+/* Every silence in a stretch, also a short one, for guessing where words are: nobody says them there. It goes by how loud that stretch itself is, for one person can be quieter than another. On three recordings with the times of words this was nearer to them than the pauses above */
+const LULL = 20, LULL_LEAST = .1;
+function hushIn(loud, from, to) {
+  const n = Math.floor((to - from) / PAUSE_STEP + 1e-6), L = Array.from({ length: Math.max(0, n) }, (_, i) => inDb(loud(from + (i + .5) * PAUSE_STEP))), level = [...L].sort((a, b) => a - b)[Math.floor(.9 * (n - 1))] - LULL, at = i => toMs(i >= n ? to : from + i * PAUSE_STEP);
+  return L.reduce((M, l, i) => l >= level ? M : i && L[i - 1] < level ? [...M.slice(0, -1), [M.at(-1)[0], at(i + 1)]] : [...M, [at(i), at(i + 1)]], []).filter(([a, b]) => b - a >= LULL_LEAST - 1e-6);
 }
 /* What is taken out of a pause */
 const shortened = ([a, b]) => [toMs(a + PAUSE_KEEP / 2), toMs(b - PAUSE_KEEP / 2)];
@@ -4361,8 +4371,8 @@ const trimsNow = () => cutting.picked?.trims ?? cutting.edits.trims;
 const canPick = i => !!cutNow && !fixing && !cutting.edits.mute.includes(i);
 /* From one character to another of a line (charAt), in each of its sentences */
 function wordsOver(i, from, to) {
-  const ids = rowIds(i), [a, b] = [from, to].map(c => [ids.indexOf(c.line), c.k]), [p, q] = a[0] < b[0] || a[0] === b[0] && a[1] <= b[1] ? [a, b] : [b, a];
-  return ids.slice(p[0], q[0] + 1).flatMap((line, n) => { const { text } = cutting.S[line], span = wordsIn(text, n ? 0 : p[1], n === q[0] - p[0] ? q[1] : text.length); return span ? [{ line, span }] : [] });
+  const ids = rowIds(i), [a, b] = [from, to].map(c => [ids.indexOf(c.line), c]), [p, q] = a[0] <= b[0] ? [a, b] : [b, a];
+  return ids.slice(p[0], q[0] + 1).flatMap((line, n) => { const { text } = cutting.S[line], span = wordsIn(text, n ? { k: 0 } : p[1], n === q[0] - p[0] ? q[1] : { k: text.length }); return span ? [{ line, span }] : [] });
 }
 const saidWords = L => cutShort(L.map(({ line, span }) => cutting.S[line].text.slice(...span)).join(' '));
 /* The edges were moved so far that it is no longer about these words alone */
@@ -4773,7 +4783,7 @@ function askWords(line, at) {
 }
 function endParting() { if (!cutting.parting) return; cutting = { ...cutting, parting: null }; tell('cnote', ''); drawSlit(); drawWave(); markSel(); sayCut() }
 /* The pauses in a sentence, for a guess where it is split. None before the recording is there */
-const silences = i => { const { S, sound } = cutting; return sound ? pausesIn(sound.loud, levelOf(sound), S[i].start, S[i].end) : [] };
+const silences = i => { const { S, sound } = cutting; return sound ? hushIn(sound.loud, S[i].start, S[i].end) : [] };
 function splitAt(spot) {
   const { edits, base, S } = cutting, e = !spot ? edits : spot.chars ? splitLine(edits, base, spot.line, spot.chars, silences(spot.line), spot.at === undefined ? null : { S, at: spot.at }) : partGroup(edits, spot.line); if (e === edits) { tell('cnote', 'It can’t be split there.', 'warn'); return }
   const sure = !spot.chars || spot.at !== undefined || !!S[spot.line].words, to = spot.line + !!spot.chars; if (!changeCut(e)) return; /* The second half, so that Delete can be pressed right away */ select(to); focusRow(to); saidDone(sure ? `Split in two. ${undoName()} joins them again.` : 'Split in two, at a guess: this transcript has no times for single words. Listen, and if it is wrong, press Edit Sound and drag the border of the two.');

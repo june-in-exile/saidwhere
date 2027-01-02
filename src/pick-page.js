@@ -6,8 +6,8 @@ const trimsNow = () => cutting.picked?.trims ?? cutting.edits.trims;
 const canPick = i => !!cutNow && !fixing && !cutting.edits.mute.includes(i);
 /* From one character to another of a line (charAt), in each of its sentences */
 function wordsOver(i, from, to) {
-  const ids = rowIds(i), [a, b] = [from, to].map(c => [ids.indexOf(c.line), c.k]), [p, q] = a[0] < b[0] || a[0] === b[0] && a[1] <= b[1] ? [a, b] : [b, a];
-  return ids.slice(p[0], q[0] + 1).flatMap((line, n) => { const { text } = cutting.S[line], span = wordsIn(text, n ? 0 : p[1], n === q[0] - p[0] ? q[1] : text.length); return span ? [{ line, span }] : [] });
+  const ids = rowIds(i), [a, b] = [from, to].map(c => [ids.indexOf(c.line), c]), [p, q] = a[0] <= b[0] ? [a, b] : [b, a];
+  return ids.slice(p[0], q[0] + 1).flatMap((line, n) => { const { text } = cutting.S[line], span = wordsIn(text, n ? { k: 0 } : p[1], n === q[0] - p[0] ? q[1] : { k: text.length }); return span ? [{ line, span }] : [] });
 }
 const saidWords = L => cutShort(L.map(({ line, span }) => cutting.S[line].text.slice(...span)).join(' '));
 /* The edges were moved so far that it is no longer about these words alone */

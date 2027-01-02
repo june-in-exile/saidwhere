@@ -45,6 +45,12 @@ export function pausesIn(loud, level, from, to) {
   const n = Math.floor((to - from) / PAUSE_STEP + 1e-6), quiet = Array.from({ length: n }, (_, i) => { const l = inDb(loud(from + (i + .5) * PAUSE_STEP)); return l < level || l < -60 }), at = i => toMs(i >= n ? to : from + i * PAUSE_STEP);
   return quiet.reduce((L, q, i) => !q ? L : i && quiet[i - 1] ? [...L.slice(0, -1), [L.at(-1)[0], at(i + 1)]] : [...L, [at(i), at(i + 1)]], []).filter(([a, b]) => b - a >= PAUSE_LEAST);
 }
+/* Every silence in a stretch, also a short one, for guessing where words are: nobody says them there. It goes by how loud that stretch itself is, for one person can be quieter than another. On three recordings with the times of words this was nearer to them than the pauses above */
+const LULL = 20, LULL_LEAST = .1;
+export function hushIn(loud, from, to) {
+  const n = Math.floor((to - from) / PAUSE_STEP + 1e-6), L = Array.from({ length: Math.max(0, n) }, (_, i) => inDb(loud(from + (i + .5) * PAUSE_STEP))), level = [...L].sort((a, b) => a - b)[Math.floor(.9 * (n - 1))] - LULL, at = i => toMs(i >= n ? to : from + i * PAUSE_STEP);
+  return L.reduce((M, l, i) => l >= level ? M : i && L[i - 1] < level ? [...M.slice(0, -1), [M.at(-1)[0], at(i + 1)]] : [...M, [at(i), at(i + 1)]], []).filter(([a, b]) => b - a >= LULL_LEAST - 1e-6);
+}
 /* What is taken out of a pause */
 export const shortened = ([a, b]) => [toMs(a + PAUSE_KEEP / 2), toMs(b - PAUSE_KEEP / 2)];
 
