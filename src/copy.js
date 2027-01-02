@@ -8,12 +8,12 @@ export const recorded = S => S.at(-1)?.copy === undefined ? S : S.slice(0, S.fin
 export const originIn = (count, copies) => { const n = count - copies.length; return i => i < n ? i : copies[i - n] ?? n };
 export const originOf = S => { const n = recorded(S).length; return i => i < n ? i : S[i]?.copy ?? n };
 
-/* ids: the sentences to copy. The copies go after the last of them in the list, in the same order, muted, merged and with the same edges as they are. Gives what is new of the edits */
-export function addCopies({ gone, mute, order, moved, groups, copies }, count, ids) {
-  const own = new Set(ids), out = new Set(gone), view = order ?? Array.from({ length: count }, (_, i) => i), L = view.filter(i => own.has(i) && !out.has(i)); if (!L.length) return null;
-  const twin = new Map(L.map((i, k) => [i, count + k])), at = view.indexOf(L.at(-1)) + 1, twins = L => L.filter(i => twin.has(i)).map(i => twin.get(i));
+/* ids: the sentences to copy. The copies go after the sentence after, which can also be of one that was deleted since, or else after the last of them in the list, in the same order, muted, merged and with the same edges as they are. lines: which of them were merged, where that was before one was deleted. Gives what is new of the edits */
+export function addCopies({ gone, mute, order, moved, groups, copies }, count, ids, after, lines = groups) {
+  const own = new Set(ids), out = new Set(gone), view = order ?? Array.from({ length: count }, (_, i) => i), L = view.filter(i => own.has(i) && (after !== undefined || !out.has(i))); if (!L.length) return null;
+  const twin = new Map(L.map((i, k) => [i, count + k])), at = view.indexOf(after ?? L.at(-1)) + 1, twins = L => L.filter(i => twin.has(i)).map(i => twin.get(i));
   return {
-    copies: [...copies, ...L.map(originIn(count, copies))], order: [...view.slice(0, at), ...twin.values(), ...view.slice(at)], mute: [...mute, ...twins(mute)].sort((a, b) => a - b), groups: [...groups, ...groups.filter(g => g.every(i => twin.has(i))).map(twins)],
+    copies: [...copies, ...L.map(originIn(count, copies))], order: [...view.slice(0, at), ...twin.values(), ...view.slice(at)], mute: [...mute, ...twins(mute)].sort((a, b) => a - b), groups: [...groups, ...lines.filter(g => g.every(i => twin.has(i))).map(twins)],
     moved: [...moved.map(m => m.line === count ? { ...m, line: count + L.length } : m), ...moved.filter(m => twin.has(m.line)).map(m => ({ ...m, line: twin.get(m.line) }))].sort((a, b) => a.line - b.line),
   };
 }

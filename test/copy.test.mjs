@@ -31,6 +31,12 @@ test('a copy is moved, deleted and muted without the sentence it is of, and the 
   assert.deepEqual(times(switchLines(far, [1], true)), [[0, 2], [4, 8], [2, 4]]); assert.deepEqual(times(switchLines(far, [4], true, 'mute')), [[0, 8]]);
   const back = moveLines(moveLines(e, 5, [4], null), 5, [4], 2); assert.deepEqual(back.order, e.order);
 });
+test('copies can go after any other sentence, also those of what was deleted', () => {
+  const at = (e, ids, after) => copyLines(frozen(e), 4 + e.copies.length, ids, after), e = at(start, [1, 2], 3); assert.equal(texts(e), 'One,Two,Three,Four,Two,Three'); assert.deepEqual(e.copies, [1, 2]); assert.deepEqual(times(e), [[0, 8], [2, 6]]); assert.equal(undo(e).order, null);
+  assert.equal(texts(at(start, [3], 0)), 'One,Four,Two,Three,Four'); assert.equal(texts(at(start, [1], 1)), texts(copy(start, [1])));
+  const gone = switchLines(start, [1], true), f = at(gone, [1], 3); assert.equal(texts(f), 'One,Three,Four,Two'); assert.deepEqual(f.gone, [1]); assert.equal(copy(gone, [1]), gone, 'without a place, what is deleted is not copied');
+  const one = mergeLines(start, [1, 2]), less = switchLines(one, [1, 2], true); assert.deepEqual(less.groups, []); assert.deepEqual(copyLines(frozen(less), 4, [1, 2], 3, one.groups).groups, [[4, 5]], 'a line that was merged is merged again'); assert.deepEqual(copyLines(frozen(one), 4, [1, 2], 3, one.groups).groups, [[1, 2], [4, 5]]);
+});
 test('a copy of a muted sentence is muted, and one of a merged line is merged', () => {
   assert.deepEqual(copy(switchLines(start, [1], true, 'mute'), [1]).mute, [1, 4]);
   const e = copy(mergeLines(start, [1, 2]), [1, 2]); assert.deepEqual(e.groups, [[1, 2], [4, 5]]); assert.deepEqual(undo(e).groups, [[1, 2]]);

@@ -41,8 +41,8 @@ function readOrder(runs, count, copies) {
   const view = runs.flatMap(([a, b]) => Array.from({ length: b - a + 1 }, (_, k) => a + k)); return new Set(view).size === count ? inOrder(view, copies) : null;
 }
 /* ---------- Copies ---------- */
-/* ids: what is there once more, right after the last of them */
-export function copyLines(e, count, ids) { const more = addCopies(nowOf(e), count, ids); return more ? stepTo(e, more) : e }
+/* ids: what is there once more, after the sentence after, or right after the last of them */
+export function copyLines(e, count, ids, after, lines) { const more = addCopies(nowOf(e), count, ids, after, lines); return more ? stepTo(e, more) : e }
 /* As it is kept: without the copies that were deleted */
 export const tidied = e => { const now = dropCopies(nowOf(e)); return { ...now, order: now.order && inOrder(now.order, now.copies) } };
 /* S: the sentences before any split or correction. Sentence i becomes two after so many characters. What was done to it goes for both, and an edge that was moved stays where it is. A merged line comes apart there. A sentence and its copies are split together, and those that were not meant stay one line */
