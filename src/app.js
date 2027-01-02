@@ -1,7 +1,8 @@
 import { AnswerError, EDITS, FILE, HEARD, LAST, TO_ANSWER, TO_MODELS, TraceError, apart, asSubtitles, askAgain, carry, checkSegments, clock, cuts, decode, deltas, docName, endpoint, fillPrompt, fitTimes, isClaims, isSegments, keepWords, keysOf, lastStart, letters, numbered, onePoint, outline, page, parseTranscript, passage, readAnswer, reason, renamed, review, reworded, sane, sha1, stranger, transcriptFile, transcriptName, validWhen, wav, wavHead } from './core.js';
-import { NO_EDITS, aroundJoin, aroundMuted, copyLines, destEnd, destIn, destLine, destOf, edgesAt, editMarks, editName, fixLines, groupsAt, halfAfter, joinHalves, joinsOf, leftOut, lineAt, mergeLines, moveEdges, moveLines, packOrder, partGroup, piecesOf, plan, redo, saneEdits, sentencesOf, sourceOf, splitLine, spotAfter, stepEdge, stepTo, switchLines, tidied, undo, viewOf, wholeOf, withWords } from './edit.js';
-import { originOf, recorded, withCopies } from './copy.js';
-import { splitLines, splitSpot } from './split.js';
+import { NO_EDITS, aroundJoin, aroundMuted, copyLines, destEnd, destIn, destLine, destOf, edgesAt, editMarks, editName, fixLines, groupsAt, joinHalves, joinsOf, leftOut, lineAt, linesOf, mergeLines, moveEdges, moveLines, packOrder, partGroup, piecesOf, plan, putLines, redo, saneEdits, sentencesOf, sourceOf, splitLine, spotAfter, stepEdge, stepTo, switchLines, takeLines, tidied, undo, viewOf } from './edit.js';
+import { recordedIn, whereIn } from './copy.js';
+import { inRecording, LANE, laneEnds, laneOf } from './lane.js';
+import { splitSpot } from './split.js';
 import { STRIP_BARS, heardPieces, slideEdge, stripBars, stripFrom, stripShare, stripTime } from './strip.js';
 import { cardStates } from './cards.js';
 import { addedTape, fileOf, recorder, sameFile, sharesSound, tapeLabel, tapeLine, tapeName, tidyName } from './recorder.js';
@@ -824,9 +825,9 @@ function metaTo(from, to) { const meta = metaOf(from); if (!meta.length && !meta
 /* The same corrected sentences as Cut Recording has them, {line, o, text} (fixLines in edit.js). base: the sentences of the transcript, which go by their place there */
 const wordKey = (J, i) => '@s' + (J.segments[i].id ?? i + 1);
 function sharedWords(key, base) { const J = have.transcript.J, now = reworded(J, kept(key)).segments; return base.flatMap((s, line) => now[line].text === J.segments[line].text ? [] : [{ line, o: s.text, text: now[line].text }]) }
-/* Those that are right again go too. Gives whether there was room */
+/* Those that are right again go too. The words of copies are not in the summary. Gives whether there was room */
 function shareWords(key, base, words) {
-  const J = have.transcript.J, mine = new Set(base.map((_, i) => wordKey(J, i))), rest = Object.entries(kept(key) ?? {}).filter(([k]) => !mine.has(k)), fixes = words.map(w => [wordKey(J, w.line), { fix: w.text, k: 0, o: w.o.replace(/\s+/g, ' ').trim() }]);
+  const J = have.transcript.J, mine = new Set(base.map((_, i) => wordKey(J, i))), rest = Object.entries(kept(key) ?? {}).filter(([k]) => !mine.has(k)), fixes = words.filter(w => w.line < base.length).map(w => [wordKey(J, w.line), { fix: w.text, k: 0, o: w.o.replace(/\s+/g, ' ').trim() }]);
   const ok = keep(key, Object.fromEntries([...rest, ...fixes])); if (ok) store.set(key + ':at', Date.now()); return ok;
 }
 /* The first summary of a transcript gets the words that were corrected on Cut Recording before there was one */

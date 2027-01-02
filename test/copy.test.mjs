@@ -1,90 +1,141 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { NO_EDITS, copyLines, destEnd, destLine, editMarks, fixLines, halfAfter, joinHalves, joinsOf, leftOut, lineAt, mergeLines, moveEdges, moveLines, packOrder, piecesOf, plan, redo, render, saneEdits, splitLine, spotAfter, stepEdge, switchLines, tidied, undo, viewOf, wholeOf } from '../src/edit.js';
-import { originOf, withCopies } from '../src/copy.js';
-import { splitLines } from '../src/split.js';
+import { NO_EDITS, borderOf, copyLines, destEnd, destLine, editMarks, editName, fixLines, joinHalves, joinsOf, leftOut, lineAt, linesOf, mergeLines, moveBorder, moveEdges, moveLines, packOrder, piecesOf, plan, putLines, redo, render, saneEdits, sentencesOf, splitLine, spotAfter, stepEdge, switchLines, takeLines, tidied, trimTo, undo, viewOf } from '../src/edit.js';
+import { allOf, recordedIn, whereIn } from '../src/copy.js';
+import { LANE, inRecording, laneOf } from '../src/lane.js';
 import { allOut } from '../src/trim.js';
 
-const S = [[0, 2], [2, 4], [4, 6], [6, 8]].map(([start, end], i) => ({ start, end, text: ['One is here.', 'Two is here.', 'Three is here.', 'Four is here.'][i], who: '' })), even = () => 1, near = (a, b, e = .011) => assert.ok(Math.abs(a - b) <= e, `${a} is not ${b}`);
+const S = [[0, 2], [2, 4], [4, 6], [6, 8]].map(([start, end], i) => ({ start, end, text: ['One is here.', 'Two is here.', 'Three is here.', 'Four is here.'][i], who: '' })), even = () => 1, near = (a, b, e = .011) => assert.ok(Math.abs(a - b) <= e, `${a} is not ${b}`), to4 = x => Math.round(x * 1e4) / 1e4;
 const frozen = x => { Object.values(x).forEach(v => v && typeof v === 'object' && frozen(v)); return Object.freeze(x) }, start = frozen({ ...NO_EDITS });
-const copy = (e, ids, n = 4) => copyLines(frozen(e), n + e.copies.length, ids), all = (e, base = S) => withCopies(splitLines(base, e.splits), e.copies), texts = (e, base = S) => { const L = all(e, base), out = new Set(e.gone); return viewOf(e.order, L.length).filter(i => !out.has(i)).map(i => L[i].text.split(' ')[0]).join() };
-const pieces = (e, base = S) => piecesOf(all(e, base), leftOut(e), 8, even, e.order, e.moved, e.trims), times = e => pieces(e).map(p => [p.start, p.end]), joins = e => joinsOf(all(e), leftOut(e), 8, even, e.order, e.moved, e.trims);
+/* A recording: its sentences, how loud it is and how long */
+const rec = (base = S, loud = even, length = 8) => {
+  const all = e => linesOf(base, e, loud, length), args = e => [all(e), leftOut(e), length, loud, e.order, e.moved, e.trims];
+  return { all, pieces: e => piecesOf(...args(e)), joins: e => joinsOf(...args(e)), copy: (e, ids) => copyLines(frozen(e), base, all(e), ids, true), put: (e, ids, after, from = e) => putLines(frozen(e), base, takeLines(frozen(from), base, all(from), ids, true), after), split: (e, i, chars) => splitLine(frozen(e), base, i, chars), fix: (e, L) => fixLines(frozen(e), base, L),
+    /* [lane, from, to] of what is heard */ times: e => piecesOf(...args(e)).map(p => [laneOf(p.start), to4(inRecording(p.start)), to4(inRecording(p.end))]), kept: e => { const { past, next, order, ...x } = tidied(e); return JSON.parse(JSON.stringify({ ...x, order: packOrder(order), marks: editMarks(base) })) }, read: x => ({ ...NO_EDITS, ...saneEdits(x, base) }) };
+};
+const { all, pieces, joins, copy, put, split, fix, times, kept, read } = rec(), texts = e => { const L = all(e), out = new Set(e.gone); return viewOf(e.order, L.length).filter(i => !out.has(i)).map(i => L[i].text.split(' ')[0]).join() };
 
 test('a copy goes right after the sentence, with a number of its own, and is undone in one step', () => {
-  const e = copy(start, [1]); assert.deepEqual(e.copies, [1]); assert.deepEqual(e.order, [0, 1, 4, 2, 3]); assert.equal(texts(e), 'One,Two,Two,Three,Four');
+  const e = copy(start, [1]); assert.deepEqual(e.copies, [{ of: 1, lane: 1 }]); assert.deepEqual(e.order, [0, 1, 4, 2, 3]); assert.equal(texts(e), 'One,Two,Two,Three,Four');
   assert.deepEqual(undo(e).copies, []); assert.equal(undo(e).order, null); assert.deepEqual(redo(undo(e)).order, e.order); assert.equal(copy(start, []), start, 'nothing to copy is not a step');
 });
-test('the sound is heard twice, and goes on after the copy without another cut', () => {
-  const e = copy(start, [1]); assert.deepEqual(times(e), [[0, 4], [2, 8]]); near(plan(pieces(e), 1000).frames / 1000, 10, .03); assert.equal(joins(e).length, 1, 'only where it goes back');
+test('the sound is heard twice, with nothing lost where the recording goes on', () => {
+  const e = copy(start, [1]); assert.deepEqual(times(e), [[0, 0, 4], [1, 2, 4], [0, 4, 8]]); near(plan(pieces(e), 1000).frames / 1000, 10, .05);
   const C = [Float32Array.from({ length: 8000 }, (_, i) => Math.floor(i / 2000) / 10)], p = plan(pieces(e), 1000), x = render(C, p, 0, p.frames), at = t => Math.round(x[t * 1000] / 32767 * 10); assert.deepEqual([1, 3, 5, 7, 9].map(at), [0, 1, 1, 2, 3]);
 });
+test('the whole pause behind a sentence stays with the copy that goes on to the next one', () => {
+  const P = rec([[1, 2], [4, 5], [8, 9]].map(([start, end], i) => ({ start, end, text: `S${i} is here.`, who: '' })), even, 12), long = T => T.reduce((n, [, a, b]) => n + b - a, 0);
+  for (const i of [0, 1]) { const T = P.times(P.copy(start, [i])), c = T.find(x => x[0]); near(long(T), 12 + c[2] - c[1]); assert.deepEqual([T[0][1], T.at(-1)[2]], [0, 12]) }
+  assert.equal(P.times(P.copy(start, [2])).at(-1)[2], 12, 'and what comes after the last one'); assert.equal(P.times(moveLines(P.copy(start, [0]), 4, [3], 0))[0][1], 0, 'or before the first one');
+  const [a, b, c] = P.times(P.copy(start, [1])); assert.equal(c[1], b[2], 'it goes on where the copy ends'); assert.equal(a[0], 0); assert.equal(c[0], 0);
+});
 test('the last sentence can be copied too, and stays one sentence more', () => {
-  const e = copy(start, [3]); assert.deepEqual(e.order, [0, 1, 2, 3, 4]); assert.equal(texts(e), 'One,Two,Three,Four,Four'); assert.deepEqual(times(e), [[0, 8], [6, 8]]);
+  const e = copy(start, [3]); assert.deepEqual(e.order, [0, 1, 2, 3, 4]); assert.equal(texts(e), 'One,Two,Three,Four,Four'); assert.deepEqual(times(e), [[0, 0, 8], [1, 6, 8]]);
 });
 test('several sentences are copied in the order of the list, and sound whole', () => {
-  const e = copy(start, [2, 1]); assert.equal(texts(e), 'One,Two,Three,Two,Three,Four'); assert.deepEqual(times(e), [[0, 6], [2, 8]]);
+  const e = copy(start, [2, 1]); assert.equal(texts(e), 'One,Two,Three,Two,Three,Four'); assert.deepEqual(times(e), [[0, 0, 6], [1, 2, 6], [0, 6, 8]]); assert.deepEqual(copy(start, [0, 2]).copies.map(c => c.lane), [1, 2], 'apart when they are not beside each other');
 });
-test('a copy of a copy is one of the same sentence', () => { const e = copy(copy(start, [1]), [4]); assert.deepEqual(e.copies, [1, 1]); assert.equal(texts(e), 'One,Two,Two,Two,Three,Four'); assert.equal(times(e).length, 3) });
+test('a copy of a copy is one of the same sentence', () => { const e = copy(copy(start, [1]), [4]); assert.deepEqual(e.copies, [{ of: 1, lane: 1 }, { of: 1, lane: 2 }]); assert.equal(texts(e), 'One,Two,Two,Two,Three,Four'); assert.deepEqual(times(e).map(x => x[0]), [0, 1, 2, 0]) });
 test('a copy is moved, deleted and muted without the sentence it is of, and the other way round', () => {
-  const e = copy(start, [1]), far = moveLines(e, 5, [4], null); assert.equal(texts(far), 'One,Two,Three,Four,Two'); assert.deepEqual(times(far), [[0, 8], [2, 4]]);
-  const less = switchLines(e, [4], true); assert.equal(texts(less), 'One,Two,Three,Four'); assert.deepEqual(times(less), [[0, 8]]); assert.equal(texts(undo(less)), 'One,Two,Two,Three,Four');
-  assert.deepEqual(times(switchLines(far, [1], true)), [[0, 2], [4, 8], [2, 4]]); assert.deepEqual(times(switchLines(far, [4], true, 'mute')), [[0, 8]]);
+  const e = copy(start, [1]), far = moveLines(e, 5, [4], null); assert.equal(texts(far), 'One,Two,Three,Four,Two'); assert.deepEqual(times(far), [[0, 0, 8], [1, 2, 4]]);
+  const less = switchLines(e, [4], true); assert.equal(texts(less), 'One,Two,Three,Four'); assert.deepEqual(times(less), [[0, 0, 8]]); assert.equal(texts(undo(less)), 'One,Two,Two,Three,Four');
+  assert.deepEqual(times(switchLines(far, [1], true)), [[0, 0, 2], [0, 4, 8], [1, 2, 4]]); assert.deepEqual(times(switchLines(far, [4], true, 'mute')), [[0, 0, 8]]);
   const back = moveLines(moveLines(e, 5, [4], null), 5, [4], 2); assert.deepEqual(back.order, e.order);
 });
-test('copies can go after any other sentence, also those of what was deleted', () => {
-  const at = (e, ids, after) => copyLines(frozen(e), 4 + e.copies.length, ids, after), e = at(start, [1, 2], 3); assert.equal(texts(e), 'One,Two,Three,Four,Two,Three'); assert.deepEqual(e.copies, [1, 2]); assert.deepEqual(times(e), [[0, 8], [2, 6]]); assert.equal(undo(e).order, null);
-  assert.equal(texts(at(start, [3], 0)), 'One,Four,Two,Three,Four'); assert.equal(texts(at(start, [1], 1)), texts(copy(start, [1])));
-  const gone = switchLines(start, [1], true), f = at(gone, [1], 3); assert.equal(texts(f), 'One,Three,Four,Two'); assert.deepEqual(f.gone, [1]); assert.equal(copy(gone, [1]), gone, 'without a place, what is deleted is not copied');
-  const one = mergeLines(start, [1, 2]), less = switchLines(one, [1, 2], true); assert.deepEqual(less.groups, []); assert.deepEqual(copyLines(frozen(less), 4, [1, 2], 3, one.groups).groups, [[4, 5]], 'a line that was merged is merged again'); assert.deepEqual(copyLines(frozen(one), 4, [1, 2], 3, one.groups).groups, [[1, 2], [4, 5]]);
+test('a sentence that is moved sounds as a copy that is moved, with the sentence deleted', () => {
+  const live = L => L.map(([, a, b]) => [a, b]), e = copy(start, [1]), moved = times(moveLines(start, 4, [1], 3)); assert.deepEqual(live(times(switchLines(moveLines(e, 5, [4], 3), [1], true))), live(moved)); assert.deepEqual(live(times(switchLines(moveLines(e, 5, [1], 3), [4], true))), live(moved));
+});
+test('what was copied goes after any other sentence, as it was then, whatever was done to it since', () => {
+  const e = put(start, [1, 2], 3); assert.equal(texts(e), 'One,Two,Three,Four,Two,Three'); assert.deepEqual(times(e), [[0, 0, 8], [1, 2, 6]]); assert.equal(undo(e).order, null); assert.equal(texts(put(start, [3], 0)), 'One,Four,Two,Three,Four');
+  const gone = switchLines(start, [1], true), f = put(gone, [1], 3, start); assert.equal(texts(f), 'One,Three,Four,Two'); assert.deepEqual(f.gone, [1]); assert.equal(copy(gone, [1]), gone, 'what is deleted is not copied');
+  const one = mergeLines(start, [1, 2]), less = switchLines(one, [1, 2], true); assert.deepEqual(less.groups, []); assert.deepEqual(put(less, [1, 2], 3, one).groups, [[4, 5]], 'a line that was merged is merged again'); assert.deepEqual(put(one, [1, 2], 3).groups, [[1, 2], [4, 5]]);
+  const cut = put(split(fix(start, [[1, 'Zwei is here.']]), 1, 5), [1], 4, start); assert.equal(texts(cut), 'One,Zwei,is,Three,Four,Two'); assert.deepEqual(times(cut).at(-1), [1, 2, 4]);
 });
 test('a copy of a muted sentence is muted, and one of a merged line is merged', () => {
   assert.deepEqual(copy(switchLines(start, [1], true, 'mute'), [1]).mute, [1, 4]);
   const e = copy(mergeLines(start, [1, 2]), [1, 2]); assert.deepEqual(e.groups, [[1, 2], [4, 5]]); assert.deepEqual(undo(e).groups, [[1, 2]]);
 });
 test('what plays is found in the copy, and in the sentence it is of', () => {
-  const e = copy(start, [1]), L = all(e), p = plan(pieces(e), 1000); assert.deepEqual([1, 3, 5, 7, 9].map(t => lineAt(p, L, [], t)), [0, 1, 4, 2, 3]); near(destLine(p, L, 1), 2); near(destEnd(p, L, 1), 4, .03); near(destLine(p, L, 4), 4, .03); near(destEnd(p, L, 4), 6, .03); near(destLine(p, L, 2), 6, .03);
-  const q = plan(pieces(start), 1000), T = (was, now, view, t) => spotAfter(was, [], now, [], L, view, t); near(T(q, p, e.order, 3), 3); near(T(q, p, e.order, 5), 7, .03); near(T(p, q, [0, 1, 2, 3], 7), 5, .03); near(T(p, q, [0, 1, 2, 3], 5), 3, .03);
+  const e = copy(start, [1]), L = all(e), p = plan(pieces(e), 1000); assert.deepEqual([1, 3, 5, 7, 9].map(t => lineAt(p, L, [], t)), [0, 1, 4, 2, 3]); near(destLine(p, L, 1), 2); near(destEnd(p, L, 1), 4, .03); near(destLine(p, L, 4), 4, .03); near(destEnd(p, L, 4), 6, .03); near(destLine(p, L, 2), 6, .05);
+  const q = plan(pieces(start), 1000), T = (was, now, view, t) => spotAfter(was, [], now, [], L, view, t); near(T(q, p, e.order, 3), 3); near(T(q, p, e.order, 5), 7, .05); near(T(p, q, [0, 1, 2, 3], 7), 5, .05); near(T(p, q, [0, 1, 2, 3], 5), 3, .03);
 });
-test('each of the two has its own edges, which can go a little into the sentences beside it', () => {
-  const e = copy(start, [1]), [j] = joins(e); assert.equal(j.line, 4); assert.deepEqual([j.before.line, j.before.at, j.after.line, j.after.at], [1, 4, 4, 2]); assert.ok(j.before.max > 4 && j.before.max <= 6); assert.ok(j.after.min < 2 && j.after.min >= 0);
-  const f = moveEdges(e, [stepEdge(j.before, -.5)]); assert.deepEqual(times(f), [[0, 3.5], [2, 8]]); const g = moveEdges(f, [stepEdge(j.after, .5)]); assert.deepEqual(times(g), [[0, 3.5], [2.5, 8]]); assert.deepEqual(times(undo(g)), [[0, 3.5], [2, 8]]);
-  const cut = switchLines(start, [2], true), [k] = joins(cut), h = copy(moveEdges(cut, [stepEdge(k.before, -.3)]), [1]); assert.deepEqual(times(h).map(x => x[1]).slice(0, 2), [3.7, 3.7], 'a copy sounds like what was copied');
+test('each of the two has its own edges, and a copy can go as far as the recording does', () => {
+  const e = copy(start, [1]), [j, k] = joins(e); assert.deepEqual([j.line, k.line], [4, 2]); assert.deepEqual([j.before.line, j.before.at, j.after.line, j.after.at], [1, 4, 4, LANE + 2]); assert.ok(j.before.max > 4 && j.before.max < 8, 'the sentence itself not past what follows on it'); assert.deepEqual([j.after.min, k.before.max], [LANE, LANE + 8]);
+  const f = moveEdges(e, [stepEdge(j.before, -.5)]); assert.deepEqual(times(f), [[0, 0, 3.5], [1, 2, 4], [0, 4, 8]]); const g = moveEdges(f, [stepEdge(j.after, .5), stepEdge(k.before, 3)]); assert.deepEqual(times(g), [[0, 0, 3.5], [1, 2.5, 7], [0, 4, 8]]); assert.deepEqual(times(undo(g)), times(f));
+  const cut = switchLines(start, [2], true), [x] = joins(cut), h = copy(moveEdges(cut, [stepEdge(x.before, -.3)]), [1]); assert.deepEqual(times(h).map(x => x[2]).slice(0, 2), [3.7, 3.7], 'a copy sounds like what was copied');
 });
 test('edges that reach past the deleted sentences beside it stay where they are when a copy is made', () => {
-  const L = Array.from({ length: 7 }, (_, i) => ({ start: 2 * i, end: 2 * i + 2, text: `S${i} is here.`, who: '' })), of = e => piecesOf(withCopies(L, e.copies), leftOut(e), 14, even, e.order, e.moved).map(p => [p.start, p.end]), kept = e => of(e).filter(([a, b]) => a === 3 && b === 11).length;
-  const e = frozen(moveEdges(switchLines(start, [1, 2, 4, 5], true), [{ line: 3, side: 'start', at: 3 }, { line: 3, side: 'end', at: 11 }])); assert.equal(kept(e), 1);
-  assert.equal(kept(copyLines(e, 7, [3])), 2, 'the copy and what it is of sound the same as before');
+  const R = rec(Array.from({ length: 7 }, (_, i) => ({ start: 2 * i, end: 2 * i + 2, text: `S${i} is here.`, who: '' })), even, 14), same = e => R.times(e).filter(([, a, b]) => a === 3 && b === 11).length;
+  const e = moveEdges(switchLines(start, [1, 2, 4, 5], true), [{ line: 3, side: 'start', at: 3 }, { line: 3, side: 'end', at: 11 }]); assert.equal(same(e), 1); const f = R.copy(e, [3]); assert.equal(same(f), 2, 'the copy and what it is of sound the same as before');
+  assert.equal(same(moveEdges(f, [{ line: 7, side: 'end', at: LANE + 9 }])), 1, 'and then each has its own');
 });
 test('the edge at the end stays the one at the end when a copy is made', () => {
-  const L = S.slice(0, 2), e = moveEdges(switchLines(start, [1], true), [{ line: 2, side: 'start', at: 5 }]); assert.equal(e.moved.length, 1); const f = copyLines(e, 2, [0]); assert.deepEqual(f.moved, [{ line: 3, side: 'start', at: 5 }]); assert.equal(withCopies(L, f.copies).length, 3);
+  const R = rec(S.slice(0, 2)), e = moveEdges(switchLines(start, [1], true), [{ line: 2, side: 'start', at: 5 }]); assert.equal(e.moved.length, 1); assert.deepEqual(R.copy(e, [0]).moved, [{ line: 3, side: 'start', at: 5 }]);
 });
-test('a sentence and its copy are split together, and only the one that was pressed comes apart', () => {
-  const e = copy(start, [1]), a = splitLine(e, S, 1, 4); assert.deepEqual(a.copies, [1, 2]); assert.deepEqual(a.order, [0, 1, 2, 5, 6, 3, 4]); assert.deepEqual(a.groups, [[5, 6]]); assert.equal(halfAfter(e, S, 1), 2); assert.equal(all(a)[2].text, all(a)[6].text);
-  const b = splitLine(e, S, 4, 4); assert.deepEqual(b.groups, [[1, 2]]); assert.equal(halfAfter(e, S, 4), 6); assert.deepEqual(times(b), times(e), 'it sounds the same'); assert.deepEqual(undo(b).copies, [1]);
-  assert.deepEqual(times(switchLines(b, [6], true)).length, 3, 'half of the copy can go alone');
+
+/* ---------- Each goes its own way ---------- */
+test('nothing that is done to a copy changes the sentence it is of, and the other way round', () => {
+  const e = copy(split(copy(start, [1]), 1, 4), [0]), L = all(e), sentence = lane => { const own = L.flatMap((s, i) => laneOf(s.start) === lane ? [i] : []); return lane ? own[0] : 2 }, of = (x, lane) => JSON.stringify([times(x).filter(t => t[0] === lane), all(x).filter(s => laneOf(s.start) === lane).map(s => [s.start, s.end, s.text])]);
+  const DO = { trim: (i, s) => trimTo(e, [[s.start + .5, s.start + .9]]), split: i => split(e, i, 3), words: i => fix(e, [[i, 'Other words.']]), edge: i => { const E = joins(e).flatMap(j => [j.before, j.after]).find(x => x?.line === i && stepEdge(x, -.3)); return E ? moveEdges(e, [stepEdge(E, -.3)]) : e } };
+  for (const [what, f] of Object.entries(DO)) for (const lane of [0, 1, 2]) { const i = sentence(lane), x = f(i, L[i]); if (what !== 'edge' || lane) assert.notEqual(of(x, lane), of(e, lane), `${what} in ${lane}`); for (const other of [0, 1, 2]) if (other !== lane) assert.equal(of(x, other), of(e, other), `${what} in ${lane} changed ${other}`) }
 });
-test('halves with a copy are merged into a line, for the copy may still be split', () => {
-  const e = copy(splitLine(start, S, 1, 4), [1, 2], 5), a = joinHalves(e, [1, 2]); assert.deepEqual(a.splits, e.splits); assert.deepEqual(a.groups, [[1, 2]]); assert.deepEqual(joinHalves(e, [5, 6]).groups, [[5, 6]]);
-  const f = joinHalves(copy(splitLine(start, S, 1, 4), [3], 5), [1, 2]); assert.deepEqual(f.splits, []); assert.deepEqual(f.copies, [2], 'the number of what was copied goes along'); assert.equal(texts(f), 'One,Two,Three,Three,Four');
+test('a copy is split alone, and its halves can be one again', () => {
+  const e = copy(start, [1]), a = split(e, 4, 4); assert.deepEqual(a.splits.map(x => [x.line, x.chars]), [[4, 4]]); assert.deepEqual(a.order, [0, 1, 4, 5, 2, 3]); assert.deepEqual(a.groups, []); assert.equal(texts(a), 'One,Two,Two,is,Three,Four'); assert.deepEqual(times(a), times(e), 'it sounds the same'); assert.equal(times(switchLines(a, [5], true)).length, 3, 'half of it can go alone');
+  assert.deepEqual(joinHalves(a, [4, 5]).splits, []); assert.equal(texts(joinHalves(a, [4, 5])), texts(e)); const b = split(e, 1, 4); assert.equal(texts(b), 'One,Two,is,Two,Three,Four'); assert.deepEqual(b.copies, e.copies); assert.equal(texts(joinHalves(b, [1, 2])), texts(e));
 });
-test('corrected words are those of both', () => { const e = fixLines(copy(start, [1]), S, [[4, 'Zwei is here.']]); assert.deepEqual(e.words.map(w => [w.line, w.text]), [[1, 'Zwei is here.']]) });
+test('a sentence that was split is copied with its border, which can then be moved or go', () => {
+  const e = moveBorder(split(start, 1, 4), all(split(start, 1, 4)), 2, 2.7), f = copy(e, [1, 2]), L = all(f); assert.deepEqual(f.copies, [{ of: 1, lane: 1 }]); assert.equal(f.splits.length, 2); near(L[6].start, LANE + 2.7, 1e-6); assert.equal(texts(f), 'One,Two,is,Two,is,Three,Four');
+  const g = moveBorder(f, L, 6, LANE + 3.2); assert.deepEqual([all(g)[2].start, to4(all(g)[6].start)], [2.7, LANE + 3.2]); const j = joinHalves(g, [5, 6]); assert.equal(texts(j), 'One,Two,is,Two,Three,Four'); assert.deepEqual(j.splits, e.splits);
+});
+test('half of a sentence is copied without the other half', () => {
+  const e = split(split(start, 1, 4), 2, 3), L = all(e), one = i => copy(e, [i]), is = (f, i) => { const s = all(f).at(-1); near(inRecording(s.start), L[i].start, 1e-5); near(inRecording(s.end), L[i].end, 1e-5); assert.equal(s.text, L[i].text); near(times(f).find(x => x[0])[1], L[i].start, 1e-3); near(times(f).find(x => x[0])[2], L[i].end, 1e-3) }; for (const i of [1, 2, 3]) is(one(i), i);
+  assert.equal(borderOf(all(one(2)), 6), null); const two = copy(e, [2, 3]); assert.deepEqual([two.copies.length, two.splits.length], [1, 3]); assert.deepEqual(all(two).slice(6).map(s => s.text), ['is', 'here.']); const again = copy(two, [7]); assert.equal(all(again).at(-1).text, 'here.'); near(inRecording(all(again).at(-1).start), L[3].start, 1e-5);
+  assert.equal(texts(fix(one(2), [[6, 'was']])), 'One,Two,is,was,here.,Three,Four'); assert.equal(texts(split(moveBorder(two, all(two), 2, 2.4), 1, 1)).split(',').length, 9, 'the recording can be split on without the copy');
+});
+test('the times of words come along with half of a sentence', () => {
+  const W = [{ ...S[1], start: 0, end: 4, words: { at: [[0, 0], [3, 1], [5, 2.5]], n: 9 } }], R = rec(W, even, 4), e = R.split(start, 0, 4), f = R.copy(e, [1]), s = R.all(f).at(-1); assert.equal(s.text, 'is here.'); assert.deepEqual(s.words.at.map(x => x[0]), [0, 2]); near(s.words.at[1][1], 2.5 - inRecording(s.start), 1e-5); assert.equal(s.words.n, 6);
+  const g = R.split(f, 2, 3); near(inRecording(R.all(g).at(-1).start), 2.5, .06);
+});
+test('corrected words are those of the one that was corrected, and a copy begins with those of its sentence', () => {
+  const e = fix(copy(start, [1]), [[4, 'Zwei is here.']]); assert.deepEqual(e.words, [{ line: 4, o: 'Two is here.', text: 'Zwei is here.' }]); assert.equal(texts(e), 'One,Two,Zwei,Three,Four'); assert.equal(texts(fix(e, [[1, 'Deux is here.']])), 'One,Deux,Zwei,Three,Four');
+  const f = copy(fix(start, [[1, 'Zwei is here.']]), [1]); assert.equal(texts(f), 'One,Zwei,Zwei,Three,Four'); assert.equal(texts(fix(f, [[1, '']])), 'One,Two,Zwei,Three,Four', 'without words it has those of the transcript again'); assert.equal(texts(fix(f, [[4, '']])), 'One,Zwei,Two,Three,Four');
+});
+test('what was taken out of a sentence is not in its copy either, and comes back in each alone', () => {
+  const e = copy(trimTo(start, [[2.5, 3], [6.5, 7]]), [1]); assert.deepEqual(e.trims, [[2.5, 3], [6.5, 7], [LANE + 2.5, LANE + 3]]); assert.deepEqual(times(e).filter(x => x[0]), [[1, 2, 2.5], [1, 3, 4]]); assert.deepEqual(times(trimTo(e, e.trims.slice(0, 2))).filter(x => x[0]), [[1, 2, 4]]); assert.deepEqual(times(trimTo(e, e.trims.slice(1))), [[0, 0, 4], [1, 2, 2.5], [1, 3, 4], [0, 4, 6.5], [0, 7, 8]]);
+});
+
+/* ---------- Kept in the browser ---------- */
 test('copies are kept and read again, and those that were deleted are not', () => {
-  const kept = e => { const { past, next, order, ...x } = tidied(e); return JSON.parse(JSON.stringify({ ...x, order: packOrder(order), marks: editMarks(S) })) }, read = x => saneEdits(x, S), e = moveLines(copy(start, [1, 2]), 6, [4], null);
-  const r = read(kept(e)); assert.deepEqual([r.copies, r.order], [[1, 2], e.order]); const less = switchLines(e, [4], true), t = tidied(less); assert.deepEqual([t.copies, t.gone], [[2], []]); assert.equal(texts(t), 'One,Two,Three,Three,Four'); assert.equal(read(kept(less)).copies.length, 1);
+  const e = moveLines(copy(start, [1, 2]), 6, [4], null), r = read(kept(e)); assert.deepEqual([r.copies, r.order], [e.copies, e.order]); assert.deepEqual(times(r), times(e));
   const none = tidied(switchLines(copy(start, [1]), [4], true)); assert.deepEqual([none.copies, none.gone, none.order], [[], [], null], 'then it is the recording as it was');
+  const part = switchLines(copy(start, [0, 1, 2]), [5], true); assert.deepEqual(tidied(part).gone, [5], 'what is left of a lane must not seem to go on'); assert.deepEqual(times(read(kept(part))), times(part));
 });
-test('copies that make no sense are not used', () => {
-  const ok = { gone: [], copies: [1], order: [[0, 1], [4, 4], [2, 3]] }; assert.deepEqual(saneEdits(ok, S).copies, [1]);
-  for (const x of [{ copies: [9] }, { copies: ['1'] }, { copies: [-1] }, { copies: 1 }, { order: undefined }, { order: [[0, 3]] }]) { const r = saneEdits({ ...ok, gone: [0, 4], ...x }, S); assert.equal(r.copies, undefined, JSON.stringify(x)); assert.deepEqual(r.gone, [0]) }
+test('when one copy goes for good, the others keep all that was done to them', () => {
+  let e = copy(copy(start, [0]), [2]); e = copy(e, [3]); const L = all(e), at = lane => L.findIndex(s => laneOf(s.start) === lane); e = split(fix(trimTo(e, [[LANE + .5, LANE + .8], [3 * LANE + 6.5, 3 * LANE + 7]]), [[at(1), 'Eins is here.'], [at(3), 'Vier is here.']]), at(3), 5); e = switchLines(e, [at(3)], true, 'mute'); e = moveEdges(e, [{ line: at(2), side: 'end', at: 2 * LANE + 6.5 }]);
+  const less = switchLines(e, [at(1)], true), r = read(kept(less)), rest = x => times(x); assert.deepEqual(r.copies.map(c => c.lane), [2, 3]); assert.deepEqual(rest(r), rest(less)); assert.equal(texts(r), texts(less)); assert.deepEqual(r.trims, [[3 * LANE + 6.5, 3 * LANE + 7]]); assert.deepEqual(r.words.map(w => w.line), [5]); assert.deepEqual(r.splits.map(x => x.line), [5]); assert.equal(copy(r, [0]).copies.at(-1).lane, 4, 'and a new one gets a lane of its own');
 });
-test('in the recording a copy is where its sentence is', () => {
-  const L = all(copy(start, [1])), at = originOf(L); assert.deepEqual([-1, 0, 3, 4, 5].map(at), [-1, 0, 3, 1, 4]); assert.deepEqual([-1, 0, 4].map(originOf(S)), [-1, 0, 4]);
-  const rough = withCopies(S.map(s => ({ ...s, end: s.start })), [1]); assert.equal(allOut(rough, 4, [[2, 4]]), true); assert.equal(allOut(rough, 4, [[2, 3]]), false, 'it goes on to the next sentence of the recording');
+test('copies that make no sense are not used, and everything else is', () => {
+  const ok = { gone: [], copies: [{ of: 1, lane: 1 }], order: [[0, 1], [4, 4], [2, 3]] }; assert.deepEqual(saneEdits(ok, S).copies, ok.copies);
+  for (const x of [{ copies: [{ of: 9, lane: 1 }] }, { copies: [{ of: 1, lane: 0 }] }, { copies: [{ of: 1, lane: 1.5 }] }, { copies: [null] }, { copies: [{ of: 1, lane: 1, from: 3, to: 2 }] }, { copies: [{ of: 1, lane: 1, text: ' ' }] }, { copies: 1 }, { order: undefined }, { order: [[0, 3]] }]) { const r = saneEdits({ ...ok, gone: [0, 4], ...x }, S); assert.equal(r.copies, undefined, JSON.stringify(x)); assert.deepEqual(r.gone, [0]) }
+  const two = { ...ok, order: [[0, 5]] }; for (const copies of [[{ of: 1, lane: 2 }, { of: 2, lane: 1 }], [{ of: 1, lane: 1 }, { of: 3, lane: 1 }], [{ of: 1, lane: 1 }, { of: 1, lane: 1 }]]) assert.equal(saneEdits({ ...two, copies }, S).copies, undefined); assert.equal(saneEdits({ ...two, copies: [{ of: 1, lane: 1, to: 3 }, { of: 1, lane: 1, from: 3 }] }, S).copies.length, 2);
 });
-test('what is heard of a copy is not mixed up with the sentence it is of', () => {
-  const e = moveLines(copy(start, [1]), 5, [4], null), P = pieces(e); assert.deepEqual(wholeOf(P, [4]), [[2, 4]]); assert.deepEqual(wholeOf(P, [1]), [[0, 8]]); assert.deepEqual(wholeOf(P, [1, 4]), [[0, 8]]); assert.deepEqual(wholeOf(pieces(start), [1]), [[0, 8]]);
+test('what was kept when copies were only numbers loses these, and nothing else', () => {
+  const old = { gone: [2, 5], mute: [0, 6], copies: [1, 2, 0], order: [[3, 4], [0, 1], [6, 6], [5, 5], [2, 2]], groups: [[3, 4], [0, 1]], moved: [{ line: 1, side: 'end', at: 4.5 }, { line: 4, side: 'start', at: 2.2 }, { line: 7, side: 'start', at: 7.5 }], trims: [[6.5, 7]], words: [{ line: 3, o: 'Four is here.', text: 'Vier is here.' }], marks: editMarks(S), seconds: 8 };
+  assert.deepEqual(saneEdits(old, S), { gone: [2], seconds: 8, mute: [0], order: [3, 0, 1, 2], moved: [{ line: 1, side: 'end', at: 4.5 }, { line: 4, side: 'start', at: 7.5 }], words: old.words, trims: old.trims });
+  const split = { gone: [], copies: [2], order: [[0, 2], [5, 5], [3, 4]], splits: [{ line: 1, chars: 4, at: 3 }] }; assert.deepEqual(saneEdits(split, S), { gone: [], seconds: 0, splits: split.splits });
+});
+test('what was kept without copies is read as before, and its sentences can be copied right away', () => {
+  const was = { gone: [0], mute: [4], order: [[0, 2], [4, 4], [3, 3]], moved: [{ line: 1, side: 'start', at: 1.5 }], splits: [{ line: 1, chars: 4, at: 2.6, set: true, around: ['Two ', 'is here.'] }], groups: [[1, 2]], words: [{ line: 3, o: 'Four is here.', text: 'Vier is here.' }], trims: [[2.9, 3.2], [7, 7]], seconds: 8, at: 1, marks: editMarks(S) }, name = editName(S);
+  const r = saneEdits(was, S); assert.deepEqual(r, { gone: [0], seconds: 8, mute: [4], order: [0, 1, 2, 4, 3], moved: was.moved, splits: was.splits, groups: was.groups, words: was.words, trims: was.trims });
+  const e = { ...NO_EDITS, ...r }, f = copy(e, [1, 2]); assert.equal(texts(f), 'Two,is,Two,is,Vier,Three'); for (const k of ['gone', 'mute', 'words']) assert.deepEqual(f[k], e[k]); assert.deepEqual(f.groups, [[1, 2], [5, 6]]); assert.deepEqual(f.moved, [...was.moved, { line: 5, side: 'start', at: LANE + 1.5 }]); assert.deepEqual(f.trims.slice(0, 2), was.trims); assert.deepEqual(times(f).filter(x => x[0]).map(x => x.slice(1)), times(e).filter(x => x[1] < 4).map(([, a, b]) => [a, Math.min(b, 4)])); assert.equal(editName(S), name);
+});
+test('two follow on each other only in the same lane', () => {
+  const L = all(copy(start, [1, 2])), at = whereIn(L), on = (a, b) => at(b) === at(a) + 1; assert.equal(recordedIn(L), 4); assert.deepEqual([[-1, 0], [0, 1], [3, 6], [4, 5]].map(x => on(...x)), [true, true, true, true]); assert.deepEqual([[3, 4], [1, 4], [5, 6], [1, 5], [5, 3]].map(x => on(...x)), [false, false, false, false, false]); assert.equal(allOf(S), S);
 });
 test('with times in whole seconds, and with sentences that share one, a copy has the sound of its sentence', () => {
-  const R = [0, 5, 5, 9].map((s, i, l) => ({ start: s, end: l[i + 1] ?? 12, rough: true, text: 'x', who: '' })), B = piecesOf(R, [], 12, even, [1, 0, 2, 3]).find(p => p.of[0] === 1);
-  const e = moveLines(copy(start, [1]), 5, [4], null), P = piecesOf(withCopies(R, e.copies), [], 12, even, e.order), c = P.at(-1); assert.deepEqual(c.of, [1, 1]); near(c.start, B.start); near(c.end, B.end);
+  const R = rec([0, 5, 5, 9].map((s, i, l) => ({ start: s, end: l[i + 1] ?? 12, rough: true, text: 'x', who: '' })), even, 12); for (const i of [1, 2]) { const B = R.pieces({ ...start, order: [i, ...[0, 1, 2, 3].filter(k => k !== i)] })[0].start === 0 ? null : R.pieces(moveLines(start, 4, [i], 0)).find(p => p.of[0] === i), c = R.pieces(moveLines(R.copy(start, [i]), 5, [4], 0)).find(p => p.start >= LANE); if (B) { near(inRecording(c.start), B.start); near(inRecording(c.end), B.end) } }
+  const L = R.all(R.copy(start, [1])); assert.equal(allOut(L, 4, [[LANE + 5, LANE + 9]]), true); assert.equal(allOut(L, 4, [[LANE + 5, LANE + 7]]), false, 'it goes on to the next sentence of the recording'); assert.equal(allOut(L, 1, [[LANE + 5, LANE + 9]]), false);
+});
+test('a transcript from speech to text keeps its copies with the sentences it is made into', () => {
+  const J = { end: 8, segments: S.map((s, i) => ({ id: i + 1, t: s.start, play: s.start, text: s.text, who: '?' })) }, base = sentencesOf(S.map(({ start, end, text }) => ({ start, end, text })), J), R = rec(base), e = R.copy(start, [2]); assert.deepEqual(R.read(R.kept(e)).copies, [{ of: 2, lane: 1 }]); assert.equal(editName(base), editName(S));
 });
