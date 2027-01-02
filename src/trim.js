@@ -18,7 +18,7 @@ export const clipTrims = (L, was, whole) => L.flatMap(x => was.includes(x) ? [x]
 /* Whether nothing is left to hear of sentence i. With times in whole seconds it can end where it begins, and then it goes on to the next one that begins later */
 const LEFT = .1;
 export function allOut(S, i, trims) {
-  const { start } = S[i], end = S[i].end > start ? S[i].end : S.find((s, k) => k > i && s.start > start)?.start ?? start + 1, left = without([[start, end]], trims.filter(([a, b]) => b > a)).reduce((n, [a, b]) => n + b - a, 0); return left < end - start && left <= Math.min(LEFT, (end - start) / 2);
+  const { start, copy = i } = S[i], end = S[i].end > start ? S[i].end : S.find((s, k) => k > copy && s.start > start)?.start ?? start + 1, left = without([[start, end]], trims.filter(([a, b]) => b > a)).reduce((n, [a, b]) => n + b - a, 0); return left < end - start && left <= Math.min(LEFT, (end - start) / 2);
 }
 /* Split there. Beside a cut, or in one, there is nothing to split */
 export const splitTrims = (trims, t) => trims.some(([a, b]) => t >= a - TRIM_APART && t <= b + TRIM_APART) ? trims : tidyTrims([...trims, [t, t]]);
