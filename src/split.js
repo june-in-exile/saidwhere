@@ -1,5 +1,6 @@
-/* Splitting a sentence in two, so that one half of it can be cut. The sentences are those of sentencesOf, and splits says where: {line: the sentence before any split, chars: how much of its text is in the first half, at: seconds in the recording, around: the text on both sides of it, set: true where the reader put it, or cut the sound already, and then no quiet place is looked for}, in order. No DOM here, and nothing given is changed */
+/* Splitting a sentence in two, so that one half of it can be cut. The sentences are those of sentencesOf, and splits says where: {line: the sentence before any split, chars: how much of its text is in the first half, at: seconds in the recording, or in the lane of a copy (lane.js), around: the text on both sides of it, set: true where the reader put it, or cut the sound already, and then no quiet place is looked for}, in order. No DOM here, and nothing given is changed */
 import { letters } from './core.js';
+import { inRecording, laneEnds, laneOf } from './lane.js';
 import { without } from './trim.js';
 
 /* The least that a half lasts, in seconds */
@@ -34,16 +35,25 @@ function quietNear(loud, at, near, from, to) {
 }
 /* One sentence in its parts. cut: it begins exactly where the one before it ends */
 function partsOf(s, L, loud) {
-  let was = s.start; const at = L.map((x, k) => {
+  /* Where the reader put the first or the last one can be beside the times of the sentence, for its edges can have been moved */
+  let was = s.start; const [floor] = laneEnds(s.start, 0), at = L.map((x, k) => {
+    if (x.set) return was = Math.min(Math.max(x.at, k ? was + LEAST : floor), L[k + 1] ? L[k + 1].at - LEAST : Infinity);
     const near = s.words ? NEAR : WIDE, low = was + LEAST, high = (L[k + 1]?.at ?? s.end) - LEAST, from = Math.max(low, s.words ? Math.max(x.at - .5, timeOf(s, x.chars).from) : x.at - 1), to = Math.min(high, x.at + (s.words ? .1 : 1));
-    return was = Math.max(low, Math.min(high, loud && !x.set ? quietNear(loud, x.at, near, from, to) : x.at));
+    return was = Math.max(low, Math.min(high, loud ? quietNear(loud, x.at, near, from, to) : x.at));
   });
-  return [0, ...at].map((_, k) => ({ ...s, start: k ? at[k - 1] : s.start, end: at[k] ?? Math.max(s.end, at.at(-1)), text: s.text.slice(L[k - 1]?.chars ?? 0, L[k]?.chars).trimEnd() || '…', ...k && { cut: true } }));
+  return [0, ...at].map((_, k) => ({ ...s, start: k ? at[k - 1] : Math.max(floor, Math.min(s.start, at[0] - LEAST)), end: at[k] ?? Math.max(s.end, at.at(-1) + LEAST), text: s.text.slice(L[k - 1]?.chars ?? 0, L[k]?.chars).trimEnd() || '…', ...k && { cut: true } }));
 }
 /* The sentences as they are after the splits. loud(t): how loud the recording is, when it is there */
 export function splitLines(S, splits, loud) {
   if (!splits.length) return S; const by = Map.groupBy ? Map.groupBy(splits, x => x.line) : splits.reduce((M, x) => new Map([...M, [x.line, [...M.get(x.line) ?? [], x]]]), new Map());
-  return S.flatMap((s, i) => by.has(i) ? partsOf(s, by.get(i), loud) : [s]);
+  const P = S.map((s, i) => by.has(i) ? partsOf(s, by.get(i), loud) : [s]); return P.reduce((T, L, i) => L.length > 1 ? makeRoom(T, i, S[i]) : T, P).flat();
+}
+/* The parts of sentence i can begin before it did, or end after it. What is beside them gives way, for the sentences are in the order they begin in. So does what a copy knows to be beside it in the recording (asSentence). P: the parts of all sentences */
+export const noLater = (s, t) => ({ ...s, start: Math.min(s.start, t), end: Math.min(s.end, t) }), noEarlier = (s, t) => ({ ...s, start: Math.max(s.start, t), end: Math.max(s.end, t) });
+function makeRoom(P, i, { start, end }) {
+  const from = P[i][0].start, to = P[i].at(-1).end, less = from < start, more = to > end, lane = laneOf(start); if (!less && !more) return P;
+  const beside = s => !s.beside || laneOf(s.start) !== lane ? s : { ...s, ...more && s.after && { after: { ...s.after, start: Math.max(s.after.start, to) } }, ...more && s.later && { later: Math.max(s.later, to) }, beside: [less ? s.beside[0].map(x => noLater(x, inRecording(from))) : s.beside[0], more ? s.beside[1].map(x => noEarlier(x, inRecording(to))) : s.beside[1]] };
+  return P.map((L, k) => L.map(s => beside(laneOf(s.start) !== lane ? s : k < i && less ? noLater(s, from) : k > i && more ? noEarlier(s, to) : s)));
 }
 /* Sentence i after the splits: the one it was before them, and how much of that comes before it */
 function whereOf(splits, i) { const k = splits.filter((x, n) => x.line + n + 1 <= i).length, line = i - k, was = splits[k - 1]; return { line, from: was?.line === line ? was.chars : 0 } }
@@ -61,9 +71,23 @@ export function splitsWith(S, splits, i, chars, trims = [], pauses = []) {
   const near = s.words ? timeOf(s, all).at : guessIn(part, chars, [...trims, ...pauses]), cut = cutNear(part, trims, near, s.words ? CUT_BY_WORD : CUT_NEAR), at = Math.max(part.start + LEAST, Math.min(part.end - LEAST, cut ?? near));
   return [...splits, { line, chars: all, at, around: aroundOf(s.text, all), ...cut !== null && { set: true } }].sort((a, b) => a.line - b.line || a.chars - b.chars);
 }
+/* Border k of these is where the reader put it. The edges of a part can have been moved past the borders beside it, and those give way then, for their times are in order (readSplits) */
+function makeWay(L, k) {
+  const { line } = L[k], first = L.findIndex(x => x.line === line), at = Math.max(L[k].at, laneEnds(L[k].at, 0)[0] + LEAST * (k - first)); return L.map((x, n) => x.line !== line ? x : { ...x, at: n < k ? Math.min(x.at, at - LEAST * (k - n)) : n > k ? Math.max(x.at, at + LEAST * (n - k)) : at });
+}
+/* Sentence i is split after so many characters of it, at a time that the reader chose. S: the sentences as they are now, now: the same as they are shown. Like slideSplit, it leaves the other borders in the same one where they are. null when there are no words on both sides */
+export function splitsAt(S, splits, i, chars, { S: now, at }) {
+  const { line, from } = whereOf(splits, i), { text } = S[line], part = now[i].text, all = from + chars; if (!letters(part.slice(0, chars)) || !letters(part.slice(chars))) return null;
+  const one = { line, chars: all, at, around: aroundOf(text, all), set: true }, L = [...splits.map((x, n) => x.line !== line ? x : { ...x, at: now[x.line + n + 1].start, set: true }), one].sort((a, b) => a.line - b.line || a.chars - b.chars); return makeWay(L, L.indexOf(one));
+}
+/* After how many characters of sentence i the words are that are said at that time, as far as that can be told. null when it can't be split. silent: what was taken out of it, and the pauses */
+export function spotNear(S, splits, i, at, silent = []) {
+  const { line, from } = whereOf(splits, i), s = S[line], part = splitLines(S, splits)[i], spots = [...new Set(Array.from({ length: part.text.length + 1 }, (_, k) => splitSpot(part.text, k)))].filter(k => k !== null), far = k => Math.abs((s.words ? timeOf(s, from + k).at : guessIn(part, k, silent)) - at);
+  return spots.reduce((a, b) => a === null || far(b) < far(a) ? b : a, null);
+}
 /* Sentence i, the second half of a split, begins at another time. S: the sentences as they are now. The other borders in the same one stay where they are, also where they went to a quiet place */
 export function slideSplit(S, splits, i, at) {
-  const { line } = whereOf(splits, i); return splits.map((x, n) => x.line !== line ? x : { ...x, at: x.line + n + 1 === i ? at : S[x.line + n + 1].start, set: true });
+  const { line } = whereOf(splits, i); return makeWay(splits.map((x, n) => x.line !== line ? x : { ...x, at: x.line + n + 1 === i ? at : S[x.line + n + 1].start, set: true }), i - line - 1);
 }
 /* The reader corrected sentence i as it is now, which can be one half of S[line]. Gives all the words of that line, and the splits at the same words as before. null when nothing changes */
 export function fixPart(S, splits, i, text) {

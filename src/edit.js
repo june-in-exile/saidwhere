@@ -3,7 +3,7 @@
 import { allOf, dropCopies, runsOn, putCopies, readCopies, recordedIn, takeCopies, whereBy, whereIn } from './copy.js';
 import { sha1 } from './core.js';
 import { inRecording, LANE, laneEnds, laneOf, laneSamples } from './lane.js';
-import { fixPart, LEAST, lineBefore, readSplits, refitSplits, slideSplit, splitLines, splitsWith, wordsOf } from './split.js';
+import { fixPart, LEAST, lineBefore, readSplits, refitSplits, slideSplit, splitLines, splitsAt, splitsWith, wordsOf } from './split.js';
 import { cutOut, readTrims, tidyTrims } from './trim.js';
 
 /* How long one piece fades into the next, in seconds */
@@ -54,16 +54,16 @@ export const putLines = (e, base, pack, after) => stepTo(e, putCopies(nowOf(e), 
 export function copyLines(e, base, S, ids, sure, joins) { const pack = takeLines(e, base, S, ids, sure, joins), L = new Set(ids); return pack ? putLines(e, base, pack, viewOf(e.order, S.length).findLast(i => L.has(i) && !e.gone.includes(i))) : e }
 /* As it is kept: without the copies that were deleted */
 export const tidied = e => { const now = dropCopies(nowOf(e)); return { ...now, order: now.order && inOrder(now.order, now.copies) } };
-/* base: the sentences of the transcript. Sentence i becomes two after so many characters. What was done to it goes for both, and an edge that was moved stays where it is. A merged line comes apart there. pauses: the silences in it, [from, to] */
-export function splitLine(e, base, i, chars, pauses = []) {
-  const { gone, mute, order, moved, groups, trims, splits: was, words, copies } = nowOf(e), splits = splitsWith(withWords(allOf(base, copies), words), was, i, chars, trims, pauses); if (!splits) return e;
+/* base: the sentences of the transcript. Sentence i becomes two after so many characters. What was done to it goes for both, and an edge that was moved stays where it is. A merged line comes apart there. pauses: the silences in it, [from, to]. there: {S: the sentences as they are shown, at: when}, where the reader chose the time and nothing is guessed */
+export function splitLine(e, base, i, chars, pauses = [], there = null) {
+  const { gone, mute, order, moved, groups, trims, splits: was, words, copies } = nowOf(e), all = withWords(allOf(base, copies), words), splits = there ? splitsAt(all, was, i, chars, there) : splitsWith(all, was, i, chars, trims, pauses); if (!splits) return e;
   const to = n => n < i ? [n] : n === i ? [i, i + 1] : [n + 1], both = L => L.flatMap(to);
   return stepTo(e, { splits, groups: groups.flatMap(g => partedAt(both(g), i + 1)), gone: both(gone), mute: both(mute), order: order && both(order), moved: moved.map(m => ({ ...m, line: to(m.line).at(m.side === 'end' ? -1 : 0) })) });
 }
 /* Where sentence i begins when it is the second half of a split, and how far that can go: {part: i, at, min, max}. null for any other, and for a half that was copied without the one before it. S: the sentences as they are now */
 export function borderOf(S, i) { const s = S[i], was = S[i - 1]; return s?.cut && was && laneOf(was.start) === laneOf(s.start) ? { part: i, at: s.start, min: was.start + LEAST, max: s.end - LEAST } : null }
-/* It begins somewhere else, and the half before it ends there */
-export function moveBorder(e, S, i, at) { const b = borderOf(S, i); return !b || Math.abs(b.at - at) < 5e-4 ? e : stepTo(e, { splits: slideSplit(S, nowOf(e).splits, i, Math.max(b.min, Math.min(b.max, at))) }) }
+/* It begins somewhere else, and the half before it ends there. least and most: how far, where the edges of the two were moved */
+export function moveBorder(e, S, i, at, [least, most] = []) { const b = borderOf(S, i); return !b || Math.abs(b.at - at) < 5e-4 ? e : stepTo(e, { splits: slideSplit(S, nowOf(e).splits, i, Math.max(least ?? b.min, Math.min(most ?? b.max, at))) }) }
 /* ids: parts of one sentence that follow on each other. They are one again, muted only when all of them were */
 export function joinHalves(e, ids) {
   const [a, b] = [ids[0], ids.at(-1)], L = new Set(ids), { gone, mute, order, moved, splits, groups, copies } = nowOf(e), down = n => n > b ? n - (b - a) : n, one = L => L.filter(n => n <= a || n > b).map(down), quiet = ids.every(i => mute.includes(i));
@@ -144,7 +144,7 @@ const sameWords = (marks, S) => { const now = editMarks(S); return now.filter((m
 export function saneEdits(x, S) {
   const had = Array.isArray(x?.copies) ? x.copies.length : 0, none = { gone: [], seconds: 0 }, all = x?.splits === undefined ? [] : readSplits(x.splits, S.length + had); if (!all || Array.isArray(x?.marks) && !sameWords(x.marks, S)) return none;
   /* Copies are only in the order, so they go by it. Without them everything else stays, and their numbers go */
-  const total = S.length + all.length + had, read = had ? readCopies(x.copies, S.length) : null, ok = !!read && !!readOrder(x.order, total, read), copies = ok ? read : [], T = allOf(S, copies), words = readWords(x?.words, T), splits = refitSplits(withWords(T, words), all.filter(s => s.line < T.length)), count = T.length + splits.length;
+  const total = S.length + all.length + had, read = had ? readCopies(x.copies, S.length) : null, ok = !!read && !!readOrder(x.order, total, read), copies = ok ? read : [], T = allOf(S, copies), words = readWords(x?.words, T), splits = refitSplits(withWords(T, words), all.filter(s => s.line < T.length)), count = T.length + splits.length; if (splits.some(x => laneOf(x.at) !== laneOf(T[x.line].start))) return none;
   const fit = L => L.filter(i => i < count), numbers = L => Array.isArray(L) ? [...new Set(fit(L.filter(i => Number.isInteger(i) && i >= 0)))].sort((a, b) => a - b) : [], [gone, mute] = [x?.gone, x?.mute].map(numbers), view = readOrder(x?.order, total, [0]), order = view && inOrder(fit(view), copies), now = { gone, mute, order, splits, copies };
   const moved = readEdges((Array.isArray(x?.moved) ? x.moved : []).flatMap(m => m?.line === total ? [{ ...m, line: count }] : m?.line < count ? [m] : []), count, now), groups = readGroups(x?.groups, count, now), lanes = new Set([0, ...copies.map(c => c.lane)]), trims = readTrims(x?.trims).filter(([a]) => lanes.has(laneOf(a)));
   return { gone, seconds: Number.isFinite(x?.seconds) && x.seconds > 0 ? x.seconds : 0, ...mute.length && { mute }, ...order && { order }, ...moved.length && { moved }, ...splits.length && { splits }, ...groups.length && { groups }, ...words.length && { words }, ...trims.length && { trims }, ...copies.length && { copies } };
@@ -190,12 +190,12 @@ function bordersOf(S, gone, length, loud) {
     const a = Math.max(z, s.rough ? rough(i) : was ? cut(was)[1] : i ? Math.max(z, cut([i - 1, i - 1])[1]) : own[0]), b = i === last ? own[1] : s.rough ? rough(i + 1) : cut(next ?? [i + 1, i + 1])[0]; z = Math.min(length, Math.max(b, a + SHORT)); B.set(i, [a, z]);
   }); return B;
 }
-/* The same with copies: every lane is cut as if it were a recording of its own, where the sentences beside the copies are there too, and split nowhere. real: without the last digits that are lost in a high lane, or another place that is as quiet could be found */
+/* The same with copies: every lane is cut as if it were a recording of its own, where the sentences beside the copies are there too, and split nowhere. A half that is copied without the one before it begins right where it was split. real: without the last digits that are lost in a high lane, or another place that is as quiet could be found */
 function bordersIn(S, gone, length, loud) {
   const out = new Set(gone), firsts = S.flatMap((s, i) => !i || laneOf(s.start) !== laneOf(S[i - 1].start) ? [i] : []), real = t => Math.round(inRecording(t) * 1e6) / 1e6;
   return new Map(firsts.flatMap((a, k) => {
     const end = firsts[k + 1] ?? S.length, from = laneOf(S[a].start) * LANE, [[before], [, behind]] = from ? [S[a].beside, S[end - 1].beside] : [[[]], [[], []]], L = [...before, ...S.slice(a, end).map(s => from ? { ...s, start: real(s.start), end: real(s.end) } : s), ...behind], at = n => a + n - before.length;
-    return [...bordersOf(L, L.flatMap((_, n) => at(n) >= a && at(n) < end && out.has(at(n)) ? [n] : []), length, loud)].filter(([n]) => at(n) >= a && at(n) < end).map(([n, [x, y]]) => [at(n), [x + from, y + from]]);
+    return [...bordersOf(L, L.flatMap((_, n) => at(n) >= a && at(n) < end && out.has(at(n)) ? [n] : []), length, loud)].filter(([n]) => at(n) >= a && at(n) < end).map(([n, [x, y]]) => [at(n), [(from && at(n) === a && L[n].cut ? L[n].start : x) + from, y + from]]);
   }));
 }
 /* The pieces with the sentences they are from, first to last. -1 and the number of sentences are what comes before and after all of them.

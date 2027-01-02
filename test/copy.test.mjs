@@ -5,7 +5,7 @@ import { allOf, recordedIn, sourcesOf, whereIn } from '../src/copy.js';
 import { LANE, inRecording, laneOf } from '../src/lane.js';
 import { allOut } from '../src/trim.js';
 
-const S = [[0, 2], [2, 4], [4, 6], [6, 8]].map(([start, end], i) => ({ start, end, text: ['One is here.', 'Two is here.', 'Three is here.', 'Four is here.'][i], who: '' })), even = () => 1, near = (a, b, e = .011) => assert.ok(Math.abs(a - b) <= e, `${a} is not ${b}`), to4 = x => Math.round(x * 1e4) / 1e4;
+const S = [[0, 2], [2, 4], [4, 6], [6, 8]].map(([start, end], i) => ({ start, end, text: ['One is here.', 'Two is here.', 'Three is here.', 'Four is here.'][i], who: '' })), even = () => 1, near = (a, b, e = .011) => assert.ok(Math.abs(a - b) <= e, `${a} is not ${b}`), nears = (L, M, e) => { assert.equal(L.length, M.length, JSON.stringify(L)); L.flat().forEach((x, i) => near(x, M.flat()[i], e)) }, to4 = x => Math.round(x * 1e4) / 1e4;
 const frozen = x => { Object.values(x).forEach(v => v && typeof v === 'object' && frozen(v)); return Object.freeze(x) }, start = frozen({ ...NO_EDITS });
 /* A recording: its sentences, how loud it is and how long */
 const rec = (base = S, loud = even, length = 8) => {
@@ -92,6 +92,16 @@ test('an edge that was moved and is held back now is copied where it is heard', 
   const e = moveEdges(switchLines(start, [2], true), [{ line: 1, side: 'end', at: 5.5 }, { line: 3, side: 'start', at: 5 }]), E = joins(e).flatMap(j => [j.before, j.after]).filter(x => x?.moved), heard = E.find(x => x.line === 1).at, f = copyLines(e, S, all(e), [1], true, joins(e)); near(times(f).find(x => x[0])[2], heard, 1e-3); assert.equal(f.moved.find(m => m.line === 1).at, e.moved[0].at, 'the sentence keeps its own');
 });
 
+test('a half that was split beyond the times of its sentence, where an edge was moved to, is copied as it is heard', () => {
+  const T = [[0, 4, 'Aa.'], [4, 5, 'Bb.'], [5, 7, 'Keep this.'], [7, 7.5, 'Cc.'], [7.5, 9, 'Dd.'], [9, 12, 'Ee.']].map(([start, end, text]) => ({ start, end, text, who: '', rough: false, heard: true })), R = rec(T, even, 12), gone = { ...start, gone: [1, 3, 4], moved: [{ line: 2, side: 'start', at: 4.2 }, { line: 2, side: 'end', at: 8.6 }] };
+  for (const at of [4.5, 6, 8]) {
+    /* A part can't be shorter than SHORT, so the border can be a bit further */
+    const sound = (f, copied) => R.pieces(f).filter(p => laneOf(p.start) > 0 === copied).map(p => [to4(inRecording(p.start)), to4(inRecording(p.end))]), e = splitLine(gone, T, 2, 5, [], { S: R.all(gone), at }); for (const [ids, a, b] of [[[2], 4.2, at], [[3], at, 8.6], [[2, 3], 4.2, 8.6]]) { const f = R.copy(e, ids), own = sound(f, true); assert.equal(own.length, 1); nears(own, [[a, b]], .06); const alone = switchLines(f, [2, 3].filter(i => !ids.includes(i)), true); assert.ok(sound(alone, false).some(p => p.join() === own[0].join()), `${ids} at ${at}: ${own} of ${JSON.stringify(sound(alone, false))}`); R.all(f).forEach((s, i, A) => assert.ok(s.end >= s.start && (!i || s.start >= A[i - 1].start), JSON.stringify([s.start, s.end]))); assert.deepEqual(R.times(R.read(R.kept(f))), R.times(f)) }
+    /* And when it is split out there only in the copy */
+    const c = R.copy(gone, [2]), f = splitLine(c, T, 6, 5, [], { S: R.all(c), at: LANE + at }), half = i => sound(switchLines(f, [i], true), true); assert.deepEqual(R.all(f).slice(0, 6), R.all(gone)); nears(half(7), [[4.2, at]], .06); nears(half(6), [[at, 8.6]], .06);
+  }
+});
+
 /* ---------- Each goes its own way ---------- */
 test('nothing that is done to a copy changes the sentence it is of, and the other way round', () => {
   const e = copy(split(copy(start, [1]), 1, 4), [0]), L = all(e), sentence = lane => { const own = L.flatMap((s, i) => laneOf(s.start) === lane ? [i] : []); return lane ? own[0] : 2 }, of = (x, lane) => JSON.stringify([times(x).filter(t => t[0] === lane), all(x).filter(s => laneOf(s.start) === lane).map(s => [s.start, s.end, s.text])]);
@@ -163,6 +173,9 @@ test('two follow on each other only in the same lane', () => {
 test('with times in whole seconds, and with sentences that share one, a copy has the sound of its sentence', () => {
   const R = rec([0, 5, 5, 9].map((s, i, l) => ({ start: s, end: l[i + 1] ?? 12, rough: true, text: 'x', who: '' })), even, 12); for (const i of [1, 2]) { const B = R.pieces({ ...start, order: [i, ...[0, 1, 2, 3].filter(k => k !== i)] })[0].start === 0 ? null : R.pieces(moveLines(start, 4, [i], 0)).find(p => p.of[0] === i), c = R.pieces(moveLines(R.copy(start, [i]), 5, [4], 0)).find(p => p.start >= LANE); if (B) { near(inRecording(c.start), B.start); near(inRecording(c.end), B.end) } }
   const L = R.all(R.copy(start, [1])); assert.equal(allOut(L, 4, [[LANE + 5, LANE + 9]]), true); assert.equal(allOut(L, 4, [[LANE + 5, LANE + 7]]), false, 'it goes on to the next sentence of the recording'); assert.equal(allOut(L, 1, [[LANE + 5, LANE + 9]]), false);
+});
+test('a split that is kept with a time in another lane is not read, for every number after it would be wrong', () => {
+  const R = rec(), e = R.split(R.copy(start, [1]), 4, 4), x = R.kept(e); assert.equal(R.read(x).splits.length, 1); for (const at of [3, 2 * LANE + 3, 1e308]) { const r = R.read({ ...x, splits: [{ ...x.splits[0], at }] }); assert.deepEqual([r.splits.length, r.copies.length, r.gone.length], [0, 0, 0]); assert.equal(R.times(r).length, 1) }
 });
 test('a transcript from speech to text keeps its copies with the sentences it is made into', () => {
   const J = { end: 8, segments: S.map((s, i) => ({ id: i + 1, t: s.start, play: s.start, text: s.text, who: '?' })) }, base = sentencesOf(S.map(({ start, end, text }) => ({ start, end, text })), J), R = rec(base), e = R.copy(start, [2]); assert.deepEqual(R.read(R.kept(e)).copies, [{ of: 2, lane: 1 }]); assert.equal(editName(base), editName(S));

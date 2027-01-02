@@ -1,6 +1,6 @@
 /* ---------- Cut Recording: a page of its own, /cut, that cuts the recording by its transcript ---------- */
 /* It works on the recording and the transcript that are on the input screen, and can also take them in itself. What is cut out is kept in this browser under a name made from the times (editName), the recording is not.
-   cutting: null while there is nothing to cut, or {base: the sentences of the transcript, S: the same after the corrections and the splits, and after them the copies with times of their own (copy.js, lane.js), which all numbers go by, name, shared: the key of its summary, where corrected words are kept, '' for none, edits, file, tried: the recording that was read last, sound: {a, C, rate, seconds, loud}, seconds: how long the recording was the last time, peaks: how loud it is all along, rows, sel: null, or {from, to}: the sentences that are selected, from the one where that began to the last one, place: null, or the sentences that go where the reader presses next, parting: null, or {line, chars: where it would be split, 0 for the border before it in a merged line}, while the reader chooses that, at: the sentence that Tab goes to, tuned: the join whose edges are shown, null for none, waved: the line whose sound is shown (wave-page.js), null for none, spot: the place in the result in seconds, odd: the recording seems to be another one} */
+   cutting: null while there is nothing to cut, or {base: the sentences of the transcript, S: the same after the corrections and the splits, and after them the copies with times of their own (copy.js, lane.js), which all numbers go by, name, shared: the key of its summary, where corrected words are kept, '' for none, edits, file, tried: the recording that was read last, sound: {a, C, rate, seconds, loud}, seconds: how long the recording was the last time, peaks: how loud it is all along, rows, sel: null, or {from, to}: the sentences that are selected, from the one where that began to the last one, place: null, or the sentences that go where the reader presses next, parting: null, or {line, chars: where it would be split, 0 for the border before it in a merged line, at: when in the recording, where that was chosen on the waveform and only the words are asked for}, while the reader chooses that, at: the sentence that Tab goes to, tuned: the join whose edges are shown, null for none, waved: the line whose sound is shown (wave-page.js), null for none, spot: the place in the result in seconds, odd: the recording seems to be another one} */
 const CUT_RATES = [48000, 44100, 32000, 24000], CUT_ROOM = 1.6e9, CUT_CHUNK = 10, CUT_BARS = 160, CUT_PEAKS = 4000;
 /* Undo is a button where there is no keyboard, and a key everywhere else */
 const CUT_MOD = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl', undoName = () => matchMedia('(pointer:coarse)').matches ? 'Undo' : `${CUT_MOD} Z`;
@@ -27,7 +27,7 @@ const cutLines = () => have.transcript?.J.timed ? sentencesOf(heardFor(), have.t
 function cutPlan() {
   if (!cutting?.sound) return null; const { S, edits, sound: { seconds, loud, rate } } = cutting, { order, moved, trims } = edits, out = leftOut(edits), P = piecesOf(S, out, seconds, loud, order, moved);
   const ends = L => L.map(p => [p.start, p.end]), has = ({ of }, ids) => !of || ids.some(i => i >= of[0] && i <= of[1]);
-  return { ...plan(heardOf(P, trims), rate), whole: ends(P), wholeOf: ids => ends(P.filter(p => has(p, ids))), othersOf: ids => ends(P.filter(p => !has(p, ids))), plays: i => P.some(p => p.of && has(p, [i])), joins: joinsOf(S, out, seconds, loud, order, moved, trims) };
+  return { ...plan(heardOf(P, trims), rate), whole: ends(P), wholeOf: ids => ends(P.filter(p => has(p, ids))), othersOf: ids => ends(P.filter(p => !has(p, ids))), plays: i => !out.includes(i), joins: joinsOf(S, out, seconds, loud, order, moved, trims) };
 }
 
 /* ---------- Coming and going ---------- */
@@ -119,7 +119,7 @@ function decodeAlone(f, rate, on) {
 }
 /* The whole sound has to be in memory. A long recording is read with fewer samples a second when there is no room for all */
 async function readSound(f) {
-  if (saving) return; const turn = ++cutTurn, on = () => cutting && turn === cutTurn; stopCut(); cutting = { ...cutting, file: f, tried: f, sound: null, odd: false }; cutNow = null; tell('cnote', 'Reading the recording…'); drawCut();
+  if (saving) return; const turn = ++cutTurn, on = () => cutting && turn === cutTurn; stopCut(); cutting = { ...cutting, file: f, tried: f, sound: null, odd: false, parting: null }; cutNow = null; tell('cnote', 'Reading the recording…'); drawCut();
   try {
     const long = await podLength(f), seconds = long > 0 && long < Infinity ? long : cutting?.base.at(-1).end; if (!on()) return;
     const across = channels(new Uint8Array(await f.slice(0, 3e6).arrayBuffer())), room = matchMedia('(pointer:coarse)').matches ? ROOM : CUT_ROOM, rate = CUT_RATES.find(r => seconds * r * 4 * across <= room);
@@ -198,7 +198,7 @@ const CUT_BEFORE = 'saidwhere:cut-before', CUT_AFTER = 'saidwhere:cut-after', CU
 function pressLine(i, more, e) {
   if (dragEnded) { dragEnded = false; return } if (saving) return; const { place, parting, S } = cutting;
   const first = tap; tap = null;
-  if (parting) { splitAt(e.detail ? spotAt(i, e.clientX, e.clientY) : parting); return }
+  if (parting) { const spot = e.detail ? spotAt(i, e.clientX, e.clientY) : parting; if (parting.at === undefined) splitAt(spot); else if (i !== headOf(parting.line)) endParting(); else if (!spot?.chars || spot.line !== parting.line) tell('cnote', 'The line in the sound is in another sentence, or there are no words on both sides.', 'warn'); else splitAt({ ...spot, at: parting.at }); return }
   if (place) { if (place.includes(i)) tell('cnote', 'That one is moved itself. Press another sentence.', 'warn'); else moveCut(place, i); return }
   /* A touch screen may not count the taps itself */
   if (!more && first?.i === i && (e.detail === 2 || e.pointerType === 'touch' && e.timeStamp - first.t < 400)) { startFix(i, charAt(i, e.clientX, e.clientY)); return }
@@ -231,7 +231,7 @@ const TOUCH = matchMedia('(pointer:coarse)');
 function sayCut() {
   const { S, edits, place, parting, sound, file } = cutting, own = recordedIn(S), left = edits.gone.filter(i => i >= own).length, n = edits.gone.length - left, twins = S.length - own - left, quiet = edits.mute.filter(i => !edits.gone.includes(i)).length, less = edits.trims.filter(([a, b]) => b > a && (!cutNow || cutNow.whole.some(([x, y]) => a < y && b > x))).length, many = selRows().length, all = some(S.length - left, 'sentence'), long = cutNow ? cutNow.frames / cutNow.rate : 0;
   $('cdel').classList.toggle('off', !many || !!place || !!parting || !!saving); $('csplit').classList.toggle('off', !parting && (!many || !!place || !!saving || selected().length === 1 && letters(S[selected()[0]].text).length < 2)); $('csplit').textContent = parting ? 'Cancel' : many > 1 ? 'Join' : 'Split';
-  if (parting) { $('cleft').textContent = `Press the place in the sentence where it should be split${TOUCH.matches ? '' : ', or go there with ← → and press Enter'}`; return }
+  if (parting) { $('cleft').textContent = `Press the place in the sentence where ${parting.at === undefined ? 'it should be' : 'its words are'} split${TOUCH.matches ? '' : ', or go there with ← → and press Enter'}`; return }
   const did = [twins && `${twins} duplicated`, n && `${n} of ${all} deleted`, quiet && (n ? `${quiet} muted` : `${quiet} of ${all} muted`), less && `Sound taken out in ${some(less, 'place')}`, !n && !quiet && !twins && tidied(edits).order && 'Order changed'].filter(Boolean).join(', ');
   $('cleft').textContent = place ? `Press the sentence that ${rowsOf(place) === 1 ? 'this one goes' : `these ${rowsOf(place)} go`} before` : many > 1 ? `${many} selected. ${TOUCH.matches ? 'Mute or drag one for all' : `Delete removes them, ${CUT_MOD} M mutes them, the scissors join them`}` : did ? did + (sound && (n || quiet || less || edits.order) ? twins ? `, ${clock(Math.round(long))} instead of ${clock(Math.round(sound.seconds))}` : `, ${clock(Math.round(long))} of ${clock(Math.round(sound.seconds))} left` : '') : file ? TOUCH.matches ? 'Press a sentence to play from there' : 'Press a sentence to play, double-click to correct it, Delete to remove it' : 'Choose the recording to listen and export';
 }
@@ -356,22 +356,29 @@ function drawSlit() {
   const { S, parting } = cutting; for (const was of $('clist').querySelectorAll('.slit')) { const box = was.parentElement; was.remove(); box.normalize() }
   $('clist').classList.toggle('parting', !!parting); if (!parting) return; if (!parting.chars) { bitOf(parting.line).before(el('i', undefined, 'slit')); return } const [n] = wordNodes(parting.line); if (n && parting.chars > 0 && parting.chars < S[parting.line].text.length) n.splitText(parting.chars).before(el('i', undefined, 'slit'));
 }
-function showSlit(spot) { if (!spot || sameEdges(cutting.parting, spot)) return; cutting = { ...cutting, parting: spot }; drawSlit() }
+function showSlit(spot) {
+  const { parting } = cutting, at = parting?.at; if (!spot || at !== undefined && (spot.line !== parting.line || !spot.chars)) return; const to = at === undefined ? spot : { ...spot, at }; if (sameEdges(parting, to)) return; cutting = { ...cutting, parting: to }; drawSlit();
+}
 /* It begins in the middle, in a merged line between two sentences, and goes where the pointer or the arrow keys are */
 function partLine(i) {
   const L = rowSpots(i), ends = L.filter(x => !x.chars), half = cutting.S[i].text.length / 2; if (!L.length) { tell('cnote', 'This sentence is too short to split.', 'warn'); return false }
   dragEnd(false); if (cutting.tuned !== null) tuneJoin(null); closeWave(); if (selRows().join() !== String(i)) select(i); tell('cnote', ''); showSlit(ends[(ends.length - 1) >> 1] ?? L.reduce((a, b) => Math.abs(b.chars - half) < Math.abs(a.chars - half) ? b : a)); markSel(); sayCut(); focusRow(i); return true;
 }
-function endParting() { if (!cutting.parting) return; cutting = { ...cutting, parting: null }; tell('cnote', ''); drawSlit(); markSel(); sayCut() }
+/* The time is chosen already, on the waveform of its line (partHere), and that stays open. It begins at the words that seem to be said then */
+function askWords(line, at) {
+  const { base, S, edits } = cutting, chars = spotNear(withWords(allOf(base, edits.copies), edits.words), edits.splits, line, at, [...edits.trims, ...silences(line)]), i = headOf(line); if (chars === null) { tell('cnote', 'This sentence is too short to split.', 'warn'); return }
+  dragEnd(false); if (selRows().join() !== String(i)) select(i); tell('cnote', ''); cutting = { ...cutting, parting: { line, chars, at } }; drawSlit(); drawWave(); markSel(); sayCut(); focusRow(i);
+}
+function endParting() { if (!cutting.parting) return; cutting = { ...cutting, parting: null }; tell('cnote', ''); drawSlit(); drawWave(); markSel(); sayCut() }
 /* The pauses in a sentence, for a guess where it is split. None before the recording is there */
 const silences = i => { const { S, sound } = cutting; return sound ? pausesIn(sound.loud, levelOf(sound), S[i].start, S[i].end) : [] };
 function splitAt(spot) {
-  const { edits, base, S } = cutting, e = !spot ? edits : spot.chars ? splitLine(edits, base, spot.line, spot.chars, silences(spot.line)) : partGroup(edits, spot.line); if (e === edits) { tell('cnote', 'It can’t be split there.', 'warn'); return }
-  const sure = !spot.chars || !!S[spot.line].words, to = spot.line + !!spot.chars; if (!changeCut(e)) return; /* The second half, so that Delete can be pressed right away */ select(to); focusRow(to); saidDone(sure ? `Split in two. ${undoName()} joins them again.` : 'Split in two, at a guess: this transcript has no times for single words. Listen, and if it is wrong, press Edit Sound and drag the border of the two.');
+  const { edits, base, S } = cutting, e = !spot ? edits : spot.chars ? splitLine(edits, base, spot.line, spot.chars, silences(spot.line), spot.at === undefined ? null : { S, at: spot.at }) : partGroup(edits, spot.line); if (e === edits) { tell('cnote', 'It can’t be split there.', 'warn'); return }
+  const sure = !spot.chars || spot.at !== undefined || !!S[spot.line].words, to = spot.line + !!spot.chars; if (!changeCut(e)) return; /* The second half, so that Delete can be pressed right away */ select(to); focusRow(to); saidDone(sure ? `Split in two. ${undoName()} joins them again.` : 'Split in two, at a guess: this transcript has no times for single words. Listen, and if it is wrong, press Edit Sound and drag the border of the two.');
 }
 /* The arrow keys: a place further, or the sentence above or below */
 function moveSlit(key) {
-  const { line, chars } = cutting.parting, by = { ArrowRight: 1, ArrowLeft: -1 }[key], row = headOf(line), L = rowSpots(row), to = by && L[L.findIndex(x => x.line === line && x.chars === chars) + by]; if (!by) { const view = rowsNow(), at = view.indexOf(row), next = (key === 'ArrowDown' ? view.slice(at + 1) : view.slice(0, at).reverse()).find(i => rowSpots(i).length); if (next !== undefined) partLine(next); return }
+  const { line, chars, at } = cutting.parting, by = { ArrowRight: 1, ArrowLeft: -1 }[key]; if (at !== undefined && !by) return; const row = headOf(line), L = rowSpots(row).filter(x => at === undefined || x.line === line && x.chars), to = by && L[L.findIndex(x => x.line === line && x.chars === chars) + by]; if (!by) { const view = rowsNow(), at = view.indexOf(row), next = (key === 'ArrowDown' ? view.slice(at + 1) : view.slice(0, at).reverse()).find(i => rowSpots(i).length); if (next !== undefined) partLine(next); return }
   if (!to) return; showSlit(to); const ids = rowIds(row), was = cutting.S[to.chars ? to.line : ids[ids.indexOf(to.line) - 1]].text; $('cleft').textContent = `Enter splits it after “${(to.chars ? was.slice(0, to.chars) : was).trimEnd().slice(-20)}”`;
 }
 
