@@ -109,7 +109,7 @@ To change the sound inside a sentence, for example a long pause in its middle, p
 - **Take out anything else**: drag over it, in as many places as you like. Cutting in the middle of speech is easily heard, so listen to it.
 - **Split it into pieces**: double-click a place, or press **Split Here** to split where it plays. Nothing is taken out yet.
 - **Remove a piece**: once the sentence is in several pieces, each has a × that takes it out. On a narrow piece it shows when you point at it, or tap it.
-- **Make a piece shorter or longer**: drag the handle at its edge, or press ← → on the handle for 0.05 seconds. Drag it to the next cut and the piece between them is gone. The first and last handle are where the sentence begins and ends. They can go further out only where the sentence beside it was deleted.
+- **Make a piece shorter or longer**: drag the handle at its edge, or press ← → on the handle for 0.05 seconds. Drag it to the next cut and the piece between them is gone. The first and last handle are where the sentence begins and ends. They can go further out only where the sentence beside it was deleted. There the handle is the same cut as in **Adjust**, and the line of that join lights up with it.
 
 What is grey is not heard. The arrow on it, or Delete on its handle, brings it back, and **Back to Original** brings everything in this sentence back. Each change plays at once, and undo takes back one step. A click on the waveform plays from there. What was taken out stays out when you split, join or move the sentence, and it is left out of both exports and of the recording for **Summarize**. Press anywhere else, or Esc, to close it.
 
