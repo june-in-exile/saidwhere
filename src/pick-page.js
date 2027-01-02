@@ -21,7 +21,7 @@ function putPick(picked) {
   if (goes && was && cutNow && cutting.spot < cutNow.frames / cutNow.rate - .05) playCut(cutting.spot, at(goes[0]), goes[1]);
 }
 function pickWords(i, words) {
-  if (cutting.picked) putPick(null); const { base, S, edits, sound: { loud } } = cutting, T = withWords(base, edits.words), L = words.map(({ line, span }) => pickTimes(T, edits.splits, S[line].copy ?? line, span, loud, silences(line))).filter(Boolean);
+  if (cutting.picked) putPick(null); const { base, S, edits, sound: { loud } } = cutting, T = withWords(allOf(base, edits.copies, loud), edits.words), L = words.map(({ line, span }) => pickTimes(T, edits.splits, line, span, loud, silences(line))).filter(Boolean);
   const trims = tidyTrims(clipTrims([...edits.trims, ...L], edits.trims, waveWhole(rowIds(i)))); if (sameEdges(trims, edits.trims)) { closeWave(); drawCut(); tell('cnote', L.length ? 'These words are taken out already.' : 'These words are too short to take out.', 'warn'); return }
   tell('cnote', ''); if (cutting.waved !== i) openWave(i); if (cutting.waved !== i) return; putPick({ i, words, trims, guess: words.some(({ line }) => !S[line].words) }); drawCut(); waveNow.li.scrollIntoView({ block: 'nearest' }); waveNow.li.querySelector('.take').focus({ preventScroll: true }); playTrims(edits.trims, trims);
 }

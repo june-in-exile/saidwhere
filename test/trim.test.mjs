@@ -69,3 +69,6 @@ test('a sentence counts as taken out when nothing of it is left to hear, not whe
 test('a join knows its place behind what was taken out before it', () => {
   const at = trims => joinsOf(S, [2], 8, even, null, [], trims).find(j => j.line === 3).part; assert.equal(at([]), 1); assert.equal(at([[2.5, 3]]), 2); assert.equal(at([[.5, 1], [2.5, 3], [6.5, 7]]), 3); assert.equal(at([[0, 1]]), 1, 'nothing is left before it');
 });
+test('the least that can be taken out stays taken out wherever it is', () => {
+  for (const [a, b] of [[9.103, 9.133], [100013.602, 100013.632], [200010.335, 200010.365]]) { assert.ok(b - a < .03, 'less by the last digits only'); assert.deepEqual(tidyTrims(tidyTrims([[a, b]])), [[a, b]]) } assert.deepEqual(tidyTrims([[9.1, 9.128]]), [[9.1, 9.1]]);
+});
