@@ -2,7 +2,7 @@
    loud(t) says how loud the recording is around a time. C is a list of channels */
 import { addCopies, dropCopies, halvesOf, originIn, originOf, recorded } from './copy.js';
 import { sha1 } from './core.js';
-import { fixPart, LEAST, lineBefore, readSplits, refitSplits, slideSplit, splitsWith, wordsOf } from './split.js';
+import { fixPart, LEAST, lineBefore, readSplits, refitSplits, slideSplit, splitsAt, splitsWith, wordsOf } from './split.js';
 import { cutOut, readTrims, tidyTrims } from './trim.js';
 
 /* How long one piece fades into the next, in seconds */
@@ -45,16 +45,16 @@ function readOrder(runs, count, copies) {
 export function copyLines(e, count, ids, after, lines) { const more = addCopies(nowOf(e), count, ids, after, lines); return more ? stepTo(e, more) : e }
 /* As it is kept: without the copies that were deleted */
 export const tidied = e => { const now = dropCopies(nowOf(e)); return { ...now, order: now.order && inOrder(now.order, now.copies) } };
-/* S: the sentences before any split or correction. Sentence i becomes two after so many characters. What was done to it goes for both, and an edge that was moved stays where it is. A merged line comes apart there. A sentence and its copies are split together, and those that were not meant stay one line. pauses: the silences in it, [from, to] */
-export function splitLine(e, S, i, chars, pauses = []) {
-  const now = nowOf(e), { gone, mute, order, moved, groups, copies } = now, { line, count } = placeOf(now, S, i), splits = splitsWith(withWords(S, e.words), now.splits, line, chars, now.trims, pauses); if (!splits) return e;
+/* S: the sentences before any split or correction. Sentence i becomes two after so many characters. What was done to it goes for both, and an edge that was moved stays where it is. A merged line comes apart there. A sentence and its copies are split together, and those that were not meant stay one line. pauses: the silences in it, [from, to]. there: {S: the sentences as they are shown, at: when}, where the reader chose the time and nothing is guessed */
+export function splitLine(e, S, i, chars, pauses = [], there = null) {
+  const now = nowOf(e), { gone, mute, order, moved, groups, copies } = now, { line, count } = placeOf(now, S, i), T = withWords(S, e.words), splits = there ? splitsAt(T, now.splits, line, chars, there) : splitsWith(T, now.splits, line, chars, now.trims, pauses); if (!splits) return e;
   const to = halvesOf(count, copies, line), both = L => L.flatMap(to), others = [line, ...copies.flatMap((c, k) => c === line ? [count - copies.length + k] : [])].filter(k => k !== i && !groups.some(g => g.includes(k)));
   return stepTo(e, { splits, copies: copies.flatMap(to), groups: [...groups.flatMap(g => partedAt(both(g), to(i)[1])), ...others.map(to)], gone: both(gone), mute: both(mute), order: order && both(order), moved: moved.map(m => ({ ...m, line: to(m.line).at(m.side === 'end' ? -1 : 0) })) });
 }
 /* Where sentence i begins when it is the second half of a split, and how far that can go: {part: which of the recording it is, at, min, max}. null for any other. S: the sentences as they are now, with the copies */
 export function borderOf(S, i) { const part = originOf(S)(i), s = recorded(S)[part]; return s?.cut ? { part, at: s.start, min: S[part - 1].start + LEAST, max: s.end - LEAST } : null }
-/* It begins somewhere else, and the half before it ends there. Their copies go along */
-export function moveBorder(e, S, i, at) { const b = borderOf(S, i); return !b || Math.abs(b.at - at) < 5e-4 ? e : stepTo(e, { splits: slideSplit(S, nowOf(e).splits, b.part, Math.max(b.min, Math.min(b.max, at))) }) }
+/* It begins somewhere else, and the half before it ends there. Their copies go along. least and most: how far, where the edges of the two were moved */
+export function moveBorder(e, S, i, at, [least, most] = []) { const b = borderOf(S, i); return !b || Math.abs(b.at - at) < 5e-4 ? e : stepTo(e, { splits: slideSplit(S, nowOf(e).splits, b.part, Math.max(least ?? b.min, Math.min(most ?? b.max, at))) }) }
 /* line: the sentence of the recording that i is, count: how many there are with the copies */
 function placeOf({ splits, copies }, S, i) { const count = S.length + splits.length + copies.length; return { line: originIn(count, copies)(i), count } }
 /* The number that the second half of sentence i will have */
@@ -199,15 +199,15 @@ function keptPieces(S, gone, length, loud) {
   const runs = cutRuns(gone), edges = [0, ...runs.flatMap(r => stretch(S, r, length, loud)), length], n = S.length;
   return Array.from({ length: runs.length + 1 }, (_, i) => ({ start: Math.max(...edges.slice(0, 2 * i + 1)), end: edges[2 * i + 1], first: i ? runs[i - 1][1] + 1 : gone[0] === 0 ? -1 : 0, last: i < runs.length ? runs[i][0] - 1 : gone.at(-1) === n - 1 ? n : n - 1 }));
 }
-/* The same pieces with the edges that were moved, and how far each can go (low and high: [least, most]). None passes the other edge of its cut, the cut before or after, or the end of the recording. Neighbours that were moved apart are not two sides of a cut: there each may take some of the other's sound, which is then heard in both places. So may one that is heard twice, of the sentence beside it */
+/* The same pieces with the edges that were moved, and how far each can go (low and high: [least, most]). None passes the other edge of its cut, the cut before or after, or the end of the recording. Neighbours that were moved apart are not two sides of a cut: there each may take some of the other's sound, which is then heard in both places. So may one that is heard twice, of the sentence beside it when that is heard too. Beside one that is not, it goes as far as any other */
 const audible = p => p.end - p.start > 2 * FADE;
 function withEdges(S, L, moved, length) {
   const R = recorded(S), pos = originOf(S), at = new Map(moved.map(m => [m.line + m.side, m.at])), T = L.map((p, k) => ({ ...p, k, a: pos(p.first), b: pos(p.last), auto: [p.start, p.end], start: at.get(p.first + 'start') ?? p.start, end: at.get(p.last + 'end') ?? p.end })).sort((a, b) => a.a - b.a);
-  const fit = (now, auto, [least, most]) => now === auto ? now : most < least - 1e-6 ? auto : Math.max(least, Math.min(most, now)), beside = (a, b) => b.a === a.b + 1, twice = p => R !== S && T.some(q => q.k !== p.k && q.a <= p.b && q.b >= p.a);
+  const fit = (now, auto, [least, most]) => now === auto ? now : most < least - 1e-6 ? auto : Math.max(least, Math.min(most, now)), beside = (a, b) => b.a === a.b + 1, twice = p => R !== S && T.some(q => q.k !== p.k && q.a <= p.b && q.b >= p.a), heard = (p, i) => T.some(q => q.k !== p.k && q.a <= i && q.b >= i);
   return T.reduce((done, p) => {
     const was = done.filter(d => d.b < p.a), next = T.filter(x => x.a > p.b), near = was.filter(d => beside(d, p)), after = next.filter(x => beside(p, x)), again = twice(p);
-    const least = !was.length ? 0 : near.length ? Math.max(...near.map(d => d.start)) + SHORT : Math.max(...was.map(d => d.end)), low = [again ? Math.max(least, R[p.a - 1]?.start ?? 0) : least, p.end - SHORT], start = fit(p.start, p.auto[0], low);
-    const most = !next.length ? length : Math.min(length, after.length ? Math.min(...after.map(x => x.end)) - SHORT : Math.min(...next.map(x => x.start))), high = [start + SHORT, again ? Math.min(most, R[p.b + 1]?.end ?? length) : most]; return [...done, { ...p, start, end: fit(p.end, p.auto[1], high), low, high }];
+    const least = !was.length ? 0 : near.length ? Math.max(...near.map(d => d.start)) + SHORT : Math.max(...was.map(d => d.end)), low = [again && heard(p, p.a - 1) ? Math.max(least, R[p.a - 1]?.start ?? 0) : least, p.end - SHORT], start = fit(p.start, p.auto[0], low);
+    const most = !next.length ? length : Math.min(length, after.length ? Math.min(...after.map(x => x.end)) - SHORT : Math.min(...next.map(x => x.start))), high = [start + SHORT, again && heard(p, p.b + 1) ? Math.min(most, R[p.b + 1]?.end ?? length) : most]; return [...done, { ...p, start, end: fit(p.end, p.auto[1], high), low, high }];
   }, []).sort((a, b) => a.k - b.k);
 }
 const layout = (S, gone, length, loud, order, moved) => withEdges(S, order ? movedPieces(S, gone, length, loud, order) : keptPieces(S, gone, length, loud), moved, length);

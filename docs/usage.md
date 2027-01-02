@@ -107,7 +107,8 @@ To change the sound inside a sentence, for example a long pause in its middle, p
 
 - **Shorten a pause**: pauses are marked. Click one and 0.2 seconds of it stay, so the words around it don't run into each other. **Shorten Pauses** does it for every pause in the sentence. In a noisy recording a pause may not be found; then drag over it.
 - **Take out anything else**: drag over it, in as many places as you like. Cutting in the middle of speech is easily heard, so listen to it.
-- **Split it into pieces**: double-click a place, or press **Split Here** to split where it plays. Nothing is taken out yet.
+- **Split it into pieces**: double-click a place. The line stays one sentence, and nothing is taken out yet.
+- **Make two sentences of it**: click the place in the sound and press **Split Here**. A line shows where the sound is split. Press or drag in the sound to move it, also into a pause, and it plays from there. Then click the place between two words in the sentence above, or go there with ← → and press Enter. The sound is split exactly at the line, also in a transcript without the times of words. **Cancel** or Esc leaves the sentence as it was.
 - **Remove a piece**: once the sentence is in several pieces, each has a × that takes it out. On a narrow piece it shows when you point at it, or tap it.
 - **Make a piece shorter or longer**: drag the handle at its edge, or press ← → on the handle for 0.05 seconds. Drag it to the next cut and the piece between them is gone. The first and last handle are where the sentence begins and ends. They can go further out where the sentence beside it was deleted. There the handle is the same cut as in **Adjust**, and the line of that join lights up with it. Between the two halves of a split sentence the handle moves the border of both, in either direction. To take sound out there instead, drag over it.
 
