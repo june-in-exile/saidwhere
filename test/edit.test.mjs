@@ -199,7 +199,7 @@ test('a muted sentence beside a deleted one makes the cut longer, and its edges 
 test('moved edges are kept, and only those that make sense are read. What was kept before there were any still is', () => {
   const x = { gone: [1], seconds: 8, moved: [start(2, 3.7), end(0, 2.4)] }; assert.deepEqual(saneEdits(JSON.parse(JSON.stringify(x)), S), { gone: [1], seconds: 8, moved: [end(0, 2.4), start(2, 3.7)] }); assert.equal('moved' in saneEdits({ gone: [1], seconds: 8 }, S), false);
   for (const moved of ['x', null, [null], [end(0, '2')], [end(0, -1)], [end(0, NaN)], [end(1, 3)], [end(3, 3)], [end(9, 3)], [{ line: 0, side: 'top', at: 1 }], [end(.5, 1)]]) assert.equal('moved' in saneEdits({ gone: [1], moved }, S), false, JSON.stringify(moved));
-  assert.deepEqual(saneEdits({ gone: [1], moved: [end(0, 2), end(0, 3)] }, S).moved, [end(0, 3)], 'one place for each'); assert.deepEqual(edgesAt([end(0, 2.4)], [], null), []); assert.deepEqual(undo({ gone: [1], mute: [], order: null, past: [{ gone: [], mute: [], order: null }], next: [] }).moved ?? [], []);
+  assert.deepEqual(saneEdits({ gone: [1], moved: [end(0, 2), end(0, 3)] }, S).moved, [end(0, 3)], 'one place for each'); assert.deepEqual(edgesAt([end(0, 2.4)], { gone: [], order: null }), []); assert.deepEqual(undo({ gone: [1], mute: [], order: null, past: [{ gone: [], mute: [], order: null }], next: [] }).moved ?? [], []);
 });
 test('a muted sentence that was moved away leaves its neighbours with their own sound', () => {
   const b = moveEdges(moveLines(NO_EDITS, 4, [2], 0), [start(2, 3.8)]), P = piecesOf(H, leftOut({ ...b, mute: [1] }), 8, even, b.order, b.moved); assert.deepEqual(P.map(p => p.of), [[2, 2], [0, 0], [3, 3]]); assert.equal(P[0].start, 3.8);
