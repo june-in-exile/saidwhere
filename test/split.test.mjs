@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { splitLines, splitSpot, readSplits, wordsOf } from '../src/split.js';
+import { splitLines, splitSpot, spotNear, readSplits, wordsOf } from '../src/split.js';
 import { NO_EDITS, joinsOf, piecesOf, saneEdits, sentencesOf, joinHalves, borderOf, moveBorder, splitLine, switchLines, undo, redo, editMarks, stepTo } from '../src/edit.js';
 import { withCopies } from '../src/copy.js';
 import { keepWords, parseTranscript } from '../src/core.js';
@@ -115,4 +115,38 @@ test('the other borders of a sentence stay when one is moved, also past where th
 });
 test('a copy has the same border as the sentence it is of', () => {
   const e = cut({ ...e0, copies: [1], order: [0, 1, 3, 2] }, 1, 11), L = withCopies(splitLines(S, e.splits), e.copies); assert.equal(L.length, 6); assert.deepEqual(borderOf(L, 5), borderOf(L, 2)); assert.equal(borderOf(L, 4), null); const M = withCopies(splitLines(S, moveBorder(e, L, 5, 7).splits), e.copies); assert.equal(M[2].start, 7); assert.equal(M[5].start, 7);
+});
+/* The reader says when. S: the sentences as they are shown, with the recording there */
+const there = (e, i, chars, at, L = S, loud = even) => splitLine(e, L, i, chars, [], { S: withCopies(splitLines(L, e.splits, loud), e.copies), at });
+test('split at a time that the reader chose, it is exactly there', () => {
+  const loud = t => Math.abs(t - 5) < .05 ? 1e-9 : 1, e = there(e0, 1, 5, 5.2, S, loud), L = splitLines(S, e.splits, loud); assert.deepEqual(L.map(s => [s.start, s.end, s.text]), [[0, 4, 'One two.'], [4, 5.2, 'Keep'], [5.2, 8, 'this, drop that.'], [8, 12, 'Three four.']]); assert.equal(undo(e).splits.length, 0);
+  assert.equal(there(e0, 1, 0, 5), e0); assert.equal(there(e0, 1, 20, 5), e0, 'only a full stop would be left'); assert.deepEqual(readSplits(JSON.parse(JSON.stringify(e.splits)), 3), e.splits);
+  const trims = [[4.5, 5], [5.1, 5.1]], f = there({ ...e0, trims }, 1, 5, 6.5); assert.equal(f.splits[0].at, 6.5, 'also beside a cut'); assert.equal(f.trims, trims);
+});
+test('the other borders of that sentence stay where they were shown', () => {
+  const loud = t => Math.abs(t - 6.6) < .05 ? 1e-9 : 1, a = cut(e0, 1, 11), shown = splitLines(S, a.splits, loud)[2].start; assert.ok(Math.abs(shown - a.splits[0].at) > .2);
+  for (const [i, chars, at] of [[1, 5, 6.4], [2, 5, 6.8]]) { const e = there(a, i, chars, at, S, loud), B = splitLines(S, e.splits, loud).filter(s => s.cut).map(s => s.start); assert.deepEqual(B.map(x => +x.toFixed(3)), [shown, at].sort((x, y) => x - y).map(x => +x.toFixed(3))); assert.ok(readSplits(e.splits, 3)) }
+});
+test('that can be before or after the times of the sentence, where its edges were moved to', () => {
+  const T = [[0, 4, 'Aa.'], [4, 5, 'Bb.'], [5, 7, 'Keep this.'], [7, 7.5, 'Cc.'], [7.5, 9, 'Dd.'], [9, 12, 'Ee.']].map(([start, end, text]) => ({ start, end, text, who: '', rough: false, heard: true })), gone = { ...e0, gone: [1, 3, 4], moved: [{ line: 2, side: 'start', at: 4.2 }, { line: 2, side: 'end', at: 8.6 }] };
+  for (const at of [4.5, 8]) {
+    const e = there(gone, 2, 5, at, T), L = splitLines(T, e.splits, even), P = x => piecesOf(L, x.gone, 12, even, x.order, x.moved); assert.equal(L[3].start, at); assert.equal(L[2].end, at); assert.deepEqual(L.map(s => s.text), ['Aa.', 'Bb.', 'Keep', 'this.', 'Cc.', 'Dd.', 'Ee.']); L.forEach((s, i) => assert.ok(s.end >= s.start && (!i || s.start >= L[i - 1].start), JSON.stringify(L)));
+    const all = P(e); assert.ok(all.some(p => p.start === 4.2 && p.end === 8.6), 'the sound is the same: ' + JSON.stringify(all)); const first = P(switchLines(e, [3], true)), second = P(switchLines(e, [2], true)); assert.ok(first.some(p => p.start === 4.2 && p.end === at), JSON.stringify(first)); assert.ok(second.some(p => p.start === at && p.end === 8.6), JSON.stringify(second));
+    const back = moveBorder(e, L, 3, 6, [4.26, 8.54]); assert.equal(splitLines(T, back.splits, even)[3].start, 6); assert.deepEqual(splitLines(T, back.splits, even)[2].start, 5);
+  }
+  const R = T.map(s => ({ ...s, start: 3, end: 3, rough: true })); assert.deepEqual(splitLines(R, [], even), R);
+});
+test('a split that is chosen goes for a copy of the sentence too', () => {
+  const e = there({ ...e0, copies: [1], order: [0, 1, 3, 2] }, 3, 5, 5.5), L = withCopies(splitLines(S, e.splits, even), e.copies); assert.equal(L[2].start, 5.5); assert.equal(L[5].start, 5.5);
+});
+test('the place in the words that goes with a time', () => {
+  const near1 = (text, at, silent = [], w) => spotNear([{ start: 0, end: 6, text, ...w && { words: w } }], [], 0, at, silent); assert.equal(near1('好我 Christine', 2.3), 3); assert.equal(near1('好我 Christine', 1), 1); assert.equal(near1('ab cd ef', 3.9), 6); assert.equal(near1('ab cd', .1), 3); assert.equal(near1('ab', 1), null);
+  assert.equal(near1('ab cd ef', 1, [], { at: [[0, 0], [2, .9], [4, 5]], n: 6 }), 3); assert.equal(near1('ab cd ef', 4.9, [], { at: [[0, 0], [2, .9], [4, 5]], n: 6 }), 6);
+});
+test('a border that is crossed gives way, so the times stay in order and can be read again', () => {
+  const T = [[0, 4, 'Aa.'], [4, 8, 'One two three.'], [8, 12, 'Cc.']].map(([start, end, text]) => ({ start, end, text, who: '', rough: false, heard: true })), two = there(e0, 1, 4, 5, T), L = e => splitLines(T, e.splits, even), ok = (e, k, at) => { assert.ok(readSplits(JSON.parse(JSON.stringify(e.splits)), 3), JSON.stringify(e.splits)); assert.ok(Math.abs(L(e)[k].start - at) < 1e-6, JSON.stringify(L(e))); L(e).forEach((s, i, A) => assert.ok(s.end >= s.start && (!i || s.start >= A[i - 1].start))) };
+  /* The half that is left was made longer, over the other one, and is split there: the first one, and the second one */
+  const first = there({ ...e0, splits: two.splits.map(x => ({ ...x, chars: 8 })) }, 1, 4, 6.5, T); assert.equal(first.splits.length, 2); ok(first, 2, 6.5); ok(there(two, 2, 4, 4.3, T), 3, 4.3); ok(there(two, 2, 4, .07, T), 3, .07);
+  /* The same by the border */
+  const three = there(two, 2, 4, 6, T); ok(moveBorder(three, L(three), 3, 4.5, [4.2, 7.9]), 3, 4.5); ok(moveBorder(three, L(three), 2, 7, [4.2, 7.9]), 2, 7);
 });

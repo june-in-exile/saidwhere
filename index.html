@@ -311,7 +311,7 @@ dialog .go{justify-content:flex-end;border-top:1px solid var(--line)}dialog .go 
 /* The sound on one side of a join. What is kept has the color, the dashed line is where the page had put the cut. A finger that goes up or down still scrolls. The handle can be taken a little beside where it is seen, for a drag beside it moves the sound */
 .strip{position:relative;display:flex;align-items:center;gap:1px;flex:1 0 100%;height:72px;border-radius:8px;background:var(--soft);cursor:grab;touch-action:pan-y;-webkit-user-select:none;user-select:none}.strip i{flex:1;min-width:0;min-height:2px;max-height:86%;border-radius:1px;background:var(--mut);opacity:.45;pointer-events:none}.strip .kept{background:var(--g);opacity:1}.strip span{position:absolute;top:0;bottom:0}.strip .head{width:2px;min-height:0;margin:0 0 0 -1px;background:var(--ink);pointer-events:none}.strip .mark{border-left:2px dashed var(--mut);margin-left:-1px;pointer-events:none}.strip:active{cursor:grabbing}.strip .hold{width:44px;margin-left:-22px;cursor:ew-resize;background:linear-gradient(var(--g),var(--g)) center/3px 100% no-repeat}.strip .hold::after{content:'';position:absolute;left:15px;top:50%;width:14px;height:28px;margin-top:-14px;border-radius:5px;background:var(--g);box-shadow:0 0 0 2px var(--card)}.strip[aria-disabled=true]{opacity:.5;cursor:default}.strip[aria-disabled=true] .hold{cursor:default}#clist .join .step{min-width:58px;padding:4px 6px;border-color:var(--line);background:var(--field);color:var(--ink);font-variant-numeric:tabular-nums}#clist .join .step:hover:enabled{border-color:var(--g)}#clist .join .auto{margin-left:-10px}#clist .auto[aria-disabled=true]{opacity:.45;cursor:default}#clist.choosing .join{visibility:hidden}
 /* The sound of a line, opened under it. The handles are as on a join, and over the bars lie the marked pauses, and a button on everything that was taken out */
-.sound .tune{gap:10px}.sound .top{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;width:100%;font-size:14px}.sound output{flex:1;min-width:110px;font-variant-numeric:tabular-nums}#clist .sound .top button:disabled{opacity:.45}.sound .rows{display:grid;gap:8px;width:100%}.sound q{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--mut);font-size:14px;quotes:none}
+.sound .tune{gap:10px}.sound .top{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;width:100%;font-size:14px}.sound .where{margin:0;font-size:14px}.strip .cutline{width:0;margin-left:-1.5px;border-left:3px solid var(--ink);pointer-events:none}.sound output{flex:1;min-width:110px;font-variant-numeric:tabular-nums}#clist .sound .top button:disabled{opacity:.45}.sound .rows{display:grid;gap:8px;width:100%}.sound q{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--mut);font-size:14px;quotes:none}
 .wave,.wave:active{cursor:crosshair}.wave{height:88px;outline:none}.wave[aria-disabled=true]{cursor:default}.wave .over{position:absolute;inset:0;pointer-events:none}.wave .over>*{pointer-events:auto}.wave .hold{width:28px;margin-left:-14px;touch-action:pan-y}.wave .hold::after{left:7px}.wave .hold:focus-visible{outline:2px solid var(--g);outline-offset:-2px;border-radius:6px}
 #clist .wave button{position:absolute;min-width:0;min-height:0;padding:0}#clist .wave .pause{top:4px;bottom:4px;container-type:inline-size;border:1px dashed var(--g);border-radius:6px;background:color-mix(in srgb,var(--g) 14%,transparent);color:var(--ink);cursor:pointer;font-variant-numeric:tabular-nums}#clist .wave .pause:hover:enabled{background:color-mix(in srgb,var(--g) 30%,transparent)}.wave .pause span{position:static;padding:1px 6px;border-radius:99px;background:var(--card);white-space:nowrap}@container(max-width:46px){.pause span{display:none}}
 #clist .wave :is(.back,.zap){width:24px;height:24px;margin-left:-12px;display:grid;place-items:center;border:1px solid var(--line);border-radius:99px;background:var(--card);color:var(--ink);cursor:pointer}#clist .wave .back{top:4px}#clist .wave .zap{bottom:4px;left:50%}#clist .wave :is(.back,.zap) .i{width:13px;height:13px}#clist .wave .zap:hover{color:var(--g);border-color:var(--g)}.wave .piece{position:absolute;top:0;bottom:0;container-type:inline-size}.wave .over>.piece{pointer-events:none}.piece .zap{pointer-events:auto}.moving .piece{visibility:hidden}@container(max-width:33px){#clist .wave .piece:not(.near) .zap:not(:focus-visible){opacity:0;pointer-events:none}}@media(pointer:coarse){#clist .wave button:is(.back,.pause,.zap):not(.said){min-width:0;min-height:0}#clist .wave :is(.back,.zap){width:32px;height:32px;margin-left:-16px}}
@@ -1681,16 +1681,23 @@ function quietNear(loud, at, near, from, to) {
 }
 /* One sentence in its parts. cut: it begins exactly where the one before it ends */
 function partsOf(s, L, loud) {
+  /* Where the reader put the first or the last one can be beside the times of the sentence, for its edges can have been moved */
   let was = s.start; const at = L.map((x, k) => {
+    if (x.set) return was = Math.min(Math.max(x.at, k ? was + LEAST : 0), L[k + 1] ? L[k + 1].at - LEAST : Infinity);
     const near = s.words ? NEAR : WIDE, low = was + LEAST, high = (L[k + 1]?.at ?? s.end) - LEAST, from = Math.max(low, s.words ? Math.max(x.at - .5, timeOf(s, x.chars).from) : x.at - 1), to = Math.min(high, x.at + (s.words ? .1 : 1));
-    return was = Math.max(low, Math.min(high, loud && !x.set ? quietNear(loud, x.at, near, from, to) : x.at));
+    return was = Math.max(low, Math.min(high, loud ? quietNear(loud, x.at, near, from, to) : x.at));
   });
-  return [0, ...at].map((_, k) => ({ ...s, start: k ? at[k - 1] : s.start, end: at[k] ?? Math.max(s.end, at.at(-1)), text: s.text.slice(L[k - 1]?.chars ?? 0, L[k]?.chars).trimEnd() || '…', ...k && { cut: true } }));
+  return [0, ...at].map((_, k) => ({ ...s, start: k ? at[k - 1] : Math.max(0, Math.min(s.start, at[0] - LEAST)), end: at[k] ?? Math.max(s.end, at.at(-1) + LEAST), text: s.text.slice(L[k - 1]?.chars ?? 0, L[k]?.chars).trimEnd() || '…', ...k && { cut: true } }));
 }
 /* The sentences as they are after the splits. loud(t): how loud the recording is, when it is there */
 function splitLines(S, splits, loud) {
   if (!splits.length) return S; const by = Map.groupBy ? Map.groupBy(splits, x => x.line) : splits.reduce((M, x) => new Map([...M, [x.line, [...M.get(x.line) ?? [], x]]]), new Map());
-  return S.flatMap((s, i) => by.has(i) ? partsOf(s, by.get(i), loud) : [s]);
+  const P = S.map((s, i) => by.has(i) ? partsOf(s, by.get(i), loud) : [s]); return P.reduce((T, L, i) => L.length > 1 ? makeRoom(T, i, S[i]) : T, P).flat();
+}
+/* The parts of sentence i can begin before it did, or end after it. What is beside them gives way, for the sentences are in the order they begin in. P: the parts of all sentences */
+function makeRoom(P, i, { start, end }) {
+  const from = P[i][0].start, to = P[i].at(-1).end, before = s => ({ ...s, start: Math.min(s.start, from), end: Math.min(s.end, from) }), after = s => ({ ...s, start: Math.max(s.start, to), end: Math.max(s.end, to) });
+  return from === start && to === end ? P : P.map((L, k) => k < i && from < start ? L.map(before) : k > i && to > end ? L.map(after) : L);
 }
 /* Sentence i after the splits: the one it was before them, and how much of that comes before it */
 function whereOf(splits, i) { const k = splits.filter((x, n) => x.line + n + 1 <= i).length, line = i - k, was = splits[k - 1]; return { line, from: was?.line === line ? was.chars : 0 } }
@@ -1708,9 +1715,23 @@ function splitsWith(S, splits, i, chars, trims = [], pauses = []) {
   const near = s.words ? timeOf(s, all).at : guessIn(part, chars, [...trims, ...pauses]), cut = cutNear(part, trims, near, s.words ? CUT_BY_WORD : CUT_NEAR), at = Math.max(part.start + LEAST, Math.min(part.end - LEAST, cut ?? near));
   return [...splits, { line, chars: all, at, around: aroundOf(s.text, all), ...cut !== null && { set: true } }].sort((a, b) => a.line - b.line || a.chars - b.chars);
 }
+/* Border k of these is where the reader put it. The edges of a part can have been moved past the borders beside it, and those give way then, for their times are in order (readSplits) */
+function makeWay(L, k) {
+  const { line } = L[k], first = L.findIndex(x => x.line === line), at = Math.max(L[k].at, LEAST * (k - first)); return L.map((x, n) => x.line !== line ? x : { ...x, at: n < k ? Math.min(x.at, at - LEAST * (k - n)) : n > k ? Math.max(x.at, at + LEAST * (n - k)) : at });
+}
+/* Sentence i is split after so many characters of it, at a time that the reader chose. S: the sentences as they are now, now: the same as they are shown. Like slideSplit, it leaves the other borders in the same one where they are. null when there are no words on both sides */
+function splitsAt(S, splits, i, chars, { S: now, at }) {
+  const { line, from } = whereOf(splits, i), { text } = S[line], part = now[i].text, all = from + chars; if (!letters(part.slice(0, chars)) || !letters(part.slice(chars))) return null;
+  const one = { line, chars: all, at, around: aroundOf(text, all), set: true }, L = [...splits.map((x, n) => x.line !== line ? x : { ...x, at: now[x.line + n + 1].start, set: true }), one].sort((a, b) => a.line - b.line || a.chars - b.chars); return makeWay(L, L.indexOf(one));
+}
+/* After how many characters of sentence i the words are that are said at that time, as far as that can be told. null when it can't be split. silent: what was taken out of it, and the pauses */
+function spotNear(S, splits, i, at, silent = []) {
+  const { line, from } = whereOf(splits, i), s = S[line], part = splitLines(S, splits)[i], spots = [...new Set(Array.from({ length: part.text.length + 1 }, (_, k) => splitSpot(part.text, k)))].filter(k => k !== null), far = k => Math.abs((s.words ? timeOf(s, from + k).at : guessIn(part, k, silent)) - at);
+  return spots.reduce((a, b) => a === null || far(b) < far(a) ? b : a, null);
+}
 /* Sentence i, the second half of a split, begins at another time. S: the sentences as they are now. The other borders in the same one stay where they are, also where they went to a quiet place */
 function slideSplit(S, splits, i, at) {
-  const { line } = whereOf(splits, i); return splits.map((x, n) => x.line !== line ? x : { ...x, at: x.line + n + 1 === i ? at : S[x.line + n + 1].start, set: true });
+  const { line } = whereOf(splits, i); return makeWay(splits.map((x, n) => x.line !== line ? x : { ...x, at: x.line + n + 1 === i ? at : S[x.line + n + 1].start, set: true }), i - line - 1);
 }
 /* The reader corrected sentence i as it is now, which can be one half of S[line]. Gives all the words of that line, and the splits at the same words as before. null when nothing changes */
 function fixPart(S, splits, i, text) {
@@ -1858,16 +1879,16 @@ function readOrder(runs, count, copies) {
 function copyLines(e, count, ids, after, lines) { const more = addCopies(nowOf(e), count, ids, after, lines); return more ? stepTo(e, more) : e }
 /* As it is kept: without the copies that were deleted */
 const tidied = e => { const now = dropCopies(nowOf(e)); return { ...now, order: now.order && inOrder(now.order, now.copies) } };
-/* S: the sentences before any split or correction. Sentence i becomes two after so many characters. What was done to it goes for both, and an edge that was moved stays where it is. A merged line comes apart there. A sentence and its copies are split together, and those that were not meant stay one line. pauses: the silences in it, [from, to] */
-function splitLine(e, S, i, chars, pauses = []) {
-  const now = nowOf(e), { gone, mute, order, moved, groups, copies } = now, { line, count } = placeOf(now, S, i), splits = splitsWith(withWords(S, e.words), now.splits, line, chars, now.trims, pauses); if (!splits) return e;
+/* S: the sentences before any split or correction. Sentence i becomes two after so many characters. What was done to it goes for both, and an edge that was moved stays where it is. A merged line comes apart there. A sentence and its copies are split together, and those that were not meant stay one line. pauses: the silences in it, [from, to]. there: {S: the sentences as they are shown, at: when}, where the reader chose the time and nothing is guessed */
+function splitLine(e, S, i, chars, pauses = [], there = null) {
+  const now = nowOf(e), { gone, mute, order, moved, groups, copies } = now, { line, count } = placeOf(now, S, i), T = withWords(S, e.words), splits = there ? splitsAt(T, now.splits, line, chars, there) : splitsWith(T, now.splits, line, chars, now.trims, pauses); if (!splits) return e;
   const to = halvesOf(count, copies, line), both = L => L.flatMap(to), others = [line, ...copies.flatMap((c, k) => c === line ? [count - copies.length + k] : [])].filter(k => k !== i && !groups.some(g => g.includes(k)));
   return stepTo(e, { splits, copies: copies.flatMap(to), groups: [...groups.flatMap(g => partedAt(both(g), to(i)[1])), ...others.map(to)], gone: both(gone), mute: both(mute), order: order && both(order), moved: moved.map(m => ({ ...m, line: to(m.line).at(m.side === 'end' ? -1 : 0) })) });
 }
 /* Where sentence i begins when it is the second half of a split, and how far that can go: {part: which of the recording it is, at, min, max}. null for any other. S: the sentences as they are now, with the copies */
 function borderOf(S, i) { const part = originOf(S)(i), s = recorded(S)[part]; return s?.cut ? { part, at: s.start, min: S[part - 1].start + LEAST, max: s.end - LEAST } : null }
-/* It begins somewhere else, and the half before it ends there. Their copies go along */
-function moveBorder(e, S, i, at) { const b = borderOf(S, i); return !b || Math.abs(b.at - at) < 5e-4 ? e : stepTo(e, { splits: slideSplit(S, nowOf(e).splits, b.part, Math.max(b.min, Math.min(b.max, at))) }) }
+/* It begins somewhere else, and the half before it ends there. Their copies go along. least and most: how far, where the edges of the two were moved */
+function moveBorder(e, S, i, at, [least, most] = []) { const b = borderOf(S, i); return !b || Math.abs(b.at - at) < 5e-4 ? e : stepTo(e, { splits: slideSplit(S, nowOf(e).splits, b.part, Math.max(least ?? b.min, Math.min(most ?? b.max, at))) }) }
 /* line: the sentence of the recording that i is, count: how many there are with the copies */
 function placeOf({ splits, copies }, S, i) { const count = S.length + splits.length + copies.length; return { line: originIn(count, copies)(i), count } }
 /* The number that the second half of sentence i will have */
@@ -3994,11 +4015,11 @@ function joinStrip(title, { show, slide, step, look }) {
 
 /* ---------- The sound of a line, to edit it ---------- */
 /* One row of it (trim.js). A drag takes a place out, every end of what is left has a handle, and a press on a marked pause shortens that. A double click splits it there, and both handles are at that place: the one that a drag needs goes along. Nothing is kept here:
-   change(trims) is for what is taken out from now on, slide(side, at) for an edge beside something that was deleted (joinsOf), press(t) for a press on nothing in particular, split(t) for a double click, and grow(side, seconds) for when such an edge is held at the border, so that the row shows more. That answers through see. near() is for when another handle may be pointed at, held or have the focus: touched() says which.
-   draw takes {row: [from, to], span: the same for the whole sentence, bars, top: the loudest bar of the line, whole: all that would be heard with nothing taken out, all: the same with what the other half of a split has, trims, pauses, edges: {start, end}, null where the recording goes on and the sentence was not split there, off: nothing can be changed now}. It ends a drag */
+   change(trims) is for what is taken out from now on, slide(side, at) for an edge beside something that was deleted (joinsOf), press(t) for a press on nothing in particular, split(t) for a double click, and grow(side, seconds) for when such an edge is held at the border, so that the row shows more. That answers through see. aim(t, done) is for the mark (see draw), which goes where the pointer is. near() is for when another handle may be pointed at, held or have the focus: touched() says which.
+   draw takes {row: [from, to], span: the same for the whole sentence, bars, top: the loudest bar of the line, whole: all that would be heard with nothing taken out, all: the same with what the other half of a split has, trims, pauses, mark: where it is about to be split, null for nowhere, and meanwhile nothing else can be done, edges: {start, end}, null where the recording goes on and the sentence was not split there, off: nothing can be changed now}. It ends a drag */
 const WAVE_GRAB = 14, WAVE_TOUCH = 22, WAVE_STEP = .05;
-function waveRow({ change, slide, press, split, grow, near }) {
-  const box = el('div', undefined, 'strip wave'), L = Array.from({ length: STRIP_BARS }, () => el('i')), over = el('div', undefined, 'over'), head = el('span', undefined, 'head'); box.append(...L, over, head); box.tabIndex = -1; head.hidden = true;
+function waveRow({ change, slide, press, split, grow, near, aim }) {
+  const box = el('div', undefined, 'strip wave'), L = Array.from({ length: STRIP_BARS }, () => el('i')), over = el('div', undefined, 'over'), head = el('span', undefined, 'head'), cutline = el('span', undefined, 'cutline'); box.append(...L, over, head, cutline); box.tabIndex = -1; head.hidden = cutline.hidden = true;
   /* drag: {id: of the pointer, hold: the handle it has, null when it selects, x: where it was pressed, to: where it is now, by: how far beside the handle that was, in seconds, on: it has gone far enough}. held: {key, at}, where an arrow key has taken a handle. draft: what it would be if it were let go now, {trims, edge, at} */
   let now = null, drag = null, held = null, draft = null, turn = 0;
   const shareOf = x => { const r = box.getBoundingClientRect(); return (x - r.left) / r.width }, timeAt = share => now.row[0] + Math.max(0, Math.min(1, share)) * (now.row[1] - now.row[0]), placeOf = t => (t - now.row[0]) / (now.row[1] - now.row[0]), heard = t => now.whole.some(([a, b]) => t >= a && t <= b);
@@ -4036,7 +4057,7 @@ function waveRow({ change, slide, press, split, grow, near }) {
   /* The button of a narrow piece shows while that is pointed at, or the button itself */
   const point = e => { if (!now || e.target.closest('.piece')) return; const t = timeAt(shareOf(e.clientX)); for (const x of over.querySelectorAll('.piece')) x.classList.toggle('near', t >= +x.dataset.from && t < +x.dataset.to) }; for (const type of ['pointermove', 'pointerdown']) box.addEventListener(type, point); box.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') for (const x of over.querySelectorAll('.near')) x.classList.remove('near') });
   const see = next => { now = { ...now, ...next }; L.forEach((i, k) => { i.style.height = (now.top ? now.bars[k] / now.top * 100 : 0) + '%' }); if (!drag && !held) layOver(); else if (drag?.on) follow(); paint() };
-  const draw = next => { end(); box.setAttribute('aria-disabled', next.off); see(next) };
+  const draw = next => { end(); box.setAttribute('aria-disabled', next.off); const { mark = null } = next; see({ ...next, off: next.off || mark !== null }); cutline.hidden = mark === null || mark < now.row[0] || mark >= now.row[1]; if (!cutline.hidden) cutline.style.left = placeOf(mark) * 100 + '%' };
   const keep = ({ trims, edge, at }, side) => { if (edge) slide(side, at); else change(clipTrims(trims, now.trims, now.all)) };
   /* Of the two handles of a split, the one on the side it is dragged to */
   const sideOf = (h, by) => h?.n === undefined || now.trims[h.n][0] !== now.trims[h.n][1] ? h : holds().find(x => x.key === (by < 0 ? 'a' : 'b') + h.n) ?? h;
@@ -4057,6 +4078,11 @@ function waveRow({ change, slide, press, split, grow, near }) {
     const p = now.pauses.find(([a, b]) => from >= a && from <= b); if (p) change([...now.trims, shortened(p)]); else press(from);
   });
   box.addEventListener('dblclick', e => { if (now && !now.off && !e.target.closest('.back,.hold,.zap')) split(timeAt(shareOf(e.clientX))) });
+  /* The place where it is about to be split goes along with the pointer. A finger may be about to scroll, so it has to go sideways first, or be let go. aims: {id, x: where it began, on} */
+  let aims = null; const aimAt = (e, done) => aim(timeAt(shareOf(e.clientX)), done);
+  box.addEventListener('pointerdown', e => { if (e.button || !e.isPrimary || (now?.mark ?? null) === null) return; aims = { id: e.pointerId, x: e.clientX, on: e.pointerType !== 'touch' }; box.setPointerCapture(e.pointerId); if (aims.on) aimAt(e, false) });
+  box.addEventListener('pointermove', e => { if (aims?.id !== e.pointerId) return; aims = { ...aims, on: aims.on || Math.abs(e.clientX - aims.x) >= STRIP_DRAG }; if (aims.on) aimAt(e, false) });
+  box.addEventListener('pointerup', e => { if (aims?.id !== e.pointerId) return; aims = null; aimAt(e, true) }); for (const type of ['pointercancel', 'lostpointercapture']) box.addEventListener(type, e => { if (aims?.id === e.pointerId) aims = null });
   /* A finger that goes up or down scrolls, and then the browser takes it from here */
   for (const type of ['pointercancel', 'lostpointercapture']) box.addEventListener(type, e => { if (drag?.id === e.pointerId) back() });
   /* These keys are for the handles. Delete must not get to the list, where it would take the whole sentence */
@@ -4083,13 +4109,14 @@ let waveNow = null;
 const levelOf = sound => { if (!waveLevels.has(sound.a)) waveLevels.set(sound.a, pauseLevel(sound.loud, sound.seconds)); return waveLevels.get(sound.a) };
 /* What is heard of these sentences, and not of others with the same sound, nor of the other halves of those that were split. Beside a join the pieces say it: there one half can have some of the other's sound */
 function waveWhole(ids = rowIds(cutting.waved)) {
-  const { S } = cutting, at = originOf(S), own = new Set(ids.map(at)), other = ids.flatMap(id => { const i = at(id), { start, end } = waveEdges(id); return [...start?.part !== undefined && !own.has(i - 1) ? [[S[i - 1].start, start.at]] : [], ...end?.part !== undefined && !own.has(i + 1) ? [ownSpan(i + 1)] : []] }); return without(wholeOf(cutNow.pieces, ids), other);
+  const { S } = cutting, at = originOf(S), own = new Set(ids.map(at)), other = ids.flatMap(id => { const i = at(id), { start, end } = waveEdges(id); return [...start?.part !== undefined && !own.has(i - 1) ? [[Math.min(S[i - 1].start, start.min), start.at]] : [], ...end?.part !== undefined && !own.has(i + 1) ? [[end.at, Math.max(ownSpan(i + 1)[1], end.max + LEAST)]] : []] }); return without(wholeOf(cutNow.pieces, ids), other);
 }
 /* The sentence after one of them in the recording */
 const nextIn = id => { const { S } = cutting, x = S[(S[id].copy ?? id) + 1]; return x?.copy === undefined ? x : undefined };
 /* Its edges beside a cut, with the join each belongs to. Where it was split and the other half goes on, it is the border of both (borderOf), and that has a part and no join. limit: where the other half begins, or the edge when that is in it. What is taken out beyond it is not for this half to change */
 function waveEdges(id) {
-  const { S } = cutting, of = (key, side, half) => { const j = cutNow.joins.find(j => j[key]?.line === id), b = borderOf(S, half), limit = b && { limit: (side === 'start' ? Math.min : Math.max)(b.at, j?.[key].at ?? b.at) }; return j ? { ...j[key], join: j.line, ...limit } : b && { line: id, side, ...b, ...limit } }; return { start: of('after', 'start', id), end: of('before', 'end', nextIn(id) ? (S[id].copy ?? id) + 1 : -1) };
+  const { S } = cutting, edge = (key, i) => cutNow.joins.find(j => j[key]?.line === i), /* Both halves can have been made longer at their other ends */ wider = (b, first) => ({ ...b, min: Math.min(b.min, (edge('after', first)?.after.at ?? Infinity) + LEAST), max: Math.max(b.max, (edge('before', first + 1)?.before.at ?? -Infinity) - LEAST) });
+  const of = (key, side, half) => { const j = edge(key, id), b = borderOf(S, half), limit = b && { limit: (side === 'start' ? Math.min : Math.max)(b.at, j?.[key].at ?? b.at) }; return j ? { ...j[key], join: j.line, ...limit } : b && { line: id, side, ...wider(b, side === 'start' ? id - 1 : id), ...limit } }; return { start: of('after', 'start', id), end: of('before', 'end', nextIn(id) ? (S[id].copy ?? id) + 1 : -1) };
 }
 /* The stretch of the recording that a sentence has: to where the next one begins, so that the pause behind it is its own. Times in whole seconds are rounded down, so there it can go on for a second */
 function ownSpan(id) {
@@ -4104,12 +4131,12 @@ function waveRowsOf(i) {
   const most = WAVE_ROW[+waveNarrow.matches], fits = id => { const own = waveNow.rows.filter(r => r.id === id), { start, end } = waveEdges(id), [a, b] = own[0]?.span ?? [0, 0]; return own.length && own[0].edges === `${!!start},${!!end}` && (!start || start.at >= a + .3 || a <= start.min + .001) && (!end || end.at <= b - .3 || b >= end.max - .001) };
   return rowIds(i).flatMap(id => {
     if (waveNow.rows.length && fits(id)) return waveNow.rows.filter(r => r.id === id); const E = waveEdges(id), span = waveSpan(id, E);
-    return waveRows(span, most).map(row => ({ id, row, span, edges: `${!!E.start},${!!E.end}`, bars: waveBars(row), strip: waveRow({ change: setTrims, slide: (side, at) => slideWave(id, side, at), press: t => playWave(id, t), split: splitWave, grow: (side, by) => growWave(id, side, by), near: lightJoin }) }));
+    return waveRows(span, most).map(row => ({ id, row, span, edges: `${!!E.start},${!!E.end}`, bars: waveBars(row), strip: waveRow({ change: setTrims, slide: (side, at) => slideWave(id, side, at), press: t => playWave(id, t), split: splitWave, grow: (side, by) => growWave(id, side, by), near: lightJoin, aim: aimPart }) }));
   });
 }
 function wavePanel() {
   const li = el('li', undefined, 'sound'), box = el('div', undefined, 'tune'), top = el('div', undefined, 'top'), hear = cutButton(undefined, 'hear', () => { if (playing?.join === 'wave') stopCut(); else playSpan() });
-  top.append(hear, el('output'), cutButton('Split Here', 'part', () => splitWave(sourceOf(cutNow, cutting.spot))), cutButton('Shorten Pauses', 'less', () => { const L = wavePauses(); if (L.length) setTrims([...cutting.edits.trims, ...L.map(shortened)]) }), cutButton('Back to Original', 'auto', calmWave)); box.append(top, el('div', undefined, 'rows')); li.append(box); return li;
+  top.append(hear, el('output'), cutButton('Split Here', 'part', () => { if (cutting.parting) endParting(); else partHere() }), cutButton('Shorten Pauses', 'less', () => { const L = wavePauses(); if (L.length) setTrims([...cutting.edits.trims, ...L.map(shortened)]) }), cutButton('Back to Original', 'auto', calmWave)); box.append(top, el('div', undefined, 'rows')); li.append(box); return li;
 }
 /* The stretches of its sentences. Two can share a second, and that counts once */
 const waveSpans = (ids = rowIds(cutting.waved)) => tidyTrims(waveNow.rows.filter(r => ids.includes(r.id)).map(r => r.span));
@@ -4126,9 +4153,14 @@ function drawWave() {
   const i = cutting.waved; if (i === null) { waveNow?.rows.forEach(r => r.strip.end()); waveNow = null; lightJoin(); return }
   if (waveNow?.i !== i) waveNow = { i, li: waveNow?.li ?? wavePanel(), rows: [] }; const rows = waveRowsOf(i), { li } = waveNow, { S, edits: { trims } } = cutting, off = !!saving, box = li.querySelector('.rows');
   if (rows.length !== waveNow.rows.length || rows.some((r, k) => r !== waveNow.rows[k])) { const many = rowIds(i).length > 1; box.replaceChildren(...rows.flatMap((r, k) => [...many && rows[k - 1]?.id !== r.id ? [el('q', S[r.id].text)] : [], r.strip.box])) } waveNow = { ...waveNow, rows };
-  const pauses = wavePauses(), top = Math.max(...rows.flatMap(r => r.bars)); for (const r of rows) r.strip.draw({ row: r.row, span: r.span, bars: r.bars, top, whole: waveWhole([r.id]), all: wholeOf(cutNow.pieces, [r.id]), trims, pauses, edges: waveEdges(r.id), off });
+  const pauses = wavePauses(), top = Math.max(...rows.flatMap(r => r.bars)); for (const r of rows) r.strip.draw({ row: r.row, span: r.span, bars: r.bars, top, whole: waveWhole([r.id]), all: wholeOf(cutNow.pieces, [r.id]), trims, pauses, edges: waveEdges(r.id), off, mark: cutting.parting?.at ?? null });
   const was = waveLong([]), long = waveLong(trims), less = was - long > .005; li.querySelector('output').textContent = less ? `${was.toFixed(1)} s → ${long.toFixed(1)} s` : `${was.toFixed(1)} s`;
-  const fewer = li.querySelector('.less'), auto = li.querySelector('.auto'); for (const b of li.querySelectorAll('.top button')) b.disabled = off; fewer.disabled = off || !pauses.length; auto.disabled = off || sameEdges(calmTrims(), trims) && !rows.some(r => Object.values(waveEdges(r.id)).some(e => e?.moved)); lightJoin();
+  const fewer = li.querySelector('.less'), auto = li.querySelector('.auto'); for (const b of li.querySelectorAll('.top button')) b.disabled = off; fewer.disabled = off || !pauses.length; auto.disabled = off || sameEdges(calmTrims(), trims) && !rows.some(r => Object.values(waveEdges(r.id)).some(e => e?.moved)); sayWhere(li); lightJoin();
+}
+/* While the reader says where the words are, the panel asks for that and has no other buttons */
+function sayWhere(li) {
+  const asks = cutting.parting?.at !== undefined; li.querySelector('.where')?.remove(); li.querySelector('.part').textContent = asks ? 'Cancel' : 'Split Here'; for (const b of li.querySelectorAll('.less,.auto')) b.hidden = asks;
+  if (asks) li.querySelector('.top').before(el('p', 'Press the place in the sentence above where its words are split. The sound is split at the line. Press or drag in the sound to move it.', 'where'));
 }
 /* A handle beside a join is the same cut as one in Adjust, so the line of that join lights up with it */
 function lightJoin() {
@@ -4143,18 +4175,31 @@ function openWave(i) {
   if (!cutNow) { tell('cnote', 'Choose the recording first, then you can edit the sound of a sentence.'); return } if (saving || cutting.place || cutting.edits.mute.includes(i)) return; if (cutting.parting) endParting();
   if (selRows().join() !== String(i)) select(i); waveNow = waveNow && { ...waveNow, rows: [] }; cutting = { ...cutting, tuned: null, waved: i }; drawCut(); /* On a phone there may be no room for both, and then the line counts */ for (const li of [waveNow?.li, cutting.rows[i]]) li?.scrollIntoView({ block: 'nearest' });
 }
-function closeWave() { const i = cutting.waved, inside = waveNow?.li.contains(document.activeElement); if (i === null) return; cutting = { ...cutting, waved: null }; drawCut(); if (inside) focusRow(nextTo(i)) }
+function closeWave() { const i = cutting.waved, inside = waveNow?.li.contains(document.activeElement); if (i === null) return; if (cutting.parting?.at !== undefined) endParting(); cutting = { ...cutting, waved: null }; drawCut(); if (inside) focusRow(nextTo(i)) }
 const wavePress = i => { if (cutting.waved === i) closeWave(); else openWave(i) };
 
 /* ---------- What it changes ---------- */
 function setTrims(L) { const was = cutting.edits.trims; if (changeCut(trimTo(cutting.edits, L))) playTrims(was, cutting.edits.trims) }
-/* Split at a place. What plays goes on, for it sounds the same */
+/* The sentence of the line that has this time, not right at one of its ends. The ends are where they were moved to. Times in whole seconds are shared with the next one, and there the place is the next one's */
+function heardAt(t) {
+  return rowIds(cutting.waved).find(id => { const { start, end } = waveEdges(id), [from, to] = ownSpan(id), next = nextIn(id); return t > (start?.at ?? from) + LEAST && t < (end?.at ?? Math.min(to, next?.start ?? to)) - LEAST });
+}
+/* The line becomes two, and the sound is split where it plays. Then the reader says where the words are (askWords) */
+function partHere() {
+  const t = Math.round(sourceOf(cutNow, playing ? playing.now() : cutting.spot) * 1000) / 1000, id = heardAt(t); stopCut(); if (id === undefined) { tell('cnote', 'It can’t be split right at its edge. Press another place in the sound first.', 'warn'); return } askWords(id, t);
+}
+/* The line goes to another place in the same sentence, and once it is let go it plays from there. The focus stays with the words */
+function aimPart(at, done) {
+  const { parting } = cutting, t = Math.round(at * 1000) / 1000; if (parting?.at === undefined) return; if (heardAt(t) === parting.line && t !== parting.at) { cutting = { ...cutting, parting: { ...parting, at: t } }; drawWave() }
+  if (done) { focusRow(headOf(parting.line)); playWave(parting.line, cutting.parting.at) }
+}
+/* Only the sound is split at a place, and the line stays one. What plays goes on, for it sounds the same */
 function splitWave(t) {
   const { edits: { trims }, spot } = cutting, L = splitTrims(trims, t), on = !!playing; if (L === trims || !waveWhole().some(([a, b]) => t > a && t < b)) return;
   if (changeCut(trimTo(cutting.edits, L)) && on) playSpan(spot);
 }
 /* The border of two halves goes along with either of them, and the line is heard there */
-function slideWave(id, side, at) { const e = waveEdges(id)[side]; if (e?.part !== undefined) { changeCut(moveBorder(cutting.edits, cutting.S, e.part, at)); playBorder(id, side) } else if (e) nudgeEdge(e.join, side === 'start' ? 'after' : 'before', at - e.at, true) }
+function slideWave(id, side, at) { const e = waveEdges(id)[side]; if (e?.part !== undefined) { changeCut(moveBorder(cutting.edits, cutting.S, e.part, at, [e.min, e.max])); playBorder(id, side) } else if (e) nudgeEdge(e.join, side === 'start' ? 'after' : 'before', at - e.at, true) }
 /* The first or last seconds of a sentence */
 function playBorder(id, side) {
   const { S } = cutting, a = destIn(cutNow, id, S[id].start), b = destIn(cutNow, id, S[id].end); if (b - a < .05) playCut(Math.max(0, a - TRIM_HEARD), b + TRIM_HEARD, 'wave'); else if (side === 'start') playCut(a, Math.min(b, a + HEARD_BY), 'wave'); else playCut(Math.max(a, b - HEARD_BY), b, 'wave');
@@ -4196,12 +4241,12 @@ function drawWavy(li, i, off) {
 /* While it plays: where, and what the button does */
 function sayWave() {
   if (!waveNow || !cutNow) return; const on = playing?.join === 'wave', b = waveNow.li.querySelector('.hear'), text = on ? 'Stop' : 'Play'; if (b.textContent !== text) { b.innerHTML = `<svg class="i" aria-hidden="true"><use href="#i-${on ? 'pause' : 'play'}"/></svg>`; b.append(text) }
-  const t = sourceOf(cutNow, cutting.spot), here = waveWhole().some(([a, b]) => t > a && t < b) && waveNow.rows.some(r => t > r.span[0] && t < r.span[1]); waveNow.li.querySelector('.part').disabled = !!saving || !here; for (const r of waveNow.rows) r.strip.at(t);
+  const t = sourceOf(cutNow, cutting.spot), here = waveWhole().some(([a, b]) => t > a && t < b) && waveNow.rows.some(r => t > r.span[0] && t < r.span[1]); waveNow.li.querySelector('.part').disabled = !!saving || !here && !cutting.parting; for (const r of waveNow.rows) r.strip.at(t);
 }
 
 /* ---------- Cut Recording: a page of its own, /cut, that cuts the recording by its transcript ---------- */
 /* It works on the recording and the transcript that are on the input screen, and can also take them in itself. What is cut out is kept in this browser under a name made from the times (editName), the recording is not.
-   cutting: null while there is nothing to cut, or {base: the sentences of the transcript, S: the same after the corrections and the splits, and after them the copies (copy.js), which all numbers go by, name, shared: the key of its summary, where corrected words are kept, '' for none, edits, file, tried: the recording that was read last, sound: {a, C, rate, seconds, loud}, seconds: how long the recording was the last time, peaks: how loud it is all along, rows, sel: null, or {from, to}: the sentences that are selected, from the one where that began to the last one, place: null, or the sentences that go where the reader presses next, parting: null, or {line, chars: where it would be split, 0 for the border before it in a merged line}, while the reader chooses that, at: the sentence that Tab goes to, tuned: the join whose edges are shown, null for none, waved: the line whose sound is shown (wave-page.js), null for none, spot: the place in the result in seconds, odd: the recording seems to be another one} */
+   cutting: null while there is nothing to cut, or {base: the sentences of the transcript, S: the same after the corrections and the splits, and after them the copies (copy.js), which all numbers go by, name, shared: the key of its summary, where corrected words are kept, '' for none, edits, file, tried: the recording that was read last, sound: {a, C, rate, seconds, loud}, seconds: how long the recording was the last time, peaks: how loud it is all along, rows, sel: null, or {from, to}: the sentences that are selected, from the one where that began to the last one, place: null, or the sentences that go where the reader presses next, parting: null, or {line, chars: where it would be split, 0 for the border before it in a merged line, at: when in the recording, where that was chosen on the waveform and only the words are asked for}, while the reader chooses that, at: the sentence that Tab goes to, tuned: the join whose edges are shown, null for none, waved: the line whose sound is shown (wave-page.js), null for none, spot: the place in the result in seconds, odd: the recording seems to be another one} */
 const CUT_RATES = [48000, 44100, 32000, 24000], CUT_ROOM = 1.6e9, CUT_CHUNK = 10, CUT_BARS = 160, CUT_PEAKS = 4000;
 /* Undo is a button where there is no keyboard, and a key everywhere else */
 const CUT_MOD = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl', undoName = () => matchMedia('(pointer:coarse)').matches ? 'Undo' : `${CUT_MOD} Z`;
@@ -4319,7 +4364,7 @@ function decodeAlone(f, rate, on) {
 }
 /* The whole sound has to be in memory. A long recording is read with fewer samples a second when there is no room for all */
 async function readSound(f) {
-  if (saving) return; const turn = ++cutTurn, on = () => cutting && turn === cutTurn; stopCut(); cutting = { ...cutting, file: f, tried: f, sound: null, odd: false }; cutNow = null; tell('cnote', 'Reading the recording…'); drawCut();
+  if (saving) return; const turn = ++cutTurn, on = () => cutting && turn === cutTurn; stopCut(); cutting = { ...cutting, file: f, tried: f, sound: null, odd: false, parting: null }; cutNow = null; tell('cnote', 'Reading the recording…'); drawCut();
   try {
     const long = await podLength(f), seconds = long > 0 && long < Infinity ? long : cutting?.base.at(-1).end; if (!on()) return;
     const across = channels(new Uint8Array(await f.slice(0, 3e6).arrayBuffer())), room = matchMedia('(pointer:coarse)').matches ? ROOM : CUT_ROOM, rate = CUT_RATES.find(r => seconds * r * 4 * across <= room);
@@ -4396,7 +4441,7 @@ const CUT_BEFORE = 'saidwhere:cut-before', CUT_AFTER = 'saidwhere:cut-after', CU
 function pressLine(i, more, e) {
   if (dragEnded) { dragEnded = false; return } if (saving) return; const { place, parting, S } = cutting;
   const first = tap; tap = null;
-  if (parting) { splitAt(e.detail ? spotAt(i, e.clientX, e.clientY) : parting); return }
+  if (parting) { const spot = e.detail ? spotAt(i, e.clientX, e.clientY) : parting; if (parting.at === undefined) splitAt(spot); else if (i !== headOf(parting.line)) endParting(); else if (!spot?.chars || spot.line !== parting.line) tell('cnote', 'The line in the sound is in another sentence, or there are no words on both sides.', 'warn'); else splitAt({ ...spot, at: parting.at }); return }
   if (place) { if (place.includes(i)) tell('cnote', 'That one is moved itself. Press another sentence.', 'warn'); else moveCut(place, i); return }
   /* A touch screen may not count the taps itself */
   if (!more && first?.i === i && (e.detail === 2 || e.pointerType === 'touch' && e.timeStamp - first.t < 400)) { startFix(i, charAt(i, e.clientX, e.clientY)); return }
@@ -4429,7 +4474,7 @@ const TOUCH = matchMedia('(pointer:coarse)');
 function sayCut() {
   const { S, edits, place, parting, sound, file } = cutting, left = edits.gone.filter(i => S[i].copy !== undefined).length, n = edits.gone.length - left, twins = edits.copies.length - left, quiet = edits.mute.filter(i => !edits.gone.includes(i)).length, less = edits.trims.filter(([a, b]) => b > a && (!cutNow || cutNow.whole.some(([x, y]) => a < y && b > x))).length, many = selRows().length, all = some(S.length - left, 'sentence'), long = cutNow ? cutNow.frames / cutNow.rate : 0;
   $('cdel').classList.toggle('off', !many || !!place || !!parting || !!saving); $('csplit').classList.toggle('off', !parting && (!many || !!place || !!saving || selected().length === 1 && letters(S[selected()[0]].text).length < 2)); $('csplit').textContent = parting ? 'Cancel' : many > 1 ? 'Join' : 'Split';
-  if (parting) { $('cleft').textContent = `Press the place in the sentence where it should be split${TOUCH.matches ? '' : ', or go there with ← → and press Enter'}`; return }
+  if (parting) { $('cleft').textContent = `Press the place in the sentence where ${parting.at === undefined ? 'it should be' : 'its words are'} split${TOUCH.matches ? '' : ', or go there with ← → and press Enter'}`; return }
   const did = [twins && `${twins} duplicated`, n && `${n} of ${all} deleted`, quiet && (n ? `${quiet} muted` : `${quiet} of ${all} muted`), less && `Sound taken out in ${some(less, 'place')}`, !n && !quiet && !twins && tidied(edits).order && 'Order changed'].filter(Boolean).join(', ');
   $('cleft').textContent = place ? `Press the sentence that ${rowsOf(place) === 1 ? 'this one goes' : `these ${rowsOf(place)} go`} before` : many > 1 ? `${many} selected. ${TOUCH.matches ? 'Mute or drag one for all' : `Delete removes them, ${CUT_MOD} M mutes them, the scissors join them`}` : did ? did + (sound && (n || quiet || less || edits.order) ? twins ? `, ${clock(Math.round(long))} instead of ${clock(Math.round(sound.seconds))}` : `, ${clock(Math.round(long))} of ${clock(Math.round(sound.seconds))} left` : '') : file ? TOUCH.matches ? 'Press a sentence to play from there' : 'Press a sentence to play, double-click to correct it, Delete to remove it' : 'Choose the recording to listen and export';
 }
@@ -4553,22 +4598,29 @@ function drawSlit() {
   const { S, parting } = cutting; for (const was of $('clist').querySelectorAll('.slit')) { const box = was.parentElement; was.remove(); box.normalize() }
   $('clist').classList.toggle('parting', !!parting); if (!parting) return; if (!parting.chars) { bitOf(parting.line).before(el('i', undefined, 'slit')); return } const [n] = wordNodes(parting.line); if (n && parting.chars > 0 && parting.chars < S[parting.line].text.length) n.splitText(parting.chars).before(el('i', undefined, 'slit'));
 }
-function showSlit(spot) { if (!spot || sameEdges(cutting.parting, spot)) return; cutting = { ...cutting, parting: spot }; drawSlit() }
+function showSlit(spot) {
+  const { parting } = cutting, at = parting?.at; if (!spot || at !== undefined && (spot.line !== parting.line || !spot.chars)) return; const to = at === undefined ? spot : { ...spot, at }; if (sameEdges(parting, to)) return; cutting = { ...cutting, parting: to }; drawSlit();
+}
 /* It begins in the middle, in a merged line between two sentences, and goes where the pointer or the arrow keys are */
 function partLine(i) {
   const L = rowSpots(i), ends = L.filter(x => !x.chars), half = cutting.S[i].text.length / 2; if (!L.length) { tell('cnote', 'This sentence is too short to split.', 'warn'); return false }
   dragEnd(false); if (cutting.tuned !== null) tuneJoin(null); closeWave(); if (selRows().join() !== String(i)) select(i); tell('cnote', ''); showSlit(ends[(ends.length - 1) >> 1] ?? L.reduce((a, b) => Math.abs(b.chars - half) < Math.abs(a.chars - half) ? b : a)); markSel(); sayCut(); focusRow(i); return true;
 }
-function endParting() { if (!cutting.parting) return; cutting = { ...cutting, parting: null }; tell('cnote', ''); drawSlit(); markSel(); sayCut() }
+/* The time is chosen already, on the waveform of its line (partHere), and that stays open. It begins at the words that seem to be said then */
+function askWords(line, at) {
+  const { base, S, edits } = cutting, chars = spotNear(withWords(base, edits.words), edits.splits, S[line].copy ?? line, at, [...edits.trims, ...silences(line)]), i = headOf(line); if (chars === null) { tell('cnote', 'This sentence is too short to split.', 'warn'); return }
+  dragEnd(false); if (selRows().join() !== String(i)) select(i); tell('cnote', ''); cutting = { ...cutting, parting: { line, chars, at } }; drawSlit(); drawWave(); markSel(); sayCut(); focusRow(i);
+}
+function endParting() { if (!cutting.parting) return; cutting = { ...cutting, parting: null }; tell('cnote', ''); drawSlit(); drawWave(); markSel(); sayCut() }
 /* The pauses in a sentence, for a guess where it is split. None before the recording is there */
 const silences = i => { const { S, sound } = cutting; return sound ? pausesIn(sound.loud, levelOf(sound), S[i].start, S[i].end) : [] };
 function splitAt(spot) {
-  const { edits, base, S } = cutting, e = !spot ? edits : spot.chars ? splitLine(edits, base, spot.line, spot.chars, silences(spot.line)) : partGroup(edits, spot.line); if (e === edits) { tell('cnote', 'It can’t be split there.', 'warn'); return }
-  const sure = !spot.chars || !!S[spot.line].words, to = spot.chars ? halfAfter(edits, base, spot.line) : spot.line; if (!changeCut(e)) return; /* The second half, so that Delete can be pressed right away */ select(to); focusRow(to); saidDone(sure ? `Split in two. ${undoName()} joins them again.` : 'Split in two, at a guess: this transcript has no times for single words. Listen, and if it is wrong, press Edit Sound and drag the border of the two.');
+  const { edits, base, S } = cutting, e = !spot ? edits : spot.chars ? splitLine(edits, base, spot.line, spot.chars, silences(spot.line), spot.at === undefined ? null : { S: recorded(S), at: spot.at }) : partGroup(edits, spot.line); if (e === edits) { tell('cnote', 'It can’t be split there.', 'warn'); return }
+  const sure = !spot.chars || spot.at !== undefined || !!S[spot.line].words, to = spot.chars ? halfAfter(edits, base, spot.line) : spot.line; if (!changeCut(e)) return; /* The second half, so that Delete can be pressed right away */ select(to); focusRow(to); saidDone(sure ? `Split in two. ${undoName()} joins them again.` : 'Split in two, at a guess: this transcript has no times for single words. Listen, and if it is wrong, press Edit Sound and drag the border of the two.');
 }
 /* The arrow keys: a place further, or the sentence above or below */
 function moveSlit(key) {
-  const { line, chars } = cutting.parting, by = { ArrowRight: 1, ArrowLeft: -1 }[key], row = headOf(line), L = rowSpots(row), to = by && L[L.findIndex(x => x.line === line && x.chars === chars) + by]; if (!by) { const view = rowsNow(), at = view.indexOf(row), next = (key === 'ArrowDown' ? view.slice(at + 1) : view.slice(0, at).reverse()).find(i => rowSpots(i).length); if (next !== undefined) partLine(next); return }
+  const { line, chars, at } = cutting.parting, by = { ArrowRight: 1, ArrowLeft: -1 }[key]; if (at !== undefined && !by) return; const row = headOf(line), L = rowSpots(row).filter(x => at === undefined || x.line === line && x.chars), to = by && L[L.findIndex(x => x.line === line && x.chars === chars) + by]; if (!by) { const view = rowsNow(), at = view.indexOf(row), next = (key === 'ArrowDown' ? view.slice(at + 1) : view.slice(0, at).reverse()).find(i => rowSpots(i).length); if (next !== undefined) partLine(next); return }
   if (!to) return; showSlit(to); const ids = rowIds(row), was = cutting.S[to.chars ? to.line : ids[ids.indexOf(to.line) - 1]].text; $('cleft').textContent = `Enter splits it after “${(to.chars ? was.slice(0, to.chars) : was).trimEnd().slice(-20)}”`;
 }
 
