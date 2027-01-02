@@ -492,24 +492,24 @@ function dotsMenu(i) {
   const was = dotsAt, box = $('cdots'), had = box.contains(document.activeElement), grip = n => cutting?.rows[n]?.querySelector('.grip'); if (was === i) return;
   grip(was)?.setAttribute('aria-expanded', false); dotsAt = i; box.hidden = i === null; grip(i)?.setAttribute('aria-expanded', true); if (i !== null) placeDots(); else if (had) grip(was)?.focus({ preventScroll: true });
 }
-/* Under the dots, or above them where there is no room. It goes with the line, and closes when that is out of sight */
+/* Under the dots, or above them where there is no room, and beside them, so that those of the next lines can still be dragged. It goes with the line, and closes when that is out of sight */
 function placeDots() {
   if (dotsAt === null) return; const box = $('cdots'), grip = cutting?.rows[dotsAt]?.querySelector('.grip'), list = $('clist').getBoundingClientRect(), r = grip?.getBoundingClientRect();
   if (!r?.height || grip.disabled || cutting.place || cutting.parting || r.bottom < list.top || r.top > list.bottom) { dotsMenu(null); return }
-  const low = r.bottom + 4, high = box.offsetHeight; Object.assign(box.style, { left: `${Math.max(8, r.left)}px`, top: `${low + high + 8 > innerHeight ? r.top - 4 - high : low}px` });
+  const low = r.bottom + 4, high = box.offsetHeight; Object.assign(box.style, { left: `${r.right + 4}px`, top: `${low + high + 8 > innerHeight ? r.top - 4 - high : low}px` });
 }
 /* What is pressed there is for all that is selected */
 function fromDots(f) { const i = dotsAt; if (i === null || saving) return; dotsMenu(null); f(takeIn(i)) }
 /* One step up or down */
 function nudgeCut(ids, by) { const view = rowsNow(), at = view.indexOf(headOf(by < 0 ? ids[0] : ids.at(-1))) + by; if (at >= 0 && at < view.length) moveCut(ids, by < 0 ? view[at] : view[at + 1] ?? null) }
 /* The dots move a line. The mouse on the text selects from there on, or moves what is selected already when that is more than one. A finger scrolls there, so holding it still is what Shift is for a mouse */
-/* drag: {ids, picks: it selects, id: of the pointer, x, y, on: it has gone far enough, before: where it would go, undefined for nowhere, onto: the line beside it that it would be merged with} */
+/* drag: {ids, at: the line that is held, picks: it selects, id: of the pointer, x, y, on: it has gone far enough, before: where it would go, undefined for nowhere, onto: the line that it would be merged with, beside it or one of those that are dragged} */
 const DRAG_FROM = 5, DRAG_EDGE = 56, HOLD = 450; let pressing = 0, holdAt = null, drag = null, dragEnded = false, dragTurn = 0;
 function dragStart(e) {
   const on = e.target.closest('.grip,.said'), i = on ? cutting?.rows.indexOf(on.parentElement) ?? -1 : -1, grip = !!on?.matches('.grip'); if (i < 0 || e.button || on.disabled || saving) return;
   if (cutting.parting) return; if (!grip) { if (cutting.place || e.shiftKey) return; if (e.pointerType === 'touch') { clearTimeout(pressing); holdAt = [e.clientX, e.clientY]; pressing = setTimeout(() => { if (cutting && !saving) { dragEnded = true; select(i, true) } }, HOLD); return } }
   const L = cutting.place ?? selected(), own = L.includes(i), picks = !grip && !(own && rowsOf(L) > 1);
-  drag = { ids: own && !picks ? L : rowIds(i), picks, id: e.pointerId, x: e.clientX, y: e.clientY, on: false, before: undefined, onto: undefined }; on.setPointerCapture(e.pointerId);
+  drag = { ids: own && !picks ? L : rowIds(i), at: i, picks, id: e.pointerId, x: e.clientX, y: e.clientY, on: false, before: undefined, onto: undefined }; on.setPointerCapture(e.pointerId);
 }
 function dragMove(e) {
   if (holdAt && Math.hypot(e.clientX - holdAt[0], e.clientY - holdAt[1]) > 2 * DRAG_FROM) { clearTimeout(pressing); holdAt = null }
@@ -524,14 +524,15 @@ function dragOver() {
   const list = $('clist'), r = list.getBoundingClientRect(), y = Math.max(r.top + 1, Math.min(r.bottom - 1, drag.y)), items = [...list.querySelectorAll('.line')]; if (!items.length) return;
   const li = items.find(l => l.getBoundingClientRect().bottom > y) ?? items.at(-1); if (drag.picks) { const to = cutting.rows.indexOf(li), from = drag.ids[0]; if (cutting.sel?.from !== from || cutting.sel.to !== to) { cutting = { ...cutting, at: to, sel: { from, to } }; tabLine(); markSel(); sayCut() } return }
   const b = li.getBoundingClientRect(), after = y > (b.top + b.bottom) / 2, view = rowsNow(), k = items.indexOf(li), heads = [...new Set(drag.ids.map(headOf))], own = sideBySide(heads, placesOf(view)), next = view[after ? k + 1 : k] ?? null, L = new Set(drag.ids), at = next === null ? view.length : view.indexOf(next);
-  const beside = own && (k === own[0] - 1 || k === own[1] + 1), onto = beside && y > b.top + MIDDLE * b.height && y < b.bottom - MIDDLE * b.height ? view[k] : undefined;
+  /* Where several are selected, the one that is held goes onto another one of them too, and all of them become one */
+  const beside = own && k >= own[0] - 1 && k <= own[1] + 1 && view[k] !== drag.at, onto = beside && y > b.top + MIDDLE * b.height && y < b.bottom - MIDDLE * b.height ? view[k] : undefined;
   /* On itself it stays where it is */
   const stays = onto !== undefined || L.has(next) || L.has(view[at - 1]) && own; drag = { ...drag, onto, before: stays ? undefined : next }; markOnto(onto !== undefined && canJoin([...drag.ids, ...rowIds(onto)]) ? li : null); const mark = $('cdrop'); mark.hidden = !!stays; Object.assign(mark.style, { left: `${b.left}px`, width: `${b.width}px`, top: `${Math.max(r.top, Math.min(r.bottom, after ? b.bottom : b.top)) - 1}px` });
 }
 function markOnto(li) { const was = $('clist').querySelector('.onto'); if (was === li) return; was?.classList.remove('onto'); li?.classList.add('onto') }
 function dragEnd(drops) {
   if (!drag) return; const { on, ids, before, onto } = drag; markOnto(null); clearInterval(dragTurn); dragTurn = 0; drag = null; $('cdrop').hidden = true; document.body.classList.remove('drags'); cutting?.rows.forEach(li => li.classList.remove('lifted')); if (!on) return;
-  dragEnded = true; if (!drops || !cutting) return; if (onto !== undefined) { const view = rowsNow(), more = rowIds(onto); joinLines(view.indexOf(onto) < view.indexOf(headOf(ids[0])) ? [...more, ...ids] : [...ids, ...more]) } else if (before !== undefined) moveCut(ids, before);
+  dragEnded = true; if (!drops || !cutting) return; if (ids.includes(onto)) joinLines(ids); else if (onto !== undefined) { const view = rowsNow(), more = rowIds(onto); joinLines(view.indexOf(onto) < view.indexOf(headOf(ids[0])) ? [...more, ...ids] : [...ids, ...more]) } else if (before !== undefined) moveCut(ids, before);
 }
 /* ---------- Copying ---------- */
 /* The same words with the same sound once more, right after them. The copy is selected, so that it can be moved or deleted right away */
