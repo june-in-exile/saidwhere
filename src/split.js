@@ -12,7 +12,7 @@ export function wordsOf(s) {
 const NEAR = .04, WIDE = .3;
 /* Where the text parts in the recording (at), how far off that can be (near), and where it can be looked for: from and to, and no further than back and on from at. Where a word begins, that is not in the word before.
    Inside a word there is no time to go by, so the letters are taken to be as long as each other, and so they are in the whole sentence without the times of words. A word can be a few letters, or many that got one time together */
-function timeOf(s, chars) {
+export function timeOf(s, chars) {
   const long = s.end - s.start, share = letters(s.text.slice(0, chars)).length / (letters(s.text).length || 1), W = s.words, guess = { back: 1, on: 1 }; if (!W) return { at: s.start + share * long, near: WIDE, from: s.start, to: s.end, ...guess };
   const n = share * W.n, L = [...W.at, [W.n, Math.max(long, W.at.at(-1)[1])]], k = Math.max(0, L.findLastIndex(([x]) => x <= n + 1e-6)), [x, t] = L[k], next = L[k + 1], at = next ? t + (n - x) / (next[0] - x) * Math.max(0, next[1] - t) : t;
   /* After a correction with more or fewer letters it only seems to be inside one: it can be where a word begins, and was put there */
@@ -21,7 +21,7 @@ function timeOf(s, chars) {
 }
 /* The quiet place near that time. Only a real pause, MOST dB quieter, draws it further away, and no further than it has to. This way of looking passed a listening test, 6 of 6 */
 const PULL_AT = 6, MOST = 24, SEEK = .005;
-function quietNear(loud, at, near, from, to) {
+export function quietNear(loud, at, near, from, to) {
   if (!(to > from)) return at; const cost = t => 10 * Math.log10(loud(t) + 1e-7) + Math.min(MOST, PULL_AT * ((t - at) / near) ** 2) + Math.abs(t - at);
   return Array.from({ length: Math.floor((to - from) / SEEK) + 1 }, (_, i) => from + i * SEEK).reduce((best, t) => { const c = cost(t); return c < best.c ? { t, c } : best }, { t: at, c: at >= from && at <= to ? cost(at) : Infinity }).t;
 }
@@ -39,7 +39,7 @@ export function splitLines(S, splits, loud) {
   return S.flatMap((s, i) => by.has(i) ? partsOf(s, by.get(i), loud) : [s]);
 }
 /* Sentence i after the splits: the one it was before them, and how much of that comes before it */
-function whereOf(splits, i) { const k = splits.filter((x, n) => x.line + n + 1 <= i).length, line = i - k, was = splits[k - 1]; return { line, from: was?.line === line ? was.chars : 0 } }
+export function whereOf(splits, i) { const k = splits.filter((x, n) => x.line + n + 1 <= i).length, line = i - k, was = splits[k - 1]; return { line, from: was?.line === line ? was.chars : 0 } }
 export const lineBefore = (splits, i) => whereOf(splits, i).line;
 /* Words can be corrected after a split. Then it goes to where the same text is, nearest to its old place */
 const BESIDE = 8, aroundOf = (text, chars) => [text.slice(Math.max(0, chars - BESIDE), chars), text.slice(chars, chars + BESIDE)];

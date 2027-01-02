@@ -1,6 +1,6 @@
 /* ---------- Cut Recording: a page of its own, /cut, that cuts the recording by its transcript ---------- */
 /* It works on the recording and the transcript that are on the input screen, and can also take them in itself. What is cut out is kept in this browser under a name made from the times (editName), the recording is not.
-   cutting: null while there is nothing to cut, or {base: the sentences of the transcript, S: the same after the corrections and the splits, and after them the copies (copy.js), which all numbers go by, name, shared: the key of its summary, where corrected words are kept, '' for none, edits, file, tried: the recording that was read last, sound: {a, C, rate, seconds, loud}, seconds: how long the recording was the last time, peaks: how loud it is all along, rows, sel: null, or {from, to}: the sentences that are selected, from the one where that began to the last one, place: null, or the sentences that go where the reader presses next, parting: null, or {line, chars: where it would be split, 0 for the border before it in a merged line}, while the reader chooses that, at: the sentence that Tab goes to, tuned: the join whose edges are shown, null for none, waved: the line whose sound is shown (wave-page.js), null for none, spot: the place in the result in seconds, odd: the recording seems to be another one} */
+   cutting: null while there is nothing to cut, or {base: the sentences of the transcript, S: the same after the corrections and the splits, and after them the copies (copy.js), which all numbers go by, name, shared: the key of its summary, where corrected words are kept, '' for none, edits, file, tried: the recording that was read last, sound: {a, C, rate, seconds, loud}, seconds: how long the recording was the last time, peaks: how loud it is all along, rows, sel: null, or {from, to}: the sentences that are selected, from the one where that began to the last one, place: null, or the sentences that go where the reader presses next, parting: null, or {line, chars: where it would be split, 0 for the border before it in a merged line}, while the reader chooses that, at: the sentence that Tab goes to, tuned: the join whose edges are shown, null for none, waved: the line whose sound is shown (wave-page.js), null for none, picked: the words that may be taken out (pick-page.js), null for none, spot: the place in the result in seconds, odd: the recording seems to be another one} */
 const CUT_RATES = [48000, 44100, 32000, 24000], CUT_ROOM = 1.6e9, CUT_CHUNK = 10, CUT_BARS = 160, CUT_PEAKS = 4000;
 /* Undo is a button where there is no keyboard, and a key everywhere else */
 const CUT_MOD = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl', undoName = () => matchMedia('(pointer:coarse)').matches ? 'Undo' : `${CUT_MOD} Z`;
@@ -25,7 +25,7 @@ let cutting = null, cutTurn = 0, playing = null, saving = null, wakeExport = nul
 const cutLines = () => have.transcript?.J.timed ? sentencesOf(heardFor(), have.transcript.J) : null, cutSource = () => have.recording ?? (played.length === 1 ? played[0] : null);
 /* joins: where something was deleted or moved, and the edges there (joinsOf). pieces: what is heard with nothing taken out of the middle of sentences, whole: [from, to] of each */
 function cutPlan() {
-  if (!cutting?.sound) return null; const { S, edits, sound: { seconds, loud, rate } } = cutting, { order, moved, trims } = edits, out = leftOut(edits), P = piecesOf(S, out, seconds, loud, order, moved);
+  if (!cutting?.sound) return null; const { S, edits, sound: { seconds, loud, rate } } = cutting, { order, moved } = edits, trims = trimsNow(), out = leftOut(edits), P = piecesOf(S, out, seconds, loud, order, moved);
   return { ...plan(heardOf(P, trims), rate), pieces: P, whole: P.map(p => [p.start, p.end]), joins: joinsOf(S, out, seconds, loud, order, moved, trims) };
 }
 
@@ -40,7 +40,7 @@ function openCut() {
 function soundToCut() { return !!have.recording || played.length === 1 || tapes.length > 0 && tapesOf(tapes, hereId()).length > 0 }
 function leaveCut() { dotsMenu(null); dropCut(); cutScreen = false; showCut(); address(); ready(); if ($('edits').offsetHeight && !$('edits').disabled) $('edits').focus({ preventScroll: true }) }
 function showCut() { document.body.classList.toggle('cuts', cutScreen); $('input').hidden = cutScreen; $('cut').hidden = !cutScreen; $('ckb').hidden = $('cplayer').hidden = $('caround').hidden = !cutScreen; cutKeys(false) }
-function dropCut() { endFix(true, false); dragEnd(false); cutTurn++; if (saving) endExport(); stopCut(); cutting = cutNow = stripsSeen = waveNow = null; joinRows.clear(); $('clist').replaceChildren(); $('cwave').replaceChildren() }
+function dropCut() { endFix(true, false); dragEnd(false); cutTurn++; if (saving) endExport(); stopCut(); cutting = cutNow = stripsSeen = waveNow = null; joinRows.clear(); $('clist').replaceChildren(); $('cwave').replaceChildren(); lightWords() }
 /* What is kept of the cuts. Corrected words are those of the summary when there is one */
 function keptCut(name, base, shared) {
   const k = kept(EDITS + name), words = shared ? sharedWords(shared, base) : null, was = saneEdits(words ? { ...k, words } : k, base); return { gone: [], mute: [], order: null, moved: [], splits: [], groups: [], words: words ?? [], trims: [], copies: [], ...was };
@@ -53,7 +53,7 @@ function syncCut() {
   if (cutting?.name !== name) {
     dropCut(); const key = memory(have.transcript).key, shared = typeof key === 'string' ? key : '', was = keptCut(name, base, shared);
     /* What was deleted earlier is not in the list. The first Undo brings it back, or it would be lost with the page */
-    const { seconds, ...now } = was, { gone, mute, order, moved, copies } = now; cutting = { base, S: linesWith(base, now), name, shared, edits: { ...NO_EDITS, ...now, past: gone.length ? [{ ...now, gone: [], moved: edgesAt(moved, [], order, mute, copies), groups: groupsAt(now.groups, { gone: [], mute, order }) }] : [] }, file: null, tried: null, sound: null, seconds, rows: [], sel: null, place: null, parting: null, at: 0, tuned: null, waved: null, spot: 0 }; cutting = { ...cutting, rows: cutting.S.map(cutRow) }; drawCut();
+    const { seconds, ...now } = was, { gone, mute, order, moved, copies } = now; cutting = { base, S: linesWith(base, now), name, shared, edits: { ...NO_EDITS, ...now, past: gone.length ? [{ ...now, gone: [], moved: edgesAt(moved, [], order, mute, copies), groups: groupsAt(now.groups, { gone: [], mute, order }) }] : [] }, file: null, tried: null, sound: null, seconds, rows: [], sel: null, place: null, parting: null, at: 0, tuned: null, waved: null, picked: null, spot: 0 }; cutting = { ...cutting, rows: cutting.S.map(cutRow) }; drawCut();
     if (!f) tell('cnote', 'Choose the recording to listen and to export. It stays on this device.');
   }
   if (f && !cutting.file && cutting.tried !== f) readSound(f); tapesCut();
@@ -217,20 +217,21 @@ function drawRows() {
   }
 }
 function drawCut() {
-  if (!cutting) return; dragEnd(false); if (cutting.waved !== null && (!cutNow || cutting.place || !rowsNow().includes(cutting.waved) || cutting.edits.mute.includes(cutting.waved))) cutting = { ...cutting, waved: null }; if (cutting.waved !== null && waveNow?.i !== cutting.waved) waveNow = { i: cutting.waved, li: waveNow?.li ?? wavePanel(), rows: [] }; const { edits, rows, place } = cutting, was = document.activeElement, on = was?.closest?.('#clist li'), i = on ? on.matches('.join') ? joinLine(on) : rows.indexOf(on) : -1, list = $('clist'), top = list.scrollTop, long = cutNow ? cutNow.frames / cutNow.rate : 0;
+  if (!cutting) return; dragEnd(false); if (cutting.waved !== null && (!cutNow || cutting.place || !rowsNow().includes(cutting.waved) || cutting.edits.mute.includes(cutting.waved))) cutting = { ...cutting, waved: null }; if (cutting.picked && cutting.picked.i !== cutting.waved) putPick(null); if (cutting.waved !== null && waveNow?.i !== cutting.waved) waveNow = { i: cutting.waved, li: waveNow?.li ?? wavePanel(), rows: [] }; const { edits, rows, place } = cutting, was = document.activeElement, on = was?.closest?.('#clist li'), i = on ? on.matches('.join') ? joinLine(on) : rows.indexOf(on) : -1, list = $('clist'), top = list.scrollTop, long = cutNow ? cutNow.frames / cutNow.rate : 0;
   drawRows(); markSel(); list.classList.toggle('choosing', !!place); drawSlit(); drawJoins(); const L = listNow(); /* Lines that stay are left alone: a press that is on its way to one would be lost */ if (L.length !== list.children.length || L.some((li, k) => li !== list.children[k])) { list.replaceChildren(...L); list.scrollTop = top } if (was !== document.activeElement && was?.isConnected) was.focus({ preventScroll: true }); else if (i >= 0 && !was.isConnected) keepFocus(i); drawWave(); placeDots();
   $('cbar').classList.toggle('choosing', !!place); $('cend').hidden = !place; sayCut();
-  $('cundo').disabled = !edits.past.length || !!saving; $('creset').disabled = !changed(edits) || !!saving; $('credo').disabled = !edits.next.length || !!saving; $('cplay').disabled = !long || !!saving; $('csave').disabled = !long; $('csum').disabled = !long || !!saving; drawExport(); $('cpick').hidden = !!cutting.file && !cutting.odd; $('cpick').classList.toggle('main', !cutting.file); $('cnew').disabled = !!saving; tabLine(); paintCut(true);
+  $('cundo').disabled = !edits.past.length || !!saving; $('creset').disabled = !changed(edits) || !!saving; $('credo').disabled = !edits.next.length || !!saving; $('cplay').disabled = !long || !!saving; $('csave').disabled = !long; $('csum').disabled = !long || !!saving; drawExport(); $('cpick').hidden = !!cutting.file && !cutting.odd; $('cpick').classList.toggle('main', !cutting.file); $('cnew').disabled = !!saving; tabLine(); paintCut(true); lightWords();
 }
 /* The line above the list */
 /* Without a keyboard there is no Delete key, so there the bar has a button for what is selected */
 const TOUCH = matchMedia('(pointer:coarse)');
 function sayCut() {
-  const { S, edits, place, parting, sound, file } = cutting, left = edits.gone.filter(i => S[i].copy !== undefined).length, n = edits.gone.length - left, twins = edits.copies.length - left, quiet = edits.mute.filter(i => !edits.gone.includes(i)).length, less = edits.trims.filter(([a, b]) => b > a && (!cutNow || cutNow.whole.some(([x, y]) => a < y && b > x))).length, many = selRows().length, all = some(S.length - left, 'sentence'), long = cutNow ? cutNow.frames / cutNow.rate : 0;
+  const { S, edits, place, parting, picked, sound, file } = cutting, left = edits.gone.filter(i => S[i].copy !== undefined).length, n = edits.gone.length - left, twins = edits.copies.length - left, quiet = edits.mute.filter(i => !edits.gone.includes(i)).length, less = edits.trims.filter(([a, b]) => b > a && (!cutNow || cutNow.whole.some(([x, y]) => a < y && b > x))).length, many = selRows().length, all = some(S.length - left, 'sentence'), long = cutNow ? cutNow.frames / cutNow.rate : 0;
   $('cdel').classList.toggle('off', !many || !!place || !!parting || !!saving); $('csplit').classList.toggle('off', !parting && (!many || !!place || !!saving || selected().length === 1 && letters(S[selected()[0]].text).length < 2)); $('csplit').textContent = parting ? 'Cancel' : many > 1 ? 'Join' : 'Split';
   if (parting) { $('cleft').textContent = `Press the place in the sentence where it should be split${TOUCH.matches ? '' : ', or go there with ← → and press Enter'}`; return }
+  if (picked) { $('cleft').textContent = 'Nothing is taken out yet. Take Out does it, Esc leaves it as it was'; return }
   const did = [twins && `${twins} duplicated`, n && `${n} of ${all} deleted`, quiet && (n ? `${quiet} muted` : `${quiet} of ${all} muted`), less && `Sound taken out in ${some(less, 'place')}`, !n && !quiet && !twins && tidied(edits).order && 'Order changed'].filter(Boolean).join(', ');
-  $('cleft').textContent = place ? `Press the sentence that ${rowsOf(place) === 1 ? 'this one goes' : `these ${rowsOf(place)} go`} before` : many > 1 ? `${many} selected. ${TOUCH.matches ? 'Mute or drag one for all' : `Delete removes them, ${CUT_MOD} M mutes them, the scissors join them`}` : did ? did + (sound && (n || quiet || less || edits.order) ? twins ? `, ${clock(Math.round(long))} instead of ${clock(Math.round(sound.seconds))}` : `, ${clock(Math.round(long))} of ${clock(Math.round(sound.seconds))} left` : '') : file ? TOUCH.matches ? 'Press a sentence to play from there' : 'Press a sentence to play, double-click to correct it, Delete to remove it' : 'Choose the recording to listen and export';
+  $('cleft').textContent = place ? `Press the sentence that ${rowsOf(place) === 1 ? 'this one goes' : `these ${rowsOf(place)} go`} before` : many > 1 ? `${many} selected. ${TOUCH.matches ? 'Mute or drag one for all' : `Delete removes them, ${CUT_MOD} M mutes them, the scissors join them`}` : did ? did + (sound && (n || quiet || less || edits.order) ? twins ? `, ${clock(Math.round(long))} instead of ${clock(Math.round(sound.seconds))}` : `, ${clock(Math.round(long))} of ${clock(Math.round(sound.seconds))} left` : '') : file ? TOUCH.matches ? 'Press a sentence to play from there' : 'Press a sentence to play, double-click to correct it, Delete to remove it. Drag over words to take them out' : 'Choose the recording to listen and export';
 }
 /* What had the focus is gone from the list: the line that is in its place now gets it, or the last one */
 function nextTo(i) { const P = placesOf(viewNow()), L = seenNow(); return headOf(L.find(k => P[k] >= P[i]) ?? L.at(-1)) }
@@ -268,7 +269,7 @@ function cutRecord(e) {
 }
 /* stored: another tab wrote it, so it isn't written again */
 function changeCut(e, stored = false) {
-  if (!cutting || e === cutting.edits || saving) return false; const was = cutting.edits, goes = playing && [playing.to, playing.join], parts = partsIn(e) !== partsIn(was), worded = !sameEdges(e.words, was.words), copied = !sameEdges(e.copies, was.copies), /* Muting skips something, and what plays goes on around it */ same = !parts && !copied && e.gone.join() === was.gone.join() && String(e.order) === String(was.order) && sameEdges(e.moved, was.moved) && sameEdges(e.trims, was.trims), before = cutNow, { spot } = cutting; stopCut(); tell('cnote', ''); cutting = { ...cutting, edits: e, parting: null }; if (parts) splitRows(); else if (copied) copyRows(); else if (worded) cutting = { ...cutting, S: linesNow() }; cutNow = cutPlan();
+  if (!cutting || e === cutting.edits || saving) return false; const was = cutting.edits, goes = playing && [playing.to, playing.join], /* What is asked about stays only while nothing but the edge of a cut moves */ asks = ['gone', 'mute', 'order', 'splits', 'groups', 'words', 'trims', 'copies'].every(k => sameEdges(e[k], was[k])), parts = partsIn(e) !== partsIn(was), worded = !sameEdges(e.words, was.words), copied = !sameEdges(e.copies, was.copies), /* Muting skips something, and what plays goes on around it */ same = !parts && !copied && e.gone.join() === was.gone.join() && String(e.order) === String(was.order) && sameEdges(e.moved, was.moved) && sameEdges(e.trims, was.trims), before = cutNow, { spot } = cutting; stopCut(); tell('cnote', ''); cutting = { ...cutting, edits: e, parting: null, picked: asks ? cutting.picked : null }; if (parts) splitRows(); else if (copied) copyRows(); else if (worded) cutting = { ...cutting, S: linesNow() }; cutNow = cutPlan();
   /* After a split the numbers mean other sentences, and there the sound is the same */
   const cuts = p => p?.parts.map(k => [k.from, k.to]), placed = t => parts ? sameEdges(cuts(before), cuts(cutNow)) ? t : destOf(cutNow, sourceOf(before, t)) : spotAfter(before, leftOut(was), cutNow, leftOut(e), cutting.S, viewNow(), t); cutting = { ...cutting, spot: cutNow && spot ? placed(spot) : 0 }; const key = EDITS + cutting.name;
   if (!stored) { const now = cutRecord(e), ok = (now ? keep(key, now) : (store.drop(key), true)) && (!worded || !cutting.shared || shareWords(cutting.shared, cutting.base, e.words)); if (!ok) tell('cnote', 'This browser has no room left, so these changes are gone when you close the page. Export first.', 'warn') }
@@ -289,11 +290,12 @@ function muteLines(ids) { const L = new Set(cutting.edits.mute); changeCut(switc
 const changed = e => !!(e.gone.length || e.mute.length || e.order || e.moved.length || e.splits.length || e.groups.length || e.trims.length);
 /* Every change at once, as one step that Undo takes back. It is asked first, with the key that takes back only the last one */
 function resetCut() {
-  if (!cutting || saving || !changed(cutting.edits)) return;
+  if (cutting?.picked) closeWave(); if (!cutting || saving || !changed(cutting.edits)) return;
   sure('Reset All Changes?', `Every deletion, mute, move, copy, split and join goes, all sound that was taken out is back, and the recording is whole again. Corrected words stay. To undo only the last change, press ${undoName()} instead.`, 'Reset All Changes', () => $('creset'), () => { stepCut(stepTo(cutting.edits, { gone: [], mute: [], order: null, moved: [], splits: [], groups: [], trims: [], copies: [] })); saidDone(`All changes reset. ${undoName()} brings them back.`) }, { no: 'Keep Changes' });
 }
 /* Undo and redo show where something changed. The focus goes there too when it was in the list */
 function stepCut(e) {
+  /* What is only asked about is the last thing that was done */ if (cutting.picked) { closeWave(); return }
   if (partsIn(e) !== partsIn(cutting.edits)) { stepSplit(e); return } const texts = cutting.S.map(s => s.text);
   const { edits, S } = cutting, off = x => new Set([...x.gone, ...x.mute.map(i => -1 - i)]), out = off(e), had = off(edits), old = viewNow(), view = viewOf(e.order, S.length - edits.copies.length + e.copies.length), on = document.activeElement?.closest?.('#clist'); if (e !== edits) cutting = { ...cutting, place: null }; if (!changeCut(e)) return; /* A copy of a muted one is muted too, and that is not another change */ const n = S.length - edits.copies.length, own = L => [...L].filter(i => i < n && i >= -n).length; if (own(had) === own(out) && !sameEdges(edits.copies, e.copies) && showCopies(edits.copies, e.copies, on)) return; if (had.size === out.size && String(e.order) === String(edits.order)) { if (!sameEdges(edits.trims, e.trims)) showTrims(edits.trims, e.trims); else if (!sameEdges(edits.moved, e.moved)) showEdge(edits.moved, e.moved) }
   const back = seenNow(), L = back.filter(i => had.has(i) !== out.has(i) || had.has(-1 - i) !== out.has(-1 - i)); if (L.length) { const from = headOf(L[0]); cutting = { ...cutting, at: from, sel: { from, to: back.indexOf(L.at(-1)) - back.indexOf(L[0]) === L.length - 1 ? headOf(L.at(-1)) : from } }; tabLine(); markSel(); sayCut(); if (document.activeElement?.closest?.('#clist')) cutting.rows[cutting.sel.to].firstChild.focus({ preventScroll: true }) }
@@ -503,18 +505,18 @@ function fromDots(f) { const i = dotsAt; if (i === null || saving) return; dotsM
 /* One step up or down */
 function nudgeCut(ids, by) { const view = rowsNow(), at = view.indexOf(headOf(by < 0 ? ids[0] : ids.at(-1))) + by; if (at >= 0 && at < view.length) moveCut(ids, by < 0 ? view[at] : view[at + 1] ?? null) }
 /* The dots move a line. The mouse on the text selects from there on, or moves what is selected already when that is more than one. A finger scrolls there, so holding it still is what Shift is for a mouse */
-/* drag: {ids, at: the line that is held, picks: it selects, id: of the pointer, x, y, on: it has gone far enough, before: where it would go, undefined for nowhere, onto: the line that it would be merged with, beside it or one of those that are dragged} */
+/* drag: {ids, at: the line that is held, picks: it selects, char: the character of it that was pressed (charAt), null where words can’t be taken out, words: those it went over while it stays on that line, px: where the pointer is now, id: of the pointer, x, y, on: it has gone far enough, before: where it would go, undefined for nowhere, onto: the line that it would be merged with, beside it or one of those that are dragged} */
 const DRAG_FROM = 5, DRAG_EDGE = 56, HOLD = 450; let pressing = 0, holdAt = null, drag = null, dragEnded = false, dragTurn = 0;
 function dragStart(e) {
   const on = e.target.closest('.grip,.said'), i = on ? cutting?.rows.indexOf(on.parentElement) ?? -1 : -1, grip = !!on?.matches('.grip'); if (i < 0 || e.button || on.disabled || saving) return;
   if (cutting.parting) return; if (!grip) { if (cutting.place || e.shiftKey) return; if (e.pointerType === 'touch') { clearTimeout(pressing); holdAt = [e.clientX, e.clientY]; pressing = setTimeout(() => { if (cutting && !saving) { dragEnded = true; select(i, true) } }, HOLD); return } }
   const L = cutting.place ?? selected(), own = L.includes(i), picks = !grip && !(own && rowsOf(L) > 1);
-  drag = { ids: own && !picks ? L : rowIds(i), at: i, picks, id: e.pointerId, x: e.clientX, y: e.clientY, on: false, before: undefined, onto: undefined }; on.setPointerCapture(e.pointerId);
+  drag = { ids: own && !picks ? L : rowIds(i), at: i, picks, char: picks && canPick(i) && e.target.closest('.words') ? charAt(i, e.clientX, e.clientY) : null, words: [], px: e.clientX, id: e.pointerId, x: e.clientX, y: e.clientY, on: false, before: undefined, onto: undefined }; on.setPointerCapture(e.pointerId);
 }
 function dragMove(e) {
   if (holdAt && Math.hypot(e.clientX - holdAt[0], e.clientY - holdAt[1]) > 2 * DRAG_FROM) { clearTimeout(pressing); holdAt = null }
   if (!drag || e.pointerId !== drag.id || mouseHold?.fast) return; const on = drag.on || Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > DRAG_FROM; if (!on) return; e.preventDefault();
-  if (!drag.on) dotsMenu(null); if (!drag.on && !drag.picks) { stopCut(); const L = new Set(drag.ids); cutting.rows.forEach((li, i) => li.classList.toggle('lifted', L.has(i))); document.body.classList.add('drags') } drag = { ...drag, on, y: e.clientY }; dragOver(); if (!dragTurn) dragTurn = setInterval(dragScroll, 30);
+  if (!drag.on) dotsMenu(null); if (!drag.on && !drag.picks) { stopCut(); const L = new Set(drag.ids); cutting.rows.forEach((li, i) => li.classList.toggle('lifted', L.has(i))); document.body.classList.add('drags') } drag = { ...drag, on, y: e.clientY, px: e.clientX }; dragOver(); if (!dragTurn) dragTurn = setInterval(dragScroll, 30);
 }
 /* Near the top or the bottom the list goes on by itself, faster further out */
 function dragScroll() { const r = $('clist').getBoundingClientRect(), up = r.top + DRAG_EDGE - drag.y, down = drag.y - r.bottom + DRAG_EDGE, by = up > 0 ? -up : down > 0 ? down : 0; if (by) { $('clist').scrollTop += Math.max(-60, Math.min(60, by / 2)); dragOver() } }
@@ -522,17 +524,23 @@ function dragScroll() { const r = $('clist').getBoundingClientRect(), up = r.top
 const MIDDLE = .25;
 function dragOver() {
   const list = $('clist'), r = list.getBoundingClientRect(), y = Math.max(r.top + 1, Math.min(r.bottom - 1, drag.y)), items = [...list.querySelectorAll('.line')]; if (!items.length) return;
-  const li = items.find(l => l.getBoundingClientRect().bottom > y) ?? items.at(-1); if (drag.picks) { const to = cutting.rows.indexOf(li), from = drag.ids[0]; if (cutting.sel?.from !== from || cutting.sel.to !== to) { cutting = { ...cutting, at: to, sel: { from, to } }; tabLine(); markSel(); sayCut() } return }
+  const li = items.find(l => l.getBoundingClientRect().bottom > y) ?? items.at(-1); if (drag.picks) { const to = cutting.rows.indexOf(li), from = drag.ids[0]; if (cutting.sel?.from !== from || cutting.sel.to !== to) { cutting = { ...cutting, at: to, sel: { from, to } }; tabLine(); markSel(); sayCut() } dragWords(to); return }
   const b = li.getBoundingClientRect(), after = y > (b.top + b.bottom) / 2, view = rowsNow(), k = items.indexOf(li), heads = [...new Set(drag.ids.map(headOf))], own = sideBySide(heads, placesOf(view)), next = view[after ? k + 1 : k] ?? null, L = new Set(drag.ids), at = next === null ? view.length : view.indexOf(next);
   /* Where several are selected, the one that is held goes onto another one of them too, and all of them become one */
   const beside = own && k >= own[0] - 1 && k <= own[1] + 1 && view[k] !== drag.at, onto = beside && y > b.top + MIDDLE * b.height && y < b.bottom - MIDDLE * b.height ? view[k] : undefined;
   /* On itself it stays where it is */
   const stays = onto !== undefined || L.has(next) || L.has(view[at - 1]) && own; drag = { ...drag, onto, before: stays ? undefined : next }; markOnto(onto !== undefined && canJoin([...drag.ids, ...rowIds(onto)]) ? li : null); const mark = $('cdrop'); mark.hidden = !!stays; Object.assign(mark.style, { left: `${b.left}px`, width: `${b.width}px`, top: `${Math.max(r.top, Math.min(r.bottom, after ? b.bottom : b.top)) - 1}px` });
 }
+/* As long as it stays on one line, it goes over words. So short a way within one character is a press by a hand that moved */
+const WORDS_FROM = 8;
+function dragWords(to) {
+  const { char, at, x, px, y, words: was } = drag; if (!char) return; const now = to === at ? charAt(at, px, y) : null, words = now && (was.length || now.k !== char.k || Math.abs(px - x) >= WORDS_FROM) ? wordsOver(at, char, now) : []; if (sameEdges(words, was)) return;
+  drag = { ...drag, words }; lightWords(words); if (words.length) $('cleft').textContent = `Let go to hear it without “${saidWords(words)}”`; else sayCut();
+}
 function markOnto(li) { const was = $('clist').querySelector('.onto'); if (was === li) return; was?.classList.remove('onto'); li?.classList.add('onto') }
 function dragEnd(drops) {
-  if (!drag) return; const { on, ids, before, onto } = drag; markOnto(null); clearInterval(dragTurn); dragTurn = 0; drag = null; $('cdrop').hidden = true; document.body.classList.remove('drags'); cutting?.rows.forEach(li => li.classList.remove('lifted')); if (!on) return;
-  dragEnded = true; if (!drops || !cutting) return; if (ids.includes(onto)) joinLines(ids); else if (onto !== undefined) { const view = rowsNow(), more = rowIds(onto); joinLines(view.indexOf(onto) < view.indexOf(headOf(ids[0])) ? [...more, ...ids] : [...ids, ...more]) } else if (before !== undefined) moveCut(ids, before);
+  if (!drag) return; const { on, at, ids, before, onto, words } = drag; markOnto(null); clearInterval(dragTurn); dragTurn = 0; drag = null; $('cdrop').hidden = true; document.body.classList.remove('drags'); cutting?.rows.forEach(li => li.classList.remove('lifted')); if (!on) return;
+  dragEnded = true; lightWords(); if (words.length) { if (drops && cutting) { pickWords(at, words); return } if (cutting) sayCut() } if (!drops || !cutting) return; if (ids.includes(onto)) joinLines(ids); else if (onto !== undefined) { const view = rowsNow(), more = rowIds(onto); joinLines(view.indexOf(onto) < view.indexOf(headOf(ids[0])) ? [...more, ...ids] : [...ids, ...more]) } else if (before !== undefined) moveCut(ids, before);
 }
 /* ---------- Copying ---------- */
 /* The same words with the same sound once more, right after them. The copy is selected, so that it can be moved or deleted right away */
@@ -638,6 +646,7 @@ const CUT_FORMATS = {
 };
 /* In parts of ten seconds, so that the result is never in memory twice. use: what is done with the file instead of saving it (summarizeCut) */
 async function exportCut(as, use = null) {
+  if (cutting.picked) closeWave();
   const p = cutNow, { C } = cutting.sound, F = CUT_FORMATS[as], id = Symbol(), mine = () => saving?.id === id, parts = F.head(p, C.length), step = CUT_CHUNK * p.rate, name = `${(cutting.file.name.replace(/\.[^.]*$/, '') || 'recording').replace(/[\\/:*?"<>|\x00-\x1f]+/g, '-')}-cut.${F.ext}`;
   try {
     const coder = F.coder(p, C.length); saving = { id, as, coder, share: 0, paused: false, use: !!use }; stopCut(); cutting = { ...cutting, place: null, parting: null }; drawCut(); $('cpause').focus();
@@ -654,7 +663,7 @@ async function exportCut(as, use = null) {
 /* The result becomes the next meeting on the input screen, with the sentences that are heard in it at their new times, and the AI writes its summary. A muted sentence is not heard, so it is left out.
    The recording is an MP3, so that an hour of it can be kept in this browser. What is here goes to History first, as with Start a New One. Title, date and attendees come along: it is still the same meeting */
 function summarizeCut() {
-  if (busy()) { tell('cnote', FINISH, 'warn'); return } if (saving || job) return;
+  if (busy()) { tell('cnote', FINISH, 'warn'); return } if (saving || job) return; if (cutting.picked) closeWave();
   const p = cutNow, { S, edits } = cutting, out = new Set(leftOut(edits)), said = viewOf(edits.order, S.length).filter(i => !out.has(i) && !allOut(S, i, edits.trims)).map(i => ({ start: destLine(p, S, i), end: destEnd(p, S, i), text: S[i].text, speaker: S[i].who }));
   if (!said.length) { tell('cnote', 'Nothing is heard in what is left, so there is nothing to summarize.', true); return }
   if (!cutRisky && !stash()) { cutRisky = true; tell('cnote', loss(), 'warn'); return }
@@ -755,6 +764,8 @@ addEventListener('keydown', e => {
   else if (i < 0) return;
   /* Enter on a button presses that one. In a field or a window it never comes here */
   else if (e.key === 'Enter') { if (!e.shiftKey && !e.target.closest?.('button:not(.said),a,label')) { e.preventDefault(); startFix(i) } }
+  /* While words are asked about it is for those, and not for their sentence. For another sentence that was selected since, it is what it always was */
+  else if ((e.key === 'Delete' || e.key === 'Backspace') && cutting.picked && (e.target.closest?.('.sound') || selRows().join() === String(cutting.picked.i))) { e.preventDefault(); takeWords() }
   /* In the open sound of a line it would be taken for a cut there */
   else if ((e.key === 'Delete' || e.key === 'Backspace') && e.target.closest?.('.sound')) e.preventDefault();
   else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); cutSpan(takeIn(i)) }

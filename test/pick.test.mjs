@@ -1,0 +1,35 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { pickTimes, wordsIn } from '../src/pick.js';
+import { splitLine, NO_EDITS } from '../src/edit.js';
+
+const near = (a, b, e = .011) => assert.ok(Math.abs(a - b) <= e, `${a} is not ${b}`), nears = (x, y, e) => { assert.ok(x, 'there is none'); near(x[0], y[0], e); near(x[1], y[1], e) };
+const cut = (text, p, q) => { const x = wordsIn(text, p, q); return x && text.slice(...x) };
+/* Four words: at 10, 10.5, 11.2 and 12 */
+const S = Object.freeze([{ start: 4, end: 8, text: 'Before it.' }, { start: 10, end: 13, text: 'One two, three four.', words: { at: [[0, 0], [3, .5], [6, 1.2], [11, 2]], n: 15 } }]);
+/* Loud all over, but for a moment around these times */
+const quietAt = (...T) => t => T.some(x => Math.abs(t - x) < .011) ? 1e-5 : 1;
+
+test('whole words are taken, whichever way the pointer went', () => {
+  assert.equal(cut('One two, three four.', 5, 10), 'two, three'); assert.equal(cut('One two, three four.', 10, 5), 'two, three'); assert.equal(cut('One two, three four.', 5, 5), 'two');
+  assert.equal(cut('我們可能要重寫', 2, 2), '可能', 'not one character of a word');
+  assert.equal(cut('這個 plan 要改', 4, 4), 'plan');
+});
+test('marks and spaces beside the words stay', () => {
+  assert.equal(cut('One two, three four.', 3, 8), 'two'); assert.equal(cut('One two, three four.', 15, 19), 'four'); assert.equal(wordsIn('One , two', 3, 4), null); assert.equal(wordsIn('', 0, 0), null);
+});
+test('words are taken out from where they begin to where the next one does', () => {
+  nears(pickTimes(S, [], 1, [4, 7]), [10.5, 11.2]); nears(pickTimes(S, [], 1, [4, 14]), [10.5, 12]);
+});
+test('at the ends of a sentence they go as far as it does', () => {
+  nears(pickTimes(S, [], 1, [0, 3]), [10, 10.5]); nears(pickTimes(S, [], 1, [15, 19]), [12, 13]); nears(pickTimes(S, [], 1, [0, 20]), [10, 13]);
+});
+test('both edges go to the quiet place beside them', () => nears(pickTimes(S, [], 1, [4, 7], quietAt(10.44, 11.15)), [10.44, 11.15]));
+test('without the times of words it is a guess by letters', () => nears(pickTimes(S, [], 0, [7, 9]), [4 + 4 * 6 / 8, 8]));
+test('in half of a sentence the words are where they were before the split', () => {
+  const { splits } = splitLine(NO_EDITS, S, 1, 9), half = [0, 5]; nears(pickTimes(S, splits, 2, half), [11.2, 12]); nears(pickTimes(S, splits, 1, [4, 7]), [10.5, 11.2]);
+});
+test('there is nothing where no time is left for it, or no word', () => {
+  assert.equal(pickTimes([{ start: 3, end: 3, text: 'No time' }], [], 0, [0, 2]), null); assert.equal(pickTimes(S, [], 1, [7, 9]), null); assert.equal(pickTimes(S, [], 9, [0, 2]), null);
+});
+test('nothing given is changed', () => { const was = JSON.stringify(S); pickTimes(S, [], 1, [4, 7], quietAt(10.44)); assert.equal(JSON.stringify(S), was) });
