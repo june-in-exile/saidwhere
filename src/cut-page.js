@@ -1,6 +1,6 @@
 /* ---------- Cut Recording: a page of its own, /cut, that cuts the recording by its transcript ---------- */
 /* It works on the recording and the transcript that are on the input screen, and can also take them in itself. What is cut out is kept in this browser under a name made from the times (editName), the recording is not.
-   cutting: null while there is nothing to cut, or {base: the sentences of the transcript, S: the same after the corrections and the splits, and after them the copies with times of their own (copy.js, lane.js), which all numbers go by, name, shared: the key of its summary, where corrected words are kept, '' for none, edits, file, tried: the recording that was read last, sound: {a, C, rate, seconds, loud}, seconds: how long the recording was the last time, peaks: how loud it is all along, rows, sel: null, or {from, to}: the sentences that are selected, from the one where that began to the last one, place: null, or the sentences that go where the reader presses next, parting: null, or {line, chars: where it would be split, 0 for the border before it in a merged line, at: when in the recording, where that was chosen on the waveform and only the words are asked for}, while the reader chooses that, at: the sentence that Tab goes to, tuned: the join whose edges are shown, null for none, waved: the line whose sound is shown (wave-page.js), null for none, picked: the words that may be taken out (pick-page.js), null for none, spot: the place in the result in seconds, odd: the recording seems to be another one} */
+   cutting: null while there is nothing to cut, or {base: the sentences of the transcript, S: the same after the corrections and the splits, and after them the copies with times of their own (copy.js, lane.js), which all numbers go by, name, shared: the key of its summary, where corrected words are kept, '' for none, edits, file, tried: the recording that was read last, sound: {a, C, rate, seconds, loud}, seconds: how long the recording was the last time, peaks: how loud it is all along, rows, sel: null, or {from, to}: the sentences that are selected, from the one where that began to the last one, place: null, or the sentences that go where the reader presses next, copying: whether copies of them go there and they stay, which only counts while there is a place to choose, parting: null, or {line, chars: where it would be split, 0 for the border before it in a merged line, at: when in the recording, where that was chosen on the waveform and only the words are asked for}, while the reader chooses that, at: the sentence that Tab goes to, tuned: the join whose edges are shown, null for none, waved: the line whose sound is shown (wave-page.js), null for none, picked: the words that may be taken out (pick-page.js), null for none, spot: the place in the result in seconds, odd: the recording seems to be another one} */
 const CUT_RATES = [48000, 44100, 32000, 24000], CUT_ROOM = 1.6e9, CUT_CHUNK = 10, CUT_BARS = 160, CUT_PEAKS = 4000;
 /* Undo is a button where there is no keyboard, and a key everywhere else */
 const CUT_MOD = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl', undoName = () => matchMedia('(pointer:coarse)').matches ? 'Undo' : `${CUT_MOD} Z`;
@@ -54,7 +54,7 @@ function syncCut() {
   if (cutting?.name !== name) {
     dropCut(); const key = memory(have.transcript).key, shared = typeof key === 'string' ? key : '', was = keptCut(name, base, shared);
     /* What was deleted earlier is not in the list. The first Undo brings it back, or it would be lost with the page */
-    const { seconds, ...now } = was, { gone, mute, order, moved } = now; cutting = { base, S: linesOf(base, now), name, shared, edits: { ...NO_EDITS, ...now, past: gone.length ? [{ ...now, gone: [], moved: edgesAt(moved, { ...now, gone: [] }), groups: groupsAt(now.groups, { gone: [], mute, order }) }] : [] }, file: null, tried: null, sound: null, seconds, rows: [], sel: null, place: null, parting: null, at: 0, tuned: null, waved: null, picked: null, spot: 0 }; cutting = { ...cutting, rows: cutting.S.map(cutRow) }; drawCut();
+    const { seconds, ...now } = was, { gone, mute, order, moved } = now; cutting = { base, S: linesOf(base, now), name, shared, edits: { ...NO_EDITS, ...now, past: gone.length ? [{ ...now, gone: [], moved: edgesAt(moved, { ...now, gone: [] }), groups: groupsAt(now.groups, { gone: [], mute, order }) }] : [] }, file: null, tried: null, sound: null, seconds, rows: [], sel: null, place: null, copying: false, parting: null, at: 0, tuned: null, waved: null, picked: null, spot: 0 }; cutting = { ...cutting, rows: cutting.S.map(cutRow) }; drawCut();
     if (!f) tell('cnote', 'Choose the recording to listen and to export. It stays on this device.');
   }
   if (f && !cutting.file && cutting.tried !== f) readSound(f); tapesCut();
@@ -153,7 +153,7 @@ function drawBars() {
 /* ---------- The list ---------- */
 const cutButton = (text, cls, f, label) => { const b = el('button', text, cls); b.onclick = f; if (label) b.setAttribute('aria-label', label); return b };
 /* At the start of a line is what is for the whole of it, and at its end what is for its sound */
-const gripButton = i => { const b = cutButton(undefined, 'grip', e => gripPress(i, e)); b.dataset.tip = 'Move or Duplicate'; b.setAttribute('aria-expanded', false); b.setAttribute('aria-controls', 'cdots'); return b };
+const gripButton = i => { const b = cutButton(undefined, 'grip', e => gripPress(i, e)); b.dataset.tip = 'Move or Copy'; b.setAttribute('aria-expanded', false); b.setAttribute('aria-controls', 'cdots'); return b };
 const wavyButton = i => { const b = cutButton(undefined, 'wavy', () => wavePress(i)); b.innerHTML = '<svg class="i" aria-hidden="true"><use href="#i-wave"/></svg>'; b.dataset.tip = 'Edit Sound'; return b };
 /* A copy says where its sound is in the recording */
 const clockAt = t => clock(Math.floor(inRecording(t)));
@@ -167,7 +167,7 @@ function fillRow(i) {
   const { S, rows } = cutting, li = rows[i], ids = rowIds(i), from = clockAt(S[i].start), now = JSON.stringify([from, ...ids.map(k => [k, S[k].text])]); if (rowSays.get(li) === now) return; rowSays.set(li, now); li.querySelector('.at').textContent = from;
   const fill = (box, k, name) => { if (S[k].who && name) box.append(el('b', S[k].who + ' ')); box.append(S[k].text); return box }, words = li.querySelector('.words'); words.replaceChildren();
   if (ids.length === 1) fill(words, i, true); else words.append(...ids.flatMap((k, n) => [...n ? [' '] : [], fill(el('span', undefined, 'bit'), k, !n || S[k].who !== S[ids[n - 1]].who)]));
-  delete li.querySelector('.snip').dataset.tip; li.querySelector('.grip').setAttribute('aria-label', `Move or duplicate: ${textOfRow(i)}`);
+  delete li.querySelector('.snip').dataset.tip; li.querySelector('.grip').setAttribute('aria-label', `Move or copy: ${textOfRow(i)}`);
 }
 /* Where the words of one sentence are */
 const bitOf = i => { const box = cutting.rows[headOf(i)].querySelector('.words'), ids = rowIds(i); return ids.length > 1 ? box.querySelectorAll('.bit')[ids.indexOf(i)] : box };
@@ -194,12 +194,12 @@ function select(i, more = false) { cutting = { ...cutting, at: i, sel: { from: m
 function takeIn(i) { if (!selected().includes(i)) select(i); return selected() }
 /* How much is heard around a muted sentence, from the settings: so many before it, and so many after it or all that follows */
 const CUT_BEFORE = 'saidwhere:cut-before', CUT_AFTER = 'saidwhere:cut-after', CUT_MOST = 10, someOf = k => { const n = Number(store.get(k)); return Number.isInteger(n) && n >= 1 && n <= CUT_MOST ? n : 1 }, playsBefore = () => someOf(CUT_BEFORE), playsAfter = () => store.get(CUT_AFTER) === 'end' ? Infinity : someOf(CUT_AFTER);
-/* A press on a sentence plays from there, on a muted one what is around it, and with Shift it selects up to there. When something is being moved, it says where that goes */
+/* A press on a sentence plays from there, on a muted one what is around it, and with Shift it selects up to there. When something is being moved or copied, it says where that goes */
 function pressLine(i, more, e) {
   if (dragEnded) { dragEnded = false; return } if (saving) return; const { place, parting, S } = cutting;
   const first = tap; tap = null;
   if (parting) { const spot = e.detail ? spotAt(i, e.clientX, e.clientY) : parting; if (parting.at === undefined) splitAt(spot); else if (i !== headOf(parting.line)) endParting(); else if (!spot?.chars || spot.line !== parting.line) tell('cnote', 'The line in the sound is in another sentence, or there are no words on both sides.', 'warn'); else splitAt({ ...spot, at: parting.at }); return }
-  if (place) { if (place.includes(i)) tell('cnote', 'That one is moved itself. Press another sentence.', 'warn'); else moveCut(place, i); return }
+  if (place) { if (!cutting.copying && place.includes(i)) tell('cnote', 'That one is moved itself. Press another sentence.', 'warn'); else putThere(i); return }
   /* A touch screen may not count the taps itself */
   if (!more && first?.i === i && (e.detail === 2 || e.pointerType === 'touch' && e.timeStamp - first.t < 400)) { startFix(i, charAt(i, e.clientX, e.clientY)); return }
   select(i, more); if (more) return; if (e.detail) tap = { i, t: e.timeStamp }; playLine(i);
@@ -229,12 +229,12 @@ function drawCut() {
 /* Without a keyboard there is no Delete key, so there the bar has a button for what is selected */
 const TOUCH = matchMedia('(pointer:coarse)');
 function sayCut() {
-  const { S, edits, place, parting, picked, sound, file } = cutting, own = recordedIn(S), left = edits.gone.filter(i => i >= own).length, n = edits.gone.length - left, twins = S.length - own - left, quiet = edits.mute.filter(i => !edits.gone.includes(i)).length, less = edits.trims.filter(([a, b]) => b > a && (!cutNow || cutNow.whole.some(([x, y]) => a < y && b > x))).length, many = selRows().length, all = some(S.length - left, 'sentence'), long = cutNow ? cutNow.frames / cutNow.rate : 0;
+  const { S, edits, place, copying, parting, picked, sound, file } = cutting, own = recordedIn(S), left = edits.gone.filter(i => i >= own).length, n = edits.gone.length - left, twins = S.length - own - left, quiet = edits.mute.filter(i => !edits.gone.includes(i)).length, less = edits.trims.filter(([a, b]) => b > a && (!cutNow || cutNow.whole.some(([x, y]) => a < y && b > x))).length, many = selRows().length, all = some(S.length - left, 'sentence'), long = cutNow ? cutNow.frames / cutNow.rate : 0;
   $('cdel').classList.toggle('off', !many || !!place || !!parting || !!saving); $('csplit').classList.toggle('off', !parting && (!many || !!place || !!saving || selected().length === 1 && letters(S[selected()[0]].text).length < 2)); $('csplit').textContent = parting ? 'Cancel' : many > 1 ? 'Join' : 'Split';
   if (parting) { $('cleft').textContent = `Press the place in the sentence where ${parting.at === undefined ? 'it should be' : 'its words are'} split${TOUCH.matches ? '' : ', or go there with ← → and press Enter'}`; return }
   if (picked) { $('cleft').textContent = 'Nothing is taken out yet. Take Out does it, Esc leaves it as it was'; return }
-  const did = [twins && `${twins} duplicated`, n && `${n} of ${all} deleted`, quiet && (n ? `${quiet} muted` : `${quiet} of ${all} muted`), less && `Sound taken out in ${some(less, 'place')}`, !n && !quiet && !twins && tidied(edits).order && 'Order changed'].filter(Boolean).join(', ');
-  $('cleft').textContent = place ? `Press the sentence that ${rowsOf(place) === 1 ? 'this one goes' : `these ${rowsOf(place)} go`} before` : many > 1 ? `${many} selected. ${TOUCH.matches ? 'Mute or drag one for all' : `Delete removes them, ${CUT_MOD} M mutes them, the scissors join them`}` : did ? did + (sound && (n || quiet || less || edits.order) ? twins ? `, ${clock(Math.round(long))} instead of ${clock(Math.round(sound.seconds))}` : `, ${clock(Math.round(long))} of ${clock(Math.round(sound.seconds))} left` : '') : file ? TOUCH.matches ? 'Press a sentence to play from there' : 'Press a sentence to play, double-click to correct it, Delete to remove it. Drag over words to take them out' : 'Choose the recording to listen and export';
+  const did = [twins && `${twins} copied`, n && `${n} of ${all} deleted`, quiet && (n ? `${quiet} muted` : `${quiet} of ${all} muted`), less && `Sound taken out in ${some(less, 'place')}`, !n && !quiet && !twins && tidied(edits).order && 'Order changed'].filter(Boolean).join(', ');
+  $('cleft').textContent = place ? `Press the sentence that ${rowsOf(place) === 1 ? copying ? 'the copy goes' : 'this one goes' : copying ? `the ${rowsOf(place)} copies go` : `these ${rowsOf(place)} go`} before` : many > 1 ? `${many} selected. ${TOUCH.matches ? 'Mute or drag one for all' : `Delete removes them, ${CUT_MOD} M mutes them, the scissors join them`}` : did ? did + (sound && (n || quiet || less || edits.order) ? twins ? `, ${clock(Math.round(long))} instead of ${clock(Math.round(sound.seconds))}` : `, ${clock(Math.round(long))} of ${clock(Math.round(sound.seconds))} left` : '') : file ? TOUCH.matches ? 'Press a sentence to play from there' : 'Press a sentence to play, double-click to correct it, Delete to remove it. Drag over words to take them out' : 'Choose the recording to listen and export';
 }
 /* What had the focus is gone from the list: the line that is in its place now gets it, or the last one */
 function nextTo(i) { const P = placesOf(viewNow()), L = seenNow(); return headOf(L.find(k => P[k] >= P[i]) ?? L.at(-1)) }
@@ -497,8 +497,10 @@ function moveCut(ids, before) {
   const { S, edits } = cutting, e = moveLines(edits, S.length, ids, before); cutting = { ...cutting, place: null }; if (!changeCut(e)) { drawCut(); return }
   saidDone(`${ids.length === 1 ? `“${cutShort(S[ids[0]].text)}”` : some(ids.length, 'sentence')} moved ${before === null ? 'to the end' : `before “${cutShort(S[before].text)}”`}`); cutting = { ...cutting, at: ids[0], sel: { from: ids[0], to: headOf(ids.at(-1)) } }; tabLine(); markSel(); sayCut(); focusRow(ids[0]);
 }
-function choosePlace(ids) { endParting(); stopCut(); cutting = { ...cutting, place: ids }; tell('cnote', 'Press a sentence, or drag them by the dots.'); drawCut() }
-/* A press on the dots opens what can be done with the whole line. Move there, and the next press says where it goes, which is easier than dragging when it goes far */
+function choosePlace(ids, copying = false) { endParting(); stopCut(); cutting = { ...cutting, place: ids, copying }; tell('cnote', copying ? `${some(ids.length, 'sentence')} copied. What you copied stays where it is.` : 'Press a sentence, or drag them by the dots.'); drawCut() }
+/* The place was chosen. before: as in moveCut */
+function putThere(before) { const { place, copying, clip } = cutting, view = viewNow(); if (!copying) { moveCut(place, before); return } cutting = { ...cutting, place: null }; putCopy(clip, before === null ? view.at(-1) : view[view.indexOf(before) - 1]) }
+/* A press on the dots opens what can be done with the whole line. Move or Copy there, and the next press says where it goes, which is easier than dragging when it goes far */
 function gripPress(i, e) {
   if (dragEnded) { dragEnded = false; return } if (cutting.place) { cutting = { ...cutting, place: null }; tell('cnote', ''); drawCut(); return }
   const on = dotsAt !== i; takeIn(i); dotsMenu(on ? i : null); if (on && !e.detail) $('cmove').focus();
@@ -524,7 +526,7 @@ function nudgeCut(ids, by) { const view = rowsNow(), at = view.indexOf(headOf(by
 const DRAG_FROM = 5, DRAG_EDGE = 56, HOLD = 450; let pressing = 0, holdAt = null, drag = null, dragEnded = false, dragTurn = 0;
 function dragStart(e) {
   const on = e.target.closest('.grip,.said'), i = on ? cutting?.rows.indexOf(on.parentElement) ?? -1 : -1, grip = !!on?.matches('.grip'); if (i < 0 || e.button || on.disabled || saving) return;
-  if (cutting.parting) return; if (!grip) { if (cutting.place || e.shiftKey) return; if (e.pointerType === 'touch') { clearTimeout(pressing); holdAt = [e.clientX, e.clientY]; pressing = setTimeout(() => { if (cutting && !saving) { dragEnded = true; select(i, true) } }, HOLD); return } }
+  if (cutting.parting || cutting.place && cutting.copying) return; if (!grip) { if (cutting.place || e.shiftKey) return; if (e.pointerType === 'touch') { clearTimeout(pressing); holdAt = [e.clientX, e.clientY]; pressing = setTimeout(() => { if (cutting && !saving) { dragEnded = true; select(i, true) } }, HOLD); return } }
   const L = cutting.place ?? selected(), own = L.includes(i), picks = !grip && !(own && rowsOf(L) > 1);
   drag = { ids: own && !picks ? L : rowIds(i), at: i, picks, char: picks && canPick(i) && e.target.closest('.words') ? charAt(i, e.clientX, e.clientY) : null, words: [], px: e.clientX, id: e.pointerId, x: e.clientX, y: e.clientY, on: false, before: undefined, onto: undefined }; on.setPointerCapture(e.pointerId);
 }
@@ -558,17 +560,16 @@ function dragEnd(drops) {
   dragEnded = true; lightWords(); if (words.length) { if (drops && cutting) { pickWords(at, words); return } if (cutting) sayCut() } if (!drops || !cutting) return; if (ids.includes(onto)) joinLines(ids); else if (onto !== undefined) { const view = rowsNow(), more = rowIds(onto); joinLines(view.indexOf(onto) < view.indexOf(headOf(ids[0])) ? [...more, ...ids] : [...ids, ...more]) } else if (before !== undefined) moveCut(ids, before);
 }
 /* ---------- Copying ---------- */
-/* The same words with the same sound once more, right after them. From then on each goes its own way. The copy is selected, so that it can be moved or deleted right away */
+/* The same words with the same sound once more. From then on each goes its own way. The copy is selected, so that it can be moved or deleted right away. after: the sentence it goes behind, undefined for the beginning */
 const packOf = ids => takeLines(cutting.edits, cutting.base, cutting.S, ids, !!cutting.sound, cutNow?.joins);
-function copyCut(ids) { const pack = packOf(ids); if (pack) putCopy(pack, ids.at(-1)) }
 function putCopy(pack, after) {
   const n = cutting.S.length; if (!changeCut(putLines(cutting.edits, cutting.base, pack, after))) return; selectAll(viewNow().filter(i => i >= n)); focusRow(headOf(cutting.sel.from));
-  saidDone(`${some(pack.many, 'sentence')} duplicated, with the sound. ${undoName()} takes it back.`);
+  saidDone(`${some(pack.many, 'sentence')} added as a copy, with the sound. ${undoName()} takes it back.`);
 }
-/* The keys for copying and pasting. cutting.clip: the sentences as they were when they were copied (takeLines), whatever is done to them later. Another app gets the words */
+/* The keys for copying and pasting, and Copy under the dots. cutting.clip: the sentences as they were when they were copied (takeLines), whatever is done to them later. Another app gets the words */
 function clipCut(ids) {
-  const { S } = cutting, clip = packOf(ids); if (!clip) return; cutting = { ...cutting, clip }; navigator.clipboard?.writeText(ids.map(i => S[i].text).join(' ')).catch(() => { });
-  tell('cnote', `${some(ids.length, 'sentence')} copied. ${CUT_MOD} V puts ${ids.length === 1 ? 'it' : 'them'} after the sentence you select.`);
+  const { S } = cutting, clip = packOf(ids); if (!clip) return false; cutting = { ...cutting, clip }; navigator.clipboard?.writeText(ids.map(i => S[i].text).join(' ')).catch(() => { });
+  tell('cnote', `${some(ids.length, 'sentence')} copied. ${CUT_MOD} V puts ${ids.length === 1 ? 'it' : 'them'} after the sentence you select.`); return true;
 }
 const pasteCut = after => putCopy(cutting.clip, after);
 /* ids: sentences side by side, in the order of the list */
@@ -702,8 +703,8 @@ addEventListener('pointerdown', e => { if (!$('cexp').hidden && !e.target.closes
 
 $('cjump').onclick = () => { cutMark?.scrollIntoView({ block: 'center' }); paintJump() }; $('clist').addEventListener('scroll', paintJump, { passive: true }); addEventListener('resize', paintJump);
 $('edits').onclick = openCut; $('creset').onclick = resetCut; $('cplay').onclick = () => { if (playing) stopCut(); else playCut(cutting.spot) }; $('cundo').onclick = () => stepCut(undo(cutting.edits)); $('credo').onclick = () => stepCut(redo(cutting.edits));
-$('cend').onclick = () => moveCut(cutting.place, null); $('cdel').onclick = () => { if (selected().length && !cutting.place) cutSpan(selected()) };
-$('cmove').onclick = () => fromDots(choosePlace); $('ctwin').onclick = () => fromDots(ids => copyCut(ids));
+$('cend').onclick = () => putThere(null); $('cdel').onclick = () => { if (selected().length && !cutting.place) cutSpan(selected()) };
+$('cmove').onclick = () => fromDots(choosePlace); $('ctwin').onclick = () => fromDots(ids => { if (clipCut(ids)) choosePlace(ids, true) });
 addEventListener('pointerdown', e => { if (dotsAt !== null && !e.target.closest?.('#cdots') && e.target.closest?.('.grip') !== cutting?.rows[dotsAt]?.querySelector('.grip')) dotsMenu(null) });
 $('clist').addEventListener('scroll', placeDots, { passive: true }); addEventListener('resize', placeDots);
 /* Keys in the menu go between its buttons, and Tab past the last one goes on from the dots. Any other key closes it, and does what it always does */
@@ -737,7 +738,7 @@ const cutKeys = on => { const m = $('ckeys'); if (on) menu(false); if (on && !m.
 $('ckeys').addEventListener('close', () => $('ckb').setAttribute('aria-expanded', false)); besides($('ckeys'), () => cutKeys(false));
 {
   const mac = /Mac|iPhone|iPad/.test(navigator.platform), mod = CUT_MOD; $('cmove').lastChild.textContent = `${mac ? '⌥' : 'Alt'} ↑ ↓`; $('ctwin').lastChild.textContent = `${mod} C  ${mod} V`; const K = s => s.split(' ').map(k => `<kbd>${k}</kbd>`).join(' ');
-  $('ckl').innerHTML = [['Space', 'Play or pause'], ['Space', 'Play at the fastest speed (<span id="cpk"></span>). While it plays, holding the mouse on the page does the same', 'hold'], ['↑ ↓', 'Previous or next sentence'], ['Shift ↑ ↓', 'Select more. Shift and a click, or dragging from one to another, does the same'], ['Shift Space', 'Play from what is selected'], ['Enter', 'Correct the words of this sentence. A double click does the same'], [mod + ' M', 'Mute what is selected, or unmute it'], ['D', 'Duplicate what is selected, with its sound. The copy goes right after it'], [mod + ' C', 'Copy what is selected, with its sound'], [mod + ' V', 'Put the copy after what is selected'], ['Delete', 'Delete what is selected. To take out only some words of a sentence, drag over them'], [(mac ? '⌥' : 'Alt') + ' ↑ ↓', 'Move what is selected. Dragging it does the same, and onto the middle of the line beside it joins them'], [mod + ' Z', 'Undo'], [mod + ' Shift Z', 'Redo'], ['Esc', 'Deselect, or stop moving'], ['Shift ?', 'Show or hide this list']].map(([k, x, how]) => `<span>${K(k)}${how ? ` <small>${how}</small>` : ''}</span><span>${x}</span>`).join('');
+  $('ckl').innerHTML = [['Space', 'Play or pause'], ['Space', 'Play at the fastest speed (<span id="cpk"></span>). While it plays, holding the mouse on the page does the same', 'hold'], ['↑ ↓', 'Previous or next sentence'], ['Shift ↑ ↓', 'Select more. Shift and a click, or dragging from one to another, does the same'], ['Shift Space', 'Play from what is selected'], ['Enter', 'Correct the words of this sentence. A double click does the same'], [mod + ' M', 'Mute what is selected, or unmute it'], [mod + ' C', 'Copy what is selected, with its sound'], [mod + ' V', 'Put the copy after what is selected'], ['Delete', 'Delete what is selected. To take out only some words of a sentence, drag over them'], [(mac ? '⌥' : 'Alt') + ' ↑ ↓', 'Move what is selected. Dragging it does the same, and onto the middle of the line beside it joins them'], [mod + ' Z', 'Undo'], [mod + ' Shift Z', 'Redo'], ['Esc', 'Deselect, or stop moving or copying'], ['Shift ?', 'Show or hide this list']].map(([k, x, how]) => `<span>${K(k)}${how ? ` <small>${how}</small>` : ''}</span><span>${x}</span>`).join('');
 }
 speedCut();
 $('ckb').onclick = () => cutKeys(true);
@@ -784,7 +785,6 @@ addEventListener('keydown', e => {
   /* In the open sound of a line it would be taken for a cut there */
   else if ((e.key === 'Delete' || e.key === 'Backspace') && e.target.closest?.('.sound')) e.preventDefault();
   else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); cutSpan(takeIn(i)) }
-  else if (letter(e, 'd')) { e.preventDefault(); copyCut(takeIn(i)) }
 });
 addEventListener('keyup', e => { if (e.key !== ' ' || !spaced && !spaceIdle) return; e.preventDefault(); spaceIdle = false; if (spaced) spaceUp(true) });
 /* Let go in another window, it is never heard here */
