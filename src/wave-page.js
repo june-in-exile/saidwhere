@@ -148,7 +148,7 @@ function sayWhere(li) {
 }
 /* A handle beside a join is the same cut as one in Adjust, so the line of that join lights up with it */
 function lightJoin() {
-  const L = new Set(!cutNow || !waveNow ? [] : waveNow.rows.map(r => waveEdges(r.id)[r.strip.touched()]?.join)); joinRows.forEach((li, n) => li.classList.toggle('lit', L.has(n)));
+  const L = new Set(!cutNow || !waveNow ? [] : waveNow.rows.map(r => waveEdges(r.id)[r.strip.touched()]?.join)); eachJoin((li, n) => li.classList.toggle('lit', L.has(n)));
 }
 /* More of the recording at one end, while an edge is held there */
 function growWave(id, side, by) {
@@ -157,10 +157,10 @@ function growWave(id, side, by) {
 }
 function openWave(i) {
   if (!cutNow) { tell('cnote', 'Choose the recording first, then you can edit the sound of a sentence.'); return } if (saving || cutting.place || cutting.edits.mute.includes(i)) return; if (cutting.parting) endParting();
-  if (selRows().join() !== String(i)) select(i); waveNow = waveNow && { ...waveNow, rows: [] }; cutting = { ...cutting, tuned: null, waved: i }; drawCut(); /* On a phone there may be no room for both, and then the line counts */ for (const li of [waveNow?.li, cutting.rows[i]]) li?.scrollIntoView({ block: 'nearest' });
+  if (selRows().join() !== String(i)) select(i); waveNow = waveNow && { ...waveNow, rows: [] }; partSide = atSide; cutting = { ...cutting, tuned: null, waved: i }; drawStill(); /* On a phone there may be no room for both, and then the line counts */ for (const li of [waveNow?.li, rowsHere()[i]]) li?.scrollIntoView({ block: 'nearest' });
 }
-function closeWave() { const i = cutting.waved, inside = waveNow?.li.contains(document.activeElement); if (i === null) return; const asked = !!cutting.picked; if (cutting.parting?.at !== undefined) endParting(); cutting = { ...cutting, waved: null }; drawCut(); if (inside) focusRow(nextTo(i)); if (asked) tell('cnote', 'Nothing was taken out.') }
-const wavePress = i => { if (cutting.waved === i) closeWave(); else openWave(i) };
+function closeWave() { const i = cutting.waved, inside = waveNow?.li.contains(document.activeElement); if (i === null) return; const asked = !!cutting.picked; if (cutting.parting?.at !== undefined) endParting(); cutting = { ...cutting, waved: null }; drawStill(); if (inside) focusRow(nextTo(i)); if (asked) tell('cnote', 'Nothing was taken out.') }
+const wavePress = i => { if (cutting.waved === i && partSide === atSide) closeWave(); else openWave(i) };
 
 /* ---------- What it changes ---------- */
 function setTrims(L) { if (cutting.picked) { movePick(L); return } const was = cutting.edits.trims; if (changeCut(trimTo(cutting.edits, L))) playTrims(was, cutting.edits.trims) }
@@ -215,7 +215,7 @@ function playSpan(from = null) { const ids = rowIds(cutting.waved), a = from ?? 
 const playWave = (id, t) => playSpan(destIn(cutNow, id, t));
 /* Undo and redo of it: the line is opened, and heard as it is now */
 function showTrims(was, now) {
-  const D = trimsApart(was, now); if (!D) return; const i = headOf(waveOwner(D[0], .01)); if (cutting.waved !== i && rowsNow().includes(i)) openWave(i); playTrims(was, now);
+  const D = trimsApart(was, now); if (!D) return; const i = headOf(waveOwner(D[0], .01)); if (cutting.waved !== i && rowsNow().includes(i)) { goSide(i); openWave(i) } playTrims(was, now);
 }
 /* Was something taken out of what is heard of this sentence? It counts as the panel does, but not the second of the next sentence that is in there when times are in whole seconds */
 function hasTrims(k) {
@@ -223,8 +223,8 @@ function hasTrims(k) {
   const E = waveEdges(k), [from, till] = waveSpan(k, E), to = E.end ? till : Math.min(till, next ?? till); return inside(from, to) && waveWhole([k]).some(([a, b]) => inside(Math.max(a, from), Math.min(b, to)));
 }
 /* The button of a line: whether it is open, and whether something was taken out */
-function drawWavy(li, i, off) {
-  const b = li.querySelector('.wavy'), is = cutting.edits.trims.length > 0 && rowIds(i).some(hasTrims); b.disabled = off; b.classList.toggle('is', is); b.setAttribute('aria-expanded', cutting.waved === i); b.setAttribute('aria-label', `Edit the sound: ${textOfRow(i)}`);
+function drawWavy(li, i, off, side) {
+  const b = li.querySelector('.wavy'), is = cutting.edits.trims.length > 0 && rowIds(i).some(hasTrims); b.disabled = off; b.classList.toggle('is', is); b.setAttribute('aria-expanded', cutting.waved === i && side === partSide); b.setAttribute('aria-label', `Edit the sound: ${textOfRow(i)}`);
 }
 /* While it plays: where, and what the button does */
 function sayWave() {

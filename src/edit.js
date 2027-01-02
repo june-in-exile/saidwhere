@@ -35,6 +35,13 @@ export function moveLines(e, count, lines, before) {
   const rest = view.filter(i => !L.has(i)), at = before === null ? rest.length : rest.indexOf(before), to = [...rest.slice(0, at), ...view.filter(i => L.has(i)), ...rest.slice(at)];
   return sameList(to, view) ? e : stepTo(e, { order: inOrder(to, e.copies) });
 }
+/* The lines that went somewhere else between two orders: as few as explain it, which are all but the longest run that kept its order. Those that only one of the orders has don't count */
+export function movedBetween(was, now) {
+  const place = new Map(was.map((x, k) => [x, k])), L = now.filter(x => place.has(x)), ends = [], before = new Map(), stay = new Set();
+  for (const x of L) { const k = ends.findIndex(y => place.get(y) > place.get(x)), at = k < 0 ? ends.length : k; before.set(x, ends[at - 1]); ends[at] = x }
+  for (let x = ends.at(-1); x !== undefined; x = before.get(x)) stay.add(x);
+  return L.filter(x => !stay.has(x));
+}
 /* The order is kept short: [first, last] of what follows on each other as in the recording */
 export const packOrder = order => order && order.reduce((L, i) => { if (L.length && L.at(-1)[1] === i - 1) L.at(-1)[1] = i; else L.push([i, i]); return L }, []);
 function readOrder(runs, count, copies) {

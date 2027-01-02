@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { aroundJoin, FADE, NO_EDITS, destOf, editMarks, editName, joints, piecesOf, plan, quietAt, redo, render, cutRuns, saneEdits, sentencesOf, sourceOf, switchLines, undo, viewOf, aroundMuted, destEnd, destLine, lineAt, moveLines, packOrder, leftOut, spotAfter, edgesAt, joinsOf, moveEdges, stepEdge } from '../src/edit.js';
+import { aroundJoin, FADE, NO_EDITS, destOf, editMarks, editName, joints, piecesOf, plan, quietAt, redo, render, cutRuns, saneEdits, sentencesOf, sourceOf, switchLines, undo, viewOf, aroundMuted, destEnd, destLine, lineAt, moveLines, packOrder, leftOut, spotAfter, edgesAt, joinsOf, moveEdges, stepEdge, movedBetween } from '../src/edit.js';
 import { parseTranscript, wav, wavHead } from '../src/core.js';
 
 const S = [[0, 2], [2, 4], [4, 6], [6, 8]].map(([start, end]) => ({ start, end, text: 'x' })), even = () => 1, near = (a, b, e = .011) => assert.ok(Math.abs(a - b) <= e, `${a} is not ${b}`);
@@ -223,4 +223,9 @@ test('a join is played for so many seconds on each side, and no more sentences t
   assert.deepEqual(aroundJoin(L, 1, 3, 1, 2.5), [0, 2]); assert.deepEqual(aroundJoin(L, 6, 1, 1, 2.5), [5, 8.5]); assert.deepEqual(aroundJoin(L, 0, 1, 1, 2.5), [0, 1]);
   /* Sentences that share a whole second have no length, and one of those is nothing to hear */
   assert.deepEqual(aroundJoin([[0, 2], [2, 3], [3, 3], [3, 3], [3, 4]], 3, 1, 1, 2.5), [2, 4]);
+});
+test('which lines went somewhere else between two orders: as few as explain it', () => {
+  const was = [0, 1, 2, 3, 4, 5, 6, 7]; assert.deepEqual(movedBetween(frozen([...was]), frozen([...was])), []);
+  assert.deepEqual(movedBetween(was, [0, 6, 1, 2, 3, 4, 5, 7]), [6]); assert.deepEqual(movedBetween([0, 6, 1, 2, 3, 4, 5, 7], was), [6], 'and back'); assert.deepEqual(movedBetween(was, [2, 3, 4, 5, 6, 0, 1, 7]), [0, 1]);
+  assert.deepEqual(movedBetween(was, [0, 5, 7, 1, 2, 3, 4, 6]), [5, 7], 'also when one between them stayed'); assert.deepEqual(movedBetween(was, [0, 1, 8, 2, 3, 4, 5, 6, 7]), [], 'a new one was not moved'); assert.deepEqual(movedBetween([0, 1, 8, 2], [0, 1, 2]), []);
 });

@@ -14,7 +14,7 @@ const saidWords = L => cutShort(L.map(({ line, span }) => cutting.S[line].text.s
 const PICK_FAR = .3, pickLong = L => L.reduce((n, [a, b]) => n + b - a, 0), pickedNone = () => { const now = cutting?.picked; return !!now && pickLong(without(now.trims, cutting.edits.trims)) < .005 }, pickedFar = () => { const now = cutting?.picked; return !!now && pickLong(without(now.trims, now.first)) > PICK_FAR };
 /* They are marked in the list. A browser that can't do that without changing the text has them in the panel alone */
 function lightWords(L = pickedFar() || pickedNone() ? [] : cutting?.picked?.words ?? []) {
-  if (!globalThis.CSS?.highlights) return; const R = L.flatMap(({ line, span: [a, b] }) => { let at = 0; return wordNodes(line).flatMap(n => { const from = at, r = document.createRange(); at += n.length; if (a >= at || b <= from) return []; r.setStart(n, Math.max(0, a - from)); r.setEnd(n, Math.min(n.length, b - from)); return [r] }) });
+  if (!globalThis.CSS?.highlights) return; const R = L.flatMap(({ line, span: [a, b] }) => cutting.sides.flatMap(rows => { let at = 0; return wordNodes(line, rows).flatMap(n => { const from = at, r = document.createRange(); at += n.length; if (a >= at || b <= from) return []; r.setStart(n, Math.max(0, a - from)); r.setEnd(n, Math.min(n.length, b - from)); return [r] }) }));
   if (R.length) CSS.highlights.set('picked', new Highlight(...R)); else CSS.highlights.delete('picked');
 }
 /* The result with other words out, or with none. What draws the page comes after it. A sentence or a join that was pressed plays on, for the same press can drop the words */
@@ -25,9 +25,9 @@ function putPick(picked) {
 function pickWords(i, words) {
   if (cutting.picked) putPick(null); const { base, S, edits, sound: { loud } } = cutting, T = withWords(allOf(base, edits.copies, loud), edits.words), L = words.map(({ line, span }) => pickTimes(T, edits.splits, line, span, loud, silences(line))).filter(Boolean);
   const trims = tidyTrims(clipTrims([...edits.trims, ...L], edits.trims, waveWhole(rowIds(i)))); if (sameEdges(trims, edits.trims)) {
-    /* The sound shows it, and there Delete does nothing. On the line it would take the whole sentence */ if (cutting.waved !== i) openWave(i); else drawCut(); waveNow?.li.querySelector('.hear').focus({ preventScroll: true }); tell('cnote', L.length ? 'These words are taken out already.' : 'These words are too short to take out.', 'warn'); return;
+    /* The sound shows it, and there Delete does nothing. On the line it would take the whole sentence */ if (cutting.waved !== i || partSide !== atSide) openWave(i); else drawCut(); waveNow?.li.querySelector('.hear').focus({ preventScroll: true }); tell('cnote', L.length ? 'These words are taken out already.' : 'These words are too short to take out.', 'warn'); return;
   }
-  tell('cnote', ''); if (cutting.waved !== i) openWave(i); if (cutting.waved !== i) return; putPick({ i, words, trims, first: trims, guess: words.some(({ line }) => !S[line].words) }); drawCut(); waveNow.li.scrollIntoView({ block: 'nearest' }); waveNow.li.querySelector('.take').focus({ preventScroll: true }); playTrims(edits.trims, trims);
+  tell('cnote', ''); if (cutting.waved !== i || partSide !== atSide) openWave(i); if (cutting.waved !== i) return; putPick({ i, words, trims, first: trims, guess: words.some(({ line }) => !S[line].words) }); drawCut(); waveNow.li.scrollIntoView({ block: 'nearest' }); waveNow.li.querySelector('.take').focus({ preventScroll: true }); playTrims(edits.trims, trims);
 }
 /* A handle was moved, or something else was done to the sound meanwhile */
 function movePick(L) { const { picked, edits } = cutting, trims = tidyTrims(L); if (sameEdges(trims, picked.trims)) return; putPick(sameEdges(trims, edits.trims) ? null : { ...picked, trims }); drawCut(); playTrims(picked.trims, trims) }
