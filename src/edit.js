@@ -199,15 +199,15 @@ function keptPieces(S, gone, length, loud) {
   const runs = cutRuns(gone), edges = [0, ...runs.flatMap(r => stretch(S, r, length, loud)), length], n = S.length;
   return Array.from({ length: runs.length + 1 }, (_, i) => ({ start: Math.max(...edges.slice(0, 2 * i + 1)), end: edges[2 * i + 1], first: i ? runs[i - 1][1] + 1 : gone[0] === 0 ? -1 : 0, last: i < runs.length ? runs[i][0] - 1 : gone.at(-1) === n - 1 ? n : n - 1 }));
 }
-/* The same pieces with the edges that were moved, and how far each can go (low and high: [least, most]). None passes the other edge of its cut, the cut before or after, or the end of the recording. Neighbours that were moved apart are not two sides of a cut: there each may take some of the other's sound, which is then heard in both places. So may one that is heard twice, of the sentence beside it */
+/* The same pieces with the edges that were moved, and how far each can go (low and high: [least, most]). None passes the other edge of its cut, the cut before or after, or the end of the recording. Neighbours that were moved apart are not two sides of a cut: there each may take some of the other's sound, which is then heard in both places. So may one that is heard twice, of the sentence beside it when that is heard too. Beside one that is not, it goes as far as any other */
 const audible = p => p.end - p.start > 2 * FADE;
 function withEdges(S, L, moved, length) {
   const R = recorded(S), pos = originOf(S), at = new Map(moved.map(m => [m.line + m.side, m.at])), T = L.map((p, k) => ({ ...p, k, a: pos(p.first), b: pos(p.last), auto: [p.start, p.end], start: at.get(p.first + 'start') ?? p.start, end: at.get(p.last + 'end') ?? p.end })).sort((a, b) => a.a - b.a);
-  const fit = (now, auto, [least, most]) => now === auto ? now : most < least - 1e-6 ? auto : Math.max(least, Math.min(most, now)), beside = (a, b) => b.a === a.b + 1, twice = p => R !== S && T.some(q => q.k !== p.k && q.a <= p.b && q.b >= p.a);
+  const fit = (now, auto, [least, most]) => now === auto ? now : most < least - 1e-6 ? auto : Math.max(least, Math.min(most, now)), beside = (a, b) => b.a === a.b + 1, twice = p => R !== S && T.some(q => q.k !== p.k && q.a <= p.b && q.b >= p.a), heard = (p, i) => T.some(q => q.k !== p.k && q.a <= i && q.b >= i);
   return T.reduce((done, p) => {
     const was = done.filter(d => d.b < p.a), next = T.filter(x => x.a > p.b), near = was.filter(d => beside(d, p)), after = next.filter(x => beside(p, x)), again = twice(p);
-    const least = !was.length ? 0 : near.length ? Math.max(...near.map(d => d.start)) + SHORT : Math.max(...was.map(d => d.end)), low = [again ? Math.max(least, R[p.a - 1]?.start ?? 0) : least, p.end - SHORT], start = fit(p.start, p.auto[0], low);
-    const most = !next.length ? length : Math.min(length, after.length ? Math.min(...after.map(x => x.end)) - SHORT : Math.min(...next.map(x => x.start))), high = [start + SHORT, again ? Math.min(most, R[p.b + 1]?.end ?? length) : most]; return [...done, { ...p, start, end: fit(p.end, p.auto[1], high), low, high }];
+    const least = !was.length ? 0 : near.length ? Math.max(...near.map(d => d.start)) + SHORT : Math.max(...was.map(d => d.end)), low = [again && heard(p, p.a - 1) ? Math.max(least, R[p.a - 1]?.start ?? 0) : least, p.end - SHORT], start = fit(p.start, p.auto[0], low);
+    const most = !next.length ? length : Math.min(length, after.length ? Math.min(...after.map(x => x.end)) - SHORT : Math.min(...next.map(x => x.start))), high = [start + SHORT, again && heard(p, p.b + 1) ? Math.min(most, R[p.b + 1]?.end ?? length) : most]; return [...done, { ...p, start, end: fit(p.end, p.auto[1], high), low, high }];
   }, []).sort((a, b) => a.k - b.k);
 }
 const layout = (S, gone, length, loud, order, moved) => withEdges(S, order ? movedPieces(S, gone, length, loud, order) : keptPieces(S, gone, length, loud), moved, length);
