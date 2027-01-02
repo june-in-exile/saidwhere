@@ -12,6 +12,7 @@ npm test
 - `src/recorder.js` records the microphone and the computer's sound, `src/tape-store.js` keeps the recordings in IndexedDB, and `src/record-page.js` is what the page shows of them.
 - `src/podcast.js` reads links, feeds and the transcripts of podcasts, and `src/podcast-page.js` is the window that imports an episode.
 - `src/split.js` splits a sentence in two for Cut Recording, and finds the place in the recording by the times of the words and how loud it is there
+- `src/copy.js` numbers the copies of sentences on Cut Recording. They come after all sentences of the recording, so making one changes no other number
 - `src/edit.js` works out which pieces of a recording are left when sentences are deleted, muted or moved, and where the edges of the cuts are, also those moved by hand, and joins them. It also knows which sentences are one line of the list, and which words were corrected; neither changes the sound. `src/cut-page.js` is the page for it, Cut Recording. It is `index.html` under another address, `/cut`, or `#cut` when opened from disk. An open summary is `/summary#` and its transcript's id, or `#summary/` and the id from disk.
 - `src/strip.js` works out which seconds of the recording the waveform beside a join shows, and how loud they are. `src/strip-page.js` is that waveform, with the handle that moves the cut.
 - `src/trim.js` takes places out of the middle of sentences, as times in the recording, and finds the pauses by how loud it is. `src/wave-page.js` is the waveform of a whole sentence where that is done.
