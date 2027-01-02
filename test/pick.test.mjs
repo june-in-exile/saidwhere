@@ -39,3 +39,7 @@ test('there is nothing where no time is left for it, or no word', () => {
   assert.equal(pickTimes([{ start: 3, end: 3, text: 'No time' }], [], 0, [0, 2]), null); assert.equal(pickTimes(S, [], 1, [7, 9]), null); assert.equal(pickTimes(S, [], 9, [0, 2]), null);
 });
 test('nothing given is changed', () => { const was = JSON.stringify(S); pickTimes(S, [], 1, [4, 7], quietAt(10.44)); assert.equal(JSON.stringify(S), was) });
+test('without the times of words, both edges stay near the guess, and never go to the same pause', () => {
+  const S = [{ start: 0, end: 3, text: '明天早上九點我們在公園門口集合。' }], quiet = [[.25, .33], [.66, .74], [1.3, 1.34], [2.35, 2.55], [2.72, 2.76]], loud = t => quiet.some(([a, b]) => t >= a && t <= b) ? 1e-9 : 1, { text } = S[0];
+  for (let a = 0; a + 2 <= 14; a++) { const [from, to] = pickTimes(S, [], 0, [a, a + 2], loud) ?? [0, 0], each = 3 / 15 * 2; assert.ok(to - from >= each / 3 - .02 && to - from <= each * 5 / 3 + .1, `${text.slice(a, a + 2)}: ${from} ${to}`) }
+});
