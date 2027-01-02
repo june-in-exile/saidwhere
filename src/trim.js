@@ -8,7 +8,7 @@ export function tidyTrims(L) {
   return L.filter(([a, b]) => b >= a).map(([a, b]) => [toMs(a), toMs(b - a < TRIM_LEAST ? a : b)]).sort((x, y) => x[0] - y[0]).reduce((M, [a, b]) => { const was = M.at(-1); return was && a - was[1] <= TRIM_APART ? [...M.slice(0, -1), [was[0], Math.max(was[1], b)]] : [...M, [a, b]] }, []);
 }
 /* The stretches without what lies in others: both are [from, to] */
-const without = (L, out) => out.reduce((M, [a, b]) => M.flatMap(([x, y]) => b <= x || a >= y ? [[x, y]] : [...a > x ? [[x, a]] : [], ...b < y ? [[b, y]] : []]), L);
+export const without = (L, out) => out.reduce((M, [a, b]) => M.flatMap(([x, y]) => b <= x || a >= y ? [[x, y]] : [...a > x ? [[x, a]] : [], ...b < y ? [[b, y]] : []]), L);
 /* The pieces of the recording ({start, end, ...}) without them. first, the sentence that a piece begins with, goes to the first of its parts */
 export function cutOut(P, trims) {
   if (!trims.length) return P; return P.flatMap(({ start, end, first, ...rest }) => without([[start, end]], trims).map(([a, b], k) => ({ start: a, end: b, ...rest, ...first !== undefined && !k && { first } })));

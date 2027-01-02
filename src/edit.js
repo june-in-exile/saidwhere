@@ -2,7 +2,7 @@
    loud(t) says how loud the recording is around a time. C is a list of channels */
 import { addCopies, dropCopies, halvesOf, originIn, originOf, recorded } from './copy.js';
 import { sha1 } from './core.js';
-import { fixPart, lineBefore, readSplits, refitSplits, splitsWith, wordsOf } from './split.js';
+import { fixPart, LEAST, lineBefore, readSplits, refitSplits, slideSplit, splitsWith, wordsOf } from './split.js';
 import { cutOut, readTrims, tidyTrims } from './trim.js';
 
 /* How long one piece fades into the next, in seconds */
@@ -45,12 +45,16 @@ function readOrder(runs, count, copies) {
 export function copyLines(e, count, ids, after, lines) { const more = addCopies(nowOf(e), count, ids, after, lines); return more ? stepTo(e, more) : e }
 /* As it is kept: without the copies that were deleted */
 export const tidied = e => { const now = dropCopies(nowOf(e)); return { ...now, order: now.order && inOrder(now.order, now.copies) } };
-/* S: the sentences before any split or correction. Sentence i becomes two after so many characters. What was done to it goes for both, and an edge that was moved stays where it is. A merged line comes apart there. A sentence and its copies are split together, and those that were not meant stay one line */
-export function splitLine(e, S, i, chars) {
-  const now = nowOf(e), { gone, mute, order, moved, groups, copies } = now, { line, count } = placeOf(now, S, i), splits = splitsWith(withWords(S, e.words), now.splits, line, chars); if (!splits) return e;
+/* S: the sentences before any split or correction. Sentence i becomes two after so many characters. What was done to it goes for both, and an edge that was moved stays where it is. A merged line comes apart there. A sentence and its copies are split together, and those that were not meant stay one line. pauses: the silences in it, [from, to] */
+export function splitLine(e, S, i, chars, pauses = []) {
+  const now = nowOf(e), { gone, mute, order, moved, groups, copies } = now, { line, count } = placeOf(now, S, i), splits = splitsWith(withWords(S, e.words), now.splits, line, chars, now.trims, pauses); if (!splits) return e;
   const to = halvesOf(count, copies, line), both = L => L.flatMap(to), others = [line, ...copies.flatMap((c, k) => c === line ? [count - copies.length + k] : [])].filter(k => k !== i && !groups.some(g => g.includes(k)));
   return stepTo(e, { splits, copies: copies.flatMap(to), groups: [...groups.flatMap(g => partedAt(both(g), to(i)[1])), ...others.map(to)], gone: both(gone), mute: both(mute), order: order && both(order), moved: moved.map(m => ({ ...m, line: to(m.line).at(m.side === 'end' ? -1 : 0) })) });
 }
+/* Where sentence i begins when it is the second half of a split, and how far that can go: {part: which of the recording it is, at, min, max}. null for any other. S: the sentences as they are now, with the copies */
+export function borderOf(S, i) { const part = originOf(S)(i), s = recorded(S)[part]; return s?.cut ? { part, at: s.start, min: S[part - 1].start + LEAST, max: s.end - LEAST } : null }
+/* It begins somewhere else, and the half before it ends there. Their copies go along */
+export function moveBorder(e, S, i, at) { const b = borderOf(S, i); return !b || Math.abs(b.at - at) < 5e-4 ? e : stepTo(e, { splits: slideSplit(S, nowOf(e).splits, b.part, Math.max(b.min, Math.min(b.max, at))) }) }
 /* line: the sentence of the recording that i is, count: how many there are with the copies */
 function placeOf({ splits, copies }, S, i) { const count = S.length + splits.length + copies.length; return { line: originIn(count, copies)(i), count } }
 /* The number that the second half of sentence i will have */

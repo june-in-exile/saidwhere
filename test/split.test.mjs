@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { splitLines, splitSpot, readSplits, wordsOf } from '../src/split.js';
-import { NO_EDITS, joinsOf, piecesOf, saneEdits, sentencesOf, joinHalves, splitLine, switchLines, undo, redo, editMarks, stepTo } from '../src/edit.js';
+import { splitLines, splitSpot, splitsWith, readSplits, wordsOf } from '../src/split.js';
+import { NO_EDITS, joinsOf, piecesOf, saneEdits, sentencesOf, joinHalves, borderOf, moveBorder, splitLine, switchLines, undo, redo, editMarks, stepTo } from '../src/edit.js';
+import { withCopies } from '../src/copy.js';
 import { keepWords, parseTranscript } from '../src/core.js';
 
 const even = () => 1, near = (a, b, e = .011) => assert.ok(Math.abs(a - b) <= e, `${a} is not ${b}`);
@@ -100,4 +101,34 @@ test('in another order, and with whole seconds only, no sound is lost or heard t
       const Q = piecesOf(L, gone, 12, loud); assert.ok(Q.every((p, i) => p.end > p.start && (!i || p.start >= Q[i - 1].end)));
     }
   }
+});
+/* 好我 Christine, with a noise before it, and a breath between the two that the reader took out */
+const Mixed = frozen([{ start: 0, end: 4.5, text: '好我 Christine', who: '', rough: false, heard: true }]), mixedLoud = t => [[.4, .95, .02], [1.25, 1.7, 1], [1.85, 2.75, .5], [3, 3.4, .8], [3.6, 4.4, .5]].find(([a, b]) => t >= a && t < b)?.[2] ?? 1e-5;
+const borderAt = (e, L = Mixed, loud = mixedLoud) => splitLines(L, e.splits, loud)[1].start;
+test('a guess goes to the place where the reader cut the sound already, and stays there', () => {
+  const trims = [[0, 1.1], [1.76, 2.83], [3.45, 4.5]], e = cut({ ...e0, trims }, 0, 2, Mixed), at = borderAt(e); assert.ok(at > 1.76 && at < 2.83, String(at)); assert.equal(at, e.splits[0].at);
+  assert.equal(borderAt({ ...e, trims: [] }), at, 'also when the sound is back'); const only = cut({ ...e0, trims: [[1.8, 1.8]] }, 0, 2, Mixed); assert.equal(borderAt(only), 1.8, 'a place where it was only split');
+  const far = cut({ ...e0, trims: [[4, 4.2]] }, 0, 2, Mixed); assert.ok(borderAt(far) < 3, 'not one that is far away'); const ends = cut({ ...e0, trims: [[0, 1.1], [3.45, 4.5]] }, 0, 2, Mixed); assert.ok(borderAt(ends) > 1.1 && borderAt(ends) < 3.45, 'what is heard is on both sides');
+});
+test('a Chinese character takes as long as several letters, and a pause has none', () => {
+  const at = (text, chars, pauses = [], L = [{ ...Mixed[0], text, end: 6 }]) => splitLine(e0, L, 0, chars, pauses).splits[0].at; near(at('好我 Christine', 2), 2.4); near(at('abcdef ghi', 6), 4); near(at('好我好我', 2), 3); near(at('ab cd', 2, [[0, 2]]), 4); near(at('ab cd', 2, [[0, 6]]), 3, .011);
+});
+test('the times of words count for more than a cut that is not beside them', () => {
+  const T = [{ ...Mixed[0], words: { at: [[0, 1.2], [1, 1.5], [2, 2.9]], n: 11 } }], at = trims => cut({ ...e0, trims }, 0, 2, T).splits[0]; near(at([[1.4, 1.5]]).at, 2.9); assert.equal(at([[1.4, 1.5]]).set, undefined); near(at([[1.76, 2.83]]).at, 2.295); near(at([[2.5, 3]]).at, 2.9);
+});
+test('the border of two halves can be moved, and neither loses what the other gets', () => {
+  const e = cut(e0, 1, 11), L = splitLines(S, e.splits, even), b = borderOf(L, 2); assert.equal(borderOf(L, 1), null); assert.equal(borderOf(L, 3), null); assert.equal(borderOf(L, 4), null); assert.equal(b.at, L[2].start); near(b.min, 4.06, 1e-6); near(b.max, 7.94, 1e-6);
+  const f = moveBorder(e, L, 2, 7.5), M = splitLines(S, f.splits, t => Math.abs(t - 7.2) < .05 ? 1e-9 : 1); assert.deepEqual(M.map(s => [s.start, s.end]), [[0, 4], [4, 7.5], [7.5, 8], [8, 12]], 'exactly there, whatever is quiet beside it'); assert.deepEqual(M.map(s => s.text), L.map(s => s.text)); assert.equal(undo(f).splits, e.splits); assert.deepEqual(redo(undo(f)).splits, f.splits);
+  assert.equal(moveBorder(f, M, 2, 7.5), f); assert.equal(moveBorder(e, L, 1, 5), e, 'no half before it'); assert.deepEqual(piecesOf(M, [], 12, even), [{ start: 0, end: 12 }]);
+  const r = saneEdits(JSON.parse(JSON.stringify({ splits: f.splits, seconds: 12 })), S); assert.deepEqual(r.splits, f.splits, 'and it is kept');
+});
+test('the other borders of a sentence stay when one is moved, also past where they were guessed to be', () => {
+  const e = splitLine(cut(e0, 1, 11), S, 2, 5), loud = t => Math.abs(t - 7.5) < .05 ? 1e-9 : 1, L = splitLines(S, e.splits, loud), f = moveBorder(e, L, 2, 7.2), M = splitLines(S, f.splits, loud); assert.ok(L[3].start > 7.4); assert.equal(M[2].start, 7.2); near(M[3].start, L[3].start, .001); assert.ok(readSplits(f.splits, 3)); near(borderOf(L, 2).max, L[3].start - .06, 1e-6);
+});
+test('a copy has the same border as the sentence it is of', () => {
+  const e = cut({ ...e0, copies: [1], order: [0, 1, 3, 2] }, 1, 11), L = withCopies(splitLines(S, e.splits), e.copies); assert.equal(L.length, 6); assert.deepEqual(borderOf(L, 5), borderOf(L, 2)); assert.equal(borderOf(L, 4), null); const M = withCopies(splitLines(S, moveBorder(e, L, 5, 7).splits), e.copies); assert.equal(M[2].start, 7); assert.equal(M[5].start, 7);
+});
+test('inside a word a split goes to where the sound was cut in that word, and not in the one beside it', () => {
+  const S = [{ start: 0, end: 4, text: '甲乙丙丁戊己', words: { at: [[0, 0], [4, 2]], n: 6 } }], at = trims => splitsWith(S, [], 0, 3, trims)[0].at;
+  assert.ok(Math.abs(at([]) - 1.5) < .001); assert.ok(Math.abs(at([[1.1, 1.3]]) - 1.2) < .001, 'in the word'); assert.ok(Math.abs(at([[2.2, 2.4]]) - 1.5) < .001, 'in the next one');
 });

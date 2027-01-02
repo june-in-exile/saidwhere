@@ -29,6 +29,12 @@ test('without the times of words it is a guess by letters', () => nears(pickTime
 test('in half of a sentence the words are where they were before the split', () => {
   const { splits } = splitLine(NO_EDITS, S, 1, 9), half = [0, 5]; nears(pickTimes(S, splits, 2, half), [11.2, 12]); nears(pickTimes(S, splits, 1, [4, 7]), [10.5, 11.2]);
 });
+test('a guess knows that a Chinese character takes longer than a letter, and that nobody speaks in a pause', () => {
+  const T = [{ start: 0, end: 10, text: '我們 go home' }]; nears(pickTimes(T, [], 0, [0, 2]), [0, 5]); nears(pickTimes(T, [], 0, [0, 2], undefined, [[2, 6]]), [0, 7]);
+});
+test('the border of a split holds, also where the reader moved it away from the time of the word', () => {
+  const splits = [{ line: 1, chars: 9, at: 11.6, set: true }]; nears(pickTimes(S, splits, 2, [0, 5]), [11.6, 12]); nears(pickTimes(S, splits, 1, [4, 7]), [10.5, 11.6]);
+});
 test('there is nothing where no time is left for it, or no word', () => {
   assert.equal(pickTimes([{ start: 3, end: 3, text: 'No time' }], [], 0, [0, 2]), null); assert.equal(pickTimes(S, [], 1, [7, 9]), null); assert.equal(pickTimes(S, [], 9, [0, 2]), null);
 });
