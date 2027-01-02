@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { splitLines, splitSpot, spotNear, readSplits, wordsOf } from '../src/split.js';
+import { splitLines, splitSpot, spotNear, splitsWith, readSplits, wordsOf } from '../src/split.js';
 import { NO_EDITS, copyLines, joinsOf, linesOf, piecesOf, saneEdits, sentencesOf, joinHalves, borderOf, moveBorder, splitLine, switchLines, undo, redo, editMarks, stepTo } from '../src/edit.js';
 import { LANE } from '../src/lane.js';
 import { keepWords, parseTranscript } from '../src/core.js';
@@ -50,9 +50,21 @@ test('the times of words say where, and the quiet there is used', () => {
 test('without them it looks further for a pause', () => {
   const e = cut(e0, 1, 11), guess = e.splits[0].at; near(splitLines(S, e.splits, t => Math.abs(t - guess - .6) < .05 ? 1e-9 : 1)[2].start, guess + .6, .06);
 });
+test('inside a word that has only one time the place is a guess, so it is looked for in all of that word and nowhere else', () => {
+  const made = w => S.map((s, i) => i === 1 ? { ...s, text: '我今天很累', words: wordsOf({ text: '我今天很累', w }) } : s), at = (T, chars, loud) => splitLines(T, cut(e0, 1, chars, T).splits, loud)[2].start, dip = x => t => Math.abs(t - x) < .03 ? 1e-9 : 1;
+  /* 我 at 4, and 今天很累 as one word from 5 to 8, so 很 is taken to begin at 6.5 */
+  const T = made([0, 0, 1, 100]); near(at(T, 3, even), 6.5); near(at(T, 3, dip(6.9)), 6.9, .04); near(at(T, 3, dip(5.7)), 5.7, .04);
+  near(at(T, 1, dip(5.4)), 5, .011); near(at(T, 1, dip(4.95)), 4.95, .04);
+  /* 今天 from 5 to 5.4, 很累 from 5.4 */
+  const U = made([0, 0, 1, 100, 3, 140]); near(at(U, 2, even), 5.2); near(at(U, 2, dip(5.3)), 5.3, .04); for (const x of [4.9, 5.6]) { const t = at(U, 2, dip(x)); assert.ok(t >= 5 && t <= 5.4, `${t} is in another word`) }
+});
 test('words that are no longer those of the sentence still help', () => {
   const words = wordsOf({ text: 'Keep this drop that', w: [0, 0, 4, 40, 8, 300, 12, 340] }), T = [S[0], { ...S[1], text: 'Keep these, drop that.', words }, S[2]]; const { at } = cut(e0, 1, 12, T).splits[0]; assert.ok(at > 6 && at <= 7.05, String(at));
   for (const w of [undefined, 'x', [0], [0, 'a'], [], [0, NaN], [4, 0, 0, 4]]) assert.equal(wordsOf({ text: 'a b', w }), null);
+});
+test('a correction elsewhere in the sentence does not let a split at a word go into the word before', () => {
+  const words = wordsOf({ text: 'Keep this, drop that.', w: [0, 0, 4, 40, 8, 300, 12, 340] }), made = text => S.map((s, i) => i === 1 ? { ...s, text, words } : s), { splits } = cut(e0, 1, 11, made('Keep this, drop that.')), loud = t => Math.abs(t - 6.7) < .03 ? .06 : 1;
+  for (const text of ['Keep this, drop that.', 'Keep this, drop that one.', 'Keep this, drop.']) near(splitLines(made(text), splits, loud)[2].start, 7);
 });
 test('what speech to text sent keeps the times of its words, only when they are its words', () => {
   const L = [{ start: 1, end: 2, text: 'a b' }, { start: 3, end: 4, text: 'c' }], W = ['a', 'b', 'c'].map((word, i) => ({ word, start: [1, 1.5, 3][i], end: 4 }));
@@ -117,6 +129,10 @@ test('a copy has the border of its sentence, and from then on one of its own', (
   const e = cut(e0, 1, 11), L = linesOf(S, e, even, 12), f = copyLines(e, S, L, [1, 2], true), M = linesOf(S, f, even, 12), b = borderOf(M, 5); assert.equal(M.length, 6); assert.equal(borderOf(M, 4), null); near(b.at, LANE + borderOf(L, 2).at, 1e-6); near(b.min, LANE + 4.06, 1e-6); near(b.max, LANE + 7.94, 1e-6);
   const own = linesOf(S, moveBorder(f, M, 5, LANE + 7), even, 12), was = linesOf(S, moveBorder(f, M, 2, 7), even, 12); assert.deepEqual([own[2].start, own[5].start], [L[2].start, LANE + 7]); assert.deepEqual([was[2].start, was[5].start], [7, M[5].start]);
   const half = linesOf(S, copyLines(e, S, L, [2], true), even, 12); assert.equal(half[4].cut, true); assert.equal(borderOf(half, 4), null, 'the other half did not come along');
+});
+test('inside a word a split goes to where the sound was cut in that word, and not in the one beside it', () => {
+  const S = [{ start: 0, end: 4, text: '甲乙丙丁戊己', words: { at: [[0, 0], [4, 2]], n: 6 } }], at = trims => splitsWith(S, [], 0, 3, trims)[0].at;
+  assert.ok(Math.abs(at([]) - 1.5) < .001); assert.ok(Math.abs(at([[1.1, 1.3]]) - 1.2) < .001, 'in the word'); assert.ok(Math.abs(at([[2.2, 2.4]]) - 1.5) < .001, 'in the next one');
 });
 /* The reader says when. S: the sentences as they are shown, with the recording there */
 const there = (e, i, chars, at, L = S, loud = even) => splitLine(e, L, i, chars, [], { S: linesOf(L, { words: [], copies: [], ...e }, loud), at });

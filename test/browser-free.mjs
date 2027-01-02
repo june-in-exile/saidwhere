@@ -5,6 +5,7 @@ import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { join } from 'node:path';
 import { file, root } from './cases.mjs';
+import { LAST } from '../src/core.js';
 
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT || 'playwright-core');
 const TALK = '[00:01] Ann: Apricots arrive on Monday.\n[00:09] Bob: We need forty crates.', CLAIMS = { conclusion: [{ text: 'Forty crates are needed', cites: [[2, 'forty crates']] }], actions: [], summary: [] };
@@ -25,7 +26,7 @@ const site = createServer((q, r) => {
     if (p === '/status') { if (S.late === Infinity) return; setTimeout(() => out(...S.status ? [200, S.status] : [404]), S.late) }
     else if (p === '/code') { const code = JSON.parse(body).code, left = S.codes[code]; out(...left === undefined ? [401, { error: { code: 'bad_code' } }] : [200, { left, maxMinutes: S.minutes?.[code] ?? 60 }]) }
     else if (p === '/meetings') { if (S.refuse) { out(429, { error: { code: S.refuse, message: 'inside' } }); return } S.needs = JSON.parse(body).needs; setTimeout(() => out(201, { ticket: 'T'.repeat(43) }), S.slow) }
-    else if (q.method === 'PUT') { if (S.hold) return; S.stage = { stage: 'transcribed', segments: SEGMENTS }; if (S.needs === 'transcript') S.stage.stage = 'done'; out(204) }
+    else if (q.method === 'PUT') { if (S.hold) return; S.stage = { stage: 'transcribed', segments: SEGMENTS, ...S.words && { words: S.words } }; if (S.needs === 'transcript') S.stage.stage = 'done'; out(204) }
     else if (p === '/meeting/transcript') { S.stage = S.next ?? { stage: 'done', claims: CLAIMS }; out(202, {}) }
     else if (q.method === 'DELETE') out(204); else out(200, S.stage);
   });
@@ -33,7 +34,7 @@ const site = createServer((q, r) => {
 await new Promise(f => site.listen(0, '127.0.0.1', f)); const at = `http://127.0.0.1:${site.address().port}`;
 const browser = await chromium.launch({ channel: 'chrome' }), did = m => S.calls.filter(c => c.is === m).length;
 async function fresh(f, { url = `${at}/`, talk = TALK, status = { available: true, left: 5, maxMinutes: 60 } } = {}) {
-  Object.assign(S, { calls: [], status, stage: null, next: null, refuse: null, hold: false, slow: 0, late: 0, chats: 0, codes: {}, minutes: {} });
+  Object.assign(S, { calls: [], status, stage: null, next: null, refuse: null, hold: false, slow: 0, late: 0, chats: 0, codes: {}, minutes: {}, words: null });
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } }), p = await ctx.newPage(), noise = []; p.setDefaultTimeout(9000); p.on('pageerror', e => noise.push(e.message));
   await p.goto(url); if (talk) await p.fill('#ttext', talk);
   const opened = () => p.frameLocator('#view iframe').locator('.cl').first().waitFor(), says = (id, re) => p.waitForFunction(([i, s]) => new RegExp(s).test(document.getElementById(i).textContent), [id, re.source]).catch(async () => { throw new Error(`#${id} says “${await p.textContent('#' + id)}”, not ${re}`) });
@@ -124,6 +125,13 @@ const cases = {
   'the reason for a refusal shows also when the free option is gone by then': () => fresh(async ({ p }) => {
     await p.click('#mind'); await p.waitForSelector('#free[open]'); S.refuse = 'day_used_up'; S.status = null; await use(p); await p.waitForSelector('#set[open]'); assert.match(await p.textContent('#set'), /No free uses left today/);
   }),
+  'the times of words are kept with the transcript when they come along, and the sentences keep their own': async () => {
+    const words = [['Apricots', 0], ['arrive', .8], ['on', 1.4], ['Monday.', 1.6], ['We', 5.1], ['need', 5.4], ['forty', 5.9], ['crates.', 6.3]].map(([word, start], i, L) => ({ word, start, end: L[i + 1]?.[1] ?? 9 })), w = [[0, 0, 8, 80, 14, 140, 16, 160], [0, 10, 2, 40, 6, 90, 11, 130]];
+    for (const [sent, want] of [[words, w], [null, []], [words.slice(1), []], ['x', []]]) await fresh(async ({ p, opened, rec }) => {
+      S.words = sent; await rec(); await p.waitForSelector('#free[open]'); await use(p); await opened(); const { heard } = await p.evaluate(k => JSON.parse(localStorage.getItem(k)), LAST);
+      assert.deepEqual(heard.map(({ start, end, text }) => ({ start, end, text })), SEGMENTS, 'a pause between two sentences stays one'); assert.deepEqual(heard.flatMap(s => s.w ? [s.w] : []), want);
+    }, { talk: '' });
+  },
   'how long a recording may be depends on the code': () => fresh(async ({ p, opened, rec, says }) => {
     await p.evaluate(() => Object.defineProperty(HTMLMediaElement.prototype, 'duration', { get: () => 7200 })); S.codes = { 'short-one': 5, 'ann-secret-code': 18 }; S.minutes = { 'ann-secret-code': 180 };
     await rec(); await p.waitForSelector('#free[open]'); await p.fill('#fcode', 'short-one'); await p.click('#fuse'); await says('fnote', /up to 60 minutes long/); assert.ok(await p.isVisible('#free')); assert.equal(did('POST /meetings'), 0);
