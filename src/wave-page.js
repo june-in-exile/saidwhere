@@ -1,10 +1,10 @@
 /* ---------- The sound of a line, to edit it ---------- */
 /* One row of it (trim.js). A drag takes a place out, every end of what is left has a handle, and a press on a marked pause shortens that. A double click splits it there, and both handles are at that place: the one that a drag needs goes along. Nothing is kept here:
-   change(trims) is for what is taken out from now on, slide(side, at) for an edge beside something that was deleted (joinsOf), press(t) for a press on nothing in particular, split(t) for a double click, and grow(side, seconds) for when such an edge is held at the border, so that the row shows more. That answers through see. near() is for when another handle may be pointed at, held or have the focus: touched() says which.
-   draw takes {row: [from, to], span: the same for the whole sentence, bars, top: the loudest bar of the line, whole: all that would be heard with nothing taken out, all: the same with what the other half of a split has, trims, pauses, edges: {start, end}, null where the recording goes on and the sentence was not split there, off: nothing can be changed now}. It ends a drag */
+   change(trims) is for what is taken out from now on, slide(side, at) for an edge beside something that was deleted (joinsOf), press(t) for a press on nothing in particular, split(t) for a double click, and grow(side, seconds) for when such an edge is held at the border, so that the row shows more. That answers through see. aim(t, done) is for the mark (see draw), which goes where the pointer is. near() is for when another handle may be pointed at, held or have the focus: touched() says which.
+   draw takes {row: [from, to], span: the same for the whole sentence, bars, top: the loudest bar of the line, whole: all that would be heard with nothing taken out, all: the same with what the other half of a split has, trims, pauses, mark: where it is about to be split, null for nowhere, and meanwhile nothing else can be done, edges: {start, end}, null where the recording goes on and the sentence was not split there, off: nothing can be changed now}. It ends a drag */
 const WAVE_GRAB = 14, WAVE_TOUCH = 22, WAVE_STEP = .05;
-function waveRow({ change, slide, press, split, grow, near }) {
-  const box = el('div', undefined, 'strip wave'), L = Array.from({ length: STRIP_BARS }, () => el('i')), over = el('div', undefined, 'over'), head = el('span', undefined, 'head'); box.append(...L, over, head); box.tabIndex = -1; head.hidden = true;
+function waveRow({ change, slide, press, split, grow, near, aim }) {
+  const box = el('div', undefined, 'strip wave'), L = Array.from({ length: STRIP_BARS }, () => el('i')), over = el('div', undefined, 'over'), head = el('span', undefined, 'head'), cutline = el('span', undefined, 'cutline'); box.append(...L, over, head, cutline); box.tabIndex = -1; head.hidden = cutline.hidden = true;
   /* drag: {id: of the pointer, hold: the handle it has, null when it selects, x: where it was pressed, to: where it is now, by: how far beside the handle that was, in seconds, on: it has gone far enough}. held: {key, at}, where an arrow key has taken a handle. draft: what it would be if it were let go now, {trims, edge, at} */
   let now = null, drag = null, held = null, draft = null, turn = 0;
   const shareOf = x => { const r = box.getBoundingClientRect(); return (x - r.left) / r.width }, timeAt = share => now.row[0] + Math.max(0, Math.min(1, share)) * (now.row[1] - now.row[0]), placeOf = t => (t - now.row[0]) / (now.row[1] - now.row[0]), heard = t => now.whole.some(([a, b]) => t >= a && t <= b);
@@ -42,7 +42,7 @@ function waveRow({ change, slide, press, split, grow, near }) {
   /* The button of a narrow piece shows while that is pointed at, or the button itself */
   const point = e => { if (!now || e.target.closest('.piece')) return; const t = timeAt(shareOf(e.clientX)); for (const x of over.querySelectorAll('.piece')) x.classList.toggle('near', t >= +x.dataset.from && t < +x.dataset.to) }; for (const type of ['pointermove', 'pointerdown']) box.addEventListener(type, point); box.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') for (const x of over.querySelectorAll('.near')) x.classList.remove('near') });
   const see = next => { now = { ...now, ...next }; L.forEach((i, k) => { i.style.height = (now.top ? now.bars[k] / now.top * 100 : 0) + '%' }); if (!drag && !held) layOver(); else if (drag?.on) follow(); paint() };
-  const draw = next => { end(); box.setAttribute('aria-disabled', next.off); see(next) };
+  const draw = next => { end(); box.setAttribute('aria-disabled', next.off); const { mark = null } = next; see({ ...next, off: next.off || mark !== null }); cutline.hidden = mark === null || mark < now.row[0] || mark >= now.row[1]; if (!cutline.hidden) cutline.style.left = placeOf(mark) * 100 + '%' };
   const keep = ({ trims, edge, at }, side) => { if (edge) slide(side, at); else change(clipTrims(trims, now.trims, now.all)) };
   /* Of the two handles of a split, the one on the side it is dragged to */
   const sideOf = (h, by) => h?.n === undefined || now.trims[h.n][0] !== now.trims[h.n][1] ? h : holds().find(x => x.key === (by < 0 ? 'a' : 'b') + h.n) ?? h;
@@ -63,6 +63,11 @@ function waveRow({ change, slide, press, split, grow, near }) {
     const p = now.pauses.find(([a, b]) => from >= a && from <= b); if (p) change([...now.trims, shortened(p)]); else press(from);
   });
   box.addEventListener('dblclick', e => { if (now && !now.off && !e.target.closest('.back,.hold,.zap')) split(timeAt(shareOf(e.clientX))) });
+  /* The place where it is about to be split goes along with the pointer. A finger may be about to scroll, so it has to go sideways first, or be let go. aims: {id, x: where it began, on} */
+  let aims = null; const aimAt = (e, done) => aim(timeAt(shareOf(e.clientX)), done);
+  box.addEventListener('pointerdown', e => { if (e.button || !e.isPrimary || (now?.mark ?? null) === null) return; aims = { id: e.pointerId, x: e.clientX, on: e.pointerType !== 'touch' }; box.setPointerCapture(e.pointerId); if (aims.on) aimAt(e, false) });
+  box.addEventListener('pointermove', e => { if (aims?.id !== e.pointerId) return; aims = { ...aims, on: aims.on || Math.abs(e.clientX - aims.x) >= STRIP_DRAG }; if (aims.on) aimAt(e, false) });
+  box.addEventListener('pointerup', e => { if (aims?.id !== e.pointerId) return; aims = null; aimAt(e, true) }); for (const type of ['pointercancel', 'lostpointercapture']) box.addEventListener(type, e => { if (aims?.id === e.pointerId) aims = null });
   /* A finger that goes up or down scrolls, and then the browser takes it from here */
   for (const type of ['pointercancel', 'lostpointercapture']) box.addEventListener(type, e => { if (drag?.id === e.pointerId) back() });
   /* These keys are for the handles. Delete must not get to the list, where it would take the whole sentence */
@@ -89,13 +94,14 @@ let waveNow = null;
 const levelOf = sound => { if (!waveLevels.has(sound.a)) waveLevels.set(sound.a, pauseLevel(sound.loud, sound.seconds)); return waveLevels.get(sound.a) };
 /* What is heard of these sentences, and not of others with the same sound, nor of the other halves of those that were split. Beside a join the pieces say it: there one half can have some of the other's sound */
 function waveWhole(ids = rowIds(cutting.waved)) {
-  const { S } = cutting, at = originOf(S), own = new Set(ids.map(at)), other = ids.flatMap(id => { const i = at(id), { start, end } = waveEdges(id); return [...start?.part !== undefined && !own.has(i - 1) ? [[S[i - 1].start, start.at]] : [], ...end?.part !== undefined && !own.has(i + 1) ? [ownSpan(i + 1)] : []] }); return without(wholeOf(cutNow.pieces, ids), other);
+  const { S } = cutting, at = originOf(S), own = new Set(ids.map(at)), other = ids.flatMap(id => { const i = at(id), { start, end } = waveEdges(id); return [...start?.part !== undefined && !own.has(i - 1) ? [[Math.min(S[i - 1].start, start.min), start.at]] : [], ...end?.part !== undefined && !own.has(i + 1) ? [[end.at, Math.max(ownSpan(i + 1)[1], end.max + LEAST)]] : []] }); return without(wholeOf(cutNow.pieces, ids), other);
 }
 /* The sentence after one of them in the recording */
 const nextIn = id => { const { S } = cutting, x = S[(S[id].copy ?? id) + 1]; return x?.copy === undefined ? x : undefined };
 /* Its edges beside a cut, with the join each belongs to. Where it was split and the other half goes on, it is the border of both (borderOf), and that has a part and no join. limit: where the other half begins, or the edge when that is in it. What is taken out beyond it is not for this half to change */
 function waveEdges(id) {
-  const { S } = cutting, of = (key, side, half) => { const j = cutNow.joins.find(j => j[key]?.line === id), b = borderOf(S, half), limit = b && { limit: (side === 'start' ? Math.min : Math.max)(b.at, j?.[key].at ?? b.at) }; return j ? { ...j[key], join: j.line, ...limit } : b && { line: id, side, ...b, ...limit } }; return { start: of('after', 'start', id), end: of('before', 'end', nextIn(id) ? (S[id].copy ?? id) + 1 : -1) };
+  const { S } = cutting, edge = (key, i) => cutNow.joins.find(j => j[key]?.line === i), /* Both halves can have been made longer at their other ends */ wider = (b, first) => ({ ...b, min: Math.min(b.min, (edge('after', first)?.after.at ?? Infinity) + LEAST), max: Math.max(b.max, (edge('before', first + 1)?.before.at ?? -Infinity) - LEAST) });
+  const of = (key, side, half) => { const j = edge(key, id), b = borderOf(S, half), limit = b && { limit: (side === 'start' ? Math.min : Math.max)(b.at, j?.[key].at ?? b.at) }; return j ? { ...j[key], join: j.line, ...limit } : b && { line: id, side, ...wider(b, side === 'start' ? id - 1 : id), ...limit } }; return { start: of('after', 'start', id), end: of('before', 'end', nextIn(id) ? (S[id].copy ?? id) + 1 : -1) };
 }
 /* The stretch of the recording that a sentence has: to where the next one begins, so that the pause behind it is its own. Times in whole seconds are rounded down, so there it can go on for a second */
 function ownSpan(id) {
@@ -110,12 +116,12 @@ function waveRowsOf(i) {
   const most = WAVE_ROW[+waveNarrow.matches], fits = id => { const own = waveNow.rows.filter(r => r.id === id), { start, end } = waveEdges(id), [a, b] = own[0]?.span ?? [0, 0]; return own.length && own[0].edges === `${!!start},${!!end}` && (!start || start.at >= a + .3 || a <= start.min + .001) && (!end || end.at <= b - .3 || b >= end.max - .001) };
   return rowIds(i).flatMap(id => {
     if (waveNow.rows.length && fits(id)) return waveNow.rows.filter(r => r.id === id); const E = waveEdges(id), span = waveSpan(id, E);
-    return waveRows(span, most).map(row => ({ id, row, span, edges: `${!!E.start},${!!E.end}`, bars: waveBars(row), strip: waveRow({ change: setTrims, slide: (side, at) => slideWave(id, side, at), press: t => playWave(id, t), split: splitWave, grow: (side, by) => growWave(id, side, by), near: lightJoin }) }));
+    return waveRows(span, most).map(row => ({ id, row, span, edges: `${!!E.start},${!!E.end}`, bars: waveBars(row), strip: waveRow({ change: setTrims, slide: (side, at) => slideWave(id, side, at), press: t => playWave(id, t), split: splitWave, grow: (side, by) => growWave(id, side, by), near: lightJoin, aim: aimPart }) }));
   });
 }
 function wavePanel() {
   const li = el('li', undefined, 'sound'), box = el('div', undefined, 'tune'), top = el('div', undefined, 'top'), hear = cutButton(undefined, 'hear', () => { if (playing?.join === 'wave') stopCut(); else playSpan() });
-  top.append(hear, el('output'), cutButton('Split Here', 'part', () => splitWave(sourceOf(cutNow, cutting.spot))), cutButton('Shorten Pauses', 'less', () => { const L = wavePauses(); if (L.length) setTrims([...cutting.edits.trims, ...L.map(shortened)]) }), cutButton('Back to Original', 'auto', calmWave)); box.append(top, el('div', undefined, 'rows')); li.append(box); return li;
+  top.append(hear, el('output'), cutButton('Split Here', 'part', () => { if (cutting.parting) endParting(); else partHere() }), cutButton('Shorten Pauses', 'less', () => { const L = wavePauses(); if (L.length) setTrims([...cutting.edits.trims, ...L.map(shortened)]) }), cutButton('Back to Original', 'auto', calmWave)); box.append(top, el('div', undefined, 'rows')); li.append(box); return li;
 }
 /* The stretches of its sentences. Two can share a second, and that counts once */
 const waveSpans = (ids = rowIds(cutting.waved)) => tidyTrims(waveNow.rows.filter(r => ids.includes(r.id)).map(r => r.span));
@@ -132,9 +138,14 @@ function drawWave() {
   const i = cutting.waved; if (i === null) { waveNow?.rows.forEach(r => r.strip.end()); waveNow = null; lightJoin(); return }
   if (waveNow?.i !== i) waveNow = { i, li: waveNow?.li ?? wavePanel(), rows: [] }; const rows = waveRowsOf(i), { li } = waveNow, { S, edits: { trims } } = cutting, off = !!saving, box = li.querySelector('.rows');
   if (rows.length !== waveNow.rows.length || rows.some((r, k) => r !== waveNow.rows[k])) { const many = rowIds(i).length > 1; box.replaceChildren(...rows.flatMap((r, k) => [...many && rows[k - 1]?.id !== r.id ? [el('q', S[r.id].text)] : [], r.strip.box])) } waveNow = { ...waveNow, rows };
-  const pauses = wavePauses(), top = Math.max(...rows.flatMap(r => r.bars)); for (const r of rows) r.strip.draw({ row: r.row, span: r.span, bars: r.bars, top, whole: waveWhole([r.id]), all: wholeOf(cutNow.pieces, [r.id]), trims, pauses, edges: waveEdges(r.id), off });
+  const pauses = wavePauses(), top = Math.max(...rows.flatMap(r => r.bars)); for (const r of rows) r.strip.draw({ row: r.row, span: r.span, bars: r.bars, top, whole: waveWhole([r.id]), all: wholeOf(cutNow.pieces, [r.id]), trims, pauses, edges: waveEdges(r.id), off, mark: cutting.parting?.at ?? null });
   const was = waveLong([]), long = waveLong(trims), less = was - long > .005; li.querySelector('output').textContent = less ? `${was.toFixed(1)} s → ${long.toFixed(1)} s` : `${was.toFixed(1)} s`;
-  const fewer = li.querySelector('.less'), auto = li.querySelector('.auto'); for (const b of li.querySelectorAll('.top button')) b.disabled = off; fewer.disabled = off || !pauses.length; auto.disabled = off || sameEdges(calmTrims(), trims) && !rows.some(r => Object.values(waveEdges(r.id)).some(e => e?.moved)); lightJoin();
+  const fewer = li.querySelector('.less'), auto = li.querySelector('.auto'); for (const b of li.querySelectorAll('.top button')) b.disabled = off; fewer.disabled = off || !pauses.length; auto.disabled = off || sameEdges(calmTrims(), trims) && !rows.some(r => Object.values(waveEdges(r.id)).some(e => e?.moved)); sayWhere(li); lightJoin();
+}
+/* While the reader says where the words are, the panel asks for that and has no other buttons */
+function sayWhere(li) {
+  const asks = cutting.parting?.at !== undefined; li.querySelector('.where')?.remove(); li.querySelector('.part').textContent = asks ? 'Cancel' : 'Split Here'; for (const b of li.querySelectorAll('.less,.auto')) b.hidden = asks;
+  if (asks) li.querySelector('.top').before(el('p', 'Press the place in the sentence above where its words are split. The sound is split at the line. Press or drag in the sound to move it.', 'where'));
 }
 /* A handle beside a join is the same cut as one in Adjust, so the line of that join lights up with it */
 function lightJoin() {
@@ -149,18 +160,31 @@ function openWave(i) {
   if (!cutNow) { tell('cnote', 'Choose the recording first, then you can edit the sound of a sentence.'); return } if (saving || cutting.place || cutting.edits.mute.includes(i)) return; if (cutting.parting) endParting();
   if (selRows().join() !== String(i)) select(i); waveNow = waveNow && { ...waveNow, rows: [] }; cutting = { ...cutting, tuned: null, waved: i }; drawCut(); /* On a phone there may be no room for both, and then the line counts */ for (const li of [waveNow?.li, cutting.rows[i]]) li?.scrollIntoView({ block: 'nearest' });
 }
-function closeWave() { const i = cutting.waved, inside = waveNow?.li.contains(document.activeElement); if (i === null) return; cutting = { ...cutting, waved: null }; drawCut(); if (inside) focusRow(nextTo(i)) }
+function closeWave() { const i = cutting.waved, inside = waveNow?.li.contains(document.activeElement); if (i === null) return; if (cutting.parting?.at !== undefined) endParting(); cutting = { ...cutting, waved: null }; drawCut(); if (inside) focusRow(nextTo(i)) }
 const wavePress = i => { if (cutting.waved === i) closeWave(); else openWave(i) };
 
 /* ---------- What it changes ---------- */
 function setTrims(L) { const was = cutting.edits.trims; if (changeCut(trimTo(cutting.edits, L))) playTrims(was, cutting.edits.trims) }
-/* Split at a place. What plays goes on, for it sounds the same */
+/* The sentence of the line that has this time, not right at one of its ends. The ends are where they were moved to. Times in whole seconds are shared with the next one, and there the place is the next one's */
+function heardAt(t) {
+  return rowIds(cutting.waved).find(id => { const { start, end } = waveEdges(id), [from, to] = ownSpan(id), next = nextIn(id); return t > (start?.at ?? from) + LEAST && t < (end?.at ?? Math.min(to, next?.start ?? to)) - LEAST });
+}
+/* The line becomes two, and the sound is split where it plays. Then the reader says where the words are (askWords) */
+function partHere() {
+  const t = Math.round(sourceOf(cutNow, playing ? playing.now() : cutting.spot) * 1000) / 1000, id = heardAt(t); stopCut(); if (id === undefined) { tell('cnote', 'It can’t be split right at its edge. Press another place in the sound first.', 'warn'); return } askWords(id, t);
+}
+/* The line goes to another place in the same sentence, and once it is let go it plays from there. The focus stays with the words */
+function aimPart(at, done) {
+  const { parting } = cutting, t = Math.round(at * 1000) / 1000; if (parting?.at === undefined) return; if (heardAt(t) === parting.line && t !== parting.at) { cutting = { ...cutting, parting: { ...parting, at: t } }; drawWave() }
+  if (done) { focusRow(headOf(parting.line)); playWave(parting.line, cutting.parting.at) }
+}
+/* Only the sound is split at a place, and the line stays one. What plays goes on, for it sounds the same */
 function splitWave(t) {
   const { edits: { trims }, spot } = cutting, L = splitTrims(trims, t), on = !!playing; if (L === trims || !waveWhole().some(([a, b]) => t > a && t < b)) return;
   if (changeCut(trimTo(cutting.edits, L)) && on) playSpan(spot);
 }
 /* The border of two halves goes along with either of them, and the line is heard there */
-function slideWave(id, side, at) { const e = waveEdges(id)[side]; if (e?.part !== undefined) { changeCut(moveBorder(cutting.edits, cutting.S, e.part, at)); playBorder(id, side) } else if (e) nudgeEdge(e.join, side === 'start' ? 'after' : 'before', at - e.at, true) }
+function slideWave(id, side, at) { const e = waveEdges(id)[side]; if (e?.part !== undefined) { changeCut(moveBorder(cutting.edits, cutting.S, e.part, at, [e.min, e.max])); playBorder(id, side) } else if (e) nudgeEdge(e.join, side === 'start' ? 'after' : 'before', at - e.at, true) }
 /* The first or last seconds of a sentence */
 function playBorder(id, side) {
   const { S } = cutting, a = destIn(cutNow, id, S[id].start), b = destIn(cutNow, id, S[id].end); if (b - a < .05) playCut(Math.max(0, a - TRIM_HEARD), b + TRIM_HEARD, 'wave'); else if (side === 'start') playCut(a, Math.min(b, a + HEARD_BY), 'wave'); else playCut(Math.max(a, b - HEARD_BY), b, 'wave');
@@ -202,5 +226,5 @@ function drawWavy(li, i, off) {
 /* While it plays: where, and what the button does */
 function sayWave() {
   if (!waveNow || !cutNow) return; const on = playing?.join === 'wave', b = waveNow.li.querySelector('.hear'), text = on ? 'Stop' : 'Play'; if (b.textContent !== text) { b.innerHTML = `<svg class="i" aria-hidden="true"><use href="#i-${on ? 'pause' : 'play'}"/></svg>`; b.append(text) }
-  const t = sourceOf(cutNow, cutting.spot), here = waveWhole().some(([a, b]) => t > a && t < b) && waveNow.rows.some(r => t > r.span[0] && t < r.span[1]); waveNow.li.querySelector('.part').disabled = !!saving || !here; for (const r of waveNow.rows) r.strip.at(t);
+  const t = sourceOf(cutNow, cutting.spot), here = waveWhole().some(([a, b]) => t > a && t < b) && waveNow.rows.some(r => t > r.span[0] && t < r.span[1]); waveNow.li.querySelector('.part').disabled = !!saving || !here && !cutting.parting; for (const r of waveNow.rows) r.strip.at(t);
 }
