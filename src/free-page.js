@@ -99,9 +99,9 @@ async function freeSend(signal, say) {
   for (const [i, part] of R.parts.entries()) { say(R.parts.length > 1 ? `Sending part ${i + 1} of ${R.parts.length}` : 'Sending the recording', i / R.parts.length); await freely.upload(ticket, i + 1, part(), signal) }
   freeJob.set({ ...j, sent: true });
 }
-/* After a reload the recording itself is no longer there, only its transcript */
-function freeTake(j, segments) {
-  const S = segments.map(s => ({ start: s.start, end: s.end, text: line(s.text) })).filter(s => s.text).sort((a, b) => a.start - b.start), f = have.recording?.name === j.name ? have.recording : null;
+/* After a reload the recording itself is no longer there, only its transcript. words: when each word is said, if that came along. It is only for splitting a sentence. The borders of the sentences stay as they came, so that a pause between two is never lost */
+function freeTake(j, { segments, words }) {
+  const S = keepWords(segments, words).map(s => ({ start: s.start, end: s.end, text: line(s.text), ...s.w && { w: s.w } })).filter(s => s.text).sort((a, b) => a.start - b.start), f = have.recording?.name === j.name ? have.recording : null;
   asSubtitles({ segments: S }); if (f) remember(f, S); take(f, S, j.name);
 }
 /* Waits for what comes back. false: stopped */
@@ -109,7 +109,7 @@ async function freeFollow(signal, say) {
   let j = freeJob.get(); const on = m => say(freeLine(m), m.stage === 'transcribing' && m.parts > 1 ? (m.part - 1) / m.parts : 0);
   for (;;) {
     const m = await freely.watch(j.ticket, { signal, on, until: ['transcribed', 'done'] }); if (!m) return false;
-    if (m.segments && !have.transcript) { freeTake(j, m.segments); freeJob.set(j = { ...j, id: have.transcript?.id }) }
+    if (m.segments && !have.transcript) { freeTake(j, m); freeJob.set(j = { ...j, id: have.transcript?.id }) }
     /* The page may have another transcript by now. That one was never meant to be sent */
     if (m.stage === 'transcribed' && have.transcript?.id !== j.id) throw new FreeError('bad_ticket');
     if (m.stage === 'transcribed') { await freely.submit(j.ticket, { numbered: numbered(have.transcript.J), summary: BOX.summary.value }, signal); continue }

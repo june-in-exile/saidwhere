@@ -49,9 +49,21 @@ test('the times of words say where, and the quiet there is used', () => {
 test('without them it looks further for a pause', () => {
   const e = cut(e0, 1, 11), guess = e.splits[0].at; near(splitLines(S, e.splits, t => Math.abs(t - guess - .6) < .05 ? 1e-9 : 1)[2].start, guess + .6, .06);
 });
+test('inside a word that has only one time the place is a guess, so it is looked for in all of that word and nowhere else', () => {
+  const made = w => S.map((s, i) => i === 1 ? { ...s, text: '我今天很累', words: wordsOf({ text: '我今天很累', w }) } : s), at = (T, chars, loud) => splitLines(T, cut(e0, 1, chars, T).splits, loud)[2].start, dip = x => t => Math.abs(t - x) < .03 ? 1e-9 : 1;
+  /* 我 at 4, and 今天很累 as one word from 5 to 8, so 很 is taken to begin at 6.5 */
+  const T = made([0, 0, 1, 100]); near(at(T, 3, even), 6.5); near(at(T, 3, dip(6.9)), 6.9, .04); near(at(T, 3, dip(5.7)), 5.7, .04);
+  near(at(T, 1, dip(5.4)), 5, .011); near(at(T, 1, dip(4.95)), 4.95, .04);
+  /* 今天 from 5 to 5.4, 很累 from 5.4 */
+  const U = made([0, 0, 1, 100, 3, 140]); near(at(U, 2, even), 5.2); near(at(U, 2, dip(5.3)), 5.3, .04); for (const x of [4.9, 5.6]) { const t = at(U, 2, dip(x)); assert.ok(t >= 5 && t <= 5.4, `${t} is in another word`) }
+});
 test('words that are no longer those of the sentence still help', () => {
   const words = wordsOf({ text: 'Keep this drop that', w: [0, 0, 4, 40, 8, 300, 12, 340] }), T = [S[0], { ...S[1], text: 'Keep these, drop that.', words }, S[2]]; const { at } = cut(e0, 1, 12, T).splits[0]; assert.ok(at > 6 && at <= 7.05, String(at));
   for (const w of [undefined, 'x', [0], [0, 'a'], [], [0, NaN], [4, 0, 0, 4]]) assert.equal(wordsOf({ text: 'a b', w }), null);
+});
+test('a correction elsewhere in the sentence does not let a split at a word go into the word before', () => {
+  const words = wordsOf({ text: 'Keep this, drop that.', w: [0, 0, 4, 40, 8, 300, 12, 340] }), made = text => S.map((s, i) => i === 1 ? { ...s, text, words } : s), { splits } = cut(e0, 1, 11, made('Keep this, drop that.')), loud = t => Math.abs(t - 6.7) < .03 ? .06 : 1;
+  for (const text of ['Keep this, drop that.', 'Keep this, drop that one.', 'Keep this, drop.']) near(splitLines(made(text), splits, loud)[2].start, 7);
 });
 test('what speech to text sent keeps the times of its words, only when they are its words', () => {
   const L = [{ start: 1, end: 2, text: 'a b' }, { start: 3, end: 4, text: 'c' }], W = ['a', 'b', 'c'].map((word, i) => ({ word, start: [1, 1.5, 3][i], end: 4 }));
