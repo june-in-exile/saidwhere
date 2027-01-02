@@ -42,14 +42,16 @@ function readOrder(runs, count, copies) {
   const view = runs.flatMap(([a, b]) => Array.from({ length: b - a + 1 }, (_, k) => a + k)); return new Set(view).size === count ? inOrder(view, copies) : null;
 }
 /* ---------- Copies ---------- */
-/* All sentences as they are now, after corrections and splits. loud and length: of the recording, when it is there */
-export const linesOf = (base, { words, splits, copies }, loud, length) => splitLines(withWords(allOf(base, copies, loud && (i => borderAt(base, i, length, loud))), words), splits, loud);
-/* What is needed to have the sentences ids once more, null for nothing. base: the sentences of the transcript, S: those of linesOf, sure: the recording is there */
-export const takeLines = (e, base, S, ids, sure) => takeCopies(nowOf(e), base, S, ids, sure);
+/* All sentences as they are now, after corrections and splits. loud: of the recording, when it is there */
+export const linesOf = (base, { words, splits, copies }, loud) => splitLines(withWords(allOf(base, copies, loud), words), splits, loud);
+/* What is needed to have the sentences ids once more, null for nothing. base: the sentences of the transcript, S: those of linesOf, sure: the recording is there, joins: joinsOf. An edge that was moved can be held back by what is beside it now. A copy has nothing beside it, so it gets the place that is heard */
+export function takeLines(e, base, S, ids, sure, joins = []) {
+  const now = nowOf(e), E = joins.flatMap(j => [j.before, j.after]).filter(x => x?.moved); return takeCopies({ ...now, moved: now.moved.map(m => ({ ...m, at: E.find(x => isEdge(x, m))?.at ?? m.at })) }, base, S, ids, sure);
+}
 /* Such sentences go after the sentence after */
 export const putLines = (e, base, pack, after) => stepTo(e, putCopies(nowOf(e), base.length, pack, after));
 /* ids: what is there once more, right after the last of them */
-export function copyLines(e, base, S, ids, sure) { const pack = takeLines(e, base, S, ids, sure), L = new Set(ids); return pack ? putLines(e, base, pack, viewOf(e.order, S.length).findLast(i => L.has(i) && !e.gone.includes(i))) : e }
+export function copyLines(e, base, S, ids, sure, joins) { const pack = takeLines(e, base, S, ids, sure, joins), L = new Set(ids); return pack ? putLines(e, base, pack, viewOf(e.order, S.length).findLast(i => L.has(i) && !e.gone.includes(i))) : e }
 /* As it is kept: without the copies that were deleted */
 export const tidied = e => { const now = dropCopies(nowOf(e)); return { ...now, order: now.order && inOrder(now.order, now.copies) } };
 /* base: the sentences of the transcript. Sentence i becomes two after so many characters. What was done to it goes for both, and an edge that was moved stays where it is. A merged line comes apart there. pauses: the silences in it, [from, to] */
@@ -181,23 +183,20 @@ const SHORT = .06;
 function roughStart(S, i, length, loud) {
   const t = S[i].start; if (S[i].cut) return t; let first = i, end = i + 1; while (S[first - 1]?.start === t) first--; while (S[end]?.start === t) end++; const many = end - first, from = t + (i - first) / many; return Math.min(length, quietAt(loud, from, Math.min(from + (many > 1 ? .5 : .9) / many, S[i + 1]?.cut ? Math.max(from, middle(S[i])) : Infinity)));
 }
-/* Where sentence i would be cut when everything is there */
-function borderAt(S, i, length, loud) {
-  const cut = k => stretch(S, [k, k], length, loud), rough = k => roughStart(S, k, length, loud), { rough: is } = S[i]; return [is ? rough(i) : i ? cut(i - 1)[1] : cut(i)[0], i === S.length - 1 ? cut(i)[1] : is ? rough(i + 1) : cut(i + 1)[0]];
-}
-/* A copy that is the first or the last of its lane has nothing beside it, and brings its borders along. Split in its first second, it begins in the first half */
-const beginOfLane = (S, { begins, rough, start }) => rough && S[1]?.cut ? Math.min(begins, Math.max(start, middle(S[0]))) : begins;
 function bordersOf(S, gone, length, loud) {
   const out = new Set(gone), runs = cutRuns(gone), before = new Map(runs.map(r => [r[0], r])), after = new Map(runs.map(r => [r[1], r])), last = S.length - 1, cut = r => stretch(S, r, length, loud), rough = i => roughStart(S, i, length, loud), B = new Map(); let z = 0;
   S.forEach((s, i) => {
     if (out.has(i)) return; const own = cut([i, i]), next = before.get(i + 1), was = after.get(i - 1);
-    const a = Math.max(z, !i && s.begins !== undefined ? beginOfLane(S, s) : s.rough ? rough(i) : was ? cut(was)[1] : i ? Math.max(z, cut([i - 1, i - 1])[1]) : own[0]), b = i === last ? s.ends ?? own[1] : s.rough ? rough(i + 1) : cut(next ?? [i + 1, i + 1])[0]; z = Math.min(length, Math.max(b, a + SHORT)); B.set(i, [a, z]);
+    const a = Math.max(z, s.rough ? rough(i) : was ? cut(was)[1] : i ? Math.max(z, cut([i - 1, i - 1])[1]) : own[0]), b = i === last ? own[1] : s.rough ? rough(i + 1) : cut(next ?? [i + 1, i + 1])[0]; z = Math.min(length, Math.max(b, a + SHORT)); B.set(i, [a, z]);
   }); return B;
 }
-/* The same with copies: every lane is cut as if it were a recording of its own */
+/* The same with copies: every lane is cut as if it were a recording of its own, where the sentences beside the copies are there too, and split nowhere. real: without the last digits that are lost in a high lane, or another place that is as quiet could be found */
 function bordersIn(S, gone, length, loud) {
-  const out = new Set(gone), firsts = S.flatMap((s, i) => !i || laneOf(s.start) !== laneOf(S[i - 1].start) ? [i] : []);
-  return new Map(firsts.flatMap((a, k) => { const from = laneOf(S[a].start) * LANE, L = S.slice(a, firsts[k + 1]).map(s => from ? { ...s, start: s.start - from, end: s.end - from } : s); return [...bordersOf(L, L.flatMap((_, n) => out.has(a + n) ? [n] : []), length, loud)].map(([n, [x, y]]) => [a + n, [x + from, y + from]]) }));
+  const out = new Set(gone), firsts = S.flatMap((s, i) => !i || laneOf(s.start) !== laneOf(S[i - 1].start) ? [i] : []), real = t => Math.round(inRecording(t) * 1e6) / 1e6;
+  return new Map(firsts.flatMap((a, k) => {
+    const end = firsts[k + 1] ?? S.length, from = laneOf(S[a].start) * LANE, [[before], [, behind]] = from ? [S[a].beside, S[end - 1].beside] : [[[]], [[], []]], L = [...before, ...S.slice(a, end).map(s => from ? { ...s, start: real(s.start), end: real(s.end) } : s), ...behind], at = n => a + n - before.length;
+    return [...bordersOf(L, L.flatMap((_, n) => at(n) >= a && at(n) < end && out.has(at(n)) ? [n] : []), length, loud)].filter(([n]) => at(n) >= a && at(n) < end).map(([n, [x, y]]) => [at(n), [x + from, y + from]]);
+  }));
 }
 /* The pieces with the sentences they are from, first to last. -1 and the number of sentences are what comes before and after all of them.
    In another order every stretch that is whole in the recording is a piece. Where two neighbours part, both go to the same place, so that no word is heard twice or lost.

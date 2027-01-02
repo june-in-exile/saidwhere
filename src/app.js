@@ -1,6 +1,6 @@
 import { AnswerError, EDITS, FILE, HEARD, LAST, TO_ANSWER, TO_MODELS, TraceError, apart, asSubtitles, askAgain, carry, checkSegments, clock, cuts, decode, deltas, docName, endpoint, fillPrompt, fitTimes, isClaims, isSegments, keepWords, keysOf, lastStart, letters, numbered, onePoint, outline, page, parseTranscript, passage, readAnswer, reason, renamed, review, reworded, sane, sha1, stranger, transcriptFile, transcriptName, validWhen, wav, wavHead } from './core.js';
 import { NO_EDITS, aroundJoin, aroundMuted, copyLines, destEnd, destIn, destLine, destOf, edgesAt, editMarks, editName, fixLines, groupsAt, joinHalves, joinsOf, leftOut, lineAt, linesOf, mergeLines, moveEdges, moveLines, packOrder, partGroup, piecesOf, plan, putLines, redo, saneEdits, sentencesOf, sourceOf, splitLine, spotAfter, stepEdge, stepTo, switchLines, takeLines, tidied, undo, viewOf } from './edit.js';
-import { recordedIn, whereIn } from './copy.js';
+import { recordedIn, sourcesOf, whereIn } from './copy.js';
 import { inRecording, LANE, laneEnds, laneOf } from './lane.js';
 import { splitSpot } from './split.js';
 import { STRIP_BARS, heardPieces, slideEdge, stripBars, stripFrom, stripShare, stripTime } from './strip.js';

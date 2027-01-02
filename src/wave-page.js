@@ -169,9 +169,9 @@ function showBorder(was) {
   const { S } = cutting, far = k => S[k].cut ? Math.abs(S[k].start - was[k].start) : 0, i = S.reduce((a, _, k) => far(k) > far(a) ? k : a, 0), L = !far(i) ? [] : [i, i - 1].filter(x => rowsNow().includes(headOf(x))), open = L.find(x => headOf(x) === cutting.waved) ?? L[0]; if (open === undefined) return;
   if (cutting.waved !== headOf(open)) openWave(headOf(open)); if (cutting.waved === headOf(open)) playBorder(open, open === i ? 'start' : 'end');
 }
-/* What is taken out with everything in this line back. In a second that the line shares with the next one, what begins there is left: it can belong to that one */
+/* What is taken out with everything in this line back. In a second that the line shares with the next one, what begins there is left: it can belong to that one. So is what is heard beside another line, as the pause behind this one when its copy comes after it */
 function calmTrims() {
-  const { trims } = cutting.edits; return withoutTrims(trims, waveNow.rows.map(({ id, span: [from, to] }) => { const next = nextIn(id), { start, end } = waveEdges(id); from = Math.max(from, start?.limit ?? from); to = Math.min(to, end?.limit ?? to); return !next || end || next.start >= to ? [from, to] : [from, Math.min(to, Math.max(next.start, ...trims.filter(([a]) => a >= from && a < next.start).map(x => x[1])))] }));
+  const { trims } = cutting.edits; return withoutTrims(trims, without(waveNow.rows.map(({ id, span: [from, to] }) => { const next = nextIn(id), { start, end } = waveEdges(id); from = Math.max(from, start?.limit ?? from); to = Math.min(to, end?.limit ?? to); return !next || end || next.start >= to ? [from, to] : [from, Math.min(to, Math.max(next.start, ...trims.filter(([a]) => a >= from && a < next.start).map(x => x[1])))] }), cutNow.othersOf(rowIds(cutting.waved))));
 }
 /* All that was taken out of this line is back, and its edges are where the page had put them: one step */
 function calmWave() {
@@ -192,9 +192,14 @@ const playWave = (id, t) => playSpan(destIn(cutNow, id, t));
 function showTrims(was, now) {
   const D = trimsApart(was, now); if (!D) return; const i = headOf(waveOwner(D[0], .01)); if (cutting.waved !== i && rowsNow().includes(i)) openWave(i); playTrims(was, now);
 }
+/* Was something taken out of what is heard of this sentence? It counts as the panel does, but not the second of the next sentence that is in there when times are in whole seconds */
+function hasTrims(k) {
+  const { S, edits: { trims } } = cutting, s = S[k], next = afterOf(k)?.start, inside = (from, to) => from < to && trims.some(([a, b]) => a < to && b > from); if (!cutNow?.plays(k)) return inside(s.start, next ?? laneEnds(s.start, LANE)[1]);
+  const E = waveEdges(k), [from, till] = waveSpan(k, E), to = E.end ? till : Math.min(till, next ?? till); return inside(from, to) && waveWhole([k]).some(([a, b]) => inside(Math.max(a, from), Math.min(b, to)));
+}
 /* The button of a line: whether it is open, and whether something was taken out */
 function drawWavy(li, i, off) {
-  const b = li.querySelector('.wavy'), is = cutting.edits.trims.length > 0 && rowIds(i).some(k => { const s = cutting.S[k], to = afterOf(k)?.start ?? laneEnds(s.start, LANE)[1]; return cutting.edits.trims.some(([a, c]) => a < to && c > s.start) }); b.disabled = off; b.classList.toggle('is', is); b.setAttribute('aria-expanded', cutting.waved === i); b.setAttribute('aria-label', `Edit the sound: ${textOfRow(i)}`);
+  const b = li.querySelector('.wavy'), is = cutting.edits.trims.length > 0 && rowIds(i).some(hasTrims); b.disabled = off; b.classList.toggle('is', is); b.setAttribute('aria-expanded', cutting.waved === i); b.setAttribute('aria-label', `Edit the sound: ${textOfRow(i)}`);
 }
 /* While it plays: where, and what the button does */
 function sayWave() {
